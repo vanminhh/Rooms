@@ -11,6 +11,9 @@ import {
 import {
   ChangePasswordDto,
   ForgotPasswordDto,
+  GoogleCompleteDto,
+  GoogleLinkDto,
+  GoogleLoginDto,
   LoginDto,
   RegisterDto,
   ResendCodeDto,
@@ -57,6 +60,53 @@ export class AuthController {
     const { accessToken, user, session } = await this.auth.login(dto, userAgent, ip);
     setRefreshCookie(res, session);
     return { accessToken, user };
+  }
+
+  // AUTH-17, AUTH-18: logged in (cookie as login) or asked to finish the profile; never both.
+  @Public()
+  @HttpCode(200)
+  @Post('google')
+  async google(
+    @Body() dto: GoogleLoginDto,
+    @Headers('user-agent') userAgent: string | undefined,
+    @Ip() ip: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ status: 'LOGGED_IN'; accessToken: string; user: Me } | { status: 'NEEDS_PROFILE'; signupToken: string; email: string; fullName: string | null }> {
+    const result = await this.auth.loginWithGoogle(dto, userAgent, ip);
+    if (result.status === 'NEEDS_PROFILE') return result;
+    setRefreshCookie(res, result.session);
+    return { status: 'LOGGED_IN', accessToken: result.accessToken, user: result.user };
+  }
+
+  // AUTH-18. Locale from Accept-Language, as register.
+  @Public()
+  @HttpCode(200)
+  @Post('google/complete')
+  async googleComplete(
+    @Body() dto: GoogleCompleteDto,
+    @Req() req: Request,
+    @Headers('user-agent') userAgent: string | undefined,
+    @Ip() ip: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ accessToken: string; user: Me }> {
+    const { accessToken, user, session } = await this.auth.completeGoogleSignup(dto, localeOf(req), userAgent, ip);
+    setRefreshCookie(res, session);
+    return { accessToken, user };
+  }
+
+  // AUTH-20
+  @Roles('TENANT', 'GUEST')
+  @HttpCode(200)
+  @Post('me/google/link')
+  linkGoogle(@CurrentUser() user: AuthUser, @Body() dto: GoogleLinkDto, @Ip() ip: string): Promise<Me> {
+    return this.auth.linkGoogle(user, dto, ip);
+  }
+
+  @Roles('TENANT', 'GUEST')
+  @HttpCode(200)
+  @Post('me/google/unlink')
+  unlinkGoogle(@CurrentUser() user: AuthUser, @Ip() ip: string): Promise<Me> {
+    return this.auth.unlinkGoogle(user, ip);
   }
 
   @Public()

@@ -12,8 +12,9 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Prisma, Role, type User } from '@prisma/client';
-import { hashPassword, PENDING_TENANT_PASSWORD_HASH, verifyPassword } from '../../common/crypto/password.js';
+import { GOOGLE_ONLY_PASSWORD_HASH, hashPassword, isUnusablePasswordHash, verifyPassword } from '../../common/crypto/password.js';
 import { randomToken, sha256Hex } from '../../common/crypto/token.js';
+import { isUniqueOn } from '../../common/errors/db-errors.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
@@ -23,6 +24,9 @@ import {
   RESET_LINK_MSG,
   type ChangePasswordDto,
   type ForgotPasswordDto,
+  type GoogleCompleteDto,
+  type GoogleLinkDto,
+  type GoogleLoginDto,
   type LoginDto,
   type RegisterDto,
   type ResendCodeDto,
@@ -30,6 +34,7 @@ import {
   type UpdateMeDto,
   type VerifyEmailDto,
 } from './dto/auth.dto.js';
+import { GoogleService } from './google.service.js';
 import { OtpService } from './otp.service.js';
 import { RateLimiter } from './rate-limiter.js';
 import { TokenService } from './token.service.js';
@@ -40,6 +45,11 @@ const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 // AUTH-11 wording, carried in fields: the PHONE_TAKEN message itself is shared with manager creation.
 export const PHONE_TAKEN_SIGNUP_MSG = 'Số điện thoại đã có tài khoản. Hãy đăng nhập hoặc dùng Quên mật khẩu';
 export const EMAIL_TAKEN_SIGNUP_MSG = 'Email đã được dùng cho tài khoản khác';
+// AUTH-18: the same codes after a Google sign-up, pointing to "Liên kết Google" instead of a new account.
+export const PHONE_TAKEN_GOOGLE_MSG = 'Số điện thoại đã có tài khoản. Hãy đăng nhập bằng mật khẩu rồi bấm "Liên kết Google"';
+export const EMAIL_TAKEN_GOOGLE_MSG = 'Email này đã có tài khoản. Hãy đăng nhập bằng mật khẩu rồi bấm "Liên kết Google"';
+// AUTH-17: only these roles ever use Google (D-50).
+const GOOGLE_ROLES: readonly Role[] = [Role.GUEST, Role.TENANT];
 
 export type Locale = 'vi' | 'en';
 
@@ -61,8 +71,14 @@ export interface Me {
   contactPhone: string | null;
   zaloUrl: string | null;
   facebookUrl: string | null;
+  googleLinked: boolean; // AUTH-20
+  googleEmail: string | null; // AUTH-20, read only
   buildings?: MeBuilding[]; // BOSS / MANAGER only
 }
+
+export type GoogleLoginResult =
+  | { status: 'LOGGED_IN'; accessToken: string; user: Me; session: IssuedSession }
+  | { status: 'NEEDS_PROFILE'; signupToken: string; email: string; fullName: string | null };
 
 // Handed to the controller to build the `rt` cookie; never part of a response body.
 export interface IssuedSession {
@@ -78,6 +94,8 @@ export class AuthService {
   private readonly loginIpLimiter = new RateLimiter(20); // AUTH-04 / A-08
   // AUTH-07 (Q4e): separate counter, same threshold; a forgot-password flood must not lock login.
   private readonly forgotLimiter = new RateLimiter();
+  // A-30: /auth/google and /auth/google/complete share one counter per IP; every call counts.
+  private readonly googleLimiter = new RateLimiter(20);
   private readonly logger = new Logger(AuthService.name);
   private dummyHash?: Promise<string>;
 
@@ -87,6 +105,7 @@ export class AuthService {
     private readonly audit: AuditService,
     private readonly mailer: MailerService,
     private readonly otp: OtpService,
+    private readonly google: GoogleService,
   ) {}
 
   // AUTH-01, AUTH-02, AUTH-04 (Q2).
@@ -108,8 +127,8 @@ export class AuthService {
     let invalidCredentials = false;
     try {
       user = await this.prisma.user.findUnique({ where: { phone } });
-      // Unknown phones and pending tenants pay for one Argon2 verify (AUTH-01, CON-07).
-      const pending = user?.passwordHash === PENDING_TENANT_PASSWORD_HASH;
+      // Unknown phones, pending tenants and Google-only accounts pay for one Argon2 verify (AUTH-01, CON-07, AUTH-18).
+      const pending = user ? isUnusablePasswordHash(user.passwordHash) : false;
       const matches = await verifyPassword(user && !pending ? user.passwordHash : await this.getDummyHash(), password);
       if (!user || pending || !matches) {
         invalidCredentials = true;
@@ -155,6 +174,137 @@ export class AuthService {
       user: await this.getMe(user.id),
       session,
     };
+  }
+
+  // AUTH-17. Never looks an account up by email: an unlinked account with the same email is not logged into (AUTH-14).
+  async loginWithGoogle(dto: GoogleLoginDto, userAgent?: string, ip?: string): Promise<GoogleLoginResult> {
+    if (dto.portal === 'STAFF') throw new ForbiddenException(ErrorCode.GOOGLE_NOT_ALLOWED);
+    this.takeGoogleAttempt(ip);
+    const identity = await this.google.verify(dto.idToken);
+    const user = await this.prisma.user.findUnique({ where: { googleSub: identity.sub } });
+    if (!user) {
+      // AUTH-18: nothing is created before the phone is known.
+      return { status: 'NEEDS_PROFILE', signupToken: await this.tokens.signGoogleSignup(identity), email: identity.email, fullName: identity.name };
+    }
+    const check = (u: User) => {
+      if (!GOOGLE_ROLES.includes(u.role)) throw new ForbiddenException(ErrorCode.GOOGLE_NOT_ALLOWED);
+      if (!u.isActive) throw new ForbiddenException(ErrorCode.ACCOUNT_LOCKED);
+      if (dto.portal && !PORTAL_ROLES[dto.portal].includes(u.role)) throw new ForbiddenException(ErrorCode.WRONG_PORTAL);
+    };
+    check(user);
+    const { session, credentials } = await this.prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.id} FOR UPDATE`;
+      const current = await tx.user.findUnique({ where: { id: user.id } });
+      // Unlinked meanwhile, or linked to someone else: the token no longer names this account.
+      if (!current || current.googleSub !== identity.sub) throw new UnauthorizedException(ErrorCode.GOOGLE_TOKEN_INVALID);
+      check(current); // a guest may become a tenant, or be locked, while this runs
+      return { session: await this.startSession(tx, current.id, dto.remember ?? false, userAgent), credentials: current };
+    });
+    return {
+      status: 'LOGGED_IN',
+      accessToken: await this.tokens.signAccessToken(credentials),
+      user: await this.getMe(user.id),
+      session,
+    };
+  }
+
+  // AUTH-18. Same rules as register() for a taken phone or email (AUTH-11); the email is the one Google checked.
+  async completeGoogleSignup(
+    dto: GoogleCompleteDto,
+    locale: Locale,
+    userAgent?: string,
+    ip?: string,
+  ): Promise<{ accessToken: string; user: Me; session: IssuedSession }> {
+    this.takeGoogleAttempt(ip);
+    let identity;
+    try {
+      identity = await this.tokens.verifyGoogleSignup(dto.signupToken);
+    } catch {
+      throw new UnauthorizedException(ErrorCode.GOOGLE_TOKEN_INVALID);
+    }
+    const { phone } = dto;
+    const { sub, email } = identity;
+    const fullName = dto.fullName.trim();
+    try {
+      const { session, credentials } = await this.prisma.$transaction(async tx => {
+        // Same lock order as register(); the Google id last, so a double submit waits here.
+        await this.otp.lock(tx, `phone:${phone}`);
+        await this.otp.lock(tx, `email:${email}`);
+        await this.otp.lock(tx, `google:${sub}`);
+        if (await tx.user.findUnique({ where: { googleSub: sub } })) throw new ConflictException(ErrorCode.GOOGLE_ALREADY_LINKED);
+        const byPhone = await tx.user.findUnique({ where: { phone } });
+        const byEmail = await tx.user.findUnique({ where: { email } });
+        if (byPhone && !isReplaceable(byPhone)) {
+          throw new ConflictException({ code: ErrorCode.PHONE_TAKEN, fields: { phone: PHONE_TAKEN_GOOGLE_MSG } });
+        }
+        if (byEmail && (!isReplaceable(byEmail) || (byPhone && byPhone.id !== byEmail.id))) {
+          throw new ConflictException({ code: ErrorCode.EMAIL_TAKEN, fields: { email: EMAIL_TAKEN_GOOGLE_MSG } });
+        }
+        const now = new Date();
+        const data = {
+          fullName, phone, email, googleSub: sub, googleEmail: email, passwordHash: GOOGLE_ONLY_PASSWORD_HASH,
+          mustChangePassword: false, emailVerifiedAt: now, locale,
+        };
+        const target = byPhone ?? byEmail;
+        const saved = target
+          ? await tx.user.update({ where: { id: target.id }, data })
+          : await tx.user.create({ data: { role: 'GUEST', ...data } });
+        return { session: await this.startSession(tx, saved.id, dto.remember ?? false, userAgent, now), credentials: saved };
+      });
+      return { accessToken: await this.tokens.signAccessToken(credentials), user: await this.getMe(credentials.id), session };
+    } catch (e) {
+      // Safety net for a race the locks did not cover: never a 500 for a taken value.
+      if (isUniqueOn(e, 'googleSub', 'google_sub')) throw new ConflictException(ErrorCode.GOOGLE_ALREADY_LINKED);
+      if (isUniqueOn(e, 'phone')) throw new ConflictException({ code: ErrorCode.PHONE_TAKEN, fields: { phone: PHONE_TAKEN_GOOGLE_MSG } });
+      if (isUniqueOn(e, 'email')) throw new ConflictException({ code: ErrorCode.EMAIL_TAKEN, fields: { email: EMAIL_TAKEN_GOOGLE_MSG } });
+      throw e;
+    }
+  }
+
+  // AUTH-20. The account email never changes; linking the same Google again is a no-op (no second audit row).
+  async linkGoogle(user: AuthUser, dto: GoogleLinkDto, ip?: string): Promise<Me> {
+    if (!GOOGLE_ROLES.includes(user.role)) throw new ForbiddenException(ErrorCode.FORBIDDEN);
+    const identity = await this.google.verify(dto.idToken);
+    try {
+      await this.prisma.$transaction(async tx => {
+        await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.id} FOR UPDATE`;
+        const current = await tx.user.findUnique({ where: { id: user.id } });
+        if (!current) throw new UnauthorizedException(ErrorCode.UNAUTHENTICATED);
+        if (!GOOGLE_ROLES.includes(current.role)) throw new ForbiddenException(ErrorCode.FORBIDDEN);
+        if (current.googleSub === identity.sub) return;
+        if (current.googleSub !== null) throw new ConflictException(ErrorCode.GOOGLE_ALREADY_LINKED);
+        const owner = await tx.user.findUnique({ where: { googleSub: identity.sub } });
+        if (owner) throw new ConflictException(ErrorCode.GOOGLE_ALREADY_LINKED);
+        await tx.user.update({ where: { id: user.id }, data: { googleSub: identity.sub, googleEmail: identity.email } });
+        await this.audit.log(user.id, 'user.link_google', 'user', user.id, undefined, { googleEmail: identity.email }, ip, tx);
+      });
+    } catch (e) {
+      if (isUniqueOn(e, 'googleSub', 'google_sub')) throw new ConflictException(ErrorCode.GOOGLE_ALREADY_LINKED);
+      throw e;
+    }
+    return this.getMe(user.id);
+  }
+
+  // AUTH-20: refused while the account has no usable password, so nobody locks themself out; set one via AUTH-07.
+  async unlinkGoogle(user: AuthUser, ip?: string): Promise<Me> {
+    if (!GOOGLE_ROLES.includes(user.role)) throw new ForbiddenException(ErrorCode.FORBIDDEN);
+    await this.prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.id} FOR UPDATE`;
+      const current = await tx.user.findUnique({ where: { id: user.id } });
+      if (!current) throw new UnauthorizedException(ErrorCode.UNAUTHENTICATED);
+      if (current.googleSub === null) return;
+      if (isUnusablePasswordHash(current.passwordHash)) throw new ConflictException(ErrorCode.CONFLICT_STATE);
+      await tx.user.update({ where: { id: user.id }, data: { googleSub: null, googleEmail: null } });
+      await this.audit.log(user.id, 'user.unlink_google', 'user', user.id, { googleEmail: current.googleEmail }, undefined, ip, tx);
+    });
+    return this.getMe(user.id);
+  }
+
+  // A-30. Reserved before the first await, like login(), so parallel calls respect the limit.
+  private takeGoogleAttempt(ip?: string): void {
+    if (ip === undefined) return;
+    if (this.googleLimiter.isBlocked(ip)) throw new HttpException(ErrorCode.TOO_MANY_REQUESTS, HttpStatus.TOO_MANY_REQUESTS);
+    this.googleLimiter.record(ip);
   }
 
   // AUTH-T2: one session row + lastLoginAt, inside the caller's transaction.
@@ -481,6 +631,8 @@ export class AuthService {
       contactPhone: u.contactPhone,
       zaloUrl: u.zaloUrl,
       facebookUrl: u.facebookUrl,
+      googleLinked: u.googleSub != null,
+      googleEmail: u.googleEmail ?? null,
     };
     if (u.role === 'BOSS' || u.role === 'MANAGER') {
       me.buildings = await this.prisma.building.findMany({

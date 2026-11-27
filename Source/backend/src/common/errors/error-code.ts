@@ -34,6 +34,10 @@ export enum ErrorCode {
   UPLOAD_NOT_CONFIGURED = 'UPLOAD_NOT_CONFIGURED',
   WEBHOOK_NOT_CONFIGURED = 'WEBHOOK_NOT_CONFIGURED', // Q-P4-35
   CHAT_UNAVAILABLE = 'CHAT_UNAVAILABLE', // CHAT-06
+  GOOGLE_UNAVAILABLE = 'GOOGLE_UNAVAILABLE', // AUTH-19
+  GOOGLE_TOKEN_INVALID = 'GOOGLE_TOKEN_INVALID', // AUTH-18, AUTH-19
+  GOOGLE_NOT_ALLOWED = 'GOOGLE_NOT_ALLOWED', // AUTH-17
+  GOOGLE_ALREADY_LINKED = 'GOOGLE_ALREADY_LINKED', // AUTH-18, AUTH-20
   INTERNAL_ERROR = 'INTERNAL_ERROR',
 }
 
@@ -112,6 +116,14 @@ export const ERRORS: Record<ErrorCode, { status: number; message: string }> = {
   [ErrorCode.UPLOAD_NOT_CONFIGURED]: { status: 503, message: 'Chưa cấu hình tải ảnh' },
   [ErrorCode.WEBHOOK_NOT_CONFIGURED]: { status: 503, message: 'Chưa cấu hình nhận tiền qua ngân hàng' },
   [ErrorCode.CHAT_UNAVAILABLE]: { status: 503, message: 'Trợ lý đang bận, vui lòng thử lại sau' },
+  // D-50, AUTH-17..AUTH-20 (wording proposed in docs/change-google-login/PLAN.md §2.4).
+  [ErrorCode.GOOGLE_UNAVAILABLE]: { status: 503, message: 'Chưa đăng nhập được bằng Google, vui lòng thử lại sau' },
+  [ErrorCode.GOOGLE_TOKEN_INVALID]: { status: 401, message: 'Không xác minh được tài khoản Google. Vui lòng thử lại.' },
+  [ErrorCode.GOOGLE_NOT_ALLOWED]: {
+    status: 403,
+    message: 'Tài khoản quản lý không dùng đăng nhập Google. Hãy đăng nhập bằng số điện thoại và mật khẩu.',
+  },
+  [ErrorCode.GOOGLE_ALREADY_LINKED]: { status: 409, message: 'Tài khoản Google này đã được liên kết với tài khoản khác' },
   [ErrorCode.INTERNAL_ERROR]: {
     status: 500,
     message: 'Có lỗi xảy ra, vui lòng thử lại sau',

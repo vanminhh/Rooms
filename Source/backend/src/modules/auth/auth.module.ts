@@ -6,6 +6,7 @@ import { MustChangePasswordGuard } from '../../common/guards/must-change-passwor
 import { RolesGuard } from '../../common/guards/roles.guard.js';
 import { AuditModule } from '../audit/audit.module.js';
 import { MailerModule } from '../mailer/mailer.module.js';
+import { GoogleService } from './google.service.js';
 import { OtpService } from './otp.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
@@ -19,6 +20,7 @@ import { TokenService } from './token.service.js';
   providers: [
     TokenService,
     OtpService,
+    GoogleService,
     AuthService,
     ManagersService,
     // Order matters: authenticate, then password-change check, then role check.

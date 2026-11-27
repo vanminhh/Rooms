@@ -185,6 +185,8 @@ model User {
   facebookUrl        String?   @map("facebook_url")
   lastLoginAt        DateTime? @map("last_login_at") @db.Timestamptz
   emailVerifiedAt    DateTime? @map("email_verified_at") @db.Timestamptz // AUTH-12
+  googleSub          String?   @unique @map("google_sub") @db.VarChar(255) // AUTH-17, never sent to the client
+  googleEmail        String?   @map("google_email") @db.VarChar(255) // AUTH-20, shown read only
   locale             String    @default("vi") @db.VarChar(2) // 'vi' | 'en', CHECK users_locale (AUTH-15)
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz

@@ -43,6 +43,31 @@ export class LoginDto {
   portal?: 'TENANT' | 'STAFF';
 }
 
+// AUTH-17..AUTH-20 (D-50). A Google ID token is a JWT of about 1 KB; 4096 leaves room and stops oversized bodies.
+const GOOGLE_TOKEN_MSG = 'Thông tin đăng nhập Google không hợp lệ';
+
+export class GoogleLoginDto {
+  @IsString({ message: GOOGLE_TOKEN_MSG })
+  @IsNotEmpty({ message: GOOGLE_TOKEN_MSG })
+  @MaxLength(4096, { message: GOOGLE_TOKEN_MSG })
+  idToken: string;
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsIn(['TENANT', 'STAFF'], { message: 'Lối vào không hợp lệ' })
+  portal?: 'TENANT' | 'STAFF';
+
+  @IsOptional()
+  @IsBoolean({ message: 'Giá trị ghi nhớ đăng nhập không hợp lệ' })
+  remember?: boolean;
+}
+
+export class GoogleLinkDto {
+  @IsString({ message: GOOGLE_TOKEN_MSG })
+  @IsNotEmpty({ message: GOOGLE_TOKEN_MSG })
+  @MaxLength(4096, { message: GOOGLE_TOKEN_MSG })
+  idToken: string;
+}
+
 export class ChangePasswordDto {
   @IsString({ message: 'Vui lòng nhập mật khẩu hiện tại' })
   @IsNotEmpty({ message: 'Vui lòng nhập mật khẩu hiện tại' })
@@ -75,6 +100,26 @@ export class RegisterDto {
   @IsString({ message: PASSWORD_MSG })
   @MinLength(PASSWORD_MIN_LENGTH, { message: PASSWORD_MSG })
   password: string;
+}
+
+// AUTH-18: "Cập nhật thông tin" after the first Google login; phone and name as AUTH-11, the email comes from the token.
+export class GoogleCompleteDto {
+  @IsString({ message: GOOGLE_TOKEN_MSG })
+  @IsNotEmpty({ message: GOOGLE_TOKEN_MSG })
+  @MaxLength(4096, { message: GOOGLE_TOKEN_MSG })
+  signupToken: string;
+
+  @Matches(PHONE_RE, { message: PHONE_MSG })
+  phone: string;
+
+  @IsString({ message: NAME_MSG })
+  @Matches(/\S/, { message: NAME_MSG })
+  @MaxLength(100, { message: 'Họ và tên tối đa 100 ký tự' })
+  fullName: string;
+
+  @IsOptional()
+  @IsBoolean({ message: 'Giá trị ghi nhớ đăng nhập không hợp lệ' })
+  remember?: boolean;
 }
 
 // AUTH-12, AUTH-13: the account is found by its phone; the code was mailed to its email.

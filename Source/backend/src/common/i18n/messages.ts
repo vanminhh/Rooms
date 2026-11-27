@@ -35,6 +35,10 @@ export const ERRORS_EN: Record<ErrorCode, string> = {
   UPLOAD_NOT_CONFIGURED: 'Image uploads have not been configured',
   WEBHOOK_NOT_CONFIGURED: 'Bank payments have not been configured',
   CHAT_UNAVAILABLE: 'The assistant is busy. Please try again later',
+  GOOGLE_UNAVAILABLE: 'Google sign-in is unavailable. Please try again later',
+  GOOGLE_TOKEN_INVALID: 'Could not verify your Google account. Please try again.',
+  GOOGLE_NOT_ALLOWED: 'Staff accounts do not use Google sign-in. Please sign in with your phone number and password.',
+  GOOGLE_ALREADY_LINKED: 'This Google account is already linked to another account',
   INTERNAL_ERROR: 'Something went wrong. Please try again later',
 };
 
@@ -90,6 +94,10 @@ export const FIELDS_EN: Record<string, string> = {
   'Họ và tên tối đa 100 ký tự': 'Full name must be at most 100 characters',
   'Số điện thoại đã có tài khoản. Hãy đăng nhập hoặc dùng Quên mật khẩu': 'This phone number already has an account. Please sign in or use Forgot password',
   'Email đã được dùng cho tài khoản khác': 'This email is already used by another account',
+  // AUTH-18, AUTH-19 (D-50)
+  'Số điện thoại đã có tài khoản. Hãy đăng nhập bằng mật khẩu rồi bấm "Liên kết Google"': 'This phone number already has an account. Sign in with your password, then press "Link Google"',
+  'Email này đã có tài khoản. Hãy đăng nhập bằng mật khẩu rồi bấm "Liên kết Google"': 'This email already has an account. Sign in with your password, then press "Link Google"',
+  'Thông tin đăng nhập Google không hợp lệ': 'Invalid Google sign-in data',
   'Email đã được sử dụng': 'This email is already in use',
   'Mật khẩu hiện tại không đúng': 'The current password is incorrect',
   'Mật khẩu mới phải khác mật khẩu hiện tại': 'The new password must differ from the current password',

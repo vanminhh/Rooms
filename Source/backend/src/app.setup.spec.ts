@@ -784,6 +784,11 @@ const EXPECTED: [string, number, string][] = [
   ['UPLOAD_NOT_CONFIGURED', 503, 'Chưa cấu hình tải ảnh'],
   ['WEBHOOK_NOT_CONFIGURED', 503, 'Chưa cấu hình nhận tiền qua ngân hàng'], // Q-P4-35
   ['CHAT_UNAVAILABLE', 503, 'Trợ lý đang bận, vui lòng thử lại sau'], // CHAT-06
+  // D-50: statuses from 01-architecture, wording [ASSUMPTION] docs/change-google-login/PLAN.md §2.4
+  ['GOOGLE_UNAVAILABLE', 503, 'Chưa đăng nhập được bằng Google, vui lòng thử lại sau'],
+  ['GOOGLE_TOKEN_INVALID', 401, 'Không xác minh được tài khoản Google. Vui lòng thử lại.'],
+  ['GOOGLE_NOT_ALLOWED', 403, 'Tài khoản quản lý không dùng đăng nhập Google. Hãy đăng nhập bằng số điện thoại và mật khẩu.'],
+  ['GOOGLE_ALREADY_LINKED', 409, 'Tài khoản Google này đã được liên kết với tài khoản khác'],
   ['RATE_PLAN_MISSING', 409, 'Chưa có đơn giá được duyệt cho kỳ này'],
   ['PENDING_REQUEST_EXISTS', 409, 'Đã có yêu cầu đang chờ xử lý'],
   ['WEBHOOK_SIGNATURE_INVALID', 401, 'Chữ ký webhook không hợp lệ'],
@@ -793,9 +798,9 @@ const EXPECTED: [string, number, string][] = [
 ];
 
 describe('01-architecture#error-codes: ErrorCode and ERRORS table', () => {
-  it('01-architecture: ErrorCode has exactly 34 members including WRONG_PORTAL (AUTH-16), WEBHOOK_NOT_CONFIGURED (Q-P4-35) and CHAT_UNAVAILABLE (CHAT-06), value = name', () => {
+  it('01-architecture: ErrorCode has exactly 38 members including WRONG_PORTAL (AUTH-16), WEBHOOK_NOT_CONFIGURED (Q-P4-35), CHAT_UNAVAILABLE (CHAT-06) and the four GOOGLE_* codes (AUTH-17..AUTH-20), value = name', () => {
     const members = Object.entries(ErrorCode);
-    expect(members).toHaveLength(34);
+    expect(members).toHaveLength(38);
     expect(members.every(([k, v]) => k === v)).toBe(true);
     expect(Object.keys(ErrorCode).sort()).toEqual(EXPECTED.map((e) => e[0]).sort());
   });

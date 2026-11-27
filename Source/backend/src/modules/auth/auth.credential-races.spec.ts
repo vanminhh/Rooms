@@ -10,6 +10,7 @@ import type { PrismaService } from '../../common/prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { MailerService } from '../mailer/mailer.service.js';
 import { AuthService } from './auth.service.js';
+import type { GoogleService } from './google.service.js';
 import type { OtpService } from './otp.service.js';
 import { TokenService } from './token.service.js';
 
@@ -36,7 +37,7 @@ describe('BE-P3-17 / AUTH-T3: stale credential work cannot undo a staff reset', 
     const prisma = fake as unknown as PrismaService;
     tokens = new TokenService(new JwtService(), prisma);
     mail.sendMail.mockReset();
-    service = new AuthService(prisma, tokens, new AuditService(prisma), mail as unknown as MailerService, {} as OtpService);
+    service = new AuthService(prisma, tokens, new AuditService(prisma), mail as unknown as MailerService, {} as OtpService, {} as GoogleService);
   });
   afterEach(() => {
     vi.restoreAllMocks();

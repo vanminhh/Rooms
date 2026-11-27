@@ -33,17 +33,17 @@ Out: Google for MANAGER / BOSS; matching or merging accounts by email (AUTH-14);
 
 - [x] **BE-GG-01** ⏸ CP-1 · Spec edits of PLAN.md §4 (no code): D-50, A-30, AUTH-17..20 with API rows and acceptance lines, four error codes, the `users` planned-change row, AUD-01, the 30-frontend rows, KIT-14.
   Done when: every item is in `docs/spec/`; `git diff --stat` lists only `docs/`; links resolve.
-- [ ] **BE-GG-02** Install `google-auth-library@11.3.4` (exact version, approved 27/11/2026).
+- [x] **BE-GG-02** Install `google-auth-library@11.3.4` (exact version, approved 27/11/2026).
   Done when: `package.json` has `"google-auth-library": "11.3.4"`, the lock file is updated, `npm run build` passes.
-- [ ] **BE-GG-03** ⏸ Ask the owner before creating the migration. `schema.prisma` (`googleSub`, `googleEmail`), migration `<ts>_google_login`, `constraints.sql` (`users_google_sub_key`, `users_google_pair`, `users_google_sub_not_staff`), 4 checker scenarios (PLAN.md §2.6 + the pair check).
+- [x] **BE-GG-03** ⏸ Ask the owner before creating the migration. `schema.prisma` (`googleSub`, `googleEmail`), migration `<ts>_google_login`, `constraints.sql` (`users_google_sub_key`, `users_google_pair`, `users_google_sub_not_staff`), 4 checker scenarios (PLAN.md §2.6 + the pair check).
   Done when: offline `migrate diff` gives the written SQL, it applies to the old schema in PGlite, `node prisma/check-constraints.mjs . prisma` prints the new total with every scenario green (report the real count). Not applied to the dev DB.
-- [ ] **BE-GG-04** Four `GOOGLE_*` codes (vi text from PLAN.md §2.4, en in `messages.ts`); `GOOGLE_ONLY_PASSWORD_HASH` + `isUnusablePasswordHash`; `login()` uses the helper.
+- [x] **BE-GG-04** Four `GOOGLE_*` codes (vi text from PLAN.md §2.4, en in `messages.ts`); `GOOGLE_ONLY_PASSWORD_HASH` + `isUnusablePasswordHash`; `login()` uses the helper.
   Done when: `app.setup.spec.ts` counts the real new number and checks status + text; the English-catalog test has no missing code; `AUTH-18: a Google-only account logging in with any password gets INVALID_CREDENTIALS` passes.
-- [ ] **BE-GG-05** `GoogleService.verify` (AUTH-19) + DTOs.
+- [x] **BE-GG-05** `GoogleService.verify` (AUTH-19) + DTOs.
   Done when: tests `AUTH-19: …` for wrong `aud`, wrong `iss`, expired, bad signature, `email_verified = false`, missing `sub`/`email`, empty `GOOGLE_CLIENT_ID` (503) and network failure (503) pass with a fake `OAuth2Client`.
-- [ ] **BE-GG-06** `loginWithGoogle` + `completeGoogleSignup` + routes; `Me.googleLinked`, `Me.googleEmail`; limiter A-30.
+- [x] **BE-GG-06** `loginWithGoogle` + `completeGoogleSignup` + routes; `Me.googleLinked`, `Me.googleEmail`; limiter A-30.
   Done when: every AUTH-17, AUTH-18 and A-30 row of PLAN.md §5 passes; `ME_KEYS` tests updated.
-- [ ] **BE-GG-07** ⏸ CP-2 · `linkGoogle` / `unlinkGoogle` + audit `user.link_google` / `user.unlink_google`.
+- [x] **BE-GG-07** ⏸ CP-2 · `linkGoogle` / `unlinkGoogle` + audit `user.link_google` / `user.unlink_google`.
   Done when: every AUTH-20 row of PLAN.md §5 passes, including: email unchanged when the Google email differs, `googleEmail` stored, unlink refused without a password and allowed after `reset-password`, both columns cleared. Then stop and report BE-GG-02..07 (`npm run lint`, `test`, `build`, check-constraints with the real count); migration created, not applied.
 - [ ] **BE-GG-08** ⏸ CP-3 · Ask the owner before applying the migration to the dev DB; after approval apply it, run `test/auth-google.e2e-spec.ts` (fake Google, one fixture per case) and `npm run test:e2e` one file at a time.
   Done when: real counts of each command reported; `migrate status` up to date.
@@ -69,4 +69,6 @@ Answered 27/11/2026, PLAN.md §6, all as proposed: OQ-GG-1 Google's own button (
 
 ## Issues log
 
-- (none yet)
+- 27/11/2026 · BE-GG-02 · `npm install` of the approved package removed `@electric-sql/pglite` (installed with `--no-save`, LESSONS line 80); reinstalled with `npm install --no-save @electric-sql/pglite@0.2` before the DB check. Not in package.json.
+- 27/11/2026 · BE-GG-03 · `npx prisma format` realigned the whole schema; reverted that file and added the two columns by hand (LESSONS).
+- 27/11/2026 · CP-2 · checked: offline replay of all 16 migrations in PGlite (the new one applies on top of the real history); `check-constraints` 132/132; `npm run test` 152 files / 3039 tests passed; lint 0 errors (4 old warnings, none in the new files); build passes. Google itself is not called by any test (GoogleService test uses a local RSA key; HTTP tests replace GoogleService).

@@ -159,3 +159,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Nest skips its own global JSON parser when any mounted middleware function is named `jsonParser`; wrap a route-only `express.json()` in a differently named function (CHAT-11, 27/11/2026).
 - FE-P2-15/UI-23: pass test concurrency directly to node --test for a bounded full-suite rerun. NODE_OPTIONS rejects --test-concurrency.
 - The chat attach folder icon (commit 34a3796) was also swapped in as the brand logo in every layout; a change to a chat-only icon must not touch `logoSrc` or `.rooms-brand-mark` (restored 27/11/2026).
+- Do not run `npx prisma format` to add a field: it realigns every model (262 lines of diff for 2 new columns); edit `schema.prisma` by hand and check with `prisma validate` [BE-GG-03, 27/11/2026].

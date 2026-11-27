@@ -5,6 +5,7 @@ import type { PrismaService } from '../../common/prisma/prisma.service.js';
 import type { AuditService } from '../audit/audit.service.js';
 import type { MailerService } from '../mailer/mailer.service.js';
 import { AuthService } from './auth.service.js';
+import type { GoogleService } from './google.service.js';
 import type { OtpService } from './otp.service.js';
 import type { TokenService } from './token.service.js';
 
@@ -28,7 +29,7 @@ it('AUTH-12 / CON-07: an already checked OTP cannot log in after the account bec
     refreshExpiresAt: vi.fn(() => new Date('2027-01-01')),
   };
   const service = new AuthService(fake as unknown as PrismaService, tokens as unknown as TokenService,
-    {} as AuditService, {} as MailerService, otp as unknown as OtpService);
+    {} as AuditService, {} as MailerService, otp as unknown as OtpService, {} as GoogleService);
 
   await expect(service.verifyEmail({ phone, code: '123456' })).rejects.toBeInstanceOf(BadRequestException);
   expect(otp.markUsed).not.toHaveBeenCalled();
@@ -43,7 +44,7 @@ it('AUTH-01 / CON-07: a password attempt on a pending tenant takes the same Argo
     phone, role: 'TENANT', isActive: false, passwordHash: '!pending-contract-tenant',
   } });
   const service = new AuthService(fake as unknown as PrismaService, {} as TokenService,
-    {} as AuditService, {} as MailerService, {} as OtpService);
+    {} as AuditService, {} as MailerService, {} as OtpService, {} as GoogleService);
   const verify = vi.spyOn(argon2, 'verify');
   try {
     await expect(service.login({ phone: '0912345679', password: 'invalid-test-password' })).rejects.toBeInstanceOf(UnauthorizedException);

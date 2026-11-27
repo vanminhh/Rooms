@@ -6,6 +6,9 @@ CREATE UNIQUE INDEX users_one_boss ON users (role) WHERE role = 'BOSS';
 ALTER TABLE users ADD CONSTRAINT users_phone_vn CHECK (phone ~ '^0[0-9]{9}$');
 ALTER TABLE users ADD CONSTRAINT users_contact_phone_vn CHECK (contact_phone IS NULL OR contact_phone ~ '^0[0-9]{9}$');
 ALTER TABLE users ADD CONSTRAINT users_locale CHECK (locale IN ('vi', 'en')); -- AUTH-15 (EX-1)
+-- Google sign-in (D-50): the link is a pair, and staff never hold one (AUTH-17, AUTH-20)
+ALTER TABLE users ADD CONSTRAINT users_google_pair CHECK ((google_sub IS NULL) = (google_email IS NULL));
+ALTER TABLE users ADD CONSTRAINT users_google_sub_not_staff CHECK (google_sub IS NULL OR role IN ('GUEST', 'TENANT'));
 
 -- Mã xác minh email (AUTH-13, EX-1): email chữ thường, tối đa 5 lượt sai, mỗi email chỉ một mã chưa dùng
 ALTER TABLE email_otps ADD CONSTRAINT email_otps_email_format CHECK (email = lower(email) AND email LIKE '%_@_%._%' AND length(email) <= 255);
