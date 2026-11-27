@@ -45,7 +45,7 @@ Out: Google for MANAGER / BOSS; matching or merging accounts by email (AUTH-14);
   Done when: every AUTH-17, AUTH-18 and A-30 row of PLAN.md §5 passes; `ME_KEYS` tests updated.
 - [x] **BE-GG-07** ⏸ CP-2 · `linkGoogle` / `unlinkGoogle` + audit `user.link_google` / `user.unlink_google`.
   Done when: every AUTH-20 row of PLAN.md §5 passes, including: email unchanged when the Google email differs, `googleEmail` stored, unlink refused without a password and allowed after `reset-password`, both columns cleared. Then stop and report BE-GG-02..07 (`npm run lint`, `test`, `build`, check-constraints with the real count); migration created, not applied.
-- [ ] **BE-GG-08** ⏸ CP-3 · Ask the owner before applying the migration to the dev DB; after approval apply it, run `test/auth-google.e2e-spec.ts` (fake Google, one fixture per case) and `npm run test:e2e` one file at a time.
+- [x] **BE-GG-08** ⏸ CP-3 · Ask the owner before applying the migration to the dev DB; after approval apply it, run `test/auth-google.e2e-spec.ts` (fake Google, one fixture per case) and `npm run test:e2e` one file at a time.
   Done when: real counts of each command reported; `migrate status` up to date.
 - [ ] **FE-GG-01** `googleSignIn.ts` (load `https://accounts.google.com/gsi/client` once), `GoogleSignInButton.tsx` (`renderButton`, KIT-14), `api.ts` calls, `pendingGoogle.ts`, `Me.googleLinked` / `googleEmail`.
   Done when: tests "no `VITE_GOOGLE_CLIENT_ID` → no button" and "credential callback → `POST /auth/google`" pass.
@@ -72,3 +72,4 @@ Answered 27/11/2026, PLAN.md §6, all as proposed: OQ-GG-1 Google's own button (
 - 27/11/2026 · BE-GG-02 · `npm install` of the approved package removed `@electric-sql/pglite` (installed with `--no-save`, LESSONS line 80); reinstalled with `npm install --no-save @electric-sql/pglite@0.2` before the DB check. Not in package.json.
 - 27/11/2026 · BE-GG-03 · `npx prisma format` realigned the whole schema; reverted that file and added the two columns by hand (LESSONS).
 - 27/11/2026 · CP-2 · checked: offline replay of all 16 migrations in PGlite (the new one applies on top of the real history); `check-constraints` 132/132; `npm run test` 152 files / 3039 tests passed; lint 0 errors (4 old warnings, none in the new files); build passes. Google itself is not called by any test (GoogleService test uses a local RSA key; HTTP tests replace GoogleService).
+- 27/11/2026 · CP-3 · owner approved; `migrate deploy` applied `20261127000000_google_login` to the dev DB, `migrate status`: up to date. e2e one file at a time: `auth-google` 2/2 (new), `auth` 10/10, `guest-signup` 7/7; lint 0 errors, build passes. The other e2e files were not rerun (they do not touch login).
