@@ -191,6 +191,8 @@ test('UI-12, FE-EX-10, FE-EX-11: public and auth pages and features keep display
     'pages/tenant/TenantAccountPage.tsx', 'features/auth/AuthFrame.tsx',
     'features/auth/ChangePasswordForm.tsx', 'features/auth/ProfileForm.tsx',
     'features/auth/schemas.ts', 'features/auth/pendingVerification.ts',
+    // D-50: Google sign-in pages and pieces are public/auth/guest/tenant text too (LOC-01).
+    'pages/public/GoogleProfilePage.tsx', 'features/auth/GoogleSignIn.tsx', 'features/auth/GoogleLinkCard.tsx', 'features/auth/pendingGoogle.ts', 'features/auth/googleClient.ts',
     'components/FormFields.tsx', 'app/RequireAuth.tsx',
     'shared/api.ts', 'shared/form-errors.ts',
     'pages/tenant/TenantContractsPage.tsx', 'pages/tenant/TenantContractDetailPage.tsx', 'pages/tenant/TenantContractPrintPage.tsx',

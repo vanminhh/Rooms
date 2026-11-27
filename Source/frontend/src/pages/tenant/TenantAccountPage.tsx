@@ -2,6 +2,7 @@ import { useI18n } from '../../shared/i18n'
 import { ElevatedCard, SectionHeading } from '../../components'
 import { ChangePasswordForm } from '../../features/auth/ChangePasswordForm'
 import { EmailForm } from '../../features/auth/ProfileForm'
+import { GoogleLinkCard } from '../../features/auth/GoogleLinkCard'
 import '../../features/auth/auth.css'
 import '../../features/auth/forgot-password.css'
 import '../../features/auth/account.css'
@@ -26,6 +27,7 @@ export function TenantAccountPage() {
         </header>
         <ChangePasswordForm afterSuccess="stay" layout="page" />
       </ElevatedCard>
+      <GoogleLinkCard />
     </div>
   </div>
 }

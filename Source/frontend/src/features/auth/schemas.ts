@@ -37,11 +37,18 @@ export const registerSchema = (t: Translate) => z.object({
   password: newPasswordRule(t),
 })
 
+// AUTH-18: 'Cập nhật thông tin' after the first Google login; phone and name as AUTH-11.
+export const googleProfileSchema = (t: Translate) => z.object({
+  phone: phoneRule(t),
+  fullName: z.string().trim().min(1, t('auth.validation.nameRequired')).max(100, t('auth.validation.nameLength')),
+})
+
 // AUTH-12, AUTH-13: exactly 6 digits.
 export const verifyEmailSchema = (t: Translate) => z.object({
   code: z.string().regex(/^[0-9]{6}$/, t('auth.validation.code')),
 })
 
+export type GoogleProfileValues = z.infer<ReturnType<typeof googleProfileSchema>>
 export type RegisterValues = z.infer<ReturnType<typeof registerSchema>>
 export type VerifyEmailValues = z.infer<ReturnType<typeof verifyEmailSchema>>
 export type LoginValues = z.infer<ReturnType<typeof loginSchema>>

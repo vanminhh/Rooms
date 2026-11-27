@@ -20,6 +20,8 @@ export interface Me {
   contactPhone: string | null
   zaloUrl: string | null
   facebookUrl: string | null
+  googleLinked: boolean // AUTH-20
+  googleEmail: string | null // AUTH-20: shown read only
   buildings?: MeBuilding[] // BOSS and MANAGER only
 }
 
@@ -92,4 +94,32 @@ export function resendCodeRequest(input: { phone: string }) {
 
 export function getPublicContact() {
   return apiRequest<PublicContact | null>('/public/contact')
+}
+
+// AUTH-17, AUTH-18 (D-50): either a session, or the sign-up token for "Cập nhật thông tin" (nothing is created yet).
+export type GoogleLoginResult =
+  | { status: 'LOGGED_IN'; accessToken: string; user: Me }
+  | { status: 'NEEDS_PROFILE'; signupToken: string; email: string; fullName: string | null }
+
+export function googleLoginRequest(input: { idToken: string; portal?: 'TENANT' | 'STAFF'; remember: boolean }) {
+  return apiRequest<GoogleLoginResult>('/auth/google', {
+    method: 'POST',
+    body: { idToken: input.idToken, portal: input.portal, remember: input.remember },
+  })
+}
+
+export function googleCompleteRequest(input: { signupToken: string; phone: string; fullName: string }) {
+  return apiRequest<{ accessToken: string; user: Me }>('/auth/google/complete', {
+    method: 'POST',
+    body: { signupToken: input.signupToken, phone: input.phone, fullName: input.fullName },
+  })
+}
+
+// AUTH-20: GUEST and TENANT only; the account email never changes.
+export function linkGoogleRequest(input: { idToken: string }) {
+  return apiRequest<Me>('/auth/me/google/link', { method: 'POST', body: { idToken: input.idToken } })
+}
+
+export function unlinkGoogleRequest() {
+  return apiRequest<Me>('/auth/me/google/unlink', { method: 'POST', body: {} })
 }

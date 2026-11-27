@@ -8,7 +8,7 @@ export function homeOf(role: Role): '/toi' | '/thue' | '/ql' {
 // Only in-app paths: no protocol-relative or absolute URLs, and never back to the login page (A7).
 export function safeNext(raw: string | null): string | null {
   if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) return null
-  if (raw.includes('://') || /^\/(dang-nhap|dang-ky|xac-minh-email)/.test(raw)) return null
+  if (raw.includes('://') || /^\/(dang-nhap|dang-ky|xac-minh-email|hoan-tat-google)/.test(raw)) return null
   return raw
 }
 

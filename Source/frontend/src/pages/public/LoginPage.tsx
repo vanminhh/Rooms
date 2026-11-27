@@ -8,6 +8,7 @@ import { Checkbox, FormError, IllustrationLabel, PasswordField, RoomsButton, Spi
 import { useAuth } from '../../app/auth-context'
 import { portalOf, postLoginPath, safeNext } from '../../app/guards'
 import { ContactInfo } from '../../features/auth/ContactInfo'
+import { GoogleLogin } from '../../features/auth/GoogleSignIn'
 import { writePending } from '../../features/auth/pendingVerification'
 import { loginSchema } from '../../features/auth/schemas'
 import type { LoginValues } from '../../features/auth/schemas'
@@ -25,7 +26,7 @@ export function LoginPage() {
   const contact = usePublicContact()
   const [formError, setFormError] = useState('')
   const schema = useMemo(() => loginSchema((key, params) => translate(key, params, lang)), [lang])
-  const { register, trigger, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<LoginValues>({
+  const { register, trigger, handleSubmit, setError, getValues, formState: { errors, isSubmitting } } = useForm<LoginValues>({
     resolver: zodResolver(schema),
     defaultValues: { phone: '', password: '', remember: false },
   })
@@ -113,6 +114,7 @@ export function LoginPage() {
             {isSubmitting ? <Spinner label={t('auth.signingIn')} /> : <span aria-hidden="true">→</span>}
           </RoomsButton>
         </form>
+        <GoogleLogin text="signin_with" portal={portal} remember={() => getValues('remember')} onError={setFormError} />
 
         <div className="auth-login-account-note">
           {!portal && <p>{t('auth.noAccount')} <Link to={signUpHref}>{t('auth.register')}</Link></p>}

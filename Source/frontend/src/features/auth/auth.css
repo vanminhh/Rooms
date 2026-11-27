@@ -265,3 +265,39 @@
   }
 }
 
+
+/* KIT-14 (D-50): Google's own button sits in a kit block; "hoặc" is a line separator built from kit tokens. */
+.rooms-theme .auth-google {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.rooms-theme .auth-google-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--rooms-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rooms-theme .auth-google-or::before,
+.rooms-theme .auth-google-or::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--rooms-line);
+}
+
+/* Height reserved for Google's 44 px button so the page does not jump when it appears. */
+.rooms-theme .auth-google-button {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.rooms-theme .auth-google-button[aria-busy="true"] {
+  pointer-events: none;
+  opacity: 0.6;
+}

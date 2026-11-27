@@ -47,17 +47,17 @@ Out: Google for MANAGER / BOSS; matching or merging accounts by email (AUTH-14);
   Done when: every AUTH-20 row of PLAN.md §5 passes, including: email unchanged when the Google email differs, `googleEmail` stored, unlink refused without a password and allowed after `reset-password`, both columns cleared. Then stop and report BE-GG-02..07 (`npm run lint`, `test`, `build`, check-constraints with the real count); migration created, not applied.
 - [x] **BE-GG-08** ⏸ CP-3 · Ask the owner before applying the migration to the dev DB; after approval apply it, run `test/auth-google.e2e-spec.ts` (fake Google, one fixture per case) and `npm run test:e2e` one file at a time.
   Done when: real counts of each command reported; `migrate status` up to date.
-- [ ] **FE-GG-01** `googleSignIn.ts` (load `https://accounts.google.com/gsi/client` once), `GoogleSignInButton.tsx` (`renderButton`, KIT-14), `api.ts` calls, `pendingGoogle.ts`, `Me.googleLinked` / `googleEmail`.
+- [x] **FE-GG-01** `googleSignIn.ts` (load `https://accounts.google.com/gsi/client` once), `GoogleSignInButton.tsx` (`renderButton`, KIT-14), `api.ts` calls, `pendingGoogle.ts`, `Me.googleLinked` / `googleEmail`.
   Done when: tests "no `VITE_GOOGLE_CLIENT_ID` → no button" and "credential callback → `POST /auth/google`" pass.
-- [ ] **FE-GG-02** Button on `LoginPage` and `RegisterPage`, hidden at `?loi-vao=quan-ly`; `LOGGED_IN` → AUTH-06 home, `NEEDS_PROFILE` → `/hoan-tat-google`.
+- [x] **FE-GG-02** Button on `LoginPage` and `RegisterPage`, hidden at `?loi-vao=quan-ly`; `LOGGED_IN` → AUTH-06 home, `NEEDS_PROFILE` → `/hoan-tat-google`.
   Done when: tests for `/dang-nhap`, `?loi-vao=thue` (button) and `?loi-vao=quan-ly` (no button) pass; `ui-30-login` and `auth-login-flow` updated where needed.
-- [ ] **FE-GG-03** `GoogleProfilePage` at `/hoan-tat-google` (last child of `GuestOnly`), `safeNext` refuses it.
+- [x] **FE-GG-03** `GoogleProfilePage` at `/hoan-tat-google` (last child of `GuestOnly`), `safeNext` refuses it.
   Done when: tests for submit, missing phone, `PHONE_TAKEN` under the phone field with a login link, no pending sign-up / expired, `safeNext('/hoan-tat-google') === null` pass; route-count tests updated.
-- [ ] **FE-GG-04** `GoogleLinkCard` on `/toi/tai-khoan` and `/thue/tai-khoan`: link, linked state with the Google email read only, unlink, `CONFLICT_STATE` → link to "Quên mật khẩu".
+- [x] **FE-GG-04** `GoogleLinkCard` on `/toi/tai-khoan` and `/thue/tai-khoan`: link, linked state with the Google email read only, unlink, `CONFLICT_STATE` → link to "Quên mật khẩu".
   Done when: tests for the three states pass.
-- [ ] **FE-GG-05** vi + en keys (PLAN.md §3), no hard-coded text (UI-12).
+- [x] **FE-GG-05** vi + en keys (PLAN.md §3), no hard-coded text (UI-12).
   Done when: the i18n parity test passes with the new keys.
-- [ ] **FE-GG-06** ⏸ CP-4 · `npm run lint`, `npm run build`, `npm run test:components`. Stop and report FE-GG-01..05.
+- [x] **FE-GG-06** ⏸ CP-4 · `npm run lint`, `npm run build`, `npm run test:components`. Stop and report FE-GG-01..05.
 - [ ] **QA-GG-01** Reviewer on the uncommitted changes (authorization); full report in the checkpoint; blocking findings fixed or listed with the reason.
 - [ ] **QA-GG-02** ⏸ CP-5 · Manual walk with the real `GOOGLE_CLIENT_ID` and a real Google account, Vietnamese and English, 360 px and desktop: the eight steps of PLAN.md QA-GG-02, plus: the linked card shows the Google email and the account email stays.
   Done when: every step has its real result.
@@ -73,3 +73,5 @@ Answered 27/11/2026, PLAN.md §6, all as proposed: OQ-GG-1 Google's own button (
 - 27/11/2026 · BE-GG-03 · `npx prisma format` realigned the whole schema; reverted that file and added the two columns by hand (LESSONS).
 - 27/11/2026 · CP-2 · checked: offline replay of all 16 migrations in PGlite (the new one applies on top of the real history); `check-constraints` 132/132; `npm run test` 152 files / 3039 tests passed; lint 0 errors (4 old warnings, none in the new files); build passes. Google itself is not called by any test (GoogleService test uses a local RSA key; HTTP tests replace GoogleService).
 - 27/11/2026 · CP-3 · owner approved; `migrate deploy` applied `20261127000000_google_login` to the dev DB, `migrate status`: up to date. e2e one file at a time: `auth-google` 2/2 (new), `auth` 10/10, `guest-signup` 7/7; lint 0 errors, build passes. The other e2e files were not rerun (they do not touch login).
+- 27/11/2026 · FE-GG-01 · the Node test loader cannot run `import.meta`, so the client ID is a Vite `define` (`__GOOGLE_CLIENT_ID__` from `VITE_GOOGLE_CLIENT_ID` via `loadEnv`) read through `typeof`; the helper file is `googleClient.ts` (a `googleSignIn.ts` clashed by letter case with `GoogleSignIn.tsx` on Windows).
+- 27/11/2026 · CP-4 · `npm run lint` 0, `npm run build` 0, `npm run test:components` 1088/1088 (13 new in `tests/gg/`; route-list tests updated for `/hoan-tat-google`). One earlier full run had PRC-08 red; that file passed 36/36 alone and in the next full run (timing under load). Not seen in a browser: the pane is signed in as the Boss, so the guest-only pages redirect; to be checked by hand at CP-5 with a real Client ID.

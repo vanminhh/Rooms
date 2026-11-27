@@ -108,6 +108,7 @@ function compileRoutes() {
     '../pages/guest/GuestViewingPage': stub('GuestViewingPage'),
     '../pages/public/RegisterPage': stub('RegisterPage'),
     '../pages/public/VerifyEmailPage': stub('VerifyEmailPage'),
+    '../pages/public/GoogleProfilePage': stub('GoogleProfilePage'), // AUTH-18
     './RequireAuth': { ...stub('RequireAuth'), ...stub('GuestOnly') },
   }
   const { routes } = compile('../../src/app/routes.tsx', id => { if (id in mods) return mods[id]; throw new Error(`unexpected import ${id}`) })

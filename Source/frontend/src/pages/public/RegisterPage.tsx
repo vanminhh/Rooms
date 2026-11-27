@@ -8,6 +8,7 @@ import { FormError, PasswordField, RoomsButton, Spinner, TextField } from '../..
 import { safeNext } from '../../app/guards'
 import { registerRequest } from '../../features/auth/api'
 import { AuthFrame } from '../../features/auth/AuthFrame'
+import { GoogleLogin } from '../../features/auth/GoogleSignIn'
 import { rememberSentCode } from '../../features/auth/pendingVerification'
 import { registerSchema } from '../../features/auth/schemas'
 import type { RegisterValues } from '../../features/auth/schemas'
@@ -96,6 +97,7 @@ export function RegisterPage() {
         {isSubmitting ? <Spinner label={t('auth.registering')} /> : <span aria-hidden="true">→</span>}
       </RoomsButton>
     </form>
+    <GoogleLogin text="signup_with" onError={setFormError} />
     <p className="auth-signup-switch">{t('auth.hasAccount')} <Link to="/" state={{ entry: true }}>{t('auth.login')}</Link></p>
   </AuthFrame>
 }
