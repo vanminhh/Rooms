@@ -87,7 +87,7 @@ function loadLayout(name, role, initialLanguage = 'vi') {
   const kit = Object.fromEntries(['RoomsHeader', 'RoomsButton', 'LanguageSwitch'].map(key => [key, () => null]))
   const modules = {
     'react/jsx-runtime': jsxRuntime,
-    'react-router': { Outlet: () => null, useNavigate: () => value => navigations.push(value) },
+    'react-router': { Outlet: () => null, useLocation: () => ({ pathname: '/ql' }), useNavigate: () => value => navigations.push(value) },
     '../components': kit,
     '../app/auth-context': { useAuth: () => ({ user: { role } }) },
     '../features/auth/useSignOut': { useSignOut: () => ({ signOut() {}, signingOut: false }) },
@@ -116,7 +116,7 @@ test('FE-P3-01/LOC-01: both staff roles see contract and plate lookup links in V
     const root = app.render()
     assert.equal(root.props.lang, 'vi')
     assert.equal(root.props.className, 'rooms-theme layout-staff')
-    const links = app.header(root).props.links
+    const links = app.header(root).props.links.flatMap(item => item.links ?? [item]) // KIT-15 groups
     assert.deepEqual(links.filter(link => ['/ql/hop-dong', '/ql/xe'].includes(link.href)), [
       { label: 'Hợp đồng', href: '/ql/hop-dong' },
       { label: 'Tra cứu xe', href: '/ql/xe' },

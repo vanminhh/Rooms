@@ -66,7 +66,7 @@ function loadStaffLayout(user) {
   const fakes = { Outlet: () => null, RoomsHeader: () => null, RoomsButton: () => null, BuildingSelector: () => null, BuildingSelectionProvider: () => null }
   const modules = {
     'react/jsx-runtime': jsxRuntime,
-    'react-router': { Outlet: fakes.Outlet, useNavigate: () => to => navigations.push(to) },
+    'react-router': { Outlet: fakes.Outlet, useLocation: () => ({ pathname: '/ql' }), useNavigate: () => to => navigations.push(to) },
     '../components': fakes,
     '../app/auth-context': { useAuth: () => ({ user }) },
     '../shared/i18n': { I18nProvider: () => null },
@@ -82,37 +82,49 @@ function loadStaffLayout(user) {
   return header.props.links
 }
 
+// KIT-15 (owner 27/11/2026): the 18 Boss links are grouped by task; a manager loses only the Boss-only ones.
+const BOSS_ONLY = ['Nhân sự', 'Duyệt giá', 'Giao dịch ngân hàng', 'Nhật ký', 'Cài đặt']
 const BOSS_MENU = [
   { label: 'Việc hôm nay', href: '/ql' },
-  { label: 'Tòa nhà', href: '/ql/toa-nha' },
-  { label: 'Nhân sự', href: '/ql/nhan-su' },
-  { label: 'Phòng', href: '/ql/phong' },
-  { label: 'Đơn giá', href: '/ql/don-gia' },
-  { label: 'Duyệt giá', href: '/ql/duyet-gia' },
-  { label: 'Lịch hẹn', href: '/ql/lich-hen' },
-  { label: 'Hợp đồng', href: '/ql/hop-dong' },
-  { label: 'Chốt chỉ số', href: '/ql/chi-so' },
-  { label: 'Hóa đơn', href: '/ql/hoa-don' },
-  { label: 'Giao dịch ngân hàng', href: '/ql/giao-dich' },
-  { label: 'Tra cứu xe', href: '/ql/xe' },
-  { label: 'Yêu cầu', href: '/ql/yeu-cau' },
-  { label: 'Thông báo', href: '/ql/thong-bao' },
-  { label: 'Báo cáo', href: '/ql/bao-cao' },
-  { label: 'Nhật ký', href: '/ql/nhat-ky' },
-  { label: 'Cài đặt', href: '/ql/cai-dat' },
+  { label: 'Nhà & phòng', links: [
+    { label: 'Tòa nhà', href: '/ql/toa-nha' },
+    { label: 'Phòng', href: '/ql/phong' },
+    { label: 'Đơn giá', href: '/ql/don-gia' },
+    { label: 'Duyệt giá', href: '/ql/duyet-gia' },
+  ] },
+  { label: 'Khách thuê', links: [
+    { label: 'Lịch hẹn', href: '/ql/lich-hen' },
+    { label: 'Hợp đồng', href: '/ql/hop-dong' },
+    { label: 'Yêu cầu', href: '/ql/yeu-cau' },
+    { label: 'Tra cứu xe', href: '/ql/xe' },
+    { label: 'Thông báo', href: '/ql/thong-bao' },
+  ] },
+  { label: 'Thu tiền', links: [
+    { label: 'Chốt chỉ số', href: '/ql/chi-so' },
+    { label: 'Hóa đơn', href: '/ql/hoa-don' },
+    { label: 'Giao dịch ngân hàng', href: '/ql/giao-dich' },
+  ] },
+  { label: 'Quản trị', links: [
+    { label: 'Nhân sự', href: '/ql/nhan-su' },
+    { label: 'Báo cáo', href: '/ql/bao-cao' },
+    { label: 'Nhật ký', href: '/ql/nhat-ky' },
+    { label: 'Cài đặt', href: '/ql/cai-dat' },
+  ] },
   { label: 'Tài khoản', href: '/ql/tai-khoan' },
 ]
-const MANAGER_MENU = BOSS_MENU.filter(item => !['Nhân sự', 'Duyệt giá', 'Giao dịch ngân hàng', 'Nhật ký', 'Cài đặt'].includes(item.label))
+const MANAGER_MENU = BOSS_MENU.map(item => item.links ? { ...item, links: item.links.filter(link => !BOSS_ONLY.includes(link.label)) } : item)
+const flat = menu => menu.flatMap(item => item.links ?? [item])
 
-test('FE-P2-02/FE-P3-01/FE-P4-01: Boss sees the 18 menu items including contracts, money pages and vehicle lookup', () => {
+test('FE-P2-02/FE-P3-01/FE-P4-01/KIT-15: Boss sees 6 top items (4 groups, "Việc hôm nay", "Tài khoản") holding the 18 links, money pages and vehicle lookup grouped', () => {
   assert.deepEqual(loadStaffLayout({ role: 'BOSS', buildings: [] }), BOSS_MENU)
-  assert.equal(BOSS_MENU.length, 18)
+  assert.equal(BOSS_MENU.length, 6)
+  assert.equal(flat(BOSS_MENU).length, 18)
 })
 
-test('FE-P2-02/FE-P3-01/FE-P4-01: a manager sees the same menu minus "Nhân sự", "Duyệt giá" and "Giao dịch ngân hàng" (13 items)', () => {
+test('FE-P2-02/FE-P3-01/FE-P4-01/KIT-15: a manager sees the same groups minus the 5 Boss-only links (13 links)', () => {
   assert.deepEqual(loadStaffLayout({ role: 'MANAGER', buildings: [] }), MANAGER_MENU)
-  assert.equal(MANAGER_MENU.length, 13)
-  assert.ok(!MANAGER_MENU.some(item => item.label === 'Nhân sự' || item.label === 'Duyệt giá'))
+  assert.equal(flat(MANAGER_MENU).length, 13)
+  assert.ok(!flat(MANAGER_MENU).some(item => BOSS_ONLY.includes(item.label)))
 })
 
 // ================= building-selection.ts: resolveSelection + sessionStorage (SCOPE-02, AUTH-08) =================

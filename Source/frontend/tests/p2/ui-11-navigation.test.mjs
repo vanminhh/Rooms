@@ -64,3 +64,14 @@ test('UI-11/KIT-09: header hover stays readable on sand and white hover is foote
   assert.match(css, /\.rooms-footer a:hover\s*\{[^}]*color:\s*#fff/)
   assert.doesNotMatch(css, /\.rooms-nav a:hover\s*,\s*\.rooms-footer a:hover/)
 })
+
+test('KIT-15/UI-08: nav groups open on click (not hover), expose expanded state, close on Escape/outside/link and mark the current group', () => {
+  assert.match(navigation, /export type RoomsLinkGroup = \{ label: string; links: RoomsLink\[\] \}/)
+  assert.match(navigation, /className="rooms-nav-group-toggle"[^\n]*aria-expanded=\{open\} aria-controls=\{listId\} onClick=\{onToggle\}/)
+  assert.match(navigation, /hidden=\{!open\}/)
+  assert.match(navigation, /event\.key === 'Escape' && openGroup !== null/)
+  assert.match(navigation, /addEventListener\('pointerdown'/)
+  assert.match(navigation, /'rooms-nav-group is-current'/)
+  assert.doesNotMatch(navigation + css, /mouseenter|onMouseEnter|\.rooms-nav-group:hover\s+\.rooms-nav-group-list/)
+  assert.match(css, /@media \(max-width: 1120px\)[\s\S]*\.rooms-nav-group-list \{[^}]*position: static/)
+})

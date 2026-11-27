@@ -58,7 +58,7 @@ Out: Google for MANAGER / BOSS; matching or merging accounts by email (AUTH-14);
 - [x] **FE-GG-05** vi + en keys (PLAN.md §3), no hard-coded text (UI-12).
   Done when: the i18n parity test passes with the new keys.
 - [x] **FE-GG-06** ⏸ CP-4 · `npm run lint`, `npm run build`, `npm run test:components`. Stop and report FE-GG-01..05.
-- [ ] **QA-GG-01** Reviewer on the uncommitted changes (authorization); full report in the checkpoint; blocking findings fixed or listed with the reason.
+- [x] **QA-GG-01** Reviewer on the uncommitted changes (authorization); full report in the checkpoint; blocking findings fixed or listed with the reason.
 - [ ] **QA-GG-02** ⏸ CP-5 · Manual walk with the real `GOOGLE_CLIENT_ID` and a real Google account, Vietnamese and English, 360 px and desktop: the eight steps of PLAN.md QA-GG-02, plus: the linked card shows the Google email and the account email stays.
   Done when: every step has its real result.
 
@@ -75,3 +75,4 @@ Answered 27/11/2026, PLAN.md §6, all as proposed: OQ-GG-1 Google's own button (
 - 27/11/2026 · CP-3 · owner approved; `migrate deploy` applied `20261127000000_google_login` to the dev DB, `migrate status`: up to date. e2e one file at a time: `auth-google` 2/2 (new), `auth` 10/10, `guest-signup` 7/7; lint 0 errors, build passes. The other e2e files were not rerun (they do not touch login).
 - 27/11/2026 · FE-GG-01 · the Node test loader cannot run `import.meta`, so the client ID is a Vite `define` (`__GOOGLE_CLIENT_ID__` from `VITE_GOOGLE_CLIENT_ID` via `loadEnv`) read through `typeof`; the helper file is `googleClient.ts` (a `googleSignIn.ts` clashed by letter case with `GoogleSignIn.tsx` on Windows).
 - 27/11/2026 · CP-4 · `npm run lint` 0, `npm run build` 0, `npm run test:components` 1088/1088 (13 new in `tests/gg/`; route-list tests updated for `/hoan-tat-google`). One earlier full run had PRC-08 red; that file passed 36/36 alone and in the next full run (timing under load). Not seen in a browser: the pane is signed in as the Boss, so the guest-only pages redirect; to be checked by hand at CP-5 with a real Client ID.
+- 27/11/2026 · QA-GG-01 · reviewer on `d4ca6dd..e82d265`: **DUYỆT**, no blocking finding. Fixed "nên sửa" 1: a call refused at the staff entry now counts toward A-30 (`takeGoogleAttempt` before the `portal = STAFF` check; test `A-30: calls refused at the staff entry count too`, 32/32). "Nên sửa" 2 (is the migration on dev?): yes, `migrate status` up to date at CP-3; Render/production still to apply at deploy.

@@ -71,7 +71,7 @@ Import từ `index.ts` tự tải `rooms.css`. CSS được giới hạn trong v
 
 | Component | Props chính | Chuyển từ An Lâm |
 |---|---|---|
-| `RoomsHeader` | `links: {label, href}[]`, `action?`, `homeHref?`, `logoSrc?` | Header, tên Rooms, menu di động; `logoSrc` hiện biểu tượng cửa vòm + chìa khóa cạnh chữ ROOMS |
+| `RoomsHeader` | `links: ({label, href} | {label, links})[]`, `currentPath?`, `accountHref?`, `action?`, `homeHref?`, `logoSrc?` | Header, tên Rooms, menu di động; `{label, links}` là nhóm bấm để mở (KIT-15); `logoSrc` hiện biểu tượng cửa vòm + chìa khóa cạnh chữ ROOMS |
 | `RoomsFooter` | `description`, `contact: ReactNode`, `links?` | Footer xanh trầm |
 | `RoomsButton` | Props button HTML, `variant: primary/sand/outline`, `magnetic?` | Nút hút theo chuột |
 | `SectionHeading` | `children`, `eyebrow?`, `description?` | Tiêu đề serif, chữ nghiêng |

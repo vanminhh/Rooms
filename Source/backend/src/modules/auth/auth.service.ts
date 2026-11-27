@@ -178,8 +178,8 @@ export class AuthService {
 
   // AUTH-17. Never looks an account up by email: an unlinked account with the same email is not logged into (AUTH-14).
   async loginWithGoogle(dto: GoogleLoginDto, userAgent?: string, ip?: string): Promise<GoogleLoginResult> {
+    this.takeGoogleAttempt(ip); // A-30: every call counts, a refused one too
     if (dto.portal === 'STAFF') throw new ForbiddenException(ErrorCode.GOOGLE_NOT_ALLOWED);
-    this.takeGoogleAttempt(ip);
     const identity = await this.google.verify(dto.idToken);
     const user = await this.prisma.user.findUnique({ where: { googleSub: identity.sub } });
     if (!user) {

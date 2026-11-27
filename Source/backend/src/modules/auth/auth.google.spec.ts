@@ -256,6 +256,11 @@ describe('AUTH-18: Google sign-up', () => {
     expect(res.body.error.code).toBe('INVALID_CREDENTIALS');
   });
 
+  it('A-30: calls refused at the staff entry count too', async () => {
+    for (let i = 0; i < 20; i++) expect((await post('/google', { idToken: 'tenant', portal: 'STAFF' })).status).toBe(403);
+    expect((await post('/google', { idToken: 'newcomer' })).status).toBe(429);
+  });
+
   it('A-30: the 21st Google call from one IP within 15 minutes -> 429', async () => {
     for (let i = 0; i < 20; i++) expect((await post('/google', { idToken: 'newcomer' })).status).toBe(200);
     const res = await post('/google', { idToken: 'newcomer' });

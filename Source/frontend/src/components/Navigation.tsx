@@ -1,11 +1,20 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import './Navigation.css'
 
 export type RoomsLink = { label: string; href: string }
+/** A header item that opens its links on click (KIT-15). */
+export type RoomsLinkGroup = { label: string; links: RoomsLink[] }
+export type RoomsNavItem = RoomsLink | RoomsLinkGroup
+
+const isGroup = (item: RoomsNavItem): item is RoomsLinkGroup => 'links' in item
+// Section roots such as '/' or '/ql' match only exactly, so they do not claim every page under them.
+const matchesPath = (href: string, path?: string) => path !== undefined && (path === href || (href.split('/').length > 2 && path.startsWith(`${href}/`)))
 
 type RoomsHeaderProps = {
-  links: RoomsLink[]
+  links: RoomsNavItem[]
+  /** Current pathname: the link (or group holding it) is marked as current. */
+  currentPath?: string
   supplementalLinks?: RoomsLink[]
   accountHref?: string
   action?: ReactNode
@@ -18,19 +27,34 @@ type RoomsHeaderProps = {
   exploreLabel?: string
 }
 
-export function RoomsHeader({ links, supplementalLinks = [], accountHref, action, homeHref = '/', logoSrc,
+export function RoomsHeader({ links, currentPath, supplementalLinks = [], accountHref, action, homeHref = '/', logoSrc,
   homeLabel = 'Rooms — Trang chủ', closeLabel = 'Đóng', menuLabel = 'Menu', mainNavLabel = 'Điều hướng chính', exploreLabel = 'Khám phá', // i18n-allow: Vietnamese kit defaults preserve existing callers.
 }: RoomsHeaderProps) {
   const [open, setOpen] = useState(false)
+  const [openGroup, setOpenGroup] = useState<string | null>(null)
   const panelId = useId()
   const toggle = useRef<HTMLButtonElement>(null)
+  const header = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    if (openGroup === null) return
+    const closeOutside = (event: PointerEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest('.rooms-nav-group')) setOpenGroup(null)
+    }
+    document.addEventListener('pointerdown', closeOutside)
+    return () => document.removeEventListener('pointerdown', closeOutside)
+  }, [openGroup])
 
   function closeMenu() {
     setOpen(false)
+    setOpenGroup(null)
   }
 
-  return <header className="rooms-header" onKeyDown={event => {
-    if (event.key === 'Escape' && open) {
+  return <header ref={header} className="rooms-header" onKeyDown={event => {
+    if (event.key === 'Escape' && openGroup !== null) {
+      header.current?.querySelector<HTMLButtonElement>(`[data-group="${CSS.escape(openGroup)}"]`)?.focus()
+      setOpenGroup(null)
+    } else if (event.key === 'Escape' && open) {
       closeMenu()
       toggle.current?.focus()
     }
@@ -44,7 +68,11 @@ export function RoomsHeader({ links, supplementalLinks = [], accountHref, action
     </button>
     <div id={panelId} className={open ? 'rooms-header-panel is-open' : 'rooms-header-panel'}>
       <nav className="rooms-nav" aria-label={mainNavLabel}>
-        {links.map(link => <a className={link.href === accountHref ? 'rooms-account-link' : undefined} key={`${link.label}-${link.href}`} href={link.href} onClick={closeMenu}>{link.label}</a>)}
+        {links.map(item => isGroup(item)
+          ? <RoomsNavGroup key={`group-${item.label}`} group={item} currentPath={currentPath} open={openGroup === item.label}
+            onToggle={() => setOpenGroup(value => value === item.label ? null : item.label)} onNavigate={closeMenu} />
+          : <a className={item.href === accountHref ? 'rooms-account-link' : undefined} key={`${item.label}-${item.href}`} href={item.href}
+            aria-current={matchesPath(item.href, currentPath) ? 'page' : undefined} onClick={closeMenu}>{item.label}</a>)}
       </nav>
       {supplementalLinks.length > 0 && <nav className="rooms-nav rooms-nav--supplemental" aria-label={exploreLabel}>
         {supplementalLinks.map(link => <a key={`${link.label}-${link.href}`} href={link.href} onClick={closeMenu}>{link.label}</a>)}
@@ -52,6 +80,23 @@ export function RoomsHeader({ links, supplementalLinks = [], accountHref, action
       {action && <div className="rooms-header-action" onClick={closeMenu}>{action}</div>}
     </div>
   </header>
+}
+
+function RoomsNavGroup({ group, currentPath, open, onToggle, onNavigate }: {
+  group: RoomsLinkGroup; currentPath?: string; open: boolean; onToggle: () => void; onNavigate: () => void
+}) {
+  const listId = useId()
+  const current = group.links.some(link => matchesPath(link.href, currentPath))
+  return <div className={current ? 'rooms-nav-group is-current' : 'rooms-nav-group'}>
+    <button type="button" className="rooms-nav-group-toggle" data-group={group.label} aria-expanded={open} aria-controls={listId} onClick={onToggle}>
+      {group.label}<span aria-hidden="true">{open ? '−' : '+'}</span>
+    </button>
+    <ul id={listId} className="rooms-nav-group-list" hidden={!open}>
+      {group.links.map(link => <li key={`${link.label}-${link.href}`}>
+        <a href={link.href} aria-current={matchesPath(link.href, currentPath) ? 'page' : undefined} onClick={onNavigate}>{link.label}</a>
+      </li>)}
+    </ul>
+  </div>
 }
 
 export function RoomsFooter({ description, contact, links = [], areaLinks = [], id,

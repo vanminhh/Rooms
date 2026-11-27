@@ -74,6 +74,76 @@
   border-radius: var(--rooms-radius-button);
 }
 
+/* KIT-15: a nav group opens its links in a paper card below the label. */
+.rooms-nav-group {
+  position: relative;
+}
+
+.rooms-nav-group-toggle {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rooms-nav-group-toggle span {
+  color: var(--rooms-gold-text);
+}
+
+.rooms-nav-group.is-current .rooms-nav-group-toggle,
+.rooms-nav a[aria-current="page"] {
+  font-weight: 700;
+}
+
+.rooms-nav-group.is-current .rooms-nav-group-toggle {
+  border-color: var(--rooms-gold);
+}
+
+.rooms-nav-group-toggle:focus-visible,
+.rooms-nav-group-list a:focus-visible {
+  outline: 2px solid var(--rooms-gold);
+  outline-offset: 2px;
+}
+
+.rooms-nav-group-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: -14px;
+  z-index: 40;
+  display: grid;
+  min-width: 210px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--rooms-line);
+  border-radius: var(--rooms-radius-card);
+  background: var(--rooms-paper);
+  box-shadow: 0 14px 34px #153d361f;
+}
+
+.rooms-nav-group-list[hidden] {
+  display: none;
+}
+
+.rooms-nav .rooms-nav-group-list a {
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+}
+
+.rooms-nav .rooms-nav-group-list a[aria-current="page"] {
+  background: #153d360d;
+}
+
 .rooms-header-action {
   flex: 0 0 auto;
 }
@@ -180,6 +250,16 @@
     color: var(--rooms-gold-text);
   }
 
+  .rooms-nav-group-toggle:hover {
+    border-color: var(--rooms-gold);
+    color: var(--rooms-gold-text);
+  }
+
+  .rooms-nav .rooms-nav-group-list a:hover {
+    background: #153d3608;
+    color: var(--rooms-ink);
+  }
+
   .rooms-nav .rooms-account-link:hover {
     border-color: var(--rooms-gold);
     background: #153d3608;
@@ -258,6 +338,24 @@
     padding: 9px 12px;
     border: 0;
     border-radius: 8px;
+  }
+
+  .rooms-nav-group-toggle {
+    width: 100%;
+    justify-content: space-between;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 8px;
+  }
+
+  .rooms-nav-group-list {
+    position: static;
+    min-width: 0;
+    padding: 0 0 4px 12px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
   }
 
   .rooms-header-action {

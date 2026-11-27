@@ -739,13 +739,18 @@ test('FE-LOGIN-10, FE-P3-01, Q2-A: TenantLayout menu includes "Hợp đồng" al
   await app.stop()
 })
 
-test('FE-LOGIN-10, FE-P3-01, Q2-A, Q5-A: StaffLayout menu follows role (manager 10 items, Boss 13), no read-only building line, no footer', async () => {
-  const common = [['Việc hôm nay', '/ql'], ['Tòa nhà', '/ql/toa-nha'], ['Phòng', '/ql/phong'], ['Đơn giá', '/ql/don-gia'], ['Lịch hẹn', '/ql/lich-hen'], ['Hợp đồng', '/ql/hop-dong'], ['Chốt chỉ số', '/ql/chi-so'], ['Hóa đơn', '/ql/hoa-don'], ['Tra cứu xe', '/ql/xe'], ['Yêu cầu', '/ql/yeu-cau'], ['Thông báo', '/ql/thong-bao'], ['Báo cáo', '/ql/bao-cao'], ['Tài khoản', '/ql/tai-khoan']]
-  const boss = [['Việc hôm nay', '/ql'], ['Tòa nhà', '/ql/toa-nha'], ['Nhân sự', '/ql/nhan-su'], ['Phòng', '/ql/phong'], ['Đơn giá', '/ql/don-gia'], ['Duyệt giá', '/ql/duyet-gia'], ['Lịch hẹn', '/ql/lich-hen'], ['Hợp đồng', '/ql/hop-dong'], ['Chốt chỉ số', '/ql/chi-so'], ['Hóa đơn', '/ql/hoa-don'], ['Giao dịch ngân hàng', '/ql/giao-dich'], ['Tra cứu xe', '/ql/xe'], ['Yêu cầu', '/ql/yeu-cau'], ['Thông báo', '/ql/thong-bao'], ['Báo cáo', '/ql/bao-cao'], ['Nhật ký', '/ql/nhat-ky'], ['Cài đặt', '/ql/cai-dat'], ['Tài khoản', '/ql/tai-khoan']]
+test('FE-LOGIN-10, FE-P3-01, Q2-A, Q5-A, KIT-15: StaffLayout menu follows role inside the 4 closed task groups, no read-only building line, no footer', async () => {
+  // DOM order: "Việc hôm nay", then each group's links (Nhà & phòng, Khách thuê, Thu tiền, Quản trị), then "Tài khoản".
+  const common = [['Việc hôm nay', '/ql'], ['Tòa nhà', '/ql/toa-nha'], ['Phòng', '/ql/phong'], ['Đơn giá', '/ql/don-gia'], ['Lịch hẹn', '/ql/lich-hen'], ['Hợp đồng', '/ql/hop-dong'], ['Yêu cầu', '/ql/yeu-cau'], ['Tra cứu xe', '/ql/xe'], ['Thông báo', '/ql/thong-bao'], ['Chốt chỉ số', '/ql/chi-so'], ['Hóa đơn', '/ql/hoa-don'], ['Báo cáo', '/ql/bao-cao'], ['Tài khoản', '/ql/tai-khoan']]
+  const boss = [['Việc hôm nay', '/ql'], ['Tòa nhà', '/ql/toa-nha'], ['Phòng', '/ql/phong'], ['Đơn giá', '/ql/don-gia'], ['Duyệt giá', '/ql/duyet-gia'], ['Lịch hẹn', '/ql/lich-hen'], ['Hợp đồng', '/ql/hop-dong'], ['Yêu cầu', '/ql/yeu-cau'], ['Tra cứu xe', '/ql/xe'], ['Thông báo', '/ql/thong-bao'], ['Chốt chỉ số', '/ql/chi-so'], ['Hóa đơn', '/ql/hoa-don'], ['Giao dịch ngân hàng', '/ql/giao-dich'], ['Nhân sự', '/ql/nhan-su'], ['Báo cáo', '/ql/bao-cao'], ['Nhật ký', '/ql/nhat-ky'], ['Cài đặt', '/ql/cai-dat'], ['Tài khoản', '/ql/tai-khoan']]
   for (const [session, links] of [['manager', common], ['managerEmpty', common], ['bossThree', boss], ['boss', boss]]) {
     const app = await mount('/ql', { session })
     await until(() => app.text().includes('Xin chào'), `staff home ${session}`)
     assert.deepEqual(navLinks(app), links, session)
+    const toggles = find(app.container, n => n.tagName === 'BUTTON' && n.attributes.class === 'rooms-nav-group-toggle')
+    assert.deepEqual(toggles.map(n => [n.textContent.replace(/[+−]$/, ''), n.attributes['aria-expanded']]), [['Nhà & phòng', 'false'], ['Khách thuê', 'false'], ['Thu tiền', 'false'], ['Quản trị', 'false']], session)
+    assert.ok(find(app.container, n => n.tagName === 'UL' && n.attributes.class === 'rooms-nav-group-list').every(n => 'hidden' in n.attributes), 'groups start closed')
+    assert.equal(find(app.container, n => n.tagName === 'A' && n.attributes['aria-current'] === 'page').map(n => n.attributes.href).join(), '/ql', 'only the current page is marked')
     assert.equal(find(app.container, n => n.tagName === 'P' && /^(Tòa đang quản lý|Chưa được giao tòa nào)/.test(n.textContent)).length, 0, 'old building line is gone')
     assert.equal(find(app.container, n => n.tagName === 'FOOTER').length, 0)
     await app.stop()

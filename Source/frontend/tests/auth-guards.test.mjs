@@ -365,9 +365,38 @@ test('Q3-A, Q2-A, FE-P3-01: TenantLayout has the tenant menu including announcem
   assert.deepEqual(calls, ['out'])
 })
 
+// KIT-15 (owner 27/11/2026): staff links are grouped by task; Boss-only links (AUTH-06, BANK-05) sit inside their group.
+const staffMenu = boss => [
+  { label: 'Việc hôm nay', href: '/ql' },
+  { label: 'Nhà & phòng', links: [
+    { label: 'Tòa nhà', href: '/ql/toa-nha' },
+    { label: 'Phòng', href: '/ql/phong' },
+    { label: 'Đơn giá', href: '/ql/don-gia' },
+    ...(boss ? [{ label: 'Duyệt giá', href: '/ql/duyet-gia' }] : []),
+  ] },
+  { label: 'Khách thuê', links: [
+    { label: 'Lịch hẹn', href: '/ql/lich-hen' },
+    { label: 'Hợp đồng', href: '/ql/hop-dong' },
+    { label: 'Yêu cầu', href: '/ql/yeu-cau' },
+    { label: 'Tra cứu xe', href: '/ql/xe' },
+    { label: 'Thông báo', href: '/ql/thong-bao' },
+  ] },
+  { label: 'Thu tiền', links: [
+    { label: 'Chốt chỉ số', href: '/ql/chi-so' },
+    { label: 'Hóa đơn', href: '/ql/hoa-don' },
+    ...(boss ? [{ label: 'Giao dịch ngân hàng', href: '/ql/giao-dich' }] : []),
+  ] },
+  { label: 'Quản trị', links: [
+    ...(boss ? [{ label: 'Nhân sự', href: '/ql/nhan-su' }] : []),
+    { label: 'Báo cáo', href: '/ql/bao-cao' },
+    ...(boss ? [{ label: 'Nhật ký', href: '/ql/nhat-ky' }, { label: 'Cài đặt', href: '/ql/cai-dat' }] : []),
+  ] },
+  { label: 'Tài khoản', href: '/ql/tai-khoan' },
+]
+
 // FE-P3-01: contracts and vehicle lookup bring the Boss menu to 10 items; a manager gets the same menu minus
 // "Nhân sự"/"Duyệt giá" (AUTH-06/UI-08 still guard the URLs directly, covered in cp1-routes.test.mjs).
-test('Q2-A, FE-P3-01: StaffLayout menu follows role (manager: 10 minus Nhân sự/Duyệt giá), sign-out disabled while signing out, no footer', () => {
+test('Q2-A, FE-P3-01, KIT-15: StaffLayout grouped menu follows role (manager: no Nhân sự/Duyệt giá/Giao dịch/Nhật ký/Cài đặt), sign-out disabled while signing out, no footer', () => {
   const { exports, fakes } = loadLayout('../src/layouts/StaffLayout.tsx', {
     auth: { status: 'ready', user: { role: 'MANAGER', buildings: [] } },
     signOutState: { signOut() {}, signingOut: true },
@@ -375,21 +404,9 @@ test('Q2-A, FE-P3-01: StaffLayout menu follows role (manager: 10 minus Nhân s�
   const root = exports.StaffLayout()
   const header = headerOf(root, fakes)
   assert.equal(header.props.homeHref, '/ql')
-  assert.deepEqual(header.props.links, [
-    { label: 'Việc hôm nay', href: '/ql' },
-    { label: 'Tòa nhà', href: '/ql/toa-nha' },
-    { label: 'Phòng', href: '/ql/phong' },
-    { label: 'Đơn giá', href: '/ql/don-gia' },
-    { label: 'Lịch hẹn', href: '/ql/lich-hen' },
-    { label: 'Hợp đồng', href: '/ql/hop-dong' },
-    { label: 'Chốt chỉ số', href: '/ql/chi-so' },
-    { label: 'Hóa đơn', href: '/ql/hoa-don' },
-    { label: 'Tra cứu xe', href: '/ql/xe' },
-    { label: 'Yêu cầu', href: '/ql/yeu-cau' },
-    { label: 'Thông báo', href: '/ql/thong-bao' },
-    { label: 'Báo cáo', href: '/ql/bao-cao' },
-    { label: 'Tài khoản', href: '/ql/tai-khoan' },
-  ])
+  assert.equal(header.props.currentPath, '/')
+  assert.equal(header.props.accountHref, '/ql/tai-khoan')
+  assert.deepEqual(header.props.links, staffMenu(false))
   assert.equal(find(root, n => n.type === fakes.RoomsFooter), undefined)
   // FE-P4-08a: the header action is the staff bell (NOTI-11) followed by the sign-out button.
   const [bell, signOutButton] = header.props.action.props.children
@@ -401,29 +418,10 @@ test('Q2-A, FE-P3-01: StaffLayout menu follows role (manager: 10 minus Nhân s�
   assert.ok(find(find(root, n => n.type === 'main'), n => n.type === fakes.Outlet))
 })
 
-test('Q2-A, FE-P3-01, FE-P4-01: a Boss gets all 13 menu items, including Nhân sự, Duyệt giá and Giao dịch ngân hàng', () => {
+test('Q2-A, FE-P3-01, FE-P4-01, KIT-15: a Boss gets all 18 links in the 4 groups, including Nhân sự, Duyệt giá and Giao dịch ngân hàng', () => {
   const { exports, fakes } = loadLayout('../src/layouts/StaffLayout.tsx', { auth: { status: 'ready', user: { role: 'BOSS', buildings: [] } } })
   const header = headerOf(exports.StaffLayout(), fakes)
-  assert.deepEqual(header.props.links, [
-    { label: 'Việc hôm nay', href: '/ql' },
-    { label: 'Tòa nhà', href: '/ql/toa-nha' },
-    { label: 'Nhân sự', href: '/ql/nhan-su' },
-    { label: 'Phòng', href: '/ql/phong' },
-    { label: 'Đơn giá', href: '/ql/don-gia' },
-    { label: 'Duyệt giá', href: '/ql/duyet-gia' },
-    { label: 'Lịch hẹn', href: '/ql/lich-hen' },
-    { label: 'Hợp đồng', href: '/ql/hop-dong' },
-    { label: 'Chốt chỉ số', href: '/ql/chi-so' },
-    { label: 'Hóa đơn', href: '/ql/hoa-don' },
-    { label: 'Giao dịch ngân hàng', href: '/ql/giao-dich' },
-    { label: 'Tra cứu xe', href: '/ql/xe' },
-    { label: 'Yêu cầu', href: '/ql/yeu-cau' },
-    { label: 'Thông báo', href: '/ql/thong-bao' },
-    { label: 'Báo cáo', href: '/ql/bao-cao' },
-    { label: 'Nhật ký', href: '/ql/nhat-ky' },
-    { label: 'Cài đặt', href: '/ql/cai-dat' },
-    { label: 'Tài khoản', href: '/ql/tai-khoan' },
-  ])
+  assert.deepEqual(header.props.links, staffMenu(true))
 })
 
 // FE-P2-03 (PLAN.md CP-2): the old read-only "Tòa đang quản lý: …" line and its bare <select> are gone;
