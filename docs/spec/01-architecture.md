@@ -78,6 +78,10 @@ BE maps DB constraint/trigger errors to these codes. Module specs add their own.
 | `EMAIL_NOT_VERIFIED` | 403 | login of a self-registered account whose email has not passed the code (AUTH-12) |
 | `OTP_INVALID` | 400 | email code wrong, expired, used, or out of tries (AUTH-13) |
 | `MAIL_UNAVAILABLE` | 503 | no mail provider configured or the provider failed while sending a sign-up code (AUTH-13); the app still starts without one |
+| `GOOGLE_UNAVAILABLE` | 503 | `GOOGLE_CLIENT_ID` missing or Google unreachable (AUTH-19); the app still starts without it |
+| `GOOGLE_TOKEN_INVALID` | 401 | Google ID token or sign-up token fails the checks of AUTH-19 / AUTH-18 |
+| `GOOGLE_NOT_ALLOWED` | 403 | Google sign-in for a MANAGER or BOSS account, or at the staff entry (AUTH-17) |
+| `GOOGLE_ALREADY_LINKED` | 409 | the Google account is linked to another user, or this user is linked to another Google (AUTH-18, AUTH-20) |
 | `CHAT_UNAVAILABLE` | 503 | chatbot key missing, provider failed or refused (CHAT-06); the app still starts without a key |
 | `VIEWING_TIME_TAKEN` | 409 | a fourth distinct guest in a building/hour, or the responsible person has an open viewing in another building at that hour (VIEW-16) |
 | `VIEWING_OVERLAP_WARNING` | 409 | same phone in another building at that hour; nothing saved until explicit acceptOverlap acknowledgement; fields.visitAt contains generic or different-district warning only (VIEW-16a) |

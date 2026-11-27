@@ -1,0 +1,72 @@
+# Change · Google sign-in (BE-GG-01..08, FE-GG-01..06, QA-GG-01..02)
+
+Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` error/blocked (write the reason on the line below the task).
+Rules: mark `[~]` when you start a task, `[x]` only after its "Done when" is verified. Do tasks in order. Work on the main files as in root `CLAUDE.md` "Change workflow": stop at every ⏸ checkpoint, report, and continue only after the owner says they verified and committed. Ask before every migration (create, then apply), deleted file and new dependency. Read [LESSONS.md](../LESSONS.md) before the first task. At every ⏸ stop add to `LESSONS.md` any mistake that cost a retry.
+
+Owner request 27/11/2026: "Đăng nhập bằng Google". Rules: D-50 and A-30 ([00-overview.md](../spec/00-overview.md)), AUTH-17..AUTH-20 ([10-auth.md](../spec/10-auth.md)), four `GOOGLE_*` codes ([01-architecture.md](../spec/01-architecture.md)), the `users` row of "Planned changes" ([02-database.md](../spec/02-database.md)), AUD-01 ([20-reports-audit-settings.md](../spec/20-reports-audit-settings.md)), the `/dang-nhap`, `/hoan-tat-google` and `…/tai-khoan` rows ([30-frontend.md](../spec/30-frontend.md)), KIT-14 ([31-ui-kit.md](../spec/31-ui-kit.md)). Plan: [PLAN.md](PLAN.md).
+
+| | |
+|---|---|
+| Changes | Phase 1 login (AUTH-01, AUTH-06), Phase Extra sign-up (AUTH-11..13), login by entry (AUTH-16) |
+| Needs first | a clean `git status`; CP-1 (this spec) committed |
+| Schema | 1 migration on `users`: `google_sub` + `google_email` + 3 constraints (owner approves creation, then application) |
+| Dependency | `google-auth-library` **11.3.4** in the backend (approved 27/11/2026; install only at BE-GG-02) |
+| Env (owner fills) | BE `GOOGLE_CLIENT_ID`; FE `VITE_GOOGLE_CLIENT_ID` (same value, public); Render and Vercel too |
+| How | main session builds; reviewer once before QA-GG-02 (authorization change) |
+| Part done when | QA-GG-02 verified |
+
+## Before you start (read, in this order)
+
+1. `CLAUDE.md` (root), `Source/backend/CLAUDE.md`, `Source/frontend/CLAUDE.md`, `docs/LESSONS.md`
+2. `docs/spec/10-auth.md` – AUTH-01, AUTH-02, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-09, AUTH-11..14, AUTH-16, **AUTH-17..20**, SCOPE-05
+3. `docs/spec/00-overview.md` – D-43, **D-50**, **A-30**; `docs/spec/01-architecture.md` – error codes, LOC-02, deployment
+4. `docs/spec/02-database.md` – `users`, "Planned changes", the DB check
+5. `docs/spec/30-frontend.md` – UI-11, UI-12, rows `/dang-nhap`, `/dang-ky`, `/hoan-tat-google`, `/toi/tai-khoan`, `/thue/tai-khoan`; `docs/spec/31-ui-kit.md` – KIT-14
+6. [PLAN.md](PLAN.md) (with the answers under §6: `google_email` column, `Me.googleEmail`)
+
+## Scope
+
+In: `POST /auth/google`, `/auth/google/complete`, `/auth/me/google/link`, `/auth/me/google/unlink`; the `users` migration; four error codes (vi + en); the password placeholder for Google-only accounts; the Google button on `/dang-nhap` and `/dang-ky`; `/hoan-tat-google`; the "Liên kết Google" card on `/toi/tai-khoan` and `/thue/tai-khoan`.
+Out: Google for MANAGER / BOSS; matching or merging accounts by email (AUTH-14); a Google button in the staff app; One Tap; the OAuth code flow and a client secret; changing the account email from Google; any other provider.
+
+## Tasks
+
+- [x] **BE-GG-01** ⏸ CP-1 · Spec edits of PLAN.md §4 (no code): D-50, A-30, AUTH-17..20 with API rows and acceptance lines, four error codes, the `users` planned-change row, AUD-01, the 30-frontend rows, KIT-14.
+  Done when: every item is in `docs/spec/`; `git diff --stat` lists only `docs/`; links resolve.
+- [ ] **BE-GG-02** Install `google-auth-library@11.3.4` (exact version, approved 27/11/2026).
+  Done when: `package.json` has `"google-auth-library": "11.3.4"`, the lock file is updated, `npm run build` passes.
+- [ ] **BE-GG-03** ⏸ Ask the owner before creating the migration. `schema.prisma` (`googleSub`, `googleEmail`), migration `<ts>_google_login`, `constraints.sql` (`users_google_sub_key`, `users_google_pair`, `users_google_sub_not_staff`), 4 checker scenarios (PLAN.md §2.6 + the pair check).
+  Done when: offline `migrate diff` gives the written SQL, it applies to the old schema in PGlite, `node prisma/check-constraints.mjs . prisma` prints the new total with every scenario green (report the real count). Not applied to the dev DB.
+- [ ] **BE-GG-04** Four `GOOGLE_*` codes (vi text from PLAN.md §2.4, en in `messages.ts`); `GOOGLE_ONLY_PASSWORD_HASH` + `isUnusablePasswordHash`; `login()` uses the helper.
+  Done when: `app.setup.spec.ts` counts the real new number and checks status + text; the English-catalog test has no missing code; `AUTH-18: a Google-only account logging in with any password gets INVALID_CREDENTIALS` passes.
+- [ ] **BE-GG-05** `GoogleService.verify` (AUTH-19) + DTOs.
+  Done when: tests `AUTH-19: …` for wrong `aud`, wrong `iss`, expired, bad signature, `email_verified = false`, missing `sub`/`email`, empty `GOOGLE_CLIENT_ID` (503) and network failure (503) pass with a fake `OAuth2Client`.
+- [ ] **BE-GG-06** `loginWithGoogle` + `completeGoogleSignup` + routes; `Me.googleLinked`, `Me.googleEmail`; limiter A-30.
+  Done when: every AUTH-17, AUTH-18 and A-30 row of PLAN.md §5 passes; `ME_KEYS` tests updated.
+- [ ] **BE-GG-07** ⏸ CP-2 · `linkGoogle` / `unlinkGoogle` + audit `user.link_google` / `user.unlink_google`.
+  Done when: every AUTH-20 row of PLAN.md §5 passes, including: email unchanged when the Google email differs, `googleEmail` stored, unlink refused without a password and allowed after `reset-password`, both columns cleared. Then stop and report BE-GG-02..07 (`npm run lint`, `test`, `build`, check-constraints with the real count); migration created, not applied.
+- [ ] **BE-GG-08** ⏸ CP-3 · Ask the owner before applying the migration to the dev DB; after approval apply it, run `test/auth-google.e2e-spec.ts` (fake Google, one fixture per case) and `npm run test:e2e` one file at a time.
+  Done when: real counts of each command reported; `migrate status` up to date.
+- [ ] **FE-GG-01** `googleSignIn.ts` (load `https://accounts.google.com/gsi/client` once), `GoogleSignInButton.tsx` (`renderButton`, KIT-14), `api.ts` calls, `pendingGoogle.ts`, `Me.googleLinked` / `googleEmail`.
+  Done when: tests "no `VITE_GOOGLE_CLIENT_ID` → no button" and "credential callback → `POST /auth/google`" pass.
+- [ ] **FE-GG-02** Button on `LoginPage` and `RegisterPage`, hidden at `?loi-vao=quan-ly`; `LOGGED_IN` → AUTH-06 home, `NEEDS_PROFILE` → `/hoan-tat-google`.
+  Done when: tests for `/dang-nhap`, `?loi-vao=thue` (button) and `?loi-vao=quan-ly` (no button) pass; `ui-30-login` and `auth-login-flow` updated where needed.
+- [ ] **FE-GG-03** `GoogleProfilePage` at `/hoan-tat-google` (last child of `GuestOnly`), `safeNext` refuses it.
+  Done when: tests for submit, missing phone, `PHONE_TAKEN` under the phone field with a login link, no pending sign-up / expired, `safeNext('/hoan-tat-google') === null` pass; route-count tests updated.
+- [ ] **FE-GG-04** `GoogleLinkCard` on `/toi/tai-khoan` and `/thue/tai-khoan`: link, linked state with the Google email read only, unlink, `CONFLICT_STATE` → link to "Quên mật khẩu".
+  Done when: tests for the three states pass.
+- [ ] **FE-GG-05** vi + en keys (PLAN.md §3), no hard-coded text (UI-12).
+  Done when: the i18n parity test passes with the new keys.
+- [ ] **FE-GG-06** ⏸ CP-4 · `npm run lint`, `npm run build`, `npm run test:components`. Stop and report FE-GG-01..05.
+- [ ] **QA-GG-01** Reviewer on the uncommitted changes (authorization); full report in the checkpoint; blocking findings fixed or listed with the reason.
+- [ ] **QA-GG-02** ⏸ CP-5 · Manual walk with the real `GOOGLE_CLIENT_ID` and a real Google account, Vietnamese and English, 360 px and desktop: the eight steps of PLAN.md QA-GG-02, plus: the linked card shows the Google email and the account email stays.
+  Done when: every step has its real result.
+
+## Questions for the owner
+
+Answered 27/11/2026, before the plan: GUEST and TENANT use Google, staff never; link only when the person is logged in and presses "Liên kết Google", no automatic merge; no 6-digit code for Google; no password step, set later through "Quên mật khẩu"; the first-login screen asks phone + full name; a taken phone follows AUTH-11.
+Answered 27/11/2026, PLAN.md §6, all as proposed: OQ-GG-1 Google's own button (KIT-14); OQ-GG-2 unlink only with a usable password; OQ-GG-3 link keeps the account email, the Google email is shown read only (adds `google_email`); OQ-GG-4 a GUEST can link too; OQ-GG-5 `google-auth-library` 11.3.4. Nothing left open. A-30 (limits, 15-minute sign-up token) is an assumption to confirm at CP-2.
+
+## Issues log
+
+- (none yet)

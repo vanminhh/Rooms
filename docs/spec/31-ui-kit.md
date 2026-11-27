@@ -23,6 +23,7 @@ Since 08/11/2026 (owner, KIT-11) the shapes follow the Stitch mockups (`Artifact
 - **KIT-11** Shapes (owner, 08/11/2026, for all 3 apps): tokens in `rooms.css` `--rooms-radius-card` 14 px, `--rooms-radius-button` and `--rooms-radius-chip` 999 px (pill), `--rooms-radius-input` 10 px; `h1–h3` Taviraj 500. Change shapes only through these tokens.
 - **KIT-12** Shared pieces added for the Stitch look (`SharedPrimitives.tsx`): `FilterChip` (pill filter with optional count, `aria-pressed`), `ElevatedCard` (paper card, card radius, soft shadow), `IllustrationLabel` ("Ảnh minh họa" badge). Every AI or stock picture that is not the real room or building carries `IllustrationLabel`; room cards and room galleries show only the room photos from the API (or "Chưa có ảnh").
 - **KIT-13** Marketing copy (slogans, promises, numbers) on public pages appears only after the owner approves it; the approved list is the REVIEW.md of `UI-02` (`Source/frontend/artifact_FE/approved/2026-11-10-UI-02-copy/`). Numbers on the home page come from the API (`/public/locations`).
+- **KIT-14** Google sign-in button (owner 27/11/2026, D-50): Google requires its own branded button, so `/dang-nhap`, `/dang-ky` and the "Liên kết Google" card render it with Google's `renderButton` inside a kit layout. It is the only widget outside the kit and not a second design system; everything around it (separator, errors, cards) is the kit.
 
 ## Preview and tests
 
