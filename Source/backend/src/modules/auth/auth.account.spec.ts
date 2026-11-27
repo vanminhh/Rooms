@@ -37,7 +37,7 @@ const validation = (fields: Record<string, string>) => ({
 const PCR_BODY = { error: { code: 'PASSWORD_CHANGE_REQUIRED', message: 'Bạn cần đổi mật khẩu trước khi tiếp tục' } };
 const FORBIDDEN_BODY = { error: { code: 'FORBIDDEN', message: 'Bạn không có quyền thực hiện thao tác này' } };
 const ME_KEYS = [
-  'contactPhone', 'email', 'emailVerified', 'facebookUrl', 'fullName', 'googleEmail', 'googleLinked', 'id', 'locale', 'mustChangePassword', 'phone', 'role', 'zaloUrl',
+  'contactPhone', 'email', 'emailVerified', 'facebookUrl', 'fullName', 'googleEmail', 'googleLinked', 'hasPassword', 'id', 'locale', 'mustChangePassword', 'phone', 'role', 'zaloUrl',
 ]; // emailVerified AUTH-12, locale AUTH-15
 
 let app: INestApplication;

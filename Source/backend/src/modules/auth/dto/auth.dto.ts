@@ -131,6 +131,32 @@ export class VerifyEmailDto {
   code: string;
 }
 
+// AUTH-21 (D-51): login with a code mailed to the account's Gmail. Same phone, code and entry rules as login.
+export class LoginCodeDto {
+  @Matches(PHONE_RE, { message: PHONE_MSG })
+  phone: string;
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsIn(['TENANT', 'STAFF'], { message: 'Lối vào không hợp lệ' })
+  portal?: 'TENANT' | 'STAFF';
+}
+
+export class LoginCodeVerifyDto {
+  @Matches(PHONE_RE, { message: PHONE_MSG })
+  phone: string;
+
+  @Matches(CODE_RE, { message: CODE_MSG })
+  code: string;
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsIn(['TENANT', 'STAFF'], { message: 'Lối vào không hợp lệ' })
+  portal?: 'TENANT' | 'STAFF';
+
+  @IsOptional()
+  @IsBoolean({ message: 'Giá trị ghi nhớ đăng nhập không hợp lệ' })
+  remember?: boolean;
+}
+
 export class ResendCodeDto {
   @Matches(PHONE_RE, { message: PHONE_MSG })
   phone: string;

@@ -14,6 +14,8 @@ import {
   GoogleCompleteDto,
   GoogleLinkDto,
   GoogleLoginDto,
+  LoginCodeDto,
+  LoginCodeVerifyDto,
   LoginDto,
   RegisterDto,
   ResendCodeDto,
@@ -153,6 +155,28 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<{ accessToken: string; user: Me }> {
     const { accessToken, user, session } = await this.auth.verifyEmail(dto, userAgent);
+    setRefreshCookie(res, session);
+    return { accessToken, user };
+  }
+
+  // AUTH-21: always 200 with no body.
+  @Public()
+  @HttpCode(200)
+  @Post('login-code')
+  loginCode(@Body() dto: LoginCodeDto, @Ip() ip: string): null {
+    this.auth.sendLoginCode(dto, ip);
+    return null;
+  }
+
+  @Public()
+  @HttpCode(200)
+  @Post('login-code/verify')
+  async loginCodeVerify(
+    @Body() dto: LoginCodeVerifyDto,
+    @Headers('user-agent') userAgent: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ accessToken: string; user: Me }> {
+    const { accessToken, user, session } = await this.auth.loginWithCode(dto, userAgent);
     setRefreshCookie(res, session);
     return { accessToken, user };
   }

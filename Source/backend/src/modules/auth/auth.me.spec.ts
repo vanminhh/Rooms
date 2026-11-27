@@ -27,7 +27,7 @@ const me = (token?: string) => {
 };
 
 const ME_KEYS = [
-  'contactPhone', 'email', 'emailVerified', 'facebookUrl', 'fullName', 'googleEmail', 'googleLinked', 'id', 'locale', 'mustChangePassword', 'phone', 'role', 'zaloUrl',
+  'contactPhone', 'email', 'emailVerified', 'facebookUrl', 'fullName', 'googleEmail', 'googleLinked', 'hasPassword', 'id', 'locale', 'mustChangePassword', 'phone', 'role', 'zaloUrl',
 ]; // emailVerified AUTH-12, locale AUTH-15
 const CG01 = { id: IDS.buildings.CG01, code: 'CG01', name: 'Tòa Cầu Giấy' };
 const DD01 = { id: IDS.buildings.DD01, code: 'DD01', name: 'Tòa Đống Đa' };
@@ -80,6 +80,7 @@ describe('BE-LOGIN-15: GET /auth/me', () => {
         facebookUrl: 'https://facebook.com/tro.thong.minh',
         googleLinked: false, // AUTH-20: staff never link Google
         googleEmail: null,
+        hasPassword: true, // D-51: seed accounts have a password
         buildings: [CG01, DD01, HM01],
       },
     });
@@ -114,6 +115,7 @@ describe('BE-LOGIN-15: GET /auth/me', () => {
         facebookUrl: null,
         googleLinked: false, // AUTH-20: staff never link Google
         googleEmail: null,
+        hasPassword: true, // D-51: seed accounts have a password
         buildings: [CG01, DD01],
       },
     });

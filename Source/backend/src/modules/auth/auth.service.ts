@@ -27,6 +27,8 @@ import {
   type GoogleCompleteDto,
   type GoogleLinkDto,
   type GoogleLoginDto,
+  type LoginCodeDto,
+  type LoginCodeVerifyDto,
   type LoginDto,
   type RegisterDto,
   type ResendCodeDto,
@@ -75,6 +77,7 @@ export interface Me {
   facebookUrl: string | null;
   googleLinked: boolean; // AUTH-20
   googleEmail: string | null; // AUTH-20, read only
+  hasPassword: boolean; // D-51: false for an account made through Google (no "Đổi mật khẩu")
   buildings?: MeBuilding[]; // BOSS / MANAGER only
 }
 
@@ -292,7 +295,7 @@ export class AuthService {
     return this.getMe(user.id);
   }
 
-  // AUTH-20: refused while the account has no usable password, so nobody locks themself out; set one via AUTH-07.
+  // AUTH-20, D-51: no password needed; the account still logs in with the code of AUTH-21.
   async unlinkGoogle(user: AuthUser, ip?: string): Promise<Me> {
     if (!GOOGLE_ROLES.includes(user.role)) throw new ForbiddenException(ErrorCode.FORBIDDEN);
     await this.prisma.$transaction(async tx => {
@@ -300,7 +303,6 @@ export class AuthService {
       const current = await tx.user.findUnique({ where: { id: user.id } });
       if (!current) throw new UnauthorizedException(ErrorCode.UNAUTHENTICATED);
       if (current.googleSub === null) return;
-      if (isUnusablePasswordHash(current.passwordHash)) throw new ConflictException(ErrorCode.CONFLICT_STATE);
       await tx.user.update({ where: { id: user.id }, data: { googleSub: null, googleEmail: null } });
       await this.audit.log(user.id, 'user.unlink_google', 'user', user.id, { googleEmail: current.googleEmail }, undefined, ip, tx);
     });
@@ -312,6 +314,51 @@ export class AuthService {
     if (ip === undefined) return;
     if (this.googleLimiter.isBlocked(ip)) throw new HttpException(ErrorCode.TOO_MANY_REQUESTS, HttpStatus.TOO_MANY_REQUESTS);
     this.googleLimiter.record(ip);
+  }
+
+  // AUTH-21. Always the same empty reply (like resendCode): the work runs after it, limits and mail failures are only
+  // logged (A-31), so the reply never tells whether the phone has an account.
+  sendLoginCode(dto: LoginCodeDto, ip?: string): void {
+    void this.sendLoginCodeInBackground(dto, ip).catch((e: unknown) =>
+      this.logger.warn(`Login code not sent (${e instanceof HttpException ? JSON.stringify(e.getResponse()) : 'error'})`),
+    );
+  }
+
+  private async sendLoginCodeInBackground({ phone, portal }: LoginCodeDto, ip?: string): Promise<void> {
+    if (portal === 'STAFF') return; // no staff account can log in this way
+    const user = await this.prisma.user.findUnique({ where: { phone } });
+    if (!user || !user.isActive || !usesLoginCode(user)) return;
+    await this.otp.send(user.email!, ip, mailLocale(user));
+  }
+
+  // AUTH-21: code first, then lock (AUTH-02), then entry (AUTH-16); an unknown or ineligible phone looks like a wrong code.
+  async loginWithCode(
+    dto: LoginCodeVerifyDto,
+    userAgent?: string,
+  ): Promise<{ accessToken: string; user: Me; session: IssuedSession }> {
+    const user = await this.prisma.user.findUnique({ where: { phone: dto.phone } });
+    if (!user || !usesLoginCode(user)) throw new BadRequestException(ErrorCode.OTP_INVALID);
+    const email = user.email!;
+    const codeId = await this.otp.check(email, dto.code);
+    const check = (u: User) => {
+      if (!u.isActive) throw new ForbiddenException(ErrorCode.ACCOUNT_LOCKED);
+      if (dto.portal && !PORTAL_ROLES[dto.portal].includes(u.role)) throw new ForbiddenException(ErrorCode.WRONG_PORTAL);
+    };
+    check(user);
+    const { session, credentials } = await this.prisma.$transaction(async tx => {
+      // Same lock order as verifyEmail(); the account may be locked, deleted or become a tenant meanwhile.
+      await this.otp.lock(tx, `phone:${dto.phone}`);
+      await this.otp.lock(tx, `email:${email}`);
+      const current = await tx.user.findUnique({ where: { phone: dto.phone } });
+      if (!current || current.id !== user.id || current.email !== email || !usesLoginCode(current)) {
+        throw new BadRequestException(ErrorCode.OTP_INVALID);
+      }
+      check(current);
+      const now = new Date();
+      await this.otp.markUsed(tx, codeId, now);
+      return { session: await this.startSession(tx, current.id, dto.remember ?? false, userAgent, now), credentials: current };
+    });
+    return { accessToken: await this.tokens.signAccessToken(credentials), user: await this.getMe(user.id), session };
   }
 
   // AUTH-T2: one session row + lastLoginAt, inside the caller's transaction.
@@ -548,6 +595,8 @@ export class AuthService {
     if (!user || !user.isActive || !user.email) return;
     // AUTH-07: a self-registered guest whose email is not verified gets no link; staff-created accounts never verify, so they keep theirs.
     if (user.role === Role.GUEST && !user.emailVerifiedAt) return;
+    // D-51: an account made through Google never has a password; it logs in with Google or the code of AUTH-21.
+    if (user.passwordHash === GOOGLE_ONLY_PASSWORD_HASH) return;
 
     // Not awaited: the reply time must not depend on the token write or the mail send (AUTH-07).
     void this.sendResetLink({ id: user.id, email: user.email, passwordHash: user.passwordHash, locale: mailLocale(user) }).catch((e) =>
@@ -640,6 +689,7 @@ export class AuthService {
       facebookUrl: u.facebookUrl,
       googleLinked: u.googleSub != null,
       googleEmail: u.googleEmail ?? null,
+      hasPassword: !isUnusablePasswordHash(u.passwordHash),
     };
     if (u.role === 'BOSS' || u.role === 'MANAGER') {
       me.buildings = await this.prisma.building.findMany({
@@ -655,6 +705,11 @@ export class AuthService {
 // AUTH-11, AUTH-12: staff never create a GUEST, so "self-registered and never verified" is exactly this.
 const isUnverifiedGuest = (u: Pick<User, 'role' | 'emailVerifiedAt'>): boolean =>
   u.role === 'GUEST' && u.emailVerifiedAt === null;
+
+// AUTH-21: a guest or tenant with a verified email and no usable password (made through Google) logs in with a mailed code.
+// The lock is checked apart, after the code (AUTH-02); a pending tenant (CON-07) has no verified email.
+const usesLoginCode = (u: Pick<User, 'role' | 'email' | 'emailVerifiedAt' | 'passwordHash'>): boolean =>
+  (u.role === 'GUEST' || u.role === 'TENANT') && !!u.email && u.emailVerifiedAt !== null && isUnusablePasswordHash(u.passwordHash);
 
 // Such an account may be replaced by a new sign-up and may get a new code; a locked one never (D-26).
 const isReplaceable = (u: Pick<User, 'role' | 'emailVerifiedAt' | 'isActive'>): boolean =>

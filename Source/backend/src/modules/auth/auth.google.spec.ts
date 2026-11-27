@@ -5,7 +5,6 @@ import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../app.module.js';
 import { configureApp } from '../../app.setup.js';
-import { sha256Hex } from '../../common/crypto/token.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { createFakePrisma, type FakePrisma, IDS, type Row } from '../../../test/fixtures/fake-prisma.js';
@@ -344,23 +343,14 @@ describe('AUTH-20: link and unlink', () => {
     expect(verify).not.toHaveBeenCalled();
   });
 
-  it('AUTH-20 / AUTH-07: unlink is refused without a password, allowed after "Quên mật khẩu" sets one', async () => {
+  it('AUTH-20 / D-51: a Google account unlinks without any password; it still logs in with the code of AUTH-21', async () => {
     const res = await complete(await signupToken(), '0912345678');
     const row = fake.db.user.find(u => u.phone === '0912345678')!;
-    const refused = await post('/me/google/unlink', {}, res.body.data.accessToken);
-    expect(refused.status).toBe(409);
-    expect(refused.body.error.code).toBe('CONFLICT_STATE');
-    expect(row.googleSub).toBe('g-new');
-    // AUTH-07 reset link (the mail itself is not part of this test).
-    await fake.passwordResetToken.create({ data: { userId: row.id, tokenHash: sha256Hex('reset-raw'), expiresAt: new Date(Date.now() + 600_000) } });
-    expect((await post('/reset-password', { token: 'reset-raw', newPassword: 'MatKhauMoi@2026' })).status).toBe(200);
-    expect(row.googleSub).toBe('g-new'); // the link stays after setting a password
-    expect((await post('/login', { phone: '0912345678', password: 'MatKhauMoi@2026' })).status).toBe(200);
-    const fresh = await tokenFor(fake.db.user.find(u => u.id === row.id)!);
-    const ok = await post('/me/google/unlink', {}, fresh);
+    const ok = await post('/me/google/unlink', {}, res.body.data.accessToken);
     expect(ok.status).toBe(200);
-    expect(ok.body.data).toMatchObject({ googleLinked: false, googleEmail: null });
-    expect(row).toMatchObject({ googleSub: null, googleEmail: null });
+    expect(ok.body.data).toMatchObject({ googleLinked: false, googleEmail: null, hasPassword: false });
+    expect(row).toMatchObject({ googleSub: null, googleEmail: null, passwordHash: GOOGLE_ONLY, email: 'khach.moi@gmail.com' });
+    expect(row.emailVerifiedAt).toBeInstanceOf(Date); // AUTH-21 stays possible
     expect(fake.db.auditLog.filter(a => a.action === 'user.unlink_google')).toHaveLength(1);
   });
 });

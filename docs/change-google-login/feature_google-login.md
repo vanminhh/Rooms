@@ -68,9 +68,9 @@ Plan: [plans/GG-2/PLAN.md](plans/GG-2/PLAN.md). Owner decisions 28/11/2026; no m
 
 - [x] **BE-GG-11** ⏸ CP-1 · Spec: D-51, A-31, A-32, AUTH-21, AUTH-22, VIEW-18a, G-04, edits to AUTH-07/11/18/20, AUTH-T3, AUD-01, API rows, 6 acceptance lines, 30-frontend rows.
   Done when: in `docs/spec/`; `git diff --stat` lists only `docs/`.
-- [ ] **BE-GG-12** `DELETED_ACCOUNT_PASSWORD_HASH`, `Me.hasPassword`, `forgotPassword` skips Google-only accounts, `unlinkGoogle` without the password condition.
+- [x] **BE-GG-12** `DELETED_ACCOUNT_PASSWORD_HASH`, `Me.hasPassword`, `forgotPassword` skips Google-only accounts, `unlinkGoogle` without the password condition.
   Done when: the AUTH-07, AUTH-20, D-51 rows of PLAN §5 pass; `ME_KEYS` updated.
-- [ ] **BE-GG-13** `POST /auth/login-code` + `/verify` (AUTH-21).
+- [x] **BE-GG-13** `POST /auth/login-code` + `/verify` (AUTH-21).
   Done when: every AUTH-21 row of PLAN §5 passes, including the race where a guest becomes a tenant under the lock.
 - [ ] **BE-GG-14** `POST /auth/me/delete` (AUTH-22, VIEW-18a); past viewings unchanged (OQ-3 = b).
   Done when: every AUTH-22 row passes; audit holds no personal data; sign-up again with the old phone and Gmail works.
@@ -102,3 +102,4 @@ Answered 27/11/2026, PLAN.md §6, all as proposed: OQ-GG-1 Google's own button (
 - 27/11/2026 · QA-GG-01 · reviewer on `d4ca6dd..e82d265`: **DUYỆT**, no blocking finding. Fixed "nên sửa" 1: a call refused at the staff entry now counts toward A-30 (`takeGoogleAttempt` before the `portal = STAFF` check; test `A-30: calls refused at the staff entry count too`, 32/32). "Nên sửa" 2 (is the migration on dev?): yes, `migrate status` up to date at CP-3; Render/production still to apply at deploy.
 - 28/11/2026 · option A · BE 3043/3043 (auth.google.spec 35, +4), lint 0 errors, build passes; FE 1090/1090 (+1 in tests/gg), lint, build pass. e2e not rerun (its fixtures use unique emails, untouched by this rule).
 - 28/11/2026 · QA-GG-02 · owner reported every step right; the dev DB showed one Google-linked guest (step 1, it replaced a never-verified self-registered row) but no trace of steps 5 and 8. Closed on the owner's report; steps 5 and 8 change with D-51 and are walked again in QA-GG-12.
+- 28/11/2026 · CP-2 · BE-GG-12/13: `npm run test` 153 files / 3062 tests passed, lint 0 errors (4 old warnings), build passes; no migration, no new error code. `DELETED_ACCOUNT_PASSWORD_HASH` moves to BE-GG-14 where it is first used. Mutation check: allowing password accounts to get a code, and removing the Google skip in forgot-password, each turned one test red.
