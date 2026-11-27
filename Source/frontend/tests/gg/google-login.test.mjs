@@ -150,6 +150,22 @@ test('AUTH-17: a Google error is shown in the form alert and the visitor stays',
   await app.stop()
 })
 
+test('AUTH-17 (owner 28/11/2026): a Gmail that already has an account shows the advice at once and nothing is kept', async () => {
+  const advice = 'Gmail này đã có tài khoản. Hãy đăng nhập bằng mật khẩu rồi vào Tài khoản → Liên kết Google.'
+  fakeFetch([
+    { prefix: '/public/contact', handler: () => ok(null) },
+    { prefix: '/auth/google', handler: () => fail(409, 'EMAIL_TAKEN', 'Email đã được dùng cho tài khoản khác', { email: advice }) },
+  ])
+  const app = await mountAt('/dang-ky')
+  await until(() => gis.config, 'Google initialised')
+  gis.config.callback({ credential: 'id-token-5' })
+  await until(() => alerts(app.container).includes(advice), 'advice shown')
+  assert.equal(where(app, 'PROFILE'), false)
+  assert.equal(store.has('rooms.pendingGoogle'), false)
+  assert.equal(app.accepted.length, 0)
+  await app.stop()
+})
+
 const pending = (extra = {}) => store.set('rooms.pendingGoogle', JSON.stringify({
   signupToken: 'st', email: 'moi@gmail.com', fullName: 'Khách Mới', next: null, expiresAt: Date.now() + 600_000, ...extra }))
 

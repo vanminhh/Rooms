@@ -98,6 +98,7 @@ export const FIELDS_EN: Record<string, string> = {
   'Số điện thoại đã có tài khoản. Hãy đăng nhập bằng mật khẩu rồi bấm "Liên kết Google"': 'This phone number already has an account. Sign in with your password, then press "Link Google"',
   'Email này đã có tài khoản. Hãy đăng nhập bằng mật khẩu rồi bấm "Liên kết Google"': 'This email already has an account. Sign in with your password, then press "Link Google"',
   'Thông tin đăng nhập Google không hợp lệ': 'Invalid Google sign-in data',
+  'Gmail này đã có tài khoản. Hãy đăng nhập bằng mật khẩu rồi vào Tài khoản → Liên kết Google.': 'This Gmail already has an account. Sign in with your password, then go to Account → Link Google.',
   'Email đã được sử dụng': 'This email is already in use',
   'Mật khẩu hiện tại không đúng': 'The current password is incorrect',
   'Mật khẩu mới phải khác mật khẩu hiện tại': 'The new password must differ from the current password',

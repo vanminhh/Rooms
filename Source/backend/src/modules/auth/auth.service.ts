@@ -48,6 +48,8 @@ export const EMAIL_TAKEN_SIGNUP_MSG = 'Email đã được dùng cho tài khoả
 // AUTH-18: the same codes after a Google sign-up, pointing to "Liên kết Google" instead of a new account.
 export const PHONE_TAKEN_GOOGLE_MSG = 'Số điện thoại đã có tài khoản. Hãy đăng nhập bằng mật khẩu rồi bấm "Liên kết Google"';
 export const EMAIL_TAKEN_GOOGLE_MSG = 'Email này đã có tài khoản. Hãy đăng nhập bằng mật khẩu rồi bấm "Liên kết Google"';
+// AUTH-17 (owner 28/11/2026): the same refusal, given at the Google button before the profile step.
+export const GMAIL_TAKEN_MSG = 'Gmail này đã có tài khoản. Hãy đăng nhập bằng mật khẩu rồi vào Tài khoản → Liên kết Google.';
 // AUTH-17: only these roles ever use Google (D-50).
 const GOOGLE_ROLES: readonly Role[] = [Role.GUEST, Role.TENANT];
 
@@ -176,13 +178,18 @@ export class AuthService {
     };
   }
 
-  // AUTH-17. Never looks an account up by email: an unlinked account with the same email is not logged into (AUTH-14).
+  // AUTH-17. Never logs into an account by email (AUTH-14); a Gmail that already has a real account is refused here.
   async loginWithGoogle(dto: GoogleLoginDto, userAgent?: string, ip?: string): Promise<GoogleLoginResult> {
     this.takeGoogleAttempt(ip); // A-30: every call counts, a refused one too
     if (dto.portal === 'STAFF') throw new ForbiddenException(ErrorCode.GOOGLE_NOT_ALLOWED);
     const identity = await this.google.verify(dto.idToken);
     const user = await this.prisma.user.findUnique({ where: { googleSub: identity.sub } });
     if (!user) {
+      // The caller owns this address (Google checked it), so naming it as taken reveals nothing about anyone else.
+      const byEmail = await this.prisma.user.findUnique({ where: { email: identity.email } });
+      if (byEmail && !isReplaceable(byEmail)) {
+        throw new ConflictException({ code: ErrorCode.EMAIL_TAKEN, fields: { email: GMAIL_TAKEN_MSG } });
+      }
       // AUTH-18: nothing is created before the phone is known.
       return { status: 'NEEDS_PROFILE', signupToken: await this.tokens.signGoogleSignup(identity), email: identity.email, fullName: identity.name };
     }

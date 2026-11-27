@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../../app/auth-context'
+import { ApiError } from '../../shared/api'
 import { postLoginPath, safeNext } from '../../app/guards'
 import { useI18n } from '../../shared/i18n'
 import { googleLoginRequest } from './api'
@@ -72,7 +73,9 @@ export function GoogleLogin({ text, portal, remember, onError }: {
       writePendingGoogle({ signupToken: result.signupToken, email: result.email, fullName: result.fullName, next })
       navigate('/hoan-tat-google')
     } catch (error) {
-      onError(error instanceof Error && error.message ? error.message : t('common.apiGeneric'))
+      // AUTH-17: EMAIL_TAKEN carries its advice in fields.email; there is no email field on this page to put it under.
+      if (error instanceof ApiError && error.fields?.email) onError(error.fields.email)
+      else onError(error instanceof Error && error.message ? error.message : t('common.apiGeneric'))
     } finally {
       setBusy(false)
     }

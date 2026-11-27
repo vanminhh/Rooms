@@ -26,6 +26,8 @@ const TOKEN_INVALID = err('GOOGLE_TOKEN_INVALID', 'Không xác minh được tà
 const ALREADY_LINKED = err('GOOGLE_ALREADY_LINKED', 'Tài khoản Google này đã được liên kết với tài khoản khác');
 const PHONE_TAKEN = err('PHONE_TAKEN', 'Số điện thoại đã được sử dụng',
   { phone: 'Số điện thoại đã có tài khoản. Hãy đăng nhập bằng mật khẩu rồi bấm "Liên kết Google"' });
+const GMAIL_TAKEN = err('EMAIL_TAKEN', 'Email đã được dùng cho tài khoản khác',
+  { email: 'Gmail này đã có tài khoản. Hãy đăng nhập bằng mật khẩu rồi vào Tài khoản → Liên kết Google.' });
 const EMAIL_TAKEN = err('EMAIL_TAKEN', 'Email đã được dùng cho tài khoản khác',
   { email: 'Email này đã có tài khoản. Hãy đăng nhập bằng mật khẩu rồi bấm "Liên kết Google"' });
 
@@ -167,11 +169,34 @@ describe('AUTH-18: Google sign-up', () => {
     expect(fake.db.session).toHaveLength(0);
   });
 
-  it('AUTH-18 / AUTH-14: a Google email equal to an unlinked account does not log into it', async () => {
+  it('AUTH-17 / AUTH-14: a Gmail that already has a verified account -> EMAIL_TAKEN at the button, no login, no link (owner 28/11/2026)', async () => {
+    const before = users();
     const res = await post('/google', { idToken: 'sameEmailAsGuest' });
-    expect(res.body.data.status).toBe('NEEDS_PROFILE');
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual(GMAIL_TAKEN);
     expect(fake.db.session).toHaveLength(0);
     expect(fake.account('guest').googleSub).toBeNull();
+    expect(users()).toBe(before);
+  });
+
+  it('AUTH-17: the Gmail of a tenant created by staff is refused the same way', async () => {
+    fake.account('tenant').email = 'an.google@gmail.com';
+    const res = await post('/google', { idToken: 'tenant' });
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual(GMAIL_TAKEN);
+  });
+
+  it('AUTH-17 / AUTH-11: the Gmail of a never-verified self-registered account does not stop the sign-up', async () => {
+    await fake.user.create({ data: { role: 'GUEST', phone: '0912000002', fullName: 'Chưa xác minh',
+      email: 'khach.moi@gmail.com', passwordHash: 'old-hash', emailVerifiedAt: null } });
+    const res = await post('/google', { idToken: 'newcomer' });
+    expect(res.status).toBe(200);
+    expect(res.body.data.status).toBe('NEEDS_PROFILE');
+  });
+
+  it('LOC-02: the Gmail advice is in English with Accept-Language: en', async () => {
+    const res = await post('/google', { idToken: 'sameEmailAsGuest' }, undefined, 'en');
+    expect(res.body.error.fields).toEqual({ email: 'This Gmail already has an account. Sign in with your password, then go to Account → Link Google.' });
   });
 
   it('AUTH-18: complete creates a verified GUEST with no usable password, logs in, and the next Google login goes straight in', async () => {
@@ -211,8 +236,11 @@ describe('AUTH-18: Google sign-up', () => {
       passwordHash: GOOGLE_ONLY, fullName: 'Khách Mới' });
   });
 
-  it('AUTH-18 / AUTH-11: the Google email of a verified account -> EMAIL_TAKEN with the link hint', async () => {
-    const res = await complete(await signupToken('sameEmailAsGuest'), '0912345678');
+  it('AUTH-18 / AUTH-11: the email taken by a verified account while the profile was filled -> EMAIL_TAKEN with the link hint', async () => {
+    const token = await signupToken();
+    await fake.user.create({ data: { role: 'GUEST', phone: '0912000003', fullName: 'Nhanh tay',
+      email: 'khach.moi@gmail.com', passwordHash: 'x', emailVerifiedAt: new Date() } });
+    const res = await complete(token, '0912345678');
     expect(res.status).toBe(409);
     expect(res.body).toEqual(EMAIL_TAKEN);
   });
