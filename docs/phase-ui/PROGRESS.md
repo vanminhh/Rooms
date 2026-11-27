@@ -1,0 +1,46 @@
+# Phase UI · Tiến độ
+
+## 28/11/2026 · Các ô chọn trong báo cáo và ô chọn vai trò (UI-07, UI-08, KIT-05)
+
+- Kỳ báo cáo, chỉ số biểu đồ đường, chỉ số biểu đồ cột, tòa và vai trò dùng chung kiểu hiển thị. Lựa chọn bằng chuột không tạo viền cam bên trong. Thao tác bằng bàn phím có viền tiêu điểm ngay cả sau khi biểu đồ vẽ lại.
+- Đã mở cả năm danh sách trên màn hình 360 px. Mỗi nút cao 44 px, các lựa chọn vừa khung. Trên desktop đã đổi kỳ sang tháng 9–11, thấy doanh thu mẫu 692 triệu đồng, đổi biểu đồ đường sang lợi nhuận, biểu đồ cột sang doanh thu, chuyển vai trò và chọn lại chỉ số bằng bàn phím.
+- Frontend lint và build đạt, Vite cảnh báo có chunk trên 500 kB. Kiểm thử frontend đạt 1090/1090, 0 lỗi, 0 bỏ qua.
+
+## 28/11/2026 · Bộ chọn tòa nhà trong bản HTML (UI-08, UI-13)
+
+- Mở rộng ô chọn tòa trên desktop lên 210 × 44 px. Danh sách mở cùng chiều rộng với ô chọn, mỗi lựa chọn cao 40 px trên trình duyệt hỗ trợ. Biểu tượng tòa và mũi tên nằm hai bên tên tòa. Bấm chuột không tạo viền phụ quanh chữ. Khi dùng Tab, viền báo tiêu điểm bao quanh toàn bộ ô.
+- Kiểm tra bằng trình duyệt ở desktop và viewport 360 px. Bốn nhãn hiển thị đủ, trang không tràn ngang. Chọn Kim Mã và Trúc Bạch cập nhật doanh thu mẫu lần lượt là 501 và 427,8 triệu đồng. Chuyển từ ô vai trò bằng Tab đặt tiêu điểm vào bộ chọn tòa.
+- Frontend lint và build đạt. Vite cảnh báo có chunk trên 500 kB. Bộ kiểm thử frontend đạt 1090/1090, 0 lỗi, 0 bỏ qua.
+
+## 28/11/2026 · Nhắc thanh toán hóa đơn quá hạn (UI-13, BIL-12a, NOTI-04)
+
+- Trong bản HTML, mỗi dòng hóa đơn quá hạn có nút **Gửi email**. Nút **Gửi email nhắc thanh toán** cũng nằm cuối chi tiết hóa đơn hoặc công việc quá hạn mở từ Tổng quan.
+- Người quản lý xem người nhận, tiêu đề, phòng, hạn và số tiền trước khi gửi thử. Mỗi hóa đơn dùng một địa chỉ minh họa. Lần gửi thử được lưu trong trình duyệt theo ngày Hà Nội để mô phỏng giới hạn nhắc thủ công của BIL-12a.
+- Đã kiểm tra ba hóa đơn trên trình duyệt. Mở TT1842 cho thấy đúng người thuê, hạn 31/10 và số tiền 4.200.000 đồng. Quay lại cho phép xem tiếp hóa đơn. Gửi thử TT1861 rồi tải lại trang vẫn hiển thị “Hôm nay đã gửi thử”. Ở chiều rộng 360 px, trang và hộp thư xem trước đều vừa khung.
+- Frontend lint và build đạt, Vite cảnh báo có chunk trên 500 kB. Lần chạy toàn bộ với ba tiến trình đạt 1089/1090. Ca Q4-A/UI-20 kiểm tra tiêu đề trang chủ sau khi quay về từ trang 404 bị lỗi khi chạy chung. Chạy riêng tệp chứa ca đó đạt 103/103. Kiểm tra trực tiếp script HTML đạt cho hóa đơn quá hạn, việc cần xử lý, phạm vi Quản lý, người nhận và giới hạn gửi thử.
+
+## 28/11/2026 · Biểu đồ báo cáo và ảnh bìa (UI-13, RPT-01..04, RPT-06, ROOM-07)
+
+- Quản trị → Báo cáo có bốn chỉ số, biểu đồ đường và cột theo tháng, bộ lọc kỳ và tòa, bảng so sánh các tòa cho Boss và bảng chi tiết theo tháng. Bấm vào điểm hoặc cột để xem doanh thu, chi phí và lợi nhuận của tháng đó.
+- Nhà & phòng có ảnh minh họa và nút **Tải ảnh lên** cho từng phòng và tòa. Ảnh bìa được lưu trong trình duyệt của bản HTML. Dùng ảnh JPG, PNG hoặc WebP tối đa 5 MB.
+- Đã kiểm tra trên trình duyệt cả 12 phòng và 3 tòa, thay ảnh cho phòng 102 và tòa Kim Mã rồi tải lại trang. Mỗi ảnh chỉ thay đúng đối tượng đã chọn. Trang báo cáo, phòng và tòa đều vừa khung 360 px.
+- Đối chiếu kỳ tháng 9–11 với dữ liệu mẫu được 692 triệu đồng doanh thu. Bấm tháng 11 trên biểu đồ mở đúng số doanh thu 248.600.000 đồng và lợi nhuận 246.700.000 đồng.
+- Frontend lint đạt, 1090/1090 test đạt, 0 bỏ qua. Build thành công trong 12,68 giây, Vite cảnh báo có chunk trên 500 kB. Chủ dự án duyệt bản HTML trước khi áp dụng vào trang vận hành.
+
+## 28/11/2026 · Mẫu không gian quản lý và 4 nhóm điều hướng (UI-13, KIT-15)
+
+- Cập nhật `Source/frontend/staff-dashboard-preview.html` theo ảnh tham khảo mới. Tổng quan có lịch xem theo tuần, việc cần xử lý, thẻ phòng trống, tình trạng tòa, tiền đã thu và doanh thu theo tháng. Dùng bảng màu, phông chữ, nhãn trạng thái và nhãn ảnh minh họa của Rooms.
+- Nhà & phòng có 4 màn con, Khách thuê có 5, Thu tiền có 3 và Quản trị có 4. Từng nhóm mở trong cùng bản HTML và hỗ trợ nút Quay lại của trình duyệt. Có tìm kiếm không dấu, bộ lọc tòa, trạng thái và hộp chi tiết.
+- Dữ liệu, tên người và ảnh đều dùng để duyệt thiết kế. Bản mẫu không ghi nghiệp vụ. Tham chiếu KIT-05/09/12/15, NOTI-06, RPT-06 và UI-07.
+- Kiểm tra logic điều hướng đạt 16/16 màn cho Boss và 11/11 màn cho Quản lý. Cả 5 đường dẫn riêng của Boss đều chuyển về màn được phép khi thử với vai trò Quản lý.
+- Đã kiểm tra trên trình duyệt việc mở phòng từ tòa, tìm hóa đơn TT1842, lọc công việc, đổi ngày lịch xem và mở hóa đơn theo phạm vi tòa. Với viewport 360 px, trang tổng quan, báo cáo và hóa đơn không tràn ngang.
+- Lần chạy cho bản mới: frontend lint đạt, build thành công với cảnh báo chunk trên 500 kB, test đạt 1090/1090 (0 lỗi, 0 bỏ qua).
+- Chờ chủ dự án duyệt bản HTML trước khi áp dụng vào `/ql`.
+
+## 28/11/2026 · Bản HTML cho màn Việc hôm nay (UI-13)
+
+- Đã dựng `Source/frontend/staff-dashboard-preview.html` cho chủ dự án xem và duyệt bố cục trước khi áp dụng vào `/ql`. Bản mẫu sử dụng số liệu minh họa cho ba tòa nhà. Quản lý mẫu được giao hai tòa, mỗi lần chọn một tòa.
+- Điều hướng bên trái, bốn chỉ số, biểu đồ doanh thu và lấp đầy, bảng việc cần xử lý. Tham chiếu NOTI-06, RPT-01, RPT-04, RPT-06, KIT-05, KIT-09 và KIT-15.
+- Đã thử đổi vai trò, chọn tòa, so sánh các tòa của Boss, tìm công việc không dấu và mở chi tiết trên trình duyệt. Ở viewport 360 px, chiều rộng nội dung bằng chiều rộng hiển thị.
+- Frontend lint và build thành công. Vite báo có chunk trên 500 kB. Bộ test frontend đạt 1090/1090, 0 lỗi, 0 bỏ qua. Bản mẫu độc lập với các entry build chính.
+- Chờ chủ dự án duyệt giao diện. Màn vận hành thật vẫn dùng thiết kế hiện tại.

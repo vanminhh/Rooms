@@ -89,6 +89,11 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Manual checks in the browser
 
+- Open each sibling dropdown after fixing a shared control. The building selector was checked while the period, metrics and role selectors still used the cramped layout [UI-08, 28/11/2026].
+- Give schedule times a no-wrap column wide enough for all five characters. At 360 px the room thumbnail and status badge split 09:00 onto two lines [UI-13, 28/11/2026].
+
+- Check the cropped header logo against both sand and deep teal. Applying a flat color filter to its opaque raster background hid the arch on the desktop rail [UI-13, 28/11/2026].
+
 - A login still in flight is cancelled when the page is changed and looks like a failed login; wait for the redirect before reloading [P1-QA, 30/10/2026].
 
 ## Working with the plan
@@ -160,3 +165,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - FE-P2-15/UI-23: pass test concurrency directly to node --test for a bounded full-suite rerun. NODE_OPTIONS rejects --test-concurrency.
 - The chat attach folder icon (commit 34a3796) was also swapped in as the brand logo in every layout; a change to a chat-only icon must not touch `logoSrc` or `.rooms-brand-mark` (restored 27/11/2026).
 - Do not run `npx prisma format` to add a field: it realigns every model (262 lines of diff for 2 new columns); edit `schema.prisma` by hand and check with `prisma validate` [BE-GG-03, 27/11/2026].
+- After replacing an inline script section in the staff HTML preview, parse the complete script before browser checks. The normal Vite build covers its configured entries and can miss a damaged function boundary in this standalone page (UI-13, 28/11/2026).

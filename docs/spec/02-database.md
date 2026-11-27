@@ -16,7 +16,7 @@ Source files (verified): [schema.prisma](../../Source/backend/prisma/schema.pris
 
 | Group | Table | Purpose | Key rules |
 |---|---|---|---|
-| Accounts | `users` | Boss, managers, tenants | UK phone, email; only 1 BOSS; phone format CHECK |
+| Accounts | `users` | Boss, managers, tenants | UK phone, email; only 1 BOSS; phone format CHECK. A deleted account (AUTH-22, D-51) stays as a locked, anonymised row: phone `00` + id on 8 digits, no email or Google link; no schema change |
 | | `sessions` | Refresh tokens | UK token_hash |
 | | `password_reset_tokens` | Email reset links | UK token_hash, single use |
 | Buildings | `buildings` | Mini apartment buildings | UK code (`^[A-Z0-9]{2,6}$`); trigger: manager is active MANAGER with < 2 other buildings |
