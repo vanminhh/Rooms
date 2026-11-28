@@ -69,7 +69,8 @@ function loadStaffLayout(user) {
     'react-router': { Outlet: fakes.Outlet, useLocation: () => ({ pathname: '/ql' }), useNavigate: () => to => navigations.push(to) },
     '../components': fakes,
     '../app/auth-context': { useAuth: () => ({ user }) },
-    '../shared/i18n': { I18nProvider: () => null },
+    '../shared/i18n': { useI18n: () => ({ lang: 'vi', t: key => key }) },
+    '../shared/i18n/staff': { useStaffText: () => text => text },
     '../features/buildings/BuildingSelector': { BuildingSelector: fakes.BuildingSelector },
     '../features/buildings/BuildingSelectionProvider': { BuildingSelectionProvider: fakes.BuildingSelectionProvider },
     '../features/auth/useSignOut': { useSignOut: () => ({ signOut() {}, signingOut: false }) },
@@ -236,6 +237,7 @@ test('SCOPE-02: a Boss\'s provider value is always "all", and setSelectedBuildin
 // ================= BuildingSelector.tsx: placeholder/option rendering (FE-P2-03, SCOPE-02, UI-08) =================
 function loadSelector({ user, selectedBuildingId, setSelectedBuildingId = () => {} }) {
   const modules = {
+    '../../shared/i18n/staff': { useStaffText: () => text => text },
     'react/jsx-runtime': jsxRuntime,
     react: { useId: () => 'bld-select' },
     '../../app/auth-context': { useAuth: () => ({ user }) },

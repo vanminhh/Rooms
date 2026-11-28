@@ -7,7 +7,8 @@
     --ui-gap: 12px;
     --ui-group-gap: 16px;
     --ui-section-gap: 24px;
-    font: 400 .875rem/1.45 var(--ui-family);
+    --ui-dialog-padding: 24px;
+    font: 400 .875rem/1.25rem var(--ui-family);
     letter-spacing: normal;
   }
 
@@ -35,11 +36,31 @@
   .rooms-theme[data-functional] .layout-main .rooms-section-heading { margin-bottom: var(--ui-group-gap); }
   .rooms-theme[data-functional] .rooms-section-description { margin-top: 8px; font-size: .875rem; line-height: 1.375rem; }
   .rooms-theme[data-functional] .rooms-eyebrow { font-size: .8125rem; font-weight: 500; letter-spacing: normal; text-transform: none; }
-  .rooms-theme[data-functional] :is(.rooms-button,.rooms-filter-chip,.rooms-header-cta) {
+  /* The floating chat owns the dimensions of its toolbar, composer and launcher. */
+  .rooms-theme[data-functional] :is(.rooms-button,.rooms-filter-chip,.rooms-header-cta):not(:where(.chat-widget *)) {
     min-height: 44px; padding: 8px 16px; gap: 8px;
     font-family: var(--ui-family); font-size: .875rem; line-height: 1.25rem; font-weight: 600; letter-spacing: normal;
   }
   .rooms-theme[data-functional] .rooms-field { gap: 8px; }
+  .rooms-theme[data-functional] :is(.rooms-dialog,.workspace-search-dialog,.rooms-edit-dialog-body) { padding: var(--ui-dialog-padding); }
+  .rooms-theme[data-functional] .rooms-edit-dialog-head { padding: 16px var(--ui-dialog-padding); }
+  .rooms-theme[data-functional] :is(.rooms-dialog-title,.rooms-edit-dialog .rooms-dialog-title) {
+    font: 600 1.125rem/1.625rem var(--ui-family);
+  }
+  .rooms-theme[data-functional] :is(.rooms-footer section h2,.staff-room-floor h4,.auth-recovery-icon) { font-family: var(--ui-family); }
+  .rooms-theme[data-functional] .auth-login-promise { font: 600 var(--ui-page)/var(--ui-page-line) var(--ui-family); }
+  .rooms-theme[data-functional] .layout-main table { font: 400 .875rem/1.25rem var(--ui-family); }
+  .rooms-theme[data-functional] .layout-main tbody > tr > :is(th,td) { border-bottom: 1px solid var(--rooms-line); }
+  .rooms-theme[data-functional] :is(.workspace-tabs a,.workspace-search) { min-height: 44px; }
+  .rooms-theme[data-functional] .layout-main :is(textarea,select,input:is([type="text"],[type="email"],[type="tel"],[type="number"],[type="date"],[type="month"])) {
+    font-family: var(--ui-family); min-height: 44px;
+  }
+  .rooms-theme[data-functional] .report-monthly-totals :is(td,th):not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+  .rooms-theme[data-functional] .report-monthly-totals { width: 100%; border-collapse: collapse; }
+  .rooms-theme[data-functional] .report-monthly-totals :is(td,th) { padding: 8px 12px; border-bottom: 1px solid var(--rooms-line); text-align: left; }
+  .rooms-theme[data-functional] :is(.invoices-total,.public-summary-price,.public-booking-price > p strong,.public-booking-jump strong,.rooms-cost-total dd,.invoices-lines tfoot .invoices-num) {
+    font: 700 1.125rem/1.625rem var(--ui-family); font-variant-numeric: tabular-nums;
+  }
   .rooms-theme[data-functional] .rooms-field-label { font: 600 .875rem/1.25rem var(--ui-family); }
   .rooms-theme[data-functional] .rooms-field-input {
     min-height: 44px; padding-block: 10px; padding-inline-start: 12px;
@@ -50,7 +71,7 @@
     gap: var(--ui-group-gap);
   }
   .rooms-theme[data-functional] :is(.contracts-actions,.staff-room-form-actions,.buildings-form-actions,.viewings-actions) { gap: var(--ui-gap); }
-  .rooms-theme[data-functional] .layout-main :is(.public-room-price,.public-detail-facts dd,.public-building-facts dd,.staff-room-code,.invoices-total) {
+  .rooms-theme[data-functional] .layout-main :is(.public-room-price,.public-detail-facts dd,.public-building-facts dd,.staff-room-code) {
     font: 600 1.125rem/1.625rem var(--ui-family); font-variant-numeric: tabular-nums;
   }
   .rooms-theme[data-functional] :is(.invoices-num,.pricing-tiers td:not(:first-child),.pricing-tiers th:not(:first-child)) {
@@ -61,12 +82,16 @@
   }
   .rooms-theme[data-functional]:not(.layout-staff) > .layout-main,
   .rooms-theme[data-functional]:not(.layout-staff) > div > .layout-main {
+    width: min(100%, 1200px);
     padding-inline: 24px;
   }
 }
 @media screen and (max-width: 700px) {
-  .rooms-theme[data-functional] { --ui-page: 1.25rem; --ui-page-line: 1.75rem; --ui-section-gap: 16px; }
-  .rooms-theme[data-functional] .rooms-field-input { font-size: 1rem; }
+  .rooms-theme[data-functional] { --ui-page: 1.25rem; --ui-page-line: 1.75rem; --ui-section-gap: 16px; --ui-dialog-padding: 16px; }
+  .rooms-theme[data-functional] .rooms-field-input { font-size: 1rem; line-height: 1.5rem; }
+  .rooms-theme[data-functional] .layout-main :is(textarea,select,input:is([type="text"],[type="email"],[type="tel"],[type="number"],[type="date"],[type="month"])) {
+    font-size: 1rem; line-height: 1.5rem;
+  }
   .rooms-theme[data-functional]:not(.layout-staff) > .layout-main,
   .rooms-theme[data-functional]:not(.layout-staff) > div > .layout-main { padding-inline: 16px; }
 }

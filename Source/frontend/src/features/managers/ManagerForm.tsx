@@ -1,3 +1,4 @@
+import { useStaffText } from '../../shared/i18n/staff'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -19,6 +20,7 @@ export interface IssuedPassword {
 
 // Boss creates a manager account; the API returns the temporary password once (AUTH-08).
 export function ManagerForm({ onCreated, onCancel }: { onCreated(issued: IssuedPassword): void; onCancel(): void }) {
+  const tr = useStaffText()
   const queryClient = useQueryClient()
   const [formError, setFormError] = useState('')
   const { register, handleSubmit, setError, formState: { errors } } = useForm<ManagerFormValues>({
@@ -46,13 +48,13 @@ export function ManagerForm({ onCreated, onCancel }: { onCreated(issued: IssuedP
   }
 
   return <form noValidate className="managers-form" onSubmit={handleSubmit(onSubmit)}>
-    <TextField label="Số điện thoại" inputMode="tel" autoComplete="off" error={errors.phone?.message} {...register('phone')} />
-    <TextField label="Họ và tên" autoComplete="off" error={errors.fullName?.message} {...register('fullName')} />
-    <TextField label="Email (không bắt buộc)" type="email" autoComplete="off" error={errors.email?.message} {...register('email')} />
+    <TextField label={tr("Số điện thoại")} inputMode="tel" autoComplete="off" error={errors.phone?.message} {...register('phone')} />
+    <TextField label={tr("Họ và tên")} autoComplete="off" error={errors.fullName?.message} {...register('fullName')} />
+    <TextField label={tr("Email (không bắt buộc)")} type="email" autoComplete="off" error={errors.email?.message} {...register('email')} />
     <FormError>{formError}</FormError>
     <div className="managers-form-actions">
-      <RoomsButton type="submit" disabled={create.isPending}>Tạo tài khoản{create.isPending && <Spinner label="Đang tạo" />}</RoomsButton>
-      <RoomsButton variant="outline" onClick={onCancel}>Hủy</RoomsButton>
+      <RoomsButton type="submit" disabled={create.isPending}>{tr("Tạo tài khoản")}{create.isPending && <Spinner label={tr("Đang tạo")} />}</RoomsButton>
+      <RoomsButton variant="outline" onClick={onCancel}>{tr("Hủy")}</RoomsButton>
     </div>
   </form>
 }

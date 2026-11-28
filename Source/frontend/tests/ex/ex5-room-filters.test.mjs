@@ -17,6 +17,7 @@ const filtersMod = mod('features/public/room-filters.ts')
 const attrs = mod('features/public/attributes.ts')
 
 const EMPTY = {
+  q: '',
   district: '', ward: '', buildingId: '', minPrice: '', maxPrice: '', minArea: '', maxArea: '', minOccupants: '', floor: '',
   amenities: [], balcony: false, window: false, pets: false, roomType: '', sort: 'price',
 }

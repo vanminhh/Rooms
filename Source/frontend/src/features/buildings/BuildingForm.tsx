@@ -1,3 +1,4 @@
+import { useStaffText } from '../../shared/i18n/staff'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -25,6 +26,7 @@ type NotesFormValues = z.infer<typeof notesFormSchema>
 
 // Boss creates a building or edits every field (BLD-01, BLD-03). Lock/unlock is a separate control (BLD-06).
 export function BuildingForm({ building, onSaved, onCancel }: { building?: BuildingView; onSaved?(saved: BuildingView): void; onCancel?(): void }) {
+  const tr = useStaffText()
   const queryClient = useQueryClient()
   const [formError, setFormError] = useState('')
   // shortcut: the manager dropdown reads one page of 100 (the BE maximum); paginate it if the staff list ever grows past that.
@@ -84,34 +86,35 @@ export function BuildingForm({ building, onSaved, onCancel }: { building?: Build
   }
 
   return <form noValidate aria-busy={save.isPending} className="buildings-form" onSubmit={handleSubmit(onSubmit)}>
-    <TextField label="Mã tòa" autoComplete="off" error={errors.code?.message} {...register('code')} />
-    <TextField label="Tên tòa" error={errors.name?.message} {...register('name')} />
-    <TextField label="Địa chỉ" error={errors.address?.message} {...register('address')} />
-    <TextField label="Quận/huyện" error={errors.district?.message} {...register('district')} />
-    <TextField label="Phường/xã" error={errors.ward?.message} {...register('ward')} />
-    <SelectField label="Cách tính nước" error={errors.waterMode?.message} {...register('waterMode')}>
-      <option value="">Chọn cách tính nước</option>
-      {Object.entries(waterModeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+    <TextField label={tr("Mã tòa")} autoComplete="off" error={errors.code?.message} {...register('code')} />
+    <TextField label={tr("Tên tòa")} error={errors.name?.message} {...register('name')} />
+    <TextField label={tr("Địa chỉ")} error={errors.address?.message} {...register('address')} />
+    <TextField label={tr("Quận/huyện")} error={errors.district?.message} {...register('district')} />
+    <TextField label={tr("Phường/xã")} error={errors.ward?.message} {...register('ward')} />
+    <SelectField label={tr("Cách tính nước")} error={errors.waterMode?.message} {...register('waterMode')}>
+      <option value="">{tr("Chọn cách tính nước")}</option>
+      {Object.entries(waterModeLabels).map(([value, label]) => <option key={value} value={value}>{tr(label)}</option>)}
     </SelectField>
-    <TextField label="Số ngày thu (1–31)" type="number" inputMode="numeric" min={1} max={31} error={errors.dueDays?.message} {...register('dueDays', { valueAsNumber: true })} />
-    <SelectField label="Quản lý phụ trách" error={errors.managerId?.message} {...register('managerId')}>
-      <option value="">Chưa gán quản lý</option>
-      {managerOptions.map(manager => <option key={manager.id} value={manager.id}>{manager.fullName}{manager.isActive ? '' : ' (đã khóa)'}</option>)}
+    <TextField label={tr("Số ngày thu (1–31)")} type="number" inputMode="numeric" min={1} max={31} error={errors.dueDays?.message} {...register('dueDays', { valueAsNumber: true })} />
+    <SelectField label={tr("Quản lý phụ trách")} error={errors.managerId?.message} {...register('managerId')}>
+      <option value="">{tr("Chưa gán quản lý")}</option>
+      {managerOptions.map(manager => <option key={manager.id} value={manager.id}>{manager.fullName}{manager.isActive ? '' : tr(' (đã khóa)')}</option>)}
     </SelectField>
     {managers.isError && <FormError>{managers.error.message}</FormError>}
     <Controller control={control} name="amenities" render={({ field }) => <AmenityField value={field.value} onChange={field.onChange} />} />
     {building && <LegacyAmenities building={building} />}
-    <TextAreaField label="Mô tả" rows={4} error={errors.description?.message} {...register('description')} />
+    <TextAreaField label={tr("Mô tả")} rows={4} error={errors.description?.message} {...register('description')} />
     <FormError>{formError}</FormError>
     <div className="buildings-form-actions">
-      <RoomsButton type="submit" disabled={save.isPending}>Lưu{save.isPending && <Spinner label="Đang lưu" />}</RoomsButton>
-      {onCancel && <RoomsButton variant="outline" disabled={save.isPending} onClick={onCancel}>Hủy</RoomsButton>}
+      <RoomsButton type="submit" disabled={save.isPending}>{tr("Lưu")}{save.isPending && <Spinner label={tr("Đang lưu")} />}</RoomsButton>
+      {onCancel && <RoomsButton variant="outline" disabled={save.isPending} onClick={onCancel}>{tr("Hủy")}</RoomsButton>}
     </div>
   </form>
 }
 
 // Manager edits amenities and description of his own building only (BLD-02).
 export function BuildingNotesForm({ building, onSaved, onCancel }: { building: BuildingView; onSaved?(): void; onCancel?(): void }) {
+  const tr = useStaffText()
   const queryClient = useQueryClient()
   const [formError, setFormError] = useState('')
   const [saved, setSaved] = useState(false)
@@ -140,15 +143,15 @@ export function BuildingNotesForm({ building, onSaved, onCancel }: { building: B
   }
 
   return <>
-    {saved && <p className="buildings-notice" role="status">Đã lưu.</p>}
+    {saved && <p className="buildings-notice" role="status">{tr("Đã lưu.")}</p>}
     <form noValidate aria-busy={isSubmitting} className="buildings-form" onSubmit={handleSubmit(onSubmit)}>
       <Controller control={control} name="amenities" render={({ field }) => <AmenityField value={field.value} onChange={field.onChange} />} />
       <LegacyAmenities building={building} />
-      <TextAreaField label="Mô tả" rows={4} error={errors.description?.message} {...register('description')} />
+      <TextAreaField label={tr("Mô tả")} rows={4} error={errors.description?.message} {...register('description')} />
       <FormError>{formError}</FormError>
       <div className="buildings-form-actions">
-        <RoomsButton type="submit" disabled={isSubmitting}>Lưu{isSubmitting && <Spinner label="Đang lưu" />}</RoomsButton>
-        {onCancel && <RoomsButton variant="outline" disabled={isSubmitting} onClick={onCancel}>Hủy</RoomsButton>}
+        <RoomsButton type="submit" disabled={isSubmitting}>{tr("Lưu")}{isSubmitting && <Spinner label={tr("Đang lưu")} />}</RoomsButton>
+        {onCancel && <RoomsButton variant="outline" disabled={isSubmitting} onClick={onCancel}>{tr("Hủy")}</RoomsButton>}
       </div>
     </form>
   </>

@@ -88,7 +88,10 @@ export function PublicRoomsPage() {
   return <div className="room-catalog">
     <section className="public-listing-intro" aria-labelledby="public-listing-title">
       <div className="catalog-titlebar">
-        <h1 id="public-listing-title" tabIndex={-1} ref={titleRef}>{t('rooms.page.title')}</h1>
+        <div className="catalog-result-title">
+          <h1 id="public-listing-title" tabIndex={-1} ref={titleRef}>{t('rooms.page.title')}</h1>
+          {ready && rooms.isSuccess && <span aria-live="polite">{t('rooms.list.count', { count: rooms.data.meta.total })}</span>}
+        </div>
         <RoomsButton variant={savedOnly ? 'primary' : 'outline'} aria-pressed={savedOnly}
           onClick={() => setFilters(filtersToParams(values), !savedOnly)}>
           {t('rooms.saved.title')} <span>{saved.ids.length}</span>
@@ -120,10 +123,7 @@ export function PublicRoomsPage() {
     >
       <section className="public-results" aria-labelledby="public-results-title">
         <div className="public-results-heading">
-          <div className="catalog-result-title">
-            <h2 id="public-results-title">{t(savedOnly ? 'rooms.saved.title' : 'rooms.list.results')}</h2>
-            <span>{t('rooms.list.count', { count: rooms.data?.meta.total ?? 0 })}</span>
-          </div>
+          <h2 id="public-results-title">{t(savedOnly ? 'rooms.saved.title' : 'rooms.list.results')}</h2>
           {rooms.data && rooms.data.meta.total > 0 && <p>{t('rooms.list.page', { page, total: totalPages })}</p>}
         </div>
         <div className="public-grid public-room-listing">

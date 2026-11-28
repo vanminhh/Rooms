@@ -1,3 +1,4 @@
+import { staffText } from '../../shared/i18n/staff'
 import type { WaterMode } from '../buildings/api'
 import type { RateKind, RatePlanView, RateTierView } from './api'
 
@@ -13,7 +14,7 @@ const numberFormatter = new Intl.NumberFormat('vi-VN')
 export function tierRangeLabel(tiers: RateTierView[], index: number): string {
   const start = index === 0 ? 0 : (tiers[index - 1].upTo ?? 0) + 1
   const upTo = tiers[index].upTo
-  if (upTo === null) return `Từ ${numberFormatter.format(start)} kWh`
+  if (upTo === null) return `${staffText("Từ ")}${numberFormatter.format(start)} kWh`
   return `${numberFormatter.format(start)}–${numberFormatter.format(upTo)} kWh`
 }
 
@@ -48,7 +49,7 @@ const waterUnitLabels: Record<WaterMode, string> = {
 
 // Q-FE8B-3: a table lookup for the unit label of the building's water mode, before waterMode has loaded it is "đ".
 export function waterUnitLabel(waterMode: WaterMode | undefined): string {
-  return waterMode ? waterUnitLabels[waterMode] : 'đ'
+  return waterMode ? staffText(waterUnitLabels[waterMode]) : 'đ'
 }
 
 export interface RatePlanGroups {

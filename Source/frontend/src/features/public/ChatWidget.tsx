@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react'
@@ -57,7 +58,7 @@ function AttachFolder() {
 
 // CHAT-01..12: public room-advice bubble. Nothing is fetched until the visitor sends a question,
 // and the conversation lives only in this component (gone on reload, CHAT-07).
-export function ChatWidget({ roomId, fallbackPhone }: { roomId?: number; fallbackPhone?: string | null }) {
+export function ChatWidget({ roomId, fallbackPhone, host }: { host?: HTMLElement | null; roomId?: number; fallbackPhone?: string | null }) {
   const { lang, t } = useI18n()
   const queryClient = useQueryClient()
   const panelId = useId()
@@ -129,7 +130,7 @@ export function ChatWidget({ roomId, fallbackPhone }: { roomId?: number; fallbac
   const roomPhone = roomId === undefined ? undefined : queryClient.getQueryData<PublicRoomDetail>([...publicQueryKeys.room(roomId), lang])?.contact?.phone
   const phone = roomPhone ?? fallbackPhone ?? null
 
-  return <div className="chat-widget">
+  const panel = <div className="chat-widget">
     {open && <section id={panelId} className={`chat-widget-panel${expanded ? ' chat-widget-panel--wide' : ''}`} aria-label={t('chat.title')} onKeyDown={onKeyDown}>
       <div className="chat-widget-head">
         <h2>{t('chat.title')}</h2>
@@ -188,4 +189,5 @@ export function ChatWidget({ roomId, fallbackPhone }: { roomId?: number; fallbac
       <RoomsButton aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => (open ? close() : setOpen(true))}>{t('chat.open')}</RoomsButton>
     </span>
   </div>
+  return host ? createPortal(panel, host) : panel
 }

@@ -1,3 +1,4 @@
+import { staffText } from '../../shared/i18n/staff'
 import { z } from 'zod'
 import { todayHanoi } from './labels'
 
@@ -44,22 +45,22 @@ const tierSchema = z.object({
 function ratePlanError(plan: { kind: string; serviceId?: number; tiers: { tierNo: number; upTo: number | null }[] }):
   { path: 'serviceId' | 'tiers'; message: string } | null {
   const hasService = typeof plan.serviceId === 'number'
-  if (plan.kind === 'SERVICE' && !hasService) return { path: 'serviceId', message: 'Biểu giá dịch vụ phải chọn dịch vụ' }
-  if (plan.kind !== 'SERVICE' && hasService) return { path: 'serviceId', message: 'Chỉ biểu giá dịch vụ mới gắn với dịch vụ' }
+  if (plan.kind === 'SERVICE' && !hasService) return { path: 'serviceId', message: staffText('Biểu giá dịch vụ phải chọn dịch vụ') }
+  if (plan.kind !== 'SERVICE' && hasService) return { path: 'serviceId', message: staffText('Chỉ biểu giá dịch vụ mới gắn với dịch vụ') }
 
   const { tiers } = plan
   if ((plan.kind === 'WATER' || plan.kind === 'SERVICE') && (tiers.length !== 1 || tiers[0].upTo !== null)) {
-    return { path: 'tiers', message: 'Biểu giá nước và dịch vụ chỉ có đúng 1 bậc không giới hạn' }
+    return { path: 'tiers', message: staffText('Biểu giá nước và dịch vụ chỉ có đúng 1 bậc không giới hạn') }
   }
   let previousUpTo = 0
   for (const [index, tier] of tiers.entries()) {
-    if (tier.tierNo !== index + 1) return { path: 'tiers', message: 'Số thứ tự bậc phải liên tục từ 1' }
+    if (tier.tierNo !== index + 1) return { path: 'tiers', message: staffText('Số thứ tự bậc phải liên tục từ 1') }
     const isLast = index === tiers.length - 1
     if (isLast !== (tier.upTo === null)) {
-      return { path: 'tiers', message: isLast ? 'Bậc cuối phải không giới hạn' : 'Bậc trước bậc cuối phải có cận trên' }
+      return { path: 'tiers', message: isLast ? staffText('Bậc cuối phải không giới hạn') : staffText('Bậc trước bậc cuối phải có cận trên') }
     }
     if (tier.upTo !== null) {
-      if (tier.upTo <= previousUpTo) return { path: 'tiers', message: 'Cận trên của các bậc phải tăng dần' }
+      if (tier.upTo <= previousUpTo) return { path: 'tiers', message: staffText('Cận trên của các bậc phải tăng dần') }
       previousUpTo = tier.upTo
     }
   }

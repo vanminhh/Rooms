@@ -6,6 +6,8 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Tests and expected values
 
+- Check the room detail price against D-6.4 separately from catalog card prices. Reusing the card's monthly suffix in the new detail header broke the detail regression [UI-23, 29/11/2026].
+
 - Use a numeric comparator when sorting HTTP status codes in test assertions. Bare `.sort()` triggered the type-aware lint warning [GL-02, 26/11/2026].
 - Search every exact-menu assertion when extending navigation, including mounted auth-login-flow tests; updating only the guard/layout fixtures left two stale expected arrays and failed the owner's full suite [FE-P3-01, 20/11/2026].
 - Use typed vi.spyOn(...).mockResolvedValue/mockRejectedValue on Prisma delegates in fixtures; replacing a generic PrismaPromise method with an async vi.fn caused scoped noEmit failures even though the tests passed [BE-P3-27, 20/11/2026].
@@ -172,3 +174,6 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Mount a workspace search dialog's inputs and results only while open. The hidden search field appeared alongside the seven profile/password fields in the account DOM check [UI-13, UI-08, 28/11/2026].
 - Test the staff room grid with two buildings that both have room 101 on floor 1. Grouping directly by floor merged different buildings and single-building fixtures missed it [UI-13, ROOM-01, 28/11/2026].
 - When polling for a dialog to disappear, assert a boolean presence check. Comparing a mounted fake DOM node to undefined made the polling assertion format a large cyclic React tree before the next render [UI-13, 28/11/2026].
+- Scope shared button padding away from the floating chat: horizontal padding squeezed its fixed-width SVG and folder icons [KIT-16, CHAT-09/11, 29/11/2026].
+
+- When a widget moves above the route layouts, mount that route boundary in its integration tests and dispatch dialog events through the portal host.

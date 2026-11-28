@@ -1,3 +1,4 @@
+import { useStaffText } from '../../shared/i18n/staff'
 import { useRef, useState } from 'react'
 import type { Path } from 'react-hook-form'
 import { useFieldArray, useForm } from 'react-hook-form'
@@ -33,6 +34,7 @@ interface RatePlanFormProps {
 
 // PRC-01 / RATE-01..02: propose a rate plan. Electric has bậc; water and a service have one open tier.
 export function RatePlanForm({ buildingId, kind, serviceId, services, prefillTiers, onSaved, onCancel }: RatePlanFormProps) {
+  const tr = useStaffText()
   const queryClient = useQueryClient()
   const waterMode = useBuildingWaterMode(buildingId)
   const [formError, setFormError] = useState('')
@@ -98,30 +100,30 @@ export function RatePlanForm({ buildingId, kind, serviceId, services, prefillTie
     }
   }
 
-  const unitPriceLabel = kind === 'WATER' ? `Đơn giá nước (${waterUnitLabel(waterMode)})` : 'Đơn giá (đ)'
+  const unitPriceLabel = kind === 'WATER' ? `${tr("Đơn giá nước (")}${waterUnitLabel(waterMode)})` : tr('Đơn giá (đ)')
   // Array-level zod issues (path ['tiers']) land in errors.tiers.root once tiers.N.* is registered (@hookform/resolvers toNestErrors).
   const planError = errors.serviceId?.message ?? errors.tiers?.root?.message ?? errors.tiers?.message
 
   return <form noValidate className="pricing-form" onSubmit={handleSubmit(onSubmit)}>
-    <p className="pricing-form-title">Đề xuất đơn giá{serviceName ? ` · ${serviceName}` : ''}</p>
-    <TextField label="Áp dụng từ ngày" type="date" min={todayHanoi()} error={errors.effectiveFrom?.message} {...register('effectiveFrom')} />
+    <p className="pricing-form-title">{tr("Đề xuất đơn giá")}{serviceName ? ` · ${serviceName}` : ''}</p>
+    <TextField label={tr("Áp dụng từ ngày")} type="date" min={todayHanoi()} error={errors.effectiveFrom?.message} {...register('effectiveFrom')} />
     {isTiered
       ? fields.map((field, index) => <div key={field.id} className="pricing-tier">
-        <p className="pricing-tier-title">Bậc {index + 1}</p>
+        <p className="pricing-tier-title">{tr("Bậc")} {index + 1}</p>
         {index === fields.length - 1
-          ? <p className="pricing-tier-open">Bậc cuối không giới hạn</p>
-          : <TextField label="Cận trên (kWh)" type="number" inputMode="numeric" min={1} step={1} {...register(`tiers.${index}.upTo`, { setValueAs: toUpTo })} />}
-        <TextField label="Đơn giá (đ)" type="number" inputMode="numeric" min={0} step={1} error={errors.tiers?.[index] ? TIER_MESSAGE : undefined} {...register(`tiers.${index}.unitPrice`, { valueAsNumber: true })} />
-        {fields.length > 1 && <RoomsButton variant="outline" aria-label={`Xóa bậc ${index + 1}`} onClick={() => removeTier(index)}>Xóa bậc</RoomsButton>}
+          ? <p className="pricing-tier-open">{tr("Bậc cuối không giới hạn")}</p>
+          : <TextField label={tr("Cận trên (kWh)")} type="number" inputMode="numeric" min={1} step={1} {...register(`tiers.${index}.upTo`, { setValueAs: toUpTo })} />}
+        <TextField label={tr("Đơn giá (đ)")} type="number" inputMode="numeric" min={0} step={1} error={errors.tiers?.[index] ? TIER_MESSAGE : undefined} {...register(`tiers.${index}.unitPrice`, { valueAsNumber: true })} />
+        {fields.length > 1 && <RoomsButton variant="outline" aria-label={`${tr("Xóa bậc ")}${index + 1}`} onClick={() => removeTier(index)}>{tr("Xóa bậc")}</RoomsButton>}
       </div>)
       : <TextField label={unitPriceLabel} type="number" inputMode="numeric" min={0} step={1} error={errors.tiers?.[0] ? TIER_MESSAGE : undefined} {...register('tiers.0.unitPrice', { valueAsNumber: true })} />}
-    {isTiered && <div><RoomsButton variant="outline" onClick={addTier}>Thêm bậc</RoomsButton></div>}
+    {isTiered && <div><RoomsButton variant="outline" onClick={addTier}>{tr("Thêm bậc")}</RoomsButton></div>}
     {planError && <p className="rooms-field-error">{planError}</p>}
-    <TextField label="Lý do (tuỳ chọn)" autoComplete="off" {...register('reason')} />
+    <TextField label={tr("Lý do (tuỳ chọn)")} autoComplete="off" {...register('reason')} />
     <FormError>{formError}</FormError>
     <div className="rooms-dialog-actions">
-      <RoomsButton variant="outline" onClick={onCancel}>Đóng</RoomsButton>
-      <RoomsButton type="submit" disabled={propose.isPending}>Gửi đề xuất{propose.isPending && <Spinner label="Đang xử lý" />}</RoomsButton>
+      <RoomsButton variant="outline" onClick={onCancel}>{tr("Đóng")}</RoomsButton>
+      <RoomsButton type="submit" disabled={propose.isPending}>{tr("Gửi đề xuất")}{propose.isPending && <Spinner label={tr("Đang xử lý")} />}</RoomsButton>
     </div>
   </form>
 }

@@ -1,3 +1,4 @@
+import { useStaffText } from '../../shared/i18n/staff'
 import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -17,6 +18,7 @@ const viewingFields = ['roomId', 'guestName', 'guestPhone', 'visitAt', 'note'] a
 
 // Staff adds a viewing by hand for a guest who called or messaged (VIEW-03, source MANUAL). The caller picks the building.
 export function ViewingForm({ buildingId, onSaved, onCancel }: { buildingId: number; onSaved(): void; onCancel(): void }) {
+  const tr = useStaffText()
   const queryClient = useQueryClient()
   const sending = useRef(false)
   const formRef = useRef<HTMLFormElement>(null)
@@ -65,23 +67,23 @@ export function ViewingForm({ buildingId, onSaved, onCancel }: { buildingId: num
 
   const locked = create.isPending || !!overlap
   return <><form ref={formRef} tabIndex={-1} noValidate inert={!!overlap} className="viewings-form" onSubmit={event => { if (overlap) { event.preventDefault(); return }; void handleSubmit(values => onSubmit(values))(event) }}>
-    <SelectField label="Phòng" disabled={locked} error={errors.roomId?.message} {...register('roomId', { valueAsNumber: true })}>
+    <SelectField label={tr("Phòng")} disabled={locked} error={errors.roomId?.message} {...register('roomId', { valueAsNumber: true })}>
       <option value="">—</option>
       {(rooms.data?.data ?? []).map(room => <option key={room.id} value={room.id}>{room.code}</option>)}
     </SelectField>
     {rooms.isError && <FormError>{rooms.error.message}</FormError>}
-    <TextField label="Họ tên khách" disabled={locked} autoComplete="off" error={errors.guestName?.message} {...register('guestName')} />
-    <TextField label="Số điện thoại" disabled={locked} type="tel" inputMode="tel" autoComplete="off" error={errors.guestPhone?.message} {...register('guestPhone')} />
-    <TextField label="Giờ xem (Hà Nội)" disabled={locked} type="datetime-local" step={3600} min={`${todayHanoi()}T08:00`} max={`${plusDays(todayHanoi(), 30)}T19:00`} error={errors.visitAt?.message} {...register('visitAt')} />
-    <TextAreaField label="Ghi chú" disabled={locked} rows={3} error={errors.note?.message} {...register('note')} />
+    <TextField label={tr("Họ tên khách")} disabled={locked} autoComplete="off" error={errors.guestName?.message} {...register('guestName')} />
+    <TextField label={tr("Số điện thoại")} disabled={locked} type="tel" inputMode="tel" autoComplete="off" error={errors.guestPhone?.message} {...register('guestPhone')} />
+    <TextField label={tr("Giờ xem (Hà Nội)")} disabled={locked} type="datetime-local" step={3600} min={`${todayHanoi()}T08:00`} max={`${plusDays(todayHanoi(), 30)}T19:00`} error={errors.visitAt?.message} {...register('visitAt')} />
+    <TextAreaField label={tr("Ghi chú")} disabled={locked} rows={3} error={errors.note?.message} {...register('note')} />
     <FormError>{formError}</FormError>
     <div className="viewings-form-actions">
-      <RoomsButton type="submit" disabled={locked}>Lưu{create.isPending && <Spinner label="Đang xử lý" />}</RoomsButton>
-      <RoomsButton variant="outline" onClick={onCancel}>Hủy</RoomsButton>
+      <RoomsButton type="submit" disabled={locked}>{tr("Lưu")}{create.isPending && <Spinner label={tr("Đang xử lý")} />}</RoomsButton>
+      <RoomsButton variant="outline" onClick={onCancel}>{tr("Hủy")}</RoomsButton>
     </div>
   </form>
-  <ConfirmDialog open={!!overlap} returnFocusRef={formRef} title="Lưu ý lịch xem cùng giờ" description={overlap?.message ?? ''}
-    confirmLabel="Vẫn đặt" cancelLabel="Chọn giờ khác"
+  <ConfirmDialog open={!!overlap} returnFocusRef={formRef} title={tr("Lưu ý lịch xem cùng giờ")} description={overlap?.message ?? ''}
+    confirmLabel={tr("Vẫn đặt")} cancelLabel={tr("Chọn giờ khác")}
     onConfirm={() => { if (overlap) void onSubmit(overlap.values, true) }} onClose={() => setOverlap(null)} />
   </>
 }

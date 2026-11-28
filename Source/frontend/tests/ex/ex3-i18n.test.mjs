@@ -216,7 +216,7 @@ test('UI-12, FE-EX-10, FE-EX-11: public and auth pages and features keep display
   assert.deepEqual(violations, [], `Display text outside dictionaries:\n${violations.join('\n')}`)
 })
 
-test('KIT-04, LOC-01, FE-EX-10: translated layouts supply every header label and staff stays Vietnamese', () => {
+test('KIT-04, LOC-01, FE-EX-10: translated layouts supply every header label and staff offers the language switch', () => {
   const source = file => readFileSync(resolve('src', file), 'utf8')
   for (const layout of ['PublicLayout', 'GuestLayout', 'TenantLayout']) {
     const text = source(`layouts/${layout}.tsx`)
@@ -229,6 +229,6 @@ test('KIT-04, LOC-01, FE-EX-10: translated layouts supply every header label and
     assert.match(footer, new RegExp(`${label}=\\{t\\('footer\\.`), `PublicLayout needs ${label}`)
   }
   const staff = source('layouts/StaffLayout.tsx')
-  assert.doesNotMatch(staff, /LanguageSwitch|useI18n/)
-  assert.match(staff, /I18nProvider locale="vi"/)
+  assert.match(staff, /<LanguageSwitch value=\{lang\}/)
+  assert.match(source('features/contracts/ContractPrintView.tsx'), /<pre lang="vi">/)
 })

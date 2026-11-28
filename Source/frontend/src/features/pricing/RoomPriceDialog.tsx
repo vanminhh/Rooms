@@ -1,3 +1,4 @@
+import { useStaffText } from '../../shared/i18n/staff'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -17,6 +18,7 @@ const priceFields = ['price', 'effectiveFrom', 'reason'] as const
 
 // PRC-01/PRC-04/PRC-07: one dialog for a new room price proposal and for "Đề xuất lại" after an expired one.
 export function RoomPriceDialog({ room, onClose }: { room: RoomGridItem; onClose(): void }) {
+  const tr = useStaffText()
   const titleId = useId()
   const { user } = useAuth()
   const expired = room.pendingProposal?.expired === true
@@ -38,19 +40,20 @@ export function RoomPriceDialog({ room, onClose }: { room: RoomGridItem; onClose
   return <div className="rooms-dialog-backdrop">
     <div className="rooms-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}
       onKeyDown={event => { if (event.key === 'Escape') onClose() }}>
-      <h2 id={titleId} className="rooms-dialog-title">{expired ? `Đề xuất lại giá phòng ${room.code}` : `Đề xuất giá phòng ${room.code}`}</h2>
+      <h2 id={titleId} className="rooms-dialog-title">{expired ? `${tr("Đề xuất lại giá phòng ")}${room.code}` : `${tr("Đề xuất giá phòng ")}${room.code}`}</h2>
       <div className="rooms-dialog-description">
-        <p>{user?.role === 'BOSS' ? 'Bạn là chủ nhà: đề xuất được duyệt ngay.' : 'Đề xuất của bạn sẽ chờ chủ nhà duyệt.'}</p>
-        {room.pendingProposal && !expired && <p>Đề xuất đang chờ duyệt cho phòng này sẽ được thay thế.</p>}
+        <p>{user?.role === 'BOSS' ? tr('Bạn là chủ nhà: đề xuất được duyệt ngay.') : tr('Đề xuất của bạn sẽ chờ chủ nhà duyệt.')}</p>
+        {room.pendingProposal && !expired && <p>{tr("Đề xuất đang chờ duyệt cho phòng này sẽ được thay thế.")}</p>}
       </div>
       {expired && previousQuery.isPending
-        ? <Spinner block label="Đang xử lý" />
+        ? <Spinner block label={tr("Đang xử lý")} />
         : <PriceForm room={room} previous={previous} onClose={onClose} />}
     </div>
   </div>
 }
 
 function PriceForm({ room, previous, onClose }: { room: RoomGridItem; previous?: RoomPriceView; onClose(): void }) {
+  const tr = useStaffText()
   const queryClient = useQueryClient()
   const [formError, setFormError] = useState('')
   // Idempotency-Key (API-05): a double click replays one result; a changed proposal gets a new key, so it is never refused as a different payload.
@@ -87,13 +90,13 @@ function PriceForm({ room, previous, onClose }: { room: RoomGridItem; previous?:
   }
 
   return <form noValidate className="pricing-dialog-form" onSubmit={handleSubmit(onSubmit)}>
-    <TextField label="Giá mới (đ/tháng)" type="number" inputMode="numeric" min={1} step={1} error={errors.price?.message} {...register('price', { valueAsNumber: true })} />
-    <TextField label="Áp dụng từ ngày" type="date" min={todayHanoi()} error={errors.effectiveFrom?.message} {...register('effectiveFrom')} />
-    <TextField label="Lý do (tuỳ chọn)" autoComplete="off" error={errors.reason?.message} {...register('reason')} />
+    <TextField label={tr("Giá mới (đ/tháng)")} type="number" inputMode="numeric" min={1} step={1} error={errors.price?.message} {...register('price', { valueAsNumber: true })} />
+    <TextField label={tr("Áp dụng từ ngày")} type="date" min={todayHanoi()} error={errors.effectiveFrom?.message} {...register('effectiveFrom')} />
+    <TextField label={tr("Lý do (tuỳ chọn)")} autoComplete="off" error={errors.reason?.message} {...register('reason')} />
     <FormError>{formError}</FormError>
     <div className="rooms-dialog-actions">
-      <RoomsButton variant="outline" onClick={onClose}>Đóng</RoomsButton>
-      <RoomsButton type="submit" disabled={propose.isPending}>Gửi đề xuất{propose.isPending && <Spinner label="Đang xử lý" />}</RoomsButton>
+      <RoomsButton variant="outline" onClick={onClose}>{tr("Đóng")}</RoomsButton>
+      <RoomsButton type="submit" disabled={propose.isPending}>{tr("Gửi đề xuất")}{propose.isPending && <Spinner label={tr("Đang xử lý")} />}</RoomsButton>
     </div>
   </form>
 }

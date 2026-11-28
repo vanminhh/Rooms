@@ -1,0 +1,19 @@
+.staff-reports { display: grid; gap: 20px; min-width: 0; }
+.report-toolbar { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.report-toolbar .rooms-field { width: min(100%, 220px); }
+.layout-staff[data-functional] .layout-main .report-toolbar .rooms-section-heading { margin: 0; }
+.report-overview { display: grid; grid-template-columns: minmax(230px, 1fr) minmax(0, 2fr); gap: 16px; }
+.report-overview:empty { display: none; }
+.report-panel { display: grid; align-content: start; gap: 12px; min-width: 0; background: var(--rooms-paper); border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-card); padding: 20px; }
+.report-panel .report-chart, .report-panel .report-chart ul { margin: 0; }
+.report-panel .report-chart { display: grid; gap: 8px; }
+.report-panel .report-chart figcaption { margin: 0; }
+.report-occupancy .report-chart figcaption { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.report-table-scroll { overflow-x: auto; display: block; }
+.report-monthly-totals caption { text-align: start; font-size: 1.125rem; line-height: 1.625rem; font-weight: 600; margin-bottom: 12px; }
+.report-panel > article + article { border-top: 1px solid var(--rooms-line); padding-top: 12px; }
+@media (max-width: 900px) { .report-overview { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) {
+  .staff-reports { gap: 16px; }
+  .report-panel { padding: 16px; }
+}

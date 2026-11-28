@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 import test, { after } from 'node:test'
 import { byName, dispatch, draftFirst, fail, fakeDocument, fakeFetch, fill, find, isDisabled, loadModule, mount, ok, until } from '../p2/public-dom.mjs'
 
-// CHAT-01..07 (FE-CHAT-01..05): the public chat bubble mounted through the real PublicLayout.
+// CHAT-01..07 (FE-CHAT-01..05): the public chat bubble mounted through the application route and the real public layout.
 // Only fetch (the API edge) and localStorage are faked; expected texts come from docs/spec/21-chatbot.md and A-29.
 after(() => { setTimeout(() => process.exit(process.exitCode ?? 0), 200).unref() })
 const require = createRequire(import.meta.url)
@@ -12,6 +12,7 @@ const h = React.createElement
 const { MemoryRouter, Routes, Route } = require('react-router')
 const { QueryClient, QueryClientProvider } = require('@tanstack/react-query')
 const mod = path => loadModule(draftFirst(`src/${path}`))
+const { AppChatLayout } = mod('app/AppChatLayout.tsx')
 const { PublicLayout } = mod('layouts/PublicLayout.tsx')
 const { AuthContext } = mod('app/auth-context.ts')
 const { roomIdOfPath, splitRoomLinks, chatErrorKey, pickImageError } = mod('features/public/chat.ts')
@@ -34,7 +35,7 @@ const alertText = app => find(app.container, n => n.attributes.role === 'alert')
 const chatCalls = calls => calls.filter(c => String(c.url).startsWith('/api/v1/public/chat'))
 function formOf(el) { let node = el; while (node && node.tagName !== 'FORM') node = node.parentNode; return node }
 
-async function boot(path, chatHandler = () => ok({ reply: 'Có phòng A101 giá 3.000.000 đ, xem /phong/101' }), seed, rules = []) {
+async function boot(path, chatHandler = () => ok({ reply: 'Có phòng A101 giá 3.000.000 đ, xem /phong/101' }), seed, rules = [], Layout = PublicLayout, user = null) {
   const calls = fakeFetch([
     { prefix: '/public/contact', handler: () => ok({ phone: '0900000000', zaloUrl: null, facebookUrl: null }) },
     { prefix: '/public/chat', method: 'POST', handler: chatHandler },
@@ -43,9 +44,9 @@ async function boot(path, chatHandler = () => ok({ reply: 'Có phòng A101 giá 
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   seed?.(client)
   const app = await mount(h(QueryClientProvider, { client },
-    h(AuthContext.Provider, { value: { status: 'ready', user: null } },
+    h(AuthContext.Provider, { value: { status: 'ready', user } },
       h(MemoryRouter, { initialEntries: [path] }, h(Routes, null,
-        h(Route, { element: h(PublicLayout) }, h(Route, { path: '*', element: h('p', null, 'page') })))))))
+        h(Route, { element: h(AppChatLayout) }, h(Route, { element: h(Layout) }, h(Route, { path: '*', element: h('p', null, 'page') }))))))))
   return { ...app, calls, stop: async () => { await app.stop(); client.clear() } }
 }
 async function openAndAsk(app, text) {
@@ -54,6 +55,20 @@ async function openAndAsk(app, text) {
   fill(app.container, input(app), text)
   dispatch(app.container, formOf(input(app)), 'submit')
 }
+
+test('CHAT-01, LOC-03: guests, tenants, managers and Boss can open one chat widget in their own workspace', async () => {
+  storage()
+  for (const [role, layout, path] of [['GUEST', 'GuestLayout', '/toi'], ['TENANT', 'TenantLayout', '/thue'], ['MANAGER', 'StaffLayout', '/ql'], ['BOSS', 'StaffLayout', '/ql/bao-cao']]) {
+    const Layout = mod('layouts/' + layout + '.tsx')[layout]
+    const app = await boot(path, undefined, undefined, [{ prefix: '/me/notifications', handler: () => ok([], { page: 1, limit: 10, total: 0, unreadCount: 0 }) }], Layout, { role, id: 1, buildings: [] })
+    try {
+      assert.equal(find(app.container, n => n.tagName === 'BUTTON' && n.textContent === 'Hỏi trợ lý').length, 1, role)
+      dispatch(app.container, toggle(app), 'click')
+      await until(() => input(app), role)
+      assert.equal(chatCalls(app.calls).length, 0)
+    } finally { await app.stop() }
+  }
+})
 
 test('CHAT-01: roomIdOfPath reads only /phong/<positive int32>', () => {
   assert.equal(roomIdOfPath('/phong/12'), 12)
@@ -81,12 +96,16 @@ test('CHAT-01: the bubble is closed on load and sends no chat request until the 
   } finally { await app.stop() }
 })
 
-test('UI-11: no bubble while the entry screen is open on the first home visit', async () => {
+test('CHAT-01, UI-11: the bubble opens inside the welcome dialog on the first home visit', async () => {
   storage(null)
   const app = await boot('/')
   try {
     assert.equal(find(app.container, n => n.attributes.role === 'dialog').length, 1)
-    assert.equal(toggle(app), undefined)
+    const dialog = find(app.container, n => n.attributes.role === 'dialog')[0]
+    assert.ok(find(dialog, n => n === toggle(app)).length)
+    const portal = find(dialog, n => n.getAttribute('class') === 'entry-chat-host')[0]
+    dispatch(portal, toggle(app), 'click')
+    await until(() => input(app), 'chat inside entry dialog')
   } finally { await app.stop() }
 })
 

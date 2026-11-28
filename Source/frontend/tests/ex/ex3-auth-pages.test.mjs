@@ -178,7 +178,7 @@ test('AUTH-07, LOC-01: recovery success and invalid reset link use English copy'
   } finally { await app.stop() }
 })
 
-test('LOC-01, LOC-02, AUTH-09: shared staff forms and their API requests stay Vietnamese', async () => {
+test('LOC-01, LOC-02, AUTH-09: shared staff forms and their API requests use the chosen language', async () => {
   const { StaffAccountPage } = mod('pages/staff/StaffAccountPage.tsx')
   const staff = { ...guest, role: 'BOSS' }
   const calls = fakeFetch([{ prefix: '/auth/me', handler: () => ok(staff) }])
@@ -188,11 +188,11 @@ test('LOC-01, LOC-02, AUTH-09: shared staff forms and their API requests stay Vi
       React.createElement(Route, { path: 'tai-khoan', element: React.createElement(StaffAccountPage) })),
   ] })
   try {
-    assert.match(app.container.textContent, /Lưu email/)
-    assert.match(app.container.textContent, /Đổi mật khẩu/)
+    assert.match(app.container.textContent, /Save email/)
+    assert.match(app.container.textContent, /Change password/)
     fill(app.container, byName(app.container, 'email'), 'boss@example.com')
-    dispatch(app.container, find(app.container, n => n.tagName === 'FORM' && n.textContent.includes('Lưu email'))[0], 'submit')
-    await until(() => app.container.textContent.includes('Đã lưu.'), 'staff save')
-    assert.ok(calls.filter(c => c.url.includes('/auth/me')).every(c => c.headers['Accept-Language'] === 'vi'))
+    dispatch(app.container, find(app.container, n => n.tagName === 'FORM' && n.textContent.includes('Save email'))[0], 'submit')
+    await until(() => app.container.textContent.includes('Saved.'), 'staff save')
+    assert.ok(calls.filter(c => c.url.includes('/auth/me')).every(c => c.headers['Accept-Language'] === 'en'))
   } finally { await app.stop() }
 })

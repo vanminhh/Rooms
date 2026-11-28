@@ -86,3 +86,24 @@
 
 - Added `Source/frontend/Rooms-tim-phong.html`, the standalone owner-review layout with four illustrative rooms, embedded Inter fonts and images. Open `/Rooms-tim-phong.html` on the frontend development server.
 - Browser check: all four room photos loaded, filtering Ba Đình returned two rooms, and clearing the filter restored four. The desktop grid had four columns. At a 360 px viewport the grid had one column and the document fit horizontally.
+
+## 29/11/2026 — Shared functional layouts (KIT-16, UI-22/23/24)
+
+- Applied the owner-approved functional typography to the public, account, guest, tenant and staff layout family. Aligned catalog counts, room summary and gallery, booking action, report money columns, dialog padding and mobile inputs. Tenant and staff contract print views retain their document layout. The introductory homepage uses KIT-02.
+- Browser measurements on the actual search route at 1280 px and 360 px confirmed Inter page headings of 24/32 and 20/28 px, inputs of 14/22 and 16/24 px, and no horizontal document overflow. The isolated room-data preview timed out, so signed-in pages and the populated detail layout still await visual acceptance.
+- Manual acceptance: open the search page, choose a room, activate the booking action, and compare the desktop and phone layouts. Open an edit dialog and the monthly reporting table from the staff workspace, and check a tenant invoice and contract print preview.
+- Final frontend checks: ESLint passed, production build passed with the chunk-size warning (>500 kB), and the complete component suite passed 1114/1114 with 0 failed and 0 skipped.
+
+## 29/11/2026 — Restore floating chat controls (KIT-16, CHAT-09/11)
+
+- Excluded chat buttons from the shared functional button dimensions. The widget again uses its original button, icon and launcher styles.
+- Verified on the running room search page at desktop and 360 px: header logo 64 px, toolbar buttons 34 px with 16 px SVGs, folder 26 px wide, send button 40 px with a 16 px SVG. Expand, restore and close worked.
+- Frontend ESLint passed. Component suite: 1114 passed, 0 failed, 0 skipped.
+
+## 29/11/2026 — Staff language, reports and shared chat (LOC-01/03, KIT-16, CHAT-01/07/09)
+
+- Added the shared language switch to the Boss and Manager headers, including compact VI/EN labels on phones. Staff forms, navigation, validation, report headings and chart legends use the selected language. Contract print content stays Vietnamese.
+- Grouped occupancy and revenue in adjacent panels on desktop and stacked panels on narrow screens. The reporting month stays beside its heading when space permits. The monthly table scrolls inside its own panel.
+- Mounted the assistant once above the application routes. It keeps a conversation across navigation within an account, including the welcome dialog. On sign-out or account change the conversation resets. The assistant still uses its public room-advice API.
+- Browser check on localhost: opened the assistant on the staff sign-in screen and navigated to the welcome dialog with the panel still open. The test browser had no signed-in staff session. Signed-in role coverage used component tests.
+- Frontend ESLint and production build passed (existing chunk-size warning). Full component suite: 1115 passed, 0 failed, 0 skipped, including 23 chat tests.

@@ -1,3 +1,4 @@
+import { useStaffText } from '../../shared/i18n/staff'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
@@ -14,18 +15,19 @@ import { invoiceStatusLabels, type InvoiceStatus } from '../../shared/status-lab
 import '../../features/invoices/invoices.css'
 
 export function InvoiceRow({ invoice }: { invoice: InvoiceSummary }) {
+  const tr = useStaffText()
   const status = invoiceLabel(invoice)
   return <ElevatedCard className="invoices-card">
     <div className="invoices-card-head">
-      <h3><Link to={`/ql/hoa-don/${invoice.id}`}>{invoice.code}</Link> · {invoiceTypeLabels[invoice.type]}</h3>
-      <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+      <h3><Link to={`/ql/hoa-don/${invoice.id}`}>{invoice.code}</Link> · {tr(invoiceTypeLabels[invoice.type])}</h3>
+      <StatusBadge tone={status.tone}>{tr(status.label)}</StatusBadge>
     </div>
     <dl className="invoices-facts">
-      <div><dt>Phòng</dt><dd>{invoice.contract.room.code} · {invoice.contract.building.name}</dd></div>
-      {invoice.contract.tenant && <div><dt>Người thuê</dt><dd>{invoice.contract.tenant.fullName}</dd></div>}
-      {invoice.periodStart && invoice.periodEnd && <div><dt>Kỳ</dt><dd>{formatDate(invoice.periodStart)}–{formatDate(invoice.periodEnd)}</dd></div>}
-      <div><dt>Hạn thanh toán</dt><dd>{invoice.dueDate ? formatDate(invoice.dueDate) : '—'}</dd></div>
-      <div><dt>Tổng tiền</dt><dd>{formatMoney(invoice.total)}</dd></div>
+      <div><dt>{tr("Phòng")}</dt><dd>{invoice.contract.room.code} · {invoice.contract.building.name}</dd></div>
+      {invoice.contract.tenant && <div><dt>{tr("Người thuê")}</dt><dd>{invoice.contract.tenant.fullName}</dd></div>}
+      {invoice.periodStart && invoice.periodEnd && <div><dt>{tr("Kỳ")}</dt><dd>{formatDate(invoice.periodStart)}–{formatDate(invoice.periodEnd)}</dd></div>}
+      <div><dt>{tr("Hạn thanh toán")}</dt><dd>{invoice.dueDate ? formatDate(invoice.dueDate) : '—'}</dd></div>
+      <div><dt>{tr("Tổng tiền")}</dt><dd>{formatMoney(invoice.total)}</dd></div>
     </dl>
   </ElevatedCard>
 }
@@ -40,6 +42,7 @@ function readStatus(params: URLSearchParams): StatusFilter {
 }
 
 function InvoiceList({ selection, scope }: { selection: BuildingSelection; scope: string }) {
+  const tr = useStaffText()
   const [params, setParams] = useSearchParams()
   const status = readStatus(params)
   const [type, setType] = useState<InvoiceType | ''>('')
@@ -65,37 +68,38 @@ function InvoiceList({ selection, scope }: { selection: BuildingSelection; scope
   })
   return <>
     <form className="invoices-toolbar" onSubmit={event => { event.preventDefault(); setPeriod(periodDraft.trim()); setPage(1) }}>
-      <SelectField label="Trạng thái" value={status} onChange={event => changeStatus(event.target.value as StatusFilter)}>
-        <option value="">Tất cả trạng thái</option>
-        {(Object.keys(invoiceStatusLabels) as InvoiceStatus[]).map(value => <option key={value} value={value}>{invoiceStatusLabels[value]}</option>)}
-        <option value="OVERDUE">Quá hạn</option>
+      <SelectField label={tr("Trạng thái")} value={status} onChange={event => changeStatus(event.target.value as StatusFilter)}>
+        <option value="">{tr("Tất cả trạng thái")}</option>
+        {(Object.keys(invoiceStatusLabels) as InvoiceStatus[]).map(value => <option key={value} value={value}>{tr(invoiceStatusLabels[value])}</option>)}
+        <option value="OVERDUE">{tr("Quá hạn")}</option>
       </SelectField>
-      <SelectField label="Loại hóa đơn" value={type} onChange={event => { setType(event.target.value as InvoiceType | ''); setPage(1) }}>
-        <option value="">Tất cả loại</option>
-        {(Object.keys(invoiceTypeLabels) as InvoiceType[]).map(value => <option key={value} value={value}>{invoiceTypeLabels[value]}</option>)}
+      <SelectField label={tr("Loại hóa đơn")} value={type} onChange={event => { setType(event.target.value as InvoiceType | ''); setPage(1) }}>
+        <option value="">{tr("Tất cả loại")}</option>
+        {(Object.keys(invoiceTypeLabels) as InvoiceType[]).map(value => <option key={value} value={value}>{tr(invoiceTypeLabels[value])}</option>)}
       </SelectField>
-      <TextField label="Kỳ (YYYY-MM)" name="period" placeholder="2026-11" value={periodDraft} onChange={event => setPeriodDraft(event.target.value)} />
-      <RoomsButton type="submit">Lọc</RoomsButton>
+      <TextField label={tr("Kỳ (YYYY-MM)")} name="period" placeholder="2026-11" value={periodDraft} onChange={event => setPeriodDraft(event.target.value)} />
+      <RoomsButton type="submit">{tr("Lọc")}</RoomsButton>
     </form>
-    {query.isPending && <Spinner block label="Đang tải hóa đơn" />}
-    {query.isError && <div className="invoices-state"><FormError>{query.error.message}</FormError><RoomsButton type="button" onClick={() => void query.refetch()}>Thử lại</RoomsButton></div>}
-    {query.isSuccess && query.data.data.length === 0 && <ElevatedCard><p>Không có hóa đơn phù hợp.</p></ElevatedCard>}
+    {query.isPending && <Spinner block label={tr("Đang tải hóa đơn")} />}
+    {query.isError && <div className="invoices-state"><FormError>{query.error.message}</FormError><RoomsButton type="button" onClick={() => void query.refetch()}>{tr("Thử lại")}</RoomsButton></div>}
+    {query.isSuccess && query.data.data.length === 0 && <ElevatedCard><p>{tr("Không có hóa đơn phù hợp.")}</p></ElevatedCard>}
     {query.isSuccess && query.data.data.length > 0 && <div className="invoices-list">{query.data.data.map(invoice => <InvoiceRow key={invoice.id} invoice={invoice} />)}</div>}
-    {query.isSuccess && (page > 1 || query.data.meta.total > query.data.meta.limit) && <nav className="invoices-actions" aria-label="Phân trang hóa đơn">
-      <RoomsButton type="button" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>Trang trước</RoomsButton>
-      <span>Trang {page}</span>
-      <RoomsButton type="button" variant="outline" disabled={page * query.data.meta.limit >= query.data.meta.total} onClick={() => setPage(page + 1)}>Trang sau</RoomsButton>
+    {query.isSuccess && (page > 1 || query.data.meta.total > query.data.meta.limit) && <nav className="invoices-actions" aria-label={tr("Phân trang hóa đơn")}>
+      <RoomsButton type="button" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>{tr("Trang trước")}</RoomsButton>
+      <span>{tr("Trang")} {page}</span>
+      <RoomsButton type="button" variant="outline" disabled={page * query.data.meta.limit >= query.data.meta.total} onClick={() => setPage(page + 1)}>{tr("Trang sau")}</RoomsButton>
     </nav>}
   </>
 }
 
 // BE-P4-18 · UI-02, API-02, API-08.
 export function InvoicesPage() {
+  const tr = useStaffText()
   const { selectedBuildingId } = useBuildingSelection()
   const { user } = useAuth()
   const scope = authScopeKey(user)
   return <>
-    <SectionHeading>Hóa đơn</SectionHeading>
+    <SectionHeading>{tr("Hóa đơn")}</SectionHeading>
     <InvoiceList key={`${scope}:${selectedBuildingId}`} selection={selectedBuildingId} scope={scope} />
   </>
 }

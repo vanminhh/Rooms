@@ -42,7 +42,9 @@ test('UI-21/BLD-05/KIT-11: khu vực có id đích, số phòng API, ảnh minh 
   assert.match(page, /id="khu-vuc"/)
   assert.match(page, /t\('home\.district\.availableCount', \{ count: item\.roomCount \}\)/)
   assert.match(page, /new URLSearchParams\({ district }\)/)
-  for (const image of ['area-lang-ha.webp', 'area-ba-dinh.webp', 'area-cau-giay.webp']) assert.match(page, new RegExp(image))
+  assert.match(page, /districtImages\[item\.district\]/)
+  const images = readSource('src/features/public/district-images.ts')
+  for (const image of ['area-lang-ha.webp', 'area-ba-dinh.webp', 'area-cau-giay.webp']) assert.match(images, new RegExp(image))
   assert.match(page, /<IllustrationLabel>\{t\('home\.illustration'\)\}<\/IllustrationLabel>/)
 })
 

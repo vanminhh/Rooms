@@ -1,3 +1,5 @@
+import { currentLang } from '../../shared/i18n/core'
+import { useStaffText } from '../../shared/i18n/staff'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useForm } from 'react-hook-form'
@@ -20,6 +22,7 @@ type Panel = 'LOST' | 'CANCELLED' | 'RESCHEDULE'
 const sourceLabels = { WEB: 'Nguồn: khách tự đặt', MANUAL: 'Nguồn: nhân viên thêm' } as const
 
 function OutcomePanel({ status, pending, onSave, onCancel }: { status: 'LOST' | 'CANCELLED'; pending: boolean; onSave(input: ViewingUpdate): Promise<void>; onCancel(): void }) {
+  const tr = useStaffText()
   const [formError, setFormError] = useState('')
   const { register, handleSubmit, setError, formState: { errors } } = useForm<OutcomeFormValues>({
     resolver: zodResolver(outcomeFormSchema(status)), defaultValues: { outcomeNote: '' },
@@ -33,12 +36,13 @@ function OutcomePanel({ status, pending, onSave, onCancel }: { status: 'LOST' | 
     }
   }
   return <form noValidate className="viewings-panel" onSubmit={handleSubmit(submit)}>
-    <TextAreaField label={status === 'CANCELLED' ? 'Lý do hủy' : 'Ghi chú kết quả'} rows={2} disabled={pending} error={errors.outcomeNote?.message} {...register('outcomeNote')} />
+    <TextAreaField label={status === 'CANCELLED' ? tr('Lý do hủy') : tr('Ghi chú kết quả')} rows={2} disabled={pending} error={errors.outcomeNote?.message} {...register('outcomeNote')} />
     <FormError>{formError}</FormError>
-    <div className="viewings-actions"><RoomsButton type="submit" disabled={pending}>Lưu{pending && <Spinner label="Đang xử lý" />}</RoomsButton><RoomsButton type="button" variant="outline" disabled={pending} onClick={onCancel}>Quay lại</RoomsButton></div>
+    <div className="viewings-actions"><RoomsButton type="submit" disabled={pending}>{tr("Lưu")}{pending && <Spinner label={tr("Đang xử lý")} />}</RoomsButton><RoomsButton type="button" variant="outline" disabled={pending} onClick={onCancel}>{tr("Quay lại")}</RoomsButton></div>
   </form>
 }
 function ReschedulePanel({ viewing, pending, onSave, onCancel }: { viewing: ViewingView; pending: boolean; onSave(input: ViewingUpdate): Promise<void>; onCancel(): void }) {
+  const tr = useStaffText()
   const [formError, setFormError] = useState('')
   const sending = useRef(false)
   const formRef = useRef<HTMLFormElement>(null)
@@ -61,17 +65,18 @@ function ReschedulePanel({ viewing, pending, onSave, onCancel }: { viewing: View
   }
   const locked = pending || !!overlap
   return <><form ref={formRef} tabIndex={-1} noValidate inert={!!overlap} className="viewings-panel" onSubmit={event => { if (overlap) { event.preventDefault(); return }; void handleSubmit(values => submit(values))(event) }}>
-    <p>Thống nhất giờ mới với khách qua điện thoại trước khi lưu.</p>
-    <TextField label="Giờ xem (Hà Nội)" type="datetime-local" step={3600} min={`${todayHanoi()}T08:00`} max={`${plusDays(todayHanoi(), 30)}T19:00`} disabled={locked} error={errors.visitAt?.message} {...register('visitAt')} />
+    <p>{tr("Thống nhất giờ mới với khách qua điện thoại trước khi lưu.")}</p>
+    <TextField label={tr("Giờ xem (Hà Nội)")} type="datetime-local" step={3600} min={`${todayHanoi()}T08:00`} max={`${plusDays(todayHanoi(), 30)}T19:00`} disabled={locked} error={errors.visitAt?.message} {...register('visitAt')} />
     <FormError>{formError}</FormError>
-    <div className="viewings-actions"><RoomsButton type="submit" disabled={locked}>Lưu{pending && <Spinner label="Đang xử lý" />}</RoomsButton><RoomsButton type="button" variant="outline" disabled={locked} onClick={onCancel}>Quay lại</RoomsButton></div>
+    <div className="viewings-actions"><RoomsButton type="submit" disabled={locked}>{tr("Lưu")}{pending && <Spinner label={tr("Đang xử lý")} />}</RoomsButton><RoomsButton type="button" variant="outline" disabled={locked} onClick={onCancel}>{tr("Quay lại")}</RoomsButton></div>
   </form>
-  <ConfirmDialog open={!!overlap} returnFocusRef={formRef} title="Lưu ý lịch xem cùng giờ" description={overlap?.message ?? ''}
-    confirmLabel="Vẫn đổi giờ" cancelLabel="Chọn giờ khác"
+  <ConfirmDialog open={!!overlap} returnFocusRef={formRef} title={tr("Lưu ý lịch xem cùng giờ")} description={overlap?.message ?? ''}
+    confirmLabel={tr("Vẫn đổi giờ")} cancelLabel={tr("Chọn giờ khác")}
     onConfirm={() => { if (overlap) void submit(overlap.values, true) }} onClose={() => setOverlap(null)} />
   </>
 }
 export function ViewingCard({ viewing }: { viewing: ViewingView }) {
+  const tr = useStaffText()
   const navigate = useNavigate()
   const client = useQueryClient(), sending = useRef(false)
   const [panel, setPanel] = useState<Panel | null>(null)
@@ -93,29 +98,29 @@ export function ViewingCard({ viewing }: { viewing: ViewingView }) {
   }
   return <article className="viewings-card">
     <div className="viewings-card-head"><p className="viewings-card-title"><strong>{viewing.roomCode}</strong> · {viewing.buildingName}</p>
-      <StatusBadge tone={open ? 'reserved' : 'maintenance'}>{viewing.statusLabel}</StatusBadge></div>
+      <StatusBadge tone={open ? 'reserved' : 'maintenance'}>{tr(viewing.statusLabel)}</StatusBadge></div>
     <p className="viewings-card-meta">{viewing.guestName} · {viewing.guestPhone}</p>
-    <p className="viewings-card-meta">{viewingTime(viewing, 'vi')} · {sourceLabels[viewing.source]}</p>
-    {viewing.overdue && <StatusBadge tone="maintenance">Quá giờ, chưa xác nhận</StatusBadge>}
-    {viewing.overlap && <StatusBadge tone="maintenance">Trùng giờ</StatusBadge>}
-    {viewing.roomLocked && <p className="viewings-card-meta">Phòng hoặc tòa nhà đang khóa/bảo trì. Liên hệ khách để xử lý lịch.</p>}
-    {viewing.note && <p className="viewings-card-meta">Ghi chú: {viewing.note}</p>}
-    {viewing.outcomeNote && <p className="viewings-card-meta">Ghi chú kết quả: {viewing.outcomeNote}</p>}
-    <div className="viewings-actions"><a className="rooms-button rooms-button--outline" href={`tel:${viewing.guestPhone}`}>Gọi</a><a className="rooms-button rooms-button--outline" href={`https://zalo.me/${viewing.guestPhone}`} target="_blank" rel="noopener noreferrer">Zalo</a></div>
+    <p className="viewings-card-meta">{viewingTime(viewing, currentLang())} · {tr(sourceLabels[viewing.source])}</p>
+    {viewing.overdue && <StatusBadge tone="maintenance">{tr("Quá giờ, chưa xác nhận")}</StatusBadge>}
+    {viewing.overlap && <StatusBadge tone="maintenance">{tr("Trùng giờ")}</StatusBadge>}
+    {viewing.roomLocked && <p className="viewings-card-meta">{tr("Phòng hoặc tòa nhà đang khóa/bảo trì. Liên hệ khách để xử lý lịch.")}</p>}
+    {viewing.note && <p className="viewings-card-meta">{tr("Ghi chú:")} {viewing.note}</p>}
+    {viewing.outcomeNote && <p className="viewings-card-meta">{tr("Ghi chú kết quả:")} {viewing.outcomeNote}</p>}
+    <div className="viewings-actions"><a className="rooms-button rooms-button--outline" href={`tel:${viewing.guestPhone}`}>{tr("Gọi")}</a><a className="rooms-button rooms-button--outline" href={`https://zalo.me/${viewing.guestPhone}`} target="_blank" rel="noopener noreferrer">Zalo</a></div>
     <div className="viewings-actions">
       {viewing.status === 'NEW' && <>
-        <RoomsButton disabled={mutation.isPending} onClick={() => change({ via: 'PHONE' })}>Xác nhận</RoomsButton>
-        <RoomsButton disabled={mutation.isPending || !viewing.guestEmail} onClick={() => change({ via: 'EMAIL' })}>Gửi email xác nhận</RoomsButton>
+        <RoomsButton disabled={mutation.isPending} onClick={() => change({ via: 'PHONE' })}>{tr("Xác nhận")}</RoomsButton>
+        <RoomsButton disabled={mutation.isPending || !viewing.guestEmail} onClick={() => change({ via: 'EMAIL' })}>{tr("Gửi email xác nhận")}</RoomsButton>
       </>}
       {open && <>
-        {started && <RoomsButton disabled={mutation.isPending} onClick={() => change({ status: 'DONE' })}>Đã xem</RoomsButton>}
-        <RoomsButton variant="outline" disabled={mutation.isPending} onClick={() => setPanel('CANCELLED')}>Hủy</RoomsButton>
-        <RoomsButton variant="outline" disabled={mutation.isPending} onClick={() => setPanel('RESCHEDULE')}>Đổi ngày/giờ</RoomsButton>
+        {started && <RoomsButton disabled={mutation.isPending} onClick={() => change({ status: 'DONE' })}>{tr("Đã xem")}</RoomsButton>}
+        <RoomsButton variant="outline" disabled={mutation.isPending} onClick={() => setPanel('CANCELLED')}>{tr("Hủy")}</RoomsButton>
+        <RoomsButton variant="outline" disabled={mutation.isPending} onClick={() => setPanel('RESCHEDULE')}>{tr("Đổi ngày/giờ")}</RoomsButton>
       </>}
-      {viewing.status === 'DONE' && <RoomsButton disabled={mutation.isPending} onClick={() => setPanel('LOST')}>Không thành</RoomsButton>}
-      {(viewing.status === 'DONE' || viewing.status === 'CONFIRMED') && <RoomsButton disabled={mutation.isPending} onClick={() => navigate('/ql/hop-dong/moi', { state: { viewing: viewingContractPrefill(viewing) } })}>Chốt</RoomsButton>}
+      {viewing.status === 'DONE' && <RoomsButton disabled={mutation.isPending} onClick={() => setPanel('LOST')}>{tr("Không thành")}</RoomsButton>}
+      {(viewing.status === 'DONE' || viewing.status === 'CONFIRMED') && <RoomsButton disabled={mutation.isPending} onClick={() => navigate('/ql/hop-dong/moi', { state: { viewing: viewingContractPrefill(viewing) } })}>{tr("Chốt")}</RoomsButton>}
     </div>
-    {viewing.status === 'NEW' && !viewing.guestEmail && <p className="viewings-card-meta">Lịch này chưa có email tài khoản. Hãy xác nhận qua điện thoại.</p>}
+    {viewing.status === 'NEW' && !viewing.guestEmail && <p className="viewings-card-meta">{tr("Lịch này chưa có email tài khoản. Hãy xác nhận qua điện thoại.")}</p>}
     <FormError>{actionError}</FormError>
     {((open && panel === 'CANCELLED') || (viewing.status === 'DONE' && panel === 'LOST')) && <OutcomePanel key={panel} status={panel} pending={mutation.isPending} onSave={save} onCancel={() => setPanel(null)} />}
     {open && panel === 'RESCHEDULE' && <ReschedulePanel viewing={viewing} pending={mutation.isPending} onSave={save} onCancel={() => setPanel(null)} />}

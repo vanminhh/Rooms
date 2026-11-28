@@ -1,3 +1,4 @@
+import { staffText } from '../../shared/i18n/staff'
 import { apiRequest } from '../../shared/api'
 import type { RoomImageAsset } from './api'
 
@@ -40,14 +41,14 @@ interface CloudinaryUploadResponse {
 }
 
 export function assertRoomImageFile(file: File): void {
-  if (!ROOM_IMAGE_TYPES.includes(file.type)) throw new Error('Ảnh không đúng định dạng cho phép.')
-  if (file.size > ROOM_IMAGE_MAX_BYTES) throw new Error('Ảnh vượt quá 5 MB, hãy chọn ảnh nhỏ hơn.')
+  if (!ROOM_IMAGE_TYPES.includes(file.type)) throw new Error(staffText('Ảnh không đúng định dạng cho phép.'))
+  if (file.size > ROOM_IMAGE_MAX_BYTES) throw new Error(staffText('Ảnh vượt quá 5 MB, hãy chọn ảnh nhỏ hơn.'))
 }
 
 export function assertUploadFile(file: File, purpose: UploadPurpose): void {
   if (purpose === 'ROOM_IMAGE') return assertRoomImageFile(file)
   if (!UPLOAD_FILE_TYPES[purpose]?.includes(file.type)) {
-    throw new Error(purpose === 'CONTRACT_SCAN' ? 'Bản hợp đồng phải là JPG, PNG, WebP hoặc PDF.' : 'Ảnh CCCD phải là JPG, PNG hoặc WebP.')
+    throw new Error(purpose === 'CONTRACT_SCAN' ? staffText('Bản hợp đồng phải là JPG, PNG, WebP hoặc PDF.') : staffText('Ảnh CCCD phải là JPG, PNG hoặc WebP.'))
   }
   // Private upload size is not specified by the current API; do not inherit the ROOM_IMAGE-only limit.
 }
@@ -59,13 +60,13 @@ export async function signUpload(targetId: number, purpose: UploadPurpose = 'ROO
   const signed = await apiRequest<SignedUpload | SignedContractUpload>('/files/sign', { method: 'POST', body:
     purpose === 'ROOM_IMAGE' ? { purpose, roomId: targetId } : { purpose, contractId: targetId },
   })
-  if (purpose !== 'ROOM_IMAGE' && !isPrivateSignature(signed)) throw new Error(PRIVATE_UPLOAD_FAILED)
+  if (purpose !== 'ROOM_IMAGE' && !isPrivateSignature(signed)) throw new Error(staffText(PRIVATE_UPLOAD_FAILED))
   return signed
 }
 
 export async function signMyIdPhotoUpload(contractId: number): Promise<SignedContractUpload> {
   const signed = await apiRequest<unknown>(`/me/contracts/${contractId}/id-photo-sign`, { method: 'POST' })
-  if (!isPrivateSignature(signed)) throw new Error(PRIVATE_UPLOAD_FAILED)
+  if (!isPrivateSignature(signed)) throw new Error(staffText(PRIVATE_UPLOAD_FAILED))
   return signed
 }
 
@@ -76,9 +77,9 @@ function isPrivateSignature(signed: unknown): signed is SignedContractUpload {
 
 // Sent straight to Cloudinary: no Bearer header and no cookie (credentials omitted), only the fields the BE signed.
 export async function uploadToCloudinary(signed: SignedUpload | SignedContractUpload, file: File): Promise<RoomImageAsset> {
-  if (!signed || typeof signed !== 'object') throw new Error(UPLOAD_FAILED)
+  if (!signed || typeof signed !== 'object') throw new Error(staffText(UPLOAD_FAILED))
   const privateUpload = 'type' in signed || 'publicId' in signed || 'overwrite' in signed
-  const failure = privateUpload ? PRIVATE_UPLOAD_FAILED : UPLOAD_FAILED
+  const failure = staffText(privateUpload ? PRIVATE_UPLOAD_FAILED : UPLOAD_FAILED)
   if (privateUpload ? !isPrivateSignature(signed) : !('transformation' in signed) || typeof signed.transformation !== 'string' || !signed.transformation) {
     throw new Error(failure)
   }

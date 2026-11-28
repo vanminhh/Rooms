@@ -85,7 +85,7 @@ The public, guest and tenant layouts have the language switch "Tiếng Việt / 
 
 ## UI rules
 
-- **UI-01** Text is Vietnamese; the public, auth, guest and tenant pages also have English (LOC-01); the staff app is Vietnamese only. Money `Intl.NumberFormat('vi-VN')` + " đ" and dates `dd/mm/yyyy` in both languages (LOC-05). One shared formatter in `shared/`.
+- **UI-01** Text is Vietnamese; the public, auth, guest, tenant and staff pages also have English (LOC-01). Money `Intl.NumberFormat('vi-VN')` + " đ" and dates `dd/mm/yyyy` in both languages (LOC-05). One shared formatter in `shared/`.
 - **UI-02** Status is always text + color, never color alone. Use the labels defined in each module spec (contract 14, invoice 16, request 18, viewing 13, approval 12) from one shared map.
 - **UI-03** Every list has 4 states: loading, empty (with the next action), error (with retry), data.
 - **UI-04** Money actions (manual payment, reissue, assign transaction, settlement, approve price) show a confirm dialog stating the amount.

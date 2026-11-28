@@ -204,7 +204,7 @@ test('LOC-03, UI-12, FE-EX-09: public header changes without losing typed login 
   }
 })
 
-test('LOC-03, FE-EX-09: guest and tenant headers have a switch; staff has none', async () => {
+test('LOC-03, FE-EX-09: guest and tenant headers have a switch', async () => {
   const { MemoryRouter } = createRequire(import.meta.url)('react-router')
   const { AuthContext } = mod('app/auth-context.ts')
   const { I18nProvider } = mod('shared/i18n/index.ts')
@@ -220,7 +220,7 @@ test('LOC-03, FE-EX-09: guest and tenant headers have a switch; staff has none',
   }
 })
 
-test('LOC-01, FE-EX-09: staff content stays Vietnamese inside an English browser session', async () => {
+test('LOC-01, FE-EX-09: manager can change the language inside the staff app', async () => {
   store.clear()
   store.set('rooms.lang', 'en')
   const { QueryClient, QueryClientProvider } = createRequire(import.meta.url)('@tanstack/react-query')
@@ -243,18 +243,19 @@ test('LOC-01, FE-EX-09: staff content stays Vietnamese inside an English browser
               React.createElement(Route, { path: '/ql', element: React.createElement(StaffText) }))))))))
   try {
     const text = find(app.container, n => n.attributes['data-staff-lang'])[0]
-    assert.equal(text.textContent, 'Tìm phòng')
-    assert.equal(text.getAttribute('data-staff-lang'), 'vi')
-    assert.equal(find(app.container, n => n.attributes.role === 'group').length, 0)
-    // LOC-01: while the staff app is on screen its API calls ask for Vietnamese, also on /auth/* (e.g. change password).
+    assert.equal(text.textContent, 'Find a room')
+    assert.equal(text.getAttribute('data-staff-lang'), 'en')
+    assert.equal(find(app.container, n => n.attributes.role === 'group').length, 1)
     const calls = fakeFetch([{ prefix: '/auth/me', handler: () => ok(guest) }])
     await api.apiRequest('/auth/me')
-    assert.equal(calls.at(-1).headers['Accept-Language'], 'vi')
+    assert.equal(calls.at(-1).headers['Accept-Language'], 'en')
+    dispatch(app.container, find(app.container, n => n.tagName === 'BUTTON' && n.textContent === 'Tiếng Việt')[0], 'click')
+    await until(() => text.textContent === 'Tìm phòng', 'Vietnamese staff content')
   } finally {
     await app.stop()
   }
   // Leaving the staff app gives the browser's choice back to the public pages.
   const calls = fakeFetch([{ prefix: '/auth/me', handler: () => ok(guest) }])
   await api.apiRequest('/auth/me')
-  assert.equal(calls.at(-1).headers['Accept-Language'], 'en')
+  assert.equal(calls.at(-1).headers['Accept-Language'], 'vi')
 })

@@ -1,3 +1,4 @@
+import { useStaffText } from '../shared/i18n/staff'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { RoomsNavItem } from '../components'
 
@@ -18,6 +19,7 @@ export function StaffIcon({ name }: { name: keyof typeof paths }) {
 const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('đ', 'd').trim()
 
 export function StaffQuickNav({ links }: { links: RoomsNavItem[] }) {
+  const tr = useStaffText()
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const titleId = useId()
@@ -48,21 +50,21 @@ export function StaffQuickNav({ links }: { links: RoomsNavItem[] }) {
     ? item.links.map(link => ({ ...link, group: item.label }))
     : [{ ...item, group: '' }]).filter(link => fold(link.label + ' ' + link.group).includes(searchTerm))
   return <>
-    <button className="workspace-search" type="button" aria-label="Tìm chức năng" aria-haspopup="dialog" onClick={openSearch}>
-      <StaffIcon name="search" /><span>Tìm chức năng trong Rooms…</span><kbd>Ctrl K</kbd>
+    <button className="workspace-search" type="button" aria-label={tr("Tìm chức năng")} aria-haspopup="dialog" onClick={openSearch}>
+      <StaffIcon name="search" /><span>{tr("Tìm chức năng trong Rooms…")}</span><kbd>Ctrl K</kbd>
     </button>
     <dialog className="workspace-search-dialog" ref={dialog} aria-labelledby={titleId} onClose={() => setOpen(false)}>
       {open && <>
-        <div className="workspace-search-head"><h2 id={titleId}>Tìm chức năng</h2>
-          <button type="button" aria-label="Đóng tìm kiếm" onClick={() => dialog.current?.close()}>×</button>
+        <div className="workspace-search-head"><h2 id={titleId}>{tr("Tìm chức năng")}</h2>
+          <button type="button" aria-label={tr("Đóng tìm kiếm")} onClick={() => dialog.current?.close()}>×</button>
         </div>
-        <input ref={input} className="rooms-field-input" type="search" aria-label="Tên chức năng"
-          placeholder="Tên trang hoặc nhóm chức năng" value={query} onChange={event => setQuery(event.target.value)} />
+        <input ref={input} className="rooms-field-input" type="search" aria-label={tr("Tên chức năng")}
+          placeholder={tr("Tên trang hoặc nhóm chức năng")} value={query} onChange={event => setQuery(event.target.value)} />
         <div className="workspace-results">
           {results.map(link => <a key={link.href} href={link.href} onClick={() => dialog.current?.close()}>
             <strong>{link.label}</strong><small>{link.group}</small>
           </a>)}
-          {!results.length && <p role="status">Không tìm thấy chức năng phù hợp.</p>}
+          {!results.length && <p role="status">{tr("Không tìm thấy chức năng phù hợp.")}</p>}
         </div>
       </>}
     </dialog>

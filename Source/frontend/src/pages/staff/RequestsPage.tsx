@@ -1,3 +1,4 @@
+import { useStaffText } from '../../shared/i18n/staff'
 import { useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth, authScopeKey } from '../../app/auth-context'
@@ -15,6 +16,7 @@ const columns: { title: string; statuses: RequestStatus[] }[] = [
   { title: 'Hoàn thành', statuses: ['APPROVED', 'RESOLVED', 'CLOSED', 'REJECTED', 'CANCELLED'] },
 ]
 export function RequestsPage() {
+  const tr = useStaffText()
   const { user } = useAuth()
   const { selectedBuildingId } = useBuildingSelection()
   const buildingId = buildingIdQuery(selectedBuildingId)
@@ -45,29 +47,29 @@ export function RequestsPage() {
     setParams(next)
   }
   const data = query.data
-  return <div className="requests-page"><SectionHeading>Yêu cầu</SectionHeading>
+  return <div className="requests-page"><SectionHeading>{tr("Yêu cầu")}</SectionHeading>
     <div className="requests-filters staff-picker">
-      <SelectField label="Loại yêu cầu" value={type} onChange={e => change('type', e.target.value)}>
-        <option value="">Tất cả loại</option>
-        {Object.entries(requestTypes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      <SelectField label={tr("Loại yêu cầu")} value={type} onChange={e => change('type', e.target.value)}>
+        <option value="">{tr("Tất cả loại")}</option>
+        {Object.entries(requestTypes).map(([key, label]) => <option key={key} value={key}>{tr(label)}</option>)}
       </SelectField>
-      <SelectField label="Trạng thái" value={status} onChange={e => change('status', e.target.value)}>
-        <option value="">Tất cả trạng thái</option>
-        {Object.entries(requestStatuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      <SelectField label={tr("Trạng thái")} value={status} onChange={e => change('status', e.target.value)}>
+        <option value="">{tr("Tất cả trạng thái")}</option>
+        {Object.entries(requestStatuses).map(([key, label]) => <option key={key} value={key}>{tr(label)}</option>)}
       </SelectField>
     </div>
-    {query.isPending && <Spinner block label="Đang tải yêu cầu" />}
-    {query.isError && <><FormError>{query.error.message}</FormError><RoomsButton onClick={() => void query.refetch()}>Thử lại</RoomsButton></>}
-    {data && <>{focus > 0 && !data.data.some(row => row.id === focus) && <p>Yêu cầu đã đổi trạng thái hoặc nằm ngoài bộ lọc hiện tại.</p>}
+    {query.isPending && <Spinner block label={tr("Đang tải yêu cầu")} />}
+    {query.isError && <><FormError>{query.error.message}</FormError><RoomsButton onClick={() => void query.refetch()}>{tr("Thử lại")}</RoomsButton></>}
+    {data && <>{focus > 0 && !data.data.some(row => row.id === focus) && <p>{tr("Yêu cầu đã đổi trạng thái hoặc nằm ngoài bộ lọc hiện tại.")}</p>}
       <div className="requests-board">{columns.map(column => {
         const rows = data.data.filter(row => column.statuses.includes(row.status))
-        return <section key={column.title}><h2>{column.title}</h2>
-          {rows.length ? rows.map(row => <RequestCard key={`${user?.id}:${row.id}:${row.status}`} row={row} boss={user?.role === 'BOSS'} expanded={row.id === focus} />) : <p>Chưa có yêu cầu trên trang này.</p>}
+        return <section key={column.title}><h2>{tr(column.title)}</h2>
+          {rows.length ? rows.map(row => <RequestCard key={`${user?.id}:${row.id}:${row.status}`} row={row} boss={user?.role === 'BOSS'} expanded={row.id === focus} />) : <p>{tr("Chưa có yêu cầu trên trang này.")}</p>}
         </section>
       })}</div>
-      <nav aria-label="Phân trang yêu cầu"><RoomsButton disabled={data.meta.page <= 1} onClick={() => change('page', String(data.meta.page - 1))}>Trang trước</RoomsButton>
-        <span>Trang {data.meta.page} · {data.meta.total} yêu cầu</span>
-        <RoomsButton disabled={data.meta.page * data.meta.limit >= data.meta.total} onClick={() => change('page', String(data.meta.page + 1))}>Trang sau</RoomsButton></nav>
+      <nav aria-label={tr("Phân trang yêu cầu")}><RoomsButton disabled={data.meta.page <= 1} onClick={() => change('page', String(data.meta.page - 1))}>{tr("Trang trước")}</RoomsButton>
+        <span>{tr("Trang")} {data.meta.page} · {data.meta.total} {tr("yêu cầu")}</span>
+        <RoomsButton disabled={data.meta.page * data.meta.limit >= data.meta.total} onClick={() => change('page', String(data.meta.page + 1))}>{tr("Trang sau")}</RoomsButton></nav>
     </>}
   </div>
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { Link } from 'react-router'
+import { RoomsButton } from '../../components'
 import { BookingJumpBar } from '../../features/public/BookingJumpBar'
 import { useI18n } from '../../shared/i18n'
 import type { DictKey } from '../../shared/i18n'
@@ -86,24 +87,27 @@ export function RoomDetailView({ room, statusBadge, estimatePanel, rateTable, co
       <span aria-current="page">{t('room.name', { code: room.code })}</span>
     </nav>
 
-    <header className="public-detail-header">
-      <div className="public-detail-title">
-        <div className="public-detail-kicker">
-          <span className="public-detail-code">{t('room.detail.code', { code: room.code })}</span>
-          {statusBadge}
+    <div className="public-room-overview">
+      <RoomGallery room={room} />
+      <header className="public-detail-header">
+        <div className="public-detail-title">
+          <div className="public-detail-kicker">
+            <span className="public-detail-code">{t('room.detail.code', { code: room.code })}</span>
+            {statusBadge}
+          </div>
+          <h1>{t('room.name', { code: room.code })} <span>· {building.name}</span></h1>
+          <p>{building.address}, {building.ward}, {building.district} · {t('room.floor')} {room.floor}</p>
         </div>
-        <h1>{t('room.name', { code: room.code })} <span>· {building.name}</span></h1>
-        <p>{building.address}, {building.ward}, {building.district} · {t('room.floor')} {room.floor}</p>
-      </div>
-      <div className="public-detail-share">
-        <button type="button" className="public-share-button" onClick={() => void shareRoom()} aria-describedby="public-share-message">
-          <span aria-hidden="true">↗</span> {t('room.detail.share')}
-        </button>
-        <span id="public-share-message" className="public-share-message" aria-live="polite">{shareMessage && t(shareMessage)}</span>
-      </div>
-    </header>
-
-    <RoomGallery room={room} />
+        <p className="public-summary-price">{formatMoney(room.price)}</p>
+        <RoomsButton onClick={() => bookingCard.current?.focus()}>{t('room.jump.book', { code: room.code })}</RoomsButton>
+        <div className="public-detail-share">
+          <button type="button" className="public-share-button" onClick={() => void shareRoom()} aria-describedby="public-share-message">
+            <span aria-hidden="true">↗</span> {t('room.detail.share')}
+          </button>
+          <span id="public-share-message" className="public-share-message" aria-live="polite">{shareMessage && t(shareMessage)}</span>
+        </div>
+      </header>
+    </div>
 
     <dl className="public-detail-facts" aria-label={t('room.detail.facts')}>
       <div><dt>{t('room.area')}</dt><dd>{room.areaM2.toLocaleString('vi-VN')} m²</dd></div>
@@ -127,7 +131,7 @@ export function RoomDetailView({ room, statusBadge, estimatePanel, rateTable, co
           {rateTable}
         </section>
       </div>
-      <aside ref={bookingCard} className="public-detail-aside public-booking-card" aria-label={t('room.detail.booking', { code: room.code })}>
+      <aside ref={bookingCard} tabIndex={-1} className="public-detail-aside public-booking-card" aria-label={t('room.detail.booking', { code: room.code })}>
         <div className="public-booking-price">
           <p className="rooms-eyebrow">{t('room.detail.listedRent')}</p>
           <p><strong>{formatMoney(room.price)}</strong></p>

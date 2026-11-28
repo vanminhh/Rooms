@@ -137,7 +137,7 @@
 .workspace-avatar { width: 36px; height: 36px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--rooms-ink) 12%, var(--rooms-paper)); font-size: 12px; font-weight: 700; }
 .workspace-person { line-height: 1.4; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
 .workspace-person small { display: block; color: var(--rooms-muted); font-size: 11px; font-weight: 500; }
-.workspace-tools .workspace-logout, .workspace-tools .notifications-bell > .rooms-button { display: grid; place-items: center; min-height: 44px; width: 44px; padding: 0; border-color: transparent; border-radius: var(--rooms-radius-input); }
+.layout-staff .workspace-tools .workspace-logout, .layout-staff .workspace-tools .notifications-bell > .rooms-button { display: grid; place-items: center; min-height: 44px; width: 44px; padding: 0; border-color: transparent; border-radius: var(--rooms-radius-input); }
 .workspace-tools .notifications-dot { position: absolute; inset: 0 0 auto auto; padding-inline: 4px; min-width: 17px; font-size: 10px; line-height: 17px; }
 .workspace-tools .notifications-popup { left: auto; right: 0; }
 .workspace-search-dialog { width: min(510px, calc(100vw - 28px)); max-height: 80dvh; padding: 18px; color: var(--rooms-text); background: var(--rooms-paper); border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-card); }
@@ -242,6 +242,9 @@
   .workspace-tabs a { min-height: 44px; }
 }
 @media (max-width: 520px) {
+  .layout-staff { --staff-gutter: 8px; }
+  .workspace-tools .rooms-language-switch button[data-short] { min-width: 34px; padding: 4px; font-size: 0; }
+  .workspace-tools .rooms-language-switch button[data-short]::after { content: attr(data-short); font: 600 14px/20px Inter, Arial, sans-serif; }
   .layout-staff .layout-main { padding-top: 17px; }
   .workspace-intro { display: grid; gap: 10px; }
   .layout-staff .layout-main[data-home] { grid-template-columns: minmax(0, 1fr); }

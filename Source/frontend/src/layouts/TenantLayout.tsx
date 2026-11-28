@@ -1,4 +1,4 @@
-import { Outlet, useNavigate } from 'react-router'
+import { Outlet, useLocation, useNavigate } from 'react-router'
 import '../components'
 import { LanguageSwitch, RoomsButton, RoomsHeader } from '../components'
 import { useSignOut } from '../features/auth/useSignOut'
@@ -8,10 +8,11 @@ import './layouts.css'
 
 export function TenantLayout() {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const { signOut, signingOut } = useSignOut()
   const { lang, setLang, t } = useI18n()
 
-  return <div className="rooms-theme" data-functional="" onClick={event => handleInternalLinkClick(event, navigate)}>
+  return <div className="rooms-theme" data-functional={pathname.endsWith('/in') ? undefined : ''} onClick={event => handleInternalLinkClick(event, navigate)}>
     <RoomsHeader
       homeHref="/thue"
       logoSrc="/images/rooms-logo.webp"

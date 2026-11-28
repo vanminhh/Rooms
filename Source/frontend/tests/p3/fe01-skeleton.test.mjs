@@ -94,6 +94,7 @@ function loadLayout(name, role, initialLanguage = 'vi') {
     '../features/notifications/NotificationBell': { NotificationBell: function NotificationBell() { return null } }, // NOTI-11, tested in tests/p4
     '../features/buildings/BuildingSelector': { BuildingSelector: () => null },
     '../features/buildings/BuildingSelectionProvider': { BuildingSelectionProvider: () => null },
+    '../shared/i18n/staff': { useStaffText: () => text => loadModule(draftFirst('src/shared/i18n/staff.ts')).staffText(text, language) },
     '../shared/i18n': {
       I18nProvider: () => null,
       useI18n: () => ({ lang: language, t: (key, params) => t(key, params, language), setLang: next => { language = next } }),
@@ -111,16 +112,16 @@ function loadLayout(name, role, initialLanguage = 'vi') {
   return { render, header, kit, navigations }
 }
 
-test('FE-P3-01/LOC-01: both staff roles see contract and plate lookup links in Vietnamese', () => {
+test('FE-P3-01/LOC-01: both staff roles see contract and plate lookup links in English', () => {
   for (const role of ['MANAGER', 'BOSS']) {
     const app = loadLayout('StaffLayout', role, 'en')
     const root = app.render()
-    assert.equal(root.props.lang, 'vi')
+    assert.equal(root.props.lang, 'en')
     assert.equal(root.props.className, 'rooms-theme layout-staff')
     const links = app.header(root).props.links.flatMap(item => item.links ?? [item]) // KIT-15 groups
     assert.deepEqual(links.filter(link => ['/ql/hop-dong', '/ql/xe'].includes(link.href)), [
-      { label: 'Hợp đồng', href: '/ql/hop-dong' },
-      { label: 'Tra cứu xe', href: '/ql/xe' },
+      { label: 'Contracts', href: '/ql/hop-dong' },
+      { label: 'Vehicle lookup', href: '/ql/xe' },
     ])
     assert.equal(links.some(link => link.href === '/ql/nhan-su'), role === 'BOSS')
     assert.equal(links.some(link => link.href === '/ql/duyet-gia'), role === 'BOSS')

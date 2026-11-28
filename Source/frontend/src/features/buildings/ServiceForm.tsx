@@ -1,3 +1,4 @@
+import { staffText, useStaffText } from '../../shared/i18n/staff'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -14,13 +15,14 @@ import './buildings.css'
 // Mirrors CreateServiceDto / UpdateServiceDto (SVC-01, API-03): name up to 50 characters.
 const serviceFormSchema = z.object({
   name: z.string().trim().min(1, 'Vui lòng nhập tên dịch vụ').max(50, 'Tên dịch vụ tối đa 50 ký tự'),
-  unit: z.enum(['ROOM', 'PERSON', 'VEHICLE'], { error: 'Chọn đơn vị tính' }),
+  unit: z.enum(['ROOM', 'PERSON', 'VEHICLE'], { error: () => staffText('Chọn đơn vị tính') }),
 })
 
 type ServiceFormValues = z.infer<typeof serviceFormSchema>
 
 // Create takes a name and a unit; edit changes the name only, because the unit is fixed after creation.
 export function ServiceForm({ buildingId, service, onClose }: { buildingId: number; service?: ServiceView; onClose(): void }) {
+  const tr = useStaffText()
   const queryClient = useQueryClient()
   const [formError, setFormError] = useState('')
   const { register, handleSubmit, setError, formState: { errors } } = useForm<ServiceFormValues>({
@@ -49,15 +51,15 @@ export function ServiceForm({ buildingId, service, onClose }: { buildingId: numb
   }
 
   return <form noValidate aria-busy={save.isPending} className="buildings-form" onSubmit={handleSubmit(onSubmit)}>
-    <TextField label="Tên dịch vụ" autoComplete="off" error={errors.name?.message} {...register('name')} />
-    {!service && <SelectField label="Đơn vị tính" error={errors.unit?.message} {...register('unit')}>
-      <option value="">Chọn đơn vị tính</option>
-      {Object.entries(serviceUnitLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+    <TextField label={tr("Tên dịch vụ")} autoComplete="off" error={errors.name?.message} {...register('name')} />
+    {!service && <SelectField label={tr("Đơn vị tính")} error={errors.unit?.message} {...register('unit')}>
+      <option value="">{tr("Chọn đơn vị tính")}</option>
+      {Object.entries(serviceUnitLabels).map(([value, label]) => <option key={value} value={value}>{tr(label)}</option>)}
     </SelectField>}
     <FormError>{formError}</FormError>
     <div className="buildings-form-actions">
-      <RoomsButton type="submit" disabled={save.isPending}>Lưu{save.isPending && <Spinner label="Đang lưu" />}</RoomsButton>
-      <RoomsButton variant="outline" disabled={save.isPending} onClick={onClose}>Hủy</RoomsButton>
+      <RoomsButton type="submit" disabled={save.isPending}>{tr("Lưu")}{save.isPending && <Spinner label={tr("Đang lưu")} />}</RoomsButton>
+      <RoomsButton variant="outline" disabled={save.isPending} onClick={onClose}>{tr("Hủy")}</RoomsButton>
     </div>
   </form>
 }

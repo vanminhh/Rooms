@@ -1,3 +1,5 @@
+import { currentLang } from '../../shared/i18n/core'
+import { useStaffText } from '../../shared/i18n/staff'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { FormError, RoomsButton, SectionHeading, Spinner } from '../../components'
@@ -15,53 +17,58 @@ import '../../features/dashboard/dashboard.css'
 
 // NOTI-06 / VIEW-07: every NEW viewing counts (Q-P6-2); the list shows at most 5 of them.
 function NewViewingsCard({ data }: { data: DashboardView['newViewings'] }) {
+  const tr = useStaffText()
   return <section className="dashboard-card">
-    <h3>Lịch hẹn mới</h3>
+    <h3>{tr("Lịch hẹn mới")}</h3>
     {data.count === 0
-      ? <p className="rooms-empty">Chưa có việc nào hôm nay</p>
+      ? <p className="rooms-empty">{tr("Chưa có việc nào hôm nay")}</p>
       : <>
-        <p>{data.count} lịch hẹn mới</p>
-        <ul>{data.items.map(item => <li key={item.id}>{item.guestName} · {item.roomCode} · {viewingTime(item, 'vi')}{item.overdue ? ' · Quá giờ, chưa xác nhận' : ''}{item.overlap ? ' · Trùng giờ' : ''}</li>)}</ul>
+        <p>{data.count} {tr("lịch hẹn mới")}</p>
+        <ul>{data.items.map(item => <li key={item.id}>{item.guestName} · {item.roomCode} · {viewingTime(item, currentLang())}{item.overdue ? tr(' · Quá giờ, chưa xác nhận') : ''}{item.overlap ? tr(' · Trùng giờ') : ''}</li>)}</ul>
       </>}
-    <Link to="/ql/lich-hen">Xem tất cả lịch hẹn</Link>
+    <Link to="/ql/lich-hen">{tr("Xem tất cả lịch hẹn")}</Link>
   </section>
 }
 
 function PendingPricesCard({ data }: { data: NonNullable<DashboardView['pendingPrices']> }) {
+  const tr = useStaffText()
   return <section className="dashboard-card">
-    <h3>Giá chờ duyệt</h3>
-    <p>{data.count} đề xuất chờ duyệt ({data.rooms} giá phòng, {data.ratePlans} đơn giá)</p>
-    <Link to="/ql/duyet-gia">Sang trang duyệt giá</Link>
+    <h3>{tr("Giá chờ duyệt")}</h3>
+    <p>{data.count} {tr("đề xuất chờ duyệt (")}{data.rooms} {tr("giá phòng,")} {data.ratePlans} {tr("đơn giá)")}</p>
+    <Link to="/ql/duyet-gia">{tr("Sang trang duyệt giá")}</Link>
   </section>
 }
 
 function CallTask({ viewing }: { viewing: ViewingView }) {
+  const tr = useStaffText()
   const action = useContractAction()
   const client = useQueryClient()
   return <li>{viewing.guestName} · {viewing.guestPhone} · {viewing.roomCode}
     <RoomsButton type="button" variant="outline" disabled={action.pending} onClick={() => void action.run(async () => {
       await markViewingCalled(viewing.id)
       await Promise.all(['dashboard', 'viewings'].map(key => client.invalidateQueries({ queryKey: [key] })))
-    })}>{action.pending ? 'Đang ghi nhận' : 'Đã gọi'}</RoomsButton>
+    })}>{action.pending ? tr('Đang ghi nhận') : tr('Đã gọi')}</RoomsButton>
     {action.error && <FormError>{action.error}</FormError>}
   </li>
 }
 
 function ContractTasks({ data }: { data: DashboardView }) {
-  return <><section className="dashboard-card"><h3>Cọc chưa thu</h3>
-    {data.unpaidDeposits?.count ? <><p>{data.unpaidDeposits.count} hóa đơn tiền cọc chưa thanh toán</p><ul>{data.unpaidDeposits.items.map(item => <li key={item.id}>
-      <Link to={`/ql/hop-dong/${item.contract.id}`}>{item.code} · {item.contract.room.code}</Link> · {item.contract.tenant.fullName} · {item.contract.tenant.phone} · {formatMoney(item.total)}{item.dueDate && <> · Hạn {formatDate(item.dueDate)}</>}
-    </li>)}</ul></> : <p className="rooms-empty">Không có tiền cọc chờ thu.</p>}
-    <Link to="/ql/hop-dong">Xem hợp đồng</Link>
+  const tr = useStaffText()
+  return <><section className="dashboard-card"><h3>{tr("Cọc chưa thu")}</h3>
+    {data.unpaidDeposits?.count ? <><p>{data.unpaidDeposits.count} {tr("hóa đơn tiền cọc chưa thanh toán")}</p><ul>{data.unpaidDeposits.items.map(item => <li key={item.id}>
+      <Link to={`/ql/hop-dong/${item.contract.id}`}>{item.code} · {item.contract.room.code}</Link> · {item.contract.tenant.fullName} · {item.contract.tenant.phone} · {formatMoney(item.total)}{item.dueDate && <> {tr("· Hạn")} {formatDate(item.dueDate)}</>}
+    </li>)}</ul></> : <p className="rooms-empty">{tr("Không có tiền cọc chờ thu.")}</p>}
+    <Link to="/ql/hop-dong">{tr("Xem hợp đồng")}</Link>
   </section>
-    <section className="dashboard-card"><h3>Khách cần gọi sau khi phòng có người cọc</h3>
-      {data.depositCancelledViewings?.count ? <><p>{data.depositCancelledViewings.count} khách cần liên hệ</p><ul>{data.depositCancelledViewings.items.map(viewing => <CallTask key={viewing.id} viewing={viewing} />)}</ul></> : <p className="rooms-empty">Không có khách đang chờ gọi.</p>}
-      <Link to="/ql/lich-hen">Xem lịch hẹn</Link>
+    <section className="dashboard-card"><h3>{tr("Khách cần gọi sau khi phòng có người cọc")}</h3>
+      {data.depositCancelledViewings?.count ? <><p>{data.depositCancelledViewings.count} {tr("khách cần liên hệ")}</p><ul>{data.depositCancelledViewings.items.map(viewing => <CallTask key={viewing.id} viewing={viewing} />)}</ul></> : <p className="rooms-empty">{tr("Không có khách đang chờ gọi.")}</p>}
+      <Link to="/ql/lich-hen">{tr("Xem lịch hẹn")}</Link>
     </section>
   </>
 }
 
 export function StaffHomePage() {
+  const tr = useStaffText()
   const { user } = useAuth()
   const { selectedBuildingId } = useBuildingSelection()
   const dashboard = useQuery({
@@ -71,34 +78,34 @@ export function StaffHomePage() {
 
   return <>
     <div className="workspace-home-heading">
-      <h1>{user ? `Xin chào, ${user.fullName}` : 'Tổng quan'}</h1>
+      <h1>{user ? `${tr("Xin chào, ")}${user.fullName}` : tr('Tổng quan')}</h1>
       <p>{new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())}</p>
     </div>
-    <SectionHeading>Việc hôm nay</SectionHeading>
+    <SectionHeading>{tr("Việc hôm nay")}</SectionHeading>
     {dashboard.isPending
-      ? <Spinner block label="Đang xử lý" />
+      ? <Spinner block label={tr("Đang xử lý")} />
       : dashboard.isError
         ? <div className="dashboard-state">
           <FormError>{dashboard.error.message}</FormError>
-          <RoomsButton variant="sand" onClick={() => void dashboard.refetch()}>Thử lại</RoomsButton>
+          <RoomsButton variant="sand" onClick={() => void dashboard.refetch()}>{tr("Thử lại")}</RoomsButton>
         </div>
         : <div className="dashboard-cards">
           <NewViewingsCard data={dashboard.data.newViewings} />
           {dashboard.data.overlappingViewings?.count > 0 && <section className="dashboard-card">
-            <h3>Lịch hẹn trùng giờ</h3><p>{dashboard.data.overlappingViewings.count} lịch cần sắp xếp lại</p>
-            <ul>{dashboard.data.overlappingViewings.items.map(item => <li key={item.id}>{item.guestName} · {item.roomCode} · {viewingTime(item, 'vi')} · {item.statusLabel}</li>)}</ul>
-            <Link to="/ql/lich-hen">Xem tất cả lịch hẹn</Link>
+            <h3>{tr("Lịch hẹn trùng giờ")}</h3><p>{dashboard.data.overlappingViewings.count} {tr("lịch cần sắp xếp lại")}</p>
+            <ul>{dashboard.data.overlappingViewings.items.map(item => <li key={item.id}>{item.guestName} · {item.roomCode} · {viewingTime(item, currentLang())} · {tr(item.statusLabel)}</li>)}</ul>
+            <Link to="/ql/lich-hen">{tr("Xem tất cả lịch hẹn")}</Link>
           </section>}
           {dashboard.data.pendingPrices !== null && <PendingPricesCard data={dashboard.data.pendingPrices} />}
           <ContractTasks data={dashboard.data} />
           {([
-            ['Yêu cầu chờ xử lý', dashboard.data.pendingRequests, 'status=PENDING'],
-            ['Gia hạn đã duyệt', dashboard.data.approvedRenewals, 'status=APPROVED&type=RENEW'],
-            ['Báo lỗi thanh toán đã chuyển Boss', user?.role === 'BOSS' && dashboard.data.escalatedPaymentIssues, 'status=ESCALATED&type=PAYMENT_ISSUE'],
+            [tr('Yêu cầu chờ xử lý'), dashboard.data.pendingRequests, 'status=PENDING'],
+            [tr('Gia hạn đã duyệt'), dashboard.data.approvedRenewals, 'status=APPROVED&type=RENEW'],
+            [tr('Báo lỗi thanh toán đã chuyển Boss'), user?.role === 'BOSS' && dashboard.data.escalatedPaymentIssues, 'status=ESCALATED&type=PAYMENT_ISSUE'],
           ] as const).map(([title, group, filters]) => group && <section key={title} className="dashboard-card">
-            <h3>{title}</h3><p>{group.count} yêu cầu</p>
+            <h3>{title}</h3><p>{group.count} {tr("yêu cầu")}</p>
             <ul>{group.items.map(item => <li key={item.id}><Link to={`/ql/yeu-cau?${filters}&requestId=${item.id}`}>{item.title}</Link></li>)}</ul>
-            <Link to={`/ql/yeu-cau?${filters}`}>Xem danh sách</Link>
+            <Link to={`/ql/yeu-cau?${filters}`}>{tr("Xem danh sách")}</Link>
           </section>)}
           <MoneyCards data={dashboard.data} />
           <DashboardCharts scope={authScopeKey(user)} buildingId={typeof selectedBuildingId === 'number' ? selectedBuildingId : undefined} />

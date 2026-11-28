@@ -1,3 +1,4 @@
+import { useStaffText } from '../../shared/i18n/staff'
 import { useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { authScopeKey, useAuth } from '../../app/auth-context'
@@ -24,6 +25,7 @@ const fieldNames = {
 }
 
 function Editor({ kind, data, scope }: { kind: Key; data: Settings; scope: string }) {
+  const tr = useStaffText()
   const [fields, setFields] = useState<Fields>(() => kind === 'bank_account' || kind === 'default_contact' ? data[kind] ?? {} : {})
   const [content, setContent] = useState(data.contract_template.content)
   const [emails, setEmails] = useState(data.email_templates)
@@ -40,19 +42,19 @@ function Editor({ kind, data, scope }: { kind: Key; data: Settings; scope: strin
     if (kind === 'bank_account' || kind === 'default_contact') {
       const trimmed = Object.fromEntries(Object.keys(fieldNames[kind]).map(key => [key, fields[key]?.trim() || null]))
       if (kind === 'bank_account') {
-        if (!/^\d{6}$/.test(trimmed.bankBin ?? '')) invalid.bankBin = 'Nhập mã BIN gồm 6 chữ số.'
-        if (!/^[a-zA-Z0-9]{1,30}$/.test(trimmed.accountNo ?? '')) invalid.accountNo = 'Nhập từ 1 đến 30 chữ hoặc số.'
-        if (!trimmed.bankName) invalid.bankName = 'Nhập tên ngân hàng.'
-        if (!trimmed.accountName) invalid.accountName = 'Nhập tên chủ tài khoản.'
+        if (!/^\d{6}$/.test(trimmed.bankBin ?? '')) invalid.bankBin = tr('Nhập mã BIN gồm 6 chữ số.')
+        if (!/^[a-zA-Z0-9]{1,30}$/.test(trimmed.accountNo ?? '')) invalid.accountNo = tr('Nhập từ 1 đến 30 chữ hoặc số.')
+        if (!trimmed.bankName) invalid.bankName = tr('Nhập tên ngân hàng.')
+        if (!trimmed.accountName) invalid.accountName = tr('Nhập tên chủ tài khoản.')
       } else {
-        if (trimmed.phone && !/^0\d{9}$/.test(trimmed.phone)) invalid.phone = 'Nhập số điện thoại gồm 10 chữ số, bắt đầu bằng 0.'
+        if (trimmed.phone && !/^0\d{9}$/.test(trimmed.phone)) invalid.phone = tr('Nhập số điện thoại gồm 10 chữ số, bắt đầu bằng 0.')
         for (const key of ['zaloUrl', 'facebookUrl']) if (trimmed[key]) {
-          if (!URL.canParse(trimmed[key]) || !['http:', 'https:'].includes(new URL(trimmed[key]).protocol)) invalid[key] = 'Nhập liên kết http hoặc https hợp lệ.'
+          if (!URL.canParse(trimmed[key]) || !['http:', 'https:'].includes(new URL(trimmed[key]).protocol)) invalid[key] = tr('Nhập liên kết http hoặc https hợp lệ.')
         }
       }
       value = trimmed
     } else if (kind === 'contract_template') {
-      if (!content.trim()) invalid.content = 'Nhập nội dung mẫu hợp đồng.'
+      if (!content.trim()) invalid.content = tr('Nhập nội dung mẫu hợp đồng.')
       value = { content, isDraft: true }
     } else value = emails
     setErrors(invalid)
@@ -68,31 +70,32 @@ function Editor({ kind, data, scope }: { kind: Key; data: Settings; scope: strin
       if (error instanceof ApiError && error.fields) {
         setErrors(Object.fromEntries(Object.entries(error.fields).map(([key, message]) => [key.replace(/^value\./, ''), message])))
       }
-      return error instanceof Error ? error.message : 'Không thể lưu cài đặt.'
+      return error instanceof Error ? error.message : tr('Không thể lưu cài đặt.')
     })
     setConfirmation(null); setSaved(ok)
   }
-  return <section><h2>{names[kind]}</h2><form className="contracts-form" onSubmit={preview} onChange={() => setSaved(false)}>
+  return <section><h2>{tr(names[kind])}</h2><form className="contracts-form" onSubmit={preview} onChange={() => setSaved(false)}>
     {(kind === 'bank_account' || kind === 'default_contact') && Object.entries(fieldNames[kind]).map(([key, label]) =>
-      <TextField key={key} name={key} label={label} value={fields[key] ?? ''} onChange={e => setFields({ ...fields, [key]: e.target.value })} error={errors[key]} />)}
-    {kind === 'contract_template' && <><p>{data.contract_template.isDraft ? 'BẢN NHÁP - chưa dùng để ký' : 'Bản chỉnh sửa sẽ được lưu thành bản nháp.'}</p>
-      <TextAreaField label="Nội dung mẫu hợp đồng" rows={10} value={content} onChange={e => setContent(e.target.value)} error={errors.content ?? errors.value} /></>}
+      <TextField key={key} name={key} label={tr(label)} value={fields[key] ?? ''} onChange={e => setFields({ ...fields, [key]: e.target.value })} error={errors[key]} />)}
+    {kind === 'contract_template' && <><p>{data.contract_template.isDraft ? tr('BẢN NHÁP - chưa dùng để ký') : tr('Bản chỉnh sửa sẽ được lưu thành bản nháp.')}</p>
+      <TextAreaField label={tr("Nội dung mẫu hợp đồng")} rows={10} value={content} onChange={e => setContent(e.target.value)} error={errors.content ?? errors.value} /></>}
     {kind === 'email_templates' && <EmailFields value={emails} change={setEmails} error={errors.value} />}
-    <RoomsButton type="submit" disabled={action.pending}>Lưu {names[kind].toLocaleLowerCase('vi')}</RoomsButton>
-    {saved && <p role="status">Đã lưu.</p>}
+    <RoomsButton type="submit" disabled={action.pending}>{tr("Lưu")} {tr(names[kind]).toLowerCase()}</RoomsButton>
+    {saved && <p role="status">{tr("Đã lưu.")}</p>}
     {action.error && <FormError>{action.error}</FormError>}
-  </form><ConfirmDialog open={!!confirmation} title={'Lưu ' + names[kind].toLocaleLowerCase('vi') + '?'} description="Áp dụng thay đổi cho toàn hệ thống."
-    confirmLabel="Xác nhận lưu" pending={action.pending} onClose={() => { if (!action.pending) setConfirmation(null) }} onConfirm={() => void save()} /></section>
+  </form><ConfirmDialog open={!!confirmation} title={tr('Lưu ') + tr(names[kind]).toLowerCase() + '?'} description={tr("Áp dụng thay đổi cho toàn hệ thống.")}
+    confirmLabel={tr("Xác nhận lưu")} pending={action.pending} onClose={() => { if (!action.pending) setConfirmation(null) }} onConfirm={() => void save()} /></section>
 }
 export function SettingsPage() {
+  const tr = useStaffText()
   const { user } = useAuth()
   const scope = authScopeKey(user)
   const q = useQuery({ queryKey: ['settings', scope], queryFn: () => apiRequest<Settings>('/settings') })
-  return <><SectionHeading>Cài đặt</SectionHeading>
-    {q.isPending && <Spinner block label="Đang tải cài đặt" />}
-    {q.isError && <><FormError>{q.error.message}</FormError><RoomsButton onClick={() => void q.refetch()}>Thử lại</RoomsButton></>}
-    {q.data && <><section><h2>Webhook {q.data.webhook.provider}</h2><p>{q.data.webhook.enabled ? 'Đang bật' : 'Đang tắt'}</p>
-      <p>Để tắt webhook, quản trị viên xóa giá trị BANK_WEBHOOK_SECRET trên máy chủ rồi khởi động lại backend.</p></section>
+  return <><SectionHeading>{tr("Cài đặt")}</SectionHeading>
+    {q.isPending && <Spinner block label={tr("Đang tải cài đặt")} />}
+    {q.isError && <><FormError>{q.error.message}</FormError><RoomsButton onClick={() => void q.refetch()}>{tr("Thử lại")}</RoomsButton></>}
+    {q.data && <><section><h2>Webhook {q.data.webhook.provider}</h2><p>{q.data.webhook.enabled ? tr('Đang bật') : tr('Đang tắt')}</p>
+      <p>{tr("Để tắt webhook, quản trị viên xóa giá trị BANK_WEBHOOK_SECRET trên máy chủ rồi khởi động lại backend.")}</p></section>
       {(Object.keys(names) as Key[]).map(kind => <Editor key={scope + kind} kind={kind} data={q.data!} scope={scope} />)}</>}
   </>
 }

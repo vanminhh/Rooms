@@ -1,3 +1,4 @@
+import { useStaffText } from '../../shared/i18n/staff'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FormError, ImageUploader, RoomsButton, Spinner } from '../../components'
 import { attachRoomImage, deleteRoomImage, getRoom, reorderRoomImages } from './api'
@@ -7,6 +8,7 @@ const MAX_ROOM_IMAGES = 10
 
 // Gallery of one room (ROOM-07, UI-10). Images come from GET /rooms/:id, the same cache entry as the inspector.
 export function RoomImages({ roomId }: { roomId: number }) {
+  const tr = useStaffText()
   const queryClient = useQueryClient()
   const detail = useQuery({ queryKey: ['rooms', 'detail', roomId], queryFn: () => getRoom(roomId) })
 
@@ -19,14 +21,14 @@ export function RoomImages({ roomId }: { roomId: number }) {
     }
   }
 
-  if (detail.isPending) return <Spinner block label="Đang tải ảnh phòng" />
+  if (detail.isPending) return <Spinner block label={tr("Đang tải ảnh phòng")} />
   if (detail.isError) return <div className="staff-room-state">
     <FormError>{detail.error.message}</FormError>
-    <RoomsButton variant="sand" onClick={() => void detail.refetch()}>Thử lại</RoomsButton>
+    <RoomsButton variant="sand" onClick={() => void detail.refetch()}>{tr("Thử lại")}</RoomsButton>
   </div>
   // A 200 with a payload that is not a RoomView must not crash the inspector: show an empty gallery instead.
   const images = Array.isArray(detail.data?.images) ? detail.data.images : []
-  return <section aria-label="Ảnh phòng">
+  return <section aria-label={tr("Ảnh phòng")}>
     <ImageUploader
       images={images.map(image => ({ id: image.id, url: image.url, alt: '' }))}
       maxImages={MAX_ROOM_IMAGES}

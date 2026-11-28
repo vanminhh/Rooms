@@ -1,3 +1,4 @@
+import { staffText } from '../../shared/i18n/staff'
 import { z } from 'zod'
 
 // Mirrors CreateBuildingDto in the BE (BLD-01, BLD-06, API-03): same limits and words, so the form shows what the API would say.
@@ -14,7 +15,7 @@ export const buildingFormSchema = z.object({
   address: requiredText(255, 'Địa chỉ tối đa 255 ký tự'),
   district: requiredText(50, 'Quận/huyện tối đa 50 ký tự'),
   ward: requiredText(50, 'Phường/xã tối đa 50 ký tự'),
-  waterMode: z.enum(['PER_M3', 'PER_PERSON'], { error: 'Cách tính nước không hợp lệ' }),
+  waterMode: z.enum(['PER_M3', 'PER_PERSON'], { error: () => staffText('Cách tính nước không hợp lệ') }),
   dueDays: z.number({ error: DUE_DAYS_MESSAGE }).int(DUE_DAYS_MESSAGE).min(1, DUE_DAYS_MESSAGE).max(31, DUE_DAYS_MESSAGE),
   managerId: z.number().int().min(1).nullable(),
   amenities: z.array(z.string()),

@@ -1,3 +1,4 @@
+import { useStaffText } from '../../shared/i18n/staff'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm, useWatch } from 'react-hook-form'
@@ -23,6 +24,7 @@ const fields = ['signer.fullName', 'signer.phone', 'signer.email', 'signer.dateO
 type Confirmation = { input: CreateContractInput; title: string; description: string }
 
 function CreateForm({ room, viewing, scope, onLock }: { room: RoomView; viewing?: ViewingContractPrefill; scope: string; onLock(locked: boolean): void }) {
+  const tr = useStaffText()
   const navigate = useNavigate()
   const client = useQueryClient()
   const busy = useRef(false)
@@ -53,10 +55,10 @@ function CreateForm({ room, viewing, scope, onLock }: { room: RoomView; viewing?
       navigate(`/ql/hop-dong/${result.id}`, { replace: true })
     } catch (cause) {
       if (cause instanceof ApiError && cause.code === 'PHONE_TAKEN' && Number(cause.fields?.guestAccountId) > 0) {
-        setConfirmation({ input: { ...input, confirmedGuestAccountId: Number(cause.fields!.guestAccountId) }, title: 'Xác nhận tài khoản người ký',
-          description: `Số điện thoại thuộc tài khoản ${cause.fields?.guestAccountName ?? ''} (${cause.fields?.guestAccountEmail || 'chưa có email'}). Hãy xác nhận với người ký đây là tài khoản của họ trước khi tiếp tục.` })
+        setConfirmation({ input: { ...input, confirmedGuestAccountId: Number(cause.fields!.guestAccountId) }, title: tr('Xác nhận tài khoản người ký'),
+          description: `${tr("Số điện thoại thuộc tài khoản ")}${cause.fields?.guestAccountName ?? ''} (${cause.fields?.guestAccountEmail || tr('chưa có email')}${tr("). Hãy xác nhận với người ký đây là tài khoản của họ trước khi tiếp tục.")}` })
       } else if (cause instanceof ApiError && cause.fields?.confirmDifferentViewingOwner) {
-        setConfirmation({ input: { ...input, confirmDifferentViewingOwner: true }, title: 'Người ký khác người đặt lịch', description: cause.fields.confirmDifferentViewingOwner })
+        setConfirmation({ input: { ...input, confirmDifferentViewingOwner: true }, title: tr('Người ký khác người đặt lịch'), description: cause.fields.confirmDifferentViewingOwner })
       } else {
         setConfirmation(null)
         setError(applyApiError(cause, setFieldError, fields))
@@ -65,49 +67,49 @@ function CreateForm({ room, viewing, scope, onLock }: { room: RoomView; viewing?
   }
 
   return <ElevatedCard className="contracts-card">
-    <h2>Phòng {room.code}</h2>
-    {viewing && <p>Thông tin từ lịch xem #{viewing.viewingId}. Kiểm tra lại người ký trước khi tạo hợp đồng.</p>}
-    <p>Tiền phòng: {room.price === null ? 'Chưa có giá được duyệt' : formatMoney(room.price)}</p>
+    <h2>{tr("Phòng")} {room.code}</h2>
+    {viewing && <p>{tr("Thông tin từ lịch xem #")}{viewing.viewingId}{tr(". Kiểm tra lại người ký trước khi tạo hợp đồng.")}</p>}
+    <p>{tr("Tiền phòng:")} {room.price === null ? tr('Chưa có giá được duyệt') : formatMoney(room.price)}</p>
     <form className="contracts-form" noValidate onSubmit={event => { void handleSubmit(values => send({ roomId: room.id, ...values,
       signer: { ...values.signer, email: values.signer.email || undefined, dateOfBirth: values.signer.dateOfBirth || undefined, idNumber: values.signer.idNumber || undefined },
       ...(viewing ? { viewingId: viewing.viewingId } : {}) }))(event) }}>
       <fieldset className="contracts-fieldset" disabled={pending || !!confirmation}>
-        <legend>Người ký hợp đồng</legend>
+        <legend>{tr("Người ký hợp đồng")}</legend>
         <div className="contracts-form-grid">
-          <TextField label="Họ và tên" {...register('signer.fullName')} error={errors.signer?.fullName?.message} autoComplete="name" />
-          <TextField label="Số điện thoại" {...register('signer.phone')} error={errors.signer?.phone?.message} type="tel" autoComplete="tel" />
-          <TextField label="Email (không bắt buộc)" {...register('signer.email')} error={errors.signer?.email?.message} type="email" />
-          <TextField label="Ngày sinh (không bắt buộc)" {...register('signer.dateOfBirth')} error={errors.signer?.dateOfBirth?.message} type="date" />
-          <TextField label="Số CCCD (không bắt buộc)" {...register('signer.idNumber')} error={errors.signer?.idNumber?.message} inputMode="numeric" autoComplete="off" />
+          <TextField label={tr("Họ và tên")} {...register('signer.fullName')} error={errors.signer?.fullName?.message} autoComplete="name" />
+          <TextField label={tr("Số điện thoại")} {...register('signer.phone')} error={errors.signer?.phone?.message} type="tel" autoComplete="tel" />
+          <TextField label={tr("Email (không bắt buộc)")} {...register('signer.email')} error={errors.signer?.email?.message} type="email" />
+          <TextField label={tr("Ngày sinh (không bắt buộc)")} {...register('signer.dateOfBirth')} error={errors.signer?.dateOfBirth?.message} type="date" />
+          <TextField label={tr("Số CCCD (không bắt buộc)")} {...register('signer.idNumber')} error={errors.signer?.idNumber?.message} inputMode="numeric" autoComplete="off" />
         </div>
       </fieldset>
       <fieldset className="contracts-fieldset" disabled={pending || !!confirmation}>
-        <legend>Thời hạn và tiền cọc</legend>
+        <legend>{tr("Thời hạn và tiền cọc")}</legend>
         <div className="contracts-form-grid">
-          <TextField label="Ngày vào ở" {...register('startDate')} error={errors.startDate?.message ?? dateErrors?.startDate} type="date" min={todayHanoi()} />
-          <TextField label="Thời hạn (tháng)" {...register('termMonths', { valueAsNumber: true })} error={errors.termMonths?.message ?? dateErrors?.termMonths} type="number" min="3" step="1" />
-          <TextField label="Tiền cọc (đồng)" {...register('deposit', { valueAsNumber: true })} error={errors.deposit?.message} type="number" min="0" step="1" />
+          <TextField label={tr("Ngày vào ở")} {...register('startDate')} error={errors.startDate?.message ?? dateErrors?.startDate} type="date" min={todayHanoi()} />
+          <TextField label={tr("Thời hạn (tháng)")} {...register('termMonths', { valueAsNumber: true })} error={errors.termMonths?.message ?? dateErrors?.termMonths} type="number" min="3" step="1" />
+          <TextField label={tr("Tiền cọc (đồng)")} {...register('deposit', { valueAsNumber: true })} error={errors.deposit?.message} type="number" min="0" step="1" />
         </div>
-        {Number.isInteger(deposit) && deposit >= 0 && <p>Tiền cọc: {formatMoney(deposit)}</p>}
-        {dates.isFetching && <Spinner label="Đang tính ngày kết thúc" />}
-        {dates.isSuccess && !dates.isFetching && <p>Ngày kết thúc: <strong>{formatDate(dates.data.endDate)}</strong></p>}
+        {Number.isInteger(deposit) && deposit >= 0 && <p>{tr("Tiền cọc:")} {formatMoney(deposit)}</p>}
+        {dates.isFetching && <Spinner label={tr("Đang tính ngày kết thúc")} />}
+        {dates.isSuccess && !dates.isFetching && <p>{tr("Ngày kết thúc:")} <strong>{formatDate(dates.data.endDate)}</strong></p>}
         {dates.isError && <FormError>{dates.error.message}</FormError>}
       </fieldset>
       <fieldset className="contracts-fieldset" disabled={pending || !!confirmation}>
-        <legend>Dịch vụ tính theo phòng hoặc người</legend>
-        {services.isPending && <Spinner label="Đang tải dịch vụ" />}
-        {services.isError && <><FormError>{services.error.message}</FormError><RoomsButton type="button" onClick={() => void services.refetch()}>Thử lại dịch vụ</RoomsButton></>}
+        <legend>{tr("Dịch vụ tính theo phòng hoặc người")}</legend>
+        {services.isPending && <Spinner label={tr("Đang tải dịch vụ")} />}
+        {services.isError && <><FormError>{services.error.message}</FormError><RoomsButton type="button" onClick={() => void services.refetch()}>{tr("Thử lại dịch vụ")}</RoomsButton></>}
         {services.data?.filter(service => service.isActive && service.unit !== 'VEHICLE').map(service => <label className="contracts-check" key={service.id}>
           <input type="checkbox" checked={selectedServices.includes(service.id)} onChange={event => setValue('serviceIds', event.target.checked ? [...selectedServices, service.id] : selectedServices.filter(id => id !== service.id), { shouldDirty: true })} />
-          {service.name} ({service.unit === 'PERSON' ? 'theo người' : 'theo phòng'})
+          {service.name} ({service.unit === 'PERSON' ? tr('theo người') : tr('theo phòng')})
         </label>)}
         {errors.serviceIds && <FormError>{errors.serviceIds.message}</FormError>}
-        <TextAreaField label="Điều khoản bổ sung (không bắt buộc)" {...register('terms')} error={errors.terms?.message} />
+        <TextAreaField label={tr("Điều khoản bổ sung (không bắt buộc)")} {...register('terms')} error={errors.terms?.message} />
       </fieldset>
       {error && <FormError>{error}</FormError>}
-      <RoomsButton type="submit" disabled={pending || !!confirmation || room.price === null || !dates.isSuccess || dates.isFetching || !services.isSuccess}>{pending ? 'Đang tạo hợp đồng' : 'Tạo hợp đồng'}</RoomsButton>
+      <RoomsButton type="submit" disabled={pending || !!confirmation || room.price === null || !dates.isSuccess || dates.isFetching || !services.isSuccess}>{pending ? tr('Đang tạo hợp đồng') : tr('Tạo hợp đồng')}</RoomsButton>
     </form>
-    <ConfirmDialog open={!!confirmation} title={confirmation?.title ?? ''} description={confirmation?.description} confirmLabel="Đã xác nhận, tiếp tục" pending={pending}
+    <ConfirmDialog open={!!confirmation} title={confirmation?.title ?? ''} description={confirmation?.description} confirmLabel={tr("Đã xác nhận, tiếp tục")} pending={pending}
       onClose={() => { if (!busy.current) setConfirmation(null) }} onConfirm={() => { if (confirmation) void send(confirmation.input) }} />
   </ElevatedCard>
 }
@@ -123,21 +125,22 @@ export function ContractCreatePage() {
 }
 
 function CreatePage({ scope, selection, viewing }: { scope: string; selection: ReturnType<typeof useBuildingSelection>['selectedBuildingId']; viewing?: ViewingContractPrefill }) {
+  const tr = useStaffText()
   const [roomId, setRoomId] = useState(viewing?.roomId ?? 0)
   const [locked, setLocked] = useState(false)
   const rooms = useQuery({ queryKey: ['contract-room-options', scope, selection], queryFn: () => allPages(page => listRooms({ buildingId: selection, page, limit: 100 })) })
   const room = useQuery({ queryKey: ['contract-create-room', scope, roomId], queryFn: () => getRoom(roomId), enabled: roomId > 0, staleTime: 0, refetchOnMount: 'always' })
   return <>
-    <SectionHeading>Tạo hợp đồng</SectionHeading>
-    <Link to="/ql/hop-dong">Danh sách hợp đồng</Link>
-    {rooms.isPending && <Spinner block label="Đang tải phòng" />}
-    {rooms.isError && <><FormError>{rooms.error.message}</FormError><RoomsButton onClick={() => void rooms.refetch()}>Thử lại</RoomsButton></>}
-    <SelectField label="Chọn phòng" name="roomId" value={roomId} disabled={locked} onChange={event => setRoomId(Number(event.target.value))}>
-      <option value="0">Chọn phòng</option>
+    <SectionHeading>{tr("Tạo hợp đồng")}</SectionHeading>
+    <Link to="/ql/hop-dong">{tr("Danh sách hợp đồng")}</Link>
+    {rooms.isPending && <Spinner block label={tr("Đang tải phòng")} />}
+    {rooms.isError && <><FormError>{rooms.error.message}</FormError><RoomsButton onClick={() => void rooms.refetch()}>{tr("Thử lại")}</RoomsButton></>}
+    <SelectField label={tr("Chọn phòng")} name="roomId" value={roomId} disabled={locked} onChange={event => setRoomId(Number(event.target.value))}>
+      <option value="0">{tr("Chọn phòng")}</option>
       {viewing && !rooms.data?.some(item => item.id === viewing.roomId) && <option value={viewing.roomId}>{viewing.roomCode}</option>}
       {rooms.data?.filter(item => item.isActive).map(item => <option key={item.id} value={item.id}>{item.code}</option>)}
     </SelectField>
-    {roomId > 0 && !room.isFetchedAfterMount && !room.isError && <Spinner block label="Đang kiểm tra phòng" />}
+    {roomId > 0 && !room.isFetchedAfterMount && !room.isError && <Spinner block label={tr("Đang kiểm tra phòng")} />}
     {room.isError && <FormError>{room.error.message}</FormError>}
     {room.isSuccess && room.isFetchedAfterMount && <CreateForm key={roomId} room={room.data} scope={scope} onLock={setLocked} viewing={roomId === viewing?.roomId ? viewing : undefined} />}
   </>

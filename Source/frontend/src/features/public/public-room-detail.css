@@ -92,3 +92,17 @@
   .rooms-theme .public-gallery-item:hover img { transform: none; }
 }
 
+.public-room-overview { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 24px; }
+.public-room-overview .public-detail-header { display: grid; justify-content: start; justify-items: start; gap: 12px; }
+.public-room-overview .public-summary-price { margin: 0; }
+.public-room-overview .public-gallery--empty { display: grid; grid-template: 1fr / 1fr; aspect-ratio: 16 / 9; min-height: 0; }
+@media (max-width: 760px) {
+  .public-room-overview { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .public-room-overview .public-gallery:not(.public-gallery--empty) {
+    display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+  }
+  .public-room-overview .public-gallery .public-gallery-item {
+    flex: 0 0 100%; aspect-ratio: 16 / 9; scroll-snap-align: start;
+  }
+}
+

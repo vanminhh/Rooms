@@ -30,7 +30,7 @@ function load() {
   const managersApi = compile('../../src/features/managers/api.ts', { '../../shared/api': api, '../buildings/api': buildingsApi })
   const roomsApi = compile('../../src/features/rooms/api.ts', { '../../shared/api': api, '../buildings/api': buildingsApi })
   const formatters = compile('../../src/shared/formatters.ts', {})
-  const buildingSchemas = compile('../../src/features/buildings/schemas.ts', { zod: req('zod') })
+  const buildingSchemas = compile('../../src/features/buildings/schemas.ts', { zod: req('zod'), '../../shared/i18n/staff': loadModule(draftFirst('src/shared/i18n/staff.ts')) })
   return { api, buildingsApi, managersApi, roomsApi, formatters, buildingSchemas }
 }
 

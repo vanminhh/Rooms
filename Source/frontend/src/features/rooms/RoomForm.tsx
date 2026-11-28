@@ -1,3 +1,5 @@
+import { useI18n } from '../../shared/i18n'
+import { useStaffText } from '../../shared/i18n/staff'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -25,8 +27,10 @@ const fromTriState = (value: '' | 'true' | 'false'): boolean | null => (value ==
 
 // Create (room undefined) or edit one room (ROOM-01). The room's building is fixed by the caller.
 export function RoomForm({ buildingId, room, onSaved, onCancel }: { buildingId: number; room?: RoomView; onSaved?(saved: RoomView): void; onCancel(): void }) {
+  const tr = useStaffText()
   const queryClient = useQueryClient()
   const [formError, setFormError] = useState('')
+  const { lang } = useI18n()
   const catalog = useQuery({ queryKey: publicQueryKeys.filters, queryFn: getPublicFilters })
   const { register, handleSubmit, setError, formState: { errors } } = useForm<RoomFormValues>({
     resolver: zodResolver(roomFormSchema),
@@ -78,26 +82,26 @@ export function RoomForm({ buildingId, room, onSaved, onCancel }: { buildingId: 
   }
 
   return <form noValidate aria-busy={save.isPending} className="staff-room-form" onSubmit={handleSubmit(onSubmit)}>
-    <TextField label="Mã phòng" autoComplete="off" error={errors.code?.message} {...register('code')} />
-    <TextField label="Tầng" type="number" inputMode="numeric" min={1} error={errors.floor?.message} {...register('floor', { valueAsNumber: true })} />
-    <TextField label="Diện tích (m²)" type="number" inputMode="decimal" step="0.1" min={0.1} max={9999.9} error={errors.areaM2?.message} {...register('areaM2', { valueAsNumber: true })} />
-    <TextField label="Số người tối đa" type="number" inputMode="numeric" min={1} error={errors.maxOccupants?.message} {...register('maxOccupants', { valueAsNumber: true })} />
-    <TextField label="Nội thất (cách nhau bằng dấu phẩy)" autoComplete="off" {...register('furniture')} />
-    <SelectField label="Loại phòng" error={errors.roomType?.message} {...register('roomType')}>
-      <option value="">Chưa nhập</option>
-      {catalog.data?.roomTypes.map(item => <option key={item.code} value={item.code}>{item.label}</option>)}
+    <TextField label={tr("Mã phòng")} autoComplete="off" error={errors.code?.message} {...register('code')} />
+    <TextField label={tr("Tầng")} type="number" inputMode="numeric" min={1} error={errors.floor?.message} {...register('floor', { valueAsNumber: true })} />
+    <TextField label={tr("Diện tích (m²)")} type="number" inputMode="decimal" step="0.1" min={0.1} max={9999.9} error={errors.areaM2?.message} {...register('areaM2', { valueAsNumber: true })} />
+    <TextField label={tr("Số người tối đa")} type="number" inputMode="numeric" min={1} error={errors.maxOccupants?.message} {...register('maxOccupants', { valueAsNumber: true })} />
+    <TextField label={tr("Nội thất (cách nhau bằng dấu phẩy)")} autoComplete="off" {...register('furniture')} />
+    <SelectField label={tr("Loại phòng")} error={errors.roomType?.message} {...register('roomType')}>
+      <option value="">{tr("Chưa nhập")}</option>
+      {catalog.data?.roomTypes.map(item => <option key={item.code} value={item.code}>{lang === 'en' ? item.labelEn || item.label : item.label}</option>)}
     </SelectField>
-    {([['hasBalcony', 'Ban công'], ['hasWindow', 'Cửa sổ'], ['petsAllowed', 'Cho nuôi thú cưng']] as const).map(([name, label]) =>
+    {([['hasBalcony', tr('Ban công')], ['hasWindow', tr('Cửa sổ')], ['petsAllowed', tr('Cho nuôi thú cưng')]] as const).map(([name, label]) =>
       <SelectField key={name} label={label} error={errors[name]?.message} {...register(name)}>
-        <option value="">Chưa nhập</option>
-        <option value="true">Có</option>
-        <option value="false">Không</option>
+        <option value="">{tr("Chưa nhập")}</option>
+        <option value="true">{tr("Có")}</option>
+        <option value="false">{tr("Không")}</option>
       </SelectField>)}
-    <TextAreaField label="Mô tả" rows={4} {...register('description')} />
+    <TextAreaField label={tr("Mô tả")} rows={4} {...register('description')} />
     <FormError>{formError}</FormError>
     <div className="staff-room-form-actions">
-      <RoomsButton type="submit" disabled={save.isPending}>Lưu{save.isPending && <Spinner label="Đang lưu" />}</RoomsButton>
-      <RoomsButton variant="outline" disabled={save.isPending} onClick={onCancel}>Hủy</RoomsButton>
+      <RoomsButton type="submit" disabled={save.isPending}>{tr("Lưu")}{save.isPending && <Spinner label={tr("Đang lưu")} />}</RoomsButton>
+      <RoomsButton variant="outline" disabled={save.isPending} onClick={onCancel}>{tr("Hủy")}</RoomsButton>
     </div>
   </form>
 }

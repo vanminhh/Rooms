@@ -102,8 +102,8 @@ test('D3: every listed standalone loading state passes <Spinner block ...>', () 
 // standaloneSpinnerFiles-style coverage) — this check only targets the specific button call sites, not every
 // <Spinner> in the file.
 const buttonSpinnerCallSites = [
-  ['src/features/viewings/ViewingCard.tsx', 'pending && <Spinner label="Đang xử lý" />', 2],
-  ['src/features/pricing/RoomPriceDialog.tsx', 'propose.isPending && <Spinner label="Đang xử lý" />', 1],
+  ['src/features/viewings/ViewingCard.tsx', 'pending && <Spinner label={tr("Đang xử lý")} />', 2],
+  ['src/features/pricing/RoomPriceDialog.tsx', 'propose.isPending && <Spinner label={tr("Đang xử lý")} />', 1],
 ]
 
 test('D3: spinners used inside a submit button (pending/isPending && <Spinner .../>) never pass `block`', () => {

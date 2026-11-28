@@ -1,5 +1,5 @@
 /* UI-22: compact public catalog, using the existing public query and kit controls. */
-.rooms-theme .layout-main:has(> .room-catalog) { width: min(100%, 1248px); padding: 28px 24px 48px; }
+.rooms-theme .layout-main:has(> .room-catalog) { width: min(100%, 1200px); padding: 28px 24px 48px; }
 .room-catalog { display: grid; gap: 24px; min-width: 0; }
 .room-catalog .public-listing-intro { display: grid; gap: 16px; }
 .catalog-titlebar, .room-catalog .public-results-heading, .catalog-result-title {
@@ -8,7 +8,7 @@
 .catalog-titlebar .rooms-button { gap: 8px; }
 .catalog-titlebar .rooms-button span { font-variant-numeric: tabular-nums; }
 .room-catalog .public-filters { margin: 0; display: grid; grid-template-columns: 1fr; gap: 12px; padding: 16px; border-radius: var(--rooms-radius-card); }
-.catalog-primary-fields, .catalog-advanced-fields { display: grid; align-items: start; gap: 12px; min-width: 0; }
+.catalog-primary-fields, .catalog-advanced-fields { display: grid; align-items: start; gap: 16px; min-width: 0; }
 .catalog-primary-fields { grid-template-columns: minmax(190px, 1.5fr) minmax(120px, 1fr) minmax(250px, 2fr) minmax(120px, 1fr); }
 .room-catalog .public-filter-prices { grid-column: auto; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
 .room-catalog .rooms-field-input { border-color: var(--rooms-line); }
@@ -36,7 +36,7 @@
 .room-catalog :is(.public-room-image, .public-room-media) { aspect-ratio: 1.47; border: 0; border-bottom: 1px solid var(--rooms-line); }
 .catalog-heart { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--rooms-ink); background: var(--rooms-paper); border: 1px solid var(--rooms-line); border-radius: 50%; }
 .catalog-card-body { min-width: 0; flex: 1; display: flex; flex-direction: column; padding: 14px; gap: 4px; }
-.room-catalog .catalog-card-body h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 44px; font-size: 1rem; font-weight: 500; line-height: 22px; }
+.rooms-theme[data-functional] .room-catalog .catalog-card-body h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 44px; font-size: 1rem; font-weight: 500; line-height: 22px; }
 .room-catalog .catalog-card-body .catalog-price { font-size: 1.125rem; line-height: 26px; color: var(--rooms-text); font-weight: 700; font-variant-numeric: tabular-nums; }
 .catalog-price small { white-space: nowrap; color: var(--rooms-muted); font-weight: 400; font-size: .8125rem; }
 .catalog-card-body .catalog-address, .catalog-facts { font-size: .8125rem; font-weight: 500; line-height: 18px; color: var(--rooms-muted); }
@@ -74,6 +74,5 @@
 @media (max-width: 550px) {
   .rooms-theme .public-room-listing { grid-template-columns: minmax(0,1fr); }
   .room-catalog :is(.public-room-image, .public-room-media) { aspect-ratio: 1.76; }
-  .room-catalog .catalog-card-body h3 { min-height: 22px; }
   .catalog-titlebar .rooms-button { padding-inline: 10px; }
 }

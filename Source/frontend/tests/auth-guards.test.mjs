@@ -259,6 +259,7 @@ function loadLayout(file, { auth = { status: 'ready', user: null }, contact = {}
     '../features/public/chat': { roomIdOfPath: () => undefined },
     '../components': fakes,
     '../app/auth-context': { useAuth: () => auth },
+    '../shared/i18n/staff': { useStaffText: () => text => text },
     '../shared/i18n': { I18nProvider: () => null, useI18n: () => ({ lang: 'vi', setLang() {}, t: key => loadModule(draftFirst('src/shared/i18n/index.ts')).t(key, undefined, 'vi') }) },
     '../app/guards': guards,
     '../features/auth/ContactInfo': { ContactInfo: fakes.ContactInfo },
@@ -409,7 +410,7 @@ test('Q2-A, FE-P3-01, KIT-15: StaffLayout grouped menu follows role (manager: no
   assert.equal(header.props.accountHref, '/ql/tai-khoan')
   assert.deepEqual(header.props.links, staffMenu(false))
   assert.equal(find(root, n => n.type === fakes.RoomsFooter), undefined)
-  const [bell, account, signOutButton] = header.props.action.props.children
+  const [language, bell, account, signOutButton] = header.props.action.props.children
   assert.equal(account.props.href, '/ql/tai-khoan')
   assert.equal(bell.type.name, 'NotificationBell')
   assert.equal(signOutButton.type, fakes.RoomsButton)

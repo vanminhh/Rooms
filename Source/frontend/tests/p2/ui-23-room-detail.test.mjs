@@ -174,6 +174,10 @@ test('UI-23 · VIEW-01: the shared detail view offers a calendar and account sig
   const app = await renderRoom(baseRoom())
   await until(() => app.container.textContent.includes('Đăng nhập để đặt lịch'), 'booking gate')
   assert.ok(find(app.container, n => n.attributes?.class === 'viewing-calendar').length)
+  const overview = find(app.container, n => n.attributes?.class === 'public-room-overview')[0]
+  const bookingButton = find(overview, n => n.tagName === 'BUTTON' && n.textContent.includes('B203'))[0]
+  dispatch(app.container, bookingButton, 'click')
+  assert.equal(fakeDocument.activeElement, find(app.container, n => n.tagName === 'ASIDE')[0])
   assert.ok(!app.container.textContent.includes('Họ và tên'))
   await app.stop()
 })

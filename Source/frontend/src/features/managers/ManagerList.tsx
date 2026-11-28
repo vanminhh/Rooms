@@ -1,3 +1,4 @@
+import { staffText, useStaffText } from '../../shared/i18n/staff'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FormError, RoomsButton, Spinner } from '../../components'
@@ -9,12 +10,13 @@ const PAGE_SIZE = 20
 
 // AUTH-08: a locked manager keeps his buildings, so they stay listed with a "(đã khóa)" mark.
 function buildingsText(buildings: ManagerBuilding[]): string {
-  if (buildings.length === 0) return 'Chưa được giao tòa nào'
-  return buildings.map(building => `${building.name} (${building.code})${building.isActive ? '' : ', đã khóa'}`).join('; ')
+  if (buildings.length === 0) return staffText('Chưa được giao tòa nào')
+  return buildings.map(building => `${building.name} (${building.code})${building.isActive ? '' : staffText(', đã khóa')}`).join('; ')
 }
 
 // Boss's manager list with lock/unlock (AUTH-08). Each list state is shown (UI-03).
 export function ManagerList() {
+  const tr = useStaffText()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
   const query = useQuery({
@@ -31,13 +33,13 @@ export function ManagerList() {
   })
 
   return <>
-    {query.isPending && <Spinner block label="Đang tải danh sách quản lý" />}
+    {query.isPending && <Spinner block label={tr("Đang tải danh sách quản lý")} />}
     {query.isError && <div className="managers-state">
       <FormError>{query.error.message}</FormError>
-      <RoomsButton variant="sand" onClick={() => void query.refetch()}>Thử lại</RoomsButton>
+      <RoomsButton variant="sand" onClick={() => void query.refetch()}>{tr("Thử lại")}</RoomsButton>
     </div>}
     {query.isSuccess && query.data.data.length === 0 && <p className="rooms-empty">
-      Chưa có tài khoản quản lý nào. Bấm “Thêm quản lý” để tạo tài khoản đầu tiên.
+      {tr("Chưa có tài khoản quản lý nào. Bấm “Thêm quản lý” để tạo tài khoản đầu tiên.")}
     </p>}
     {toggle.isError && <FormError>{toggle.error.message}</FormError>}
     {query.isSuccess && query.data.data.length > 0 && <>
@@ -45,22 +47,22 @@ export function ManagerList() {
         {query.data.data.map(manager => <li key={manager.id} className="managers-item">
           <div>
             <p className="managers-item-title">{manager.fullName} <span>· {manager.phone}</span></p>
-            <p className="managers-item-meta">{manager.email ?? 'Chưa có email'}</p>
+            <p className="managers-item-meta">{manager.email ?? tr('Chưa có email')}</p>
             <p className="managers-item-meta">
-              {manager.isActive ? 'Đang hoạt động' : 'Đã khóa'}
-              {manager.mustChangePassword ? ' · Cần đổi mật khẩu lần đầu' : ''}
+              {manager.isActive ? tr('Đang hoạt động') : tr('Đã khóa')}
+              {manager.mustChangePassword ? tr(' · Cần đổi mật khẩu lần đầu') : ''}
             </p>
-            <p className="managers-item-meta">Tòa: {buildingsText(manager.buildings)}</p>
+            <p className="managers-item-meta">{tr("Tòa:")} {buildingsText(manager.buildings)}</p>
           </div>
           <RoomsButton variant="outline" disabled={toggle.isPending} onClick={() => toggle.mutate({ id: manager.id, isActive: !manager.isActive })}>
-            {manager.isActive ? `Khóa ${manager.fullName}` : `Mở khóa ${manager.fullName}`}
+            {manager.isActive ? `${tr("Khóa ")}${manager.fullName}` : `${tr("Mở khóa ")}${manager.fullName}`}
           </RoomsButton>
         </li>)}
       </ul>
-      {(page > 1 || query.data.meta.total > query.data.meta.limit) && <nav className="managers-pager" aria-label="Phân trang quản lý">
-        <RoomsButton variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>Trang trước</RoomsButton>
-        <span>Trang {page}/{Math.max(1, Math.ceil(query.data.meta.total / query.data.meta.limit))}</span>
-        <RoomsButton variant="outline" disabled={page * query.data.meta.limit >= query.data.meta.total} onClick={() => setPage(page + 1)}>Trang sau</RoomsButton>
+      {(page > 1 || query.data.meta.total > query.data.meta.limit) && <nav className="managers-pager" aria-label={tr("Phân trang quản lý")}>
+        <RoomsButton variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>{tr("Trang trước")}</RoomsButton>
+        <span>{tr("Trang")} {page}/{Math.max(1, Math.ceil(query.data.meta.total / query.data.meta.limit))}</span>
+        <RoomsButton variant="outline" disabled={page * query.data.meta.limit >= query.data.meta.total} onClick={() => setPage(page + 1)}>{tr("Trang sau")}</RoomsButton>
       </nav>}
     </>}
   </>

@@ -67,7 +67,7 @@ Phase 1 · Foundation, Phase 2 · Rooms and **Phase Extra · Home101 are complet
 ## Rules that apply everywhere
 
 - Money is integer đồng. No floats. Dates: `date` for business dates, timezone `Asia/Ho_Chi_Minh`.
-- UI text is Vietnamese; public, auth, guest and tenant pages also have English, the staff app does not (LOC-01). Code, identifiers, commits and comments are English.
+- UI text is Vietnamese; public, auth, guest, tenant and staff pages also have English (LOC-01). Contract documents are Vietnamese. Code, identifiers, commits and comments are English.
 - Authorization and money math live only in the BE. The DB constraints are a safety net, not a replacement for BE validation.
 - Never hard-delete rows with history; use `is_active`.
 - Never commit secrets. `.env*` is ignored (except `.env.example`). Secrets: `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `CCCD_KEY`, `BANK_WEBHOOK_SECRET`, `CLOUDINARY_URL`, `MAIL_*`.

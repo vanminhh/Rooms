@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { ChatHostContext } from '../../app/chat-host'
 import type { KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { ElevatedCard, LanguageSwitch, RoomsButton } from '../../components'
@@ -10,6 +11,7 @@ import type { EntryChoice } from './entry-choice'
 // The public layout mounts this only on /. Destination guards own access checks.
 export function EntryScreen({ onChoose, videoSrc }: { onChoose(choice: EntryChoice): void; videoSrc?: string }) {
   const navigate = useNavigate()
+  const chatHost = useContext(ChatHostContext)
   const { t, lang, setLang } = useI18n()
   const root = useRef<HTMLDivElement>(null)
   const reducedMotion = useReducedMotion()
@@ -29,7 +31,7 @@ export function EntryScreen({ onChoose, videoSrc }: { onChoose(choice: EntryChoi
 
   function trapFocus(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== 'Tab') return
-    const buttons = root.current?.querySelectorAll<HTMLButtonElement>('button')
+    const buttons = root.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not([type="file"]):not(:disabled), a[href], textarea:not(:disabled)')
     if (!buttons?.length) return
     const first = buttons[0]
     const last = buttons[buttons.length - 1]
@@ -47,7 +49,7 @@ export function EntryScreen({ onChoose, videoSrc }: { onChoose(choice: EntryChoi
     if (path !== '/') navigate(path)
   }
 
-  return <div ref={root} className="rooms-dialog-backdrop public-entry" onKeyDown={trapFocus}>
+  return <div ref={root} className="rooms-dialog-backdrop public-entry" role="dialog" aria-modal="true" aria-labelledby="entry-title" onKeyDown={trapFocus}>
     <img className="public-entry-background" src="/videos/rooms-entry.webp" alt="" />
     {videoSrc && !reducedMotion && !videoFailed && <video className="public-entry-background" src={videoSrc}
       autoPlay muted playsInline loop preload="none" aria-hidden="true" tabIndex={-1}
@@ -59,7 +61,7 @@ export function EntryScreen({ onChoose, videoSrc }: { onChoose(choice: EntryChoi
       <small>APARTMENTS HANOI</small>
       <p>{lang === 'vi' ? 'Chào mừng đến với' : 'Welcome to'} <em>ROOMS</em></p>
     </div>
-    <ElevatedCard className="public-entry-card" role="dialog" aria-modal="true" aria-labelledby="entry-title">
+    <ElevatedCard className="public-entry-card">
       <h2 id="entry-title">{t('entry.title')}</h2>
       <div className="public-entry-choices">
         <RoomsButton onClick={() => choose('/')}>{t('entry.findRoom')}</RoomsButton>
@@ -70,5 +72,6 @@ export function EntryScreen({ onChoose, videoSrc }: { onChoose(choice: EntryChoi
       <button type="button" className="public-entry-guest" onClick={() => { onChoose('/'); navigate('/dang-nhap') }}>{t('entry.guestLogin')}</button>
       <LanguageSwitch value={lang} onChange={setLang} viLabel={t('nav.vietnamese')} enLabel={t('nav.english')} groupLabel={t('nav.language')} />
     </ElevatedCard>
+    <div className="entry-chat-host" ref={chatHost} />
   </div>
 }

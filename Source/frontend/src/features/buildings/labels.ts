@@ -1,3 +1,4 @@
+import { staffText } from '../../shared/i18n/staff'
 import type { BuildingManager, ServiceUnit, WaterMode } from './api'
 
 export const waterModeLabels: Record<WaterMode, string> = {
@@ -13,6 +14,6 @@ export const serviceUnitLabels: Record<ServiceUnit, string> = {
 
 // A locked manager stays on his building until Boss assigns another one (BLD-06), so the name is still shown.
 export function managerText(manager: BuildingManager | null): string {
-  if (!manager) return 'Chưa có quản lý'
-  return manager.isActive ? manager.fullName : `${manager.fullName} (đã khóa)`
+  if (!manager) return staffText('Chưa có quản lý')
+  return manager.isActive ? manager.fullName : `${manager.fullName}${staffText(" (đã khóa)")}`
 }

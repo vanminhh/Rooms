@@ -1,3 +1,4 @@
+import { useStaffText } from '../../shared/i18n/staff'
 import { formatMoney } from '../../shared/formatters'
 import { isTierComparison } from './api'
 import type { PriceChange, RateKind, RatePlanComparison, RateTierView, TierComparison } from './api'
@@ -11,25 +12,27 @@ export function PriceComparison({ comparison, kind }: { comparison: PriceChange 
 }
 
 function PriceChangeView({ comparison }: { comparison: PriceChange }) {
+  const tr = useStaffText()
   // No old price, or the API's own label: the new value only, no % and no old value (PRC-12).
   if (comparison.oldValue === null || comparison.label !== null) {
     return <dl className="pricing-tiers">
-      <div><dt>{comparison.label ?? 'Giá mới'}</dt><dd>{formatMoney(comparison.newValue)}</dd></div>
+      <div><dt>{comparison.label ?? tr('Giá mới')}</dt><dd>{formatMoney(comparison.newValue)}</dd></div>
     </dl>
   }
   return <dl className="pricing-tiers">
-    <div><dt>Hiện tại</dt><dd>{formatMoney(comparison.oldValue)}</dd></div>
-    <div><dt>Đề xuất</dt><dd>{formatMoney(comparison.newValue)}{comparison.changePercent !== null && <span> {formatPercent(comparison.changePercent)}</span>}</dd></div>
+    <div><dt>{tr("Hiện tại")}</dt><dd>{formatMoney(comparison.oldValue)}</dd></div>
+    <div><dt>{tr("Đề xuất")}</dt><dd>{formatMoney(comparison.newValue)}{comparison.changePercent !== null && <span> {formatPercent(comparison.changePercent)}</span>}</dd></div>
   </dl>
 }
 
 function TierComparisonView({ comparison, kind }: { comparison: TierComparison; kind?: RateKind }) {
+  const tr = useStaffText()
   const { oldTiers, newTiers, tierChanges, label } = comparison
   return <div>
-    {kind === 'ELECTRIC' && <p className="pricing-plan-meta">Đơn giá điện theo bậc (đ/kWh)</p>}
-    {oldTiers === null && <TierTable caption={label ?? 'Giá mới'} tiers={newTiers} />}
+    {kind === 'ELECTRIC' && <p className="pricing-plan-meta">{tr("Đơn giá điện theo bậc (đ/kWh)")}</p>}
+    {oldTiers === null && <TierTable caption={label ?? tr('Giá mới')} tiers={newTiers} />}
     {oldTiers !== null && tierChanges !== null && <table className="pricing-tiers">
-      <thead><tr><th>Bậc</th><th>Hiện tại</th><th>Đề xuất</th><th>Thay đổi</th></tr></thead>
+      <thead><tr><th>{tr("Bậc")}</th><th>{tr("Hiện tại")}</th><th>{tr("Đề xuất")}</th><th>{tr("Thay đổi")}</th></tr></thead>
       <tbody>{tierChanges.map((change, index) => <tr key={change.tierNo}>
         <td>{tierRangeLabel(newTiers, index)}</td>
         <td>{formatMoney(change.oldValue)}</td>
@@ -38,17 +41,18 @@ function TierComparisonView({ comparison, kind }: { comparison: TierComparison; 
       </tr>)}</tbody>
     </table>}
     {oldTiers !== null && tierChanges === null && <>
-      <p className="pricing-plan-meta">Khác số bậc: hiển thị hai bảng, không so sánh phần trăm.</p>
-      <TierTable caption={`Hiện tại · ${oldTiers.length} bậc`} tiers={oldTiers} />
-      <TierTable caption={`Đề xuất · ${newTiers.length} bậc`} tiers={newTiers} />
+      <p className="pricing-plan-meta">{tr("Khác số bậc: hiển thị hai bảng, không so sánh phần trăm.")}</p>
+      <TierTable caption={`${tr("Hiện tại · ")}${oldTiers.length}${tr(" bậc")}`} tiers={oldTiers} />
+      <TierTable caption={`${tr("Đề xuất · ")}${newTiers.length}${tr(" bậc")}`} tiers={newTiers} />
     </>}
   </div>
 }
 
 function TierTable({ caption, tiers }: { caption: string; tiers: RateTierView[] }) {
+  const tr = useStaffText()
   return <table className="pricing-tiers">
     <caption>{caption}</caption>
-    <thead><tr><th>Bậc</th><th>Đơn giá (đ)</th></tr></thead>
+    <thead><tr><th>{tr("Bậc")}</th><th>{tr("Đơn giá (đ)")}</th></tr></thead>
     <tbody>{tiers.map((tier, index) => <tr key={tier.tierNo}>
       <td>{tierRangeLabel(tiers, index)}</td>
       <td>{formatMoney(tier.unitPrice)}</td>

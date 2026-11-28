@@ -1,3 +1,4 @@
+import { staffText, useStaffText } from '../../shared/i18n/staff'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ConfirmDialog, EditDialog, FormError, RoomsButton, Spinner, StatusBadge } from '../../components'
@@ -21,27 +22,29 @@ interface PendingToggle {
 function toggleCopy(toggle: PendingToggle, code: string) {
   if (toggle.field === 'isActive') {
     return toggle.value
-      ? { title: `Mở khóa phòng ${code}?`, text: 'Phòng sẽ hiện lại trong danh sách.', confirmLabel: 'Mở khóa' }
-      : { title: `Khóa phòng ${code}?`, text: `Phòng sẽ không còn công khai. Còn ${toggle.pendingViewings} lịch hẹn chưa xử lý.`, confirmLabel: 'Khóa phòng' }
+      ? { title: `${staffText("Mở khóa phòng ")}${code}?`, text: staffText('Phòng sẽ hiện lại trong danh sách.'), confirmLabel: staffText('Mở khóa') }
+      : { title: `${staffText("Khóa phòng ")}${code}?`, text: `${staffText("Phòng sẽ không còn công khai. Còn ")}${toggle.pendingViewings}${staffText(" lịch hẹn chưa xử lý.")}`, confirmLabel: staffText('Khóa phòng') }
   }
   return toggle.value
-    ? { title: `Bật bảo trì cho phòng ${code}?`, text: `Phòng sẽ không công khai cho đến khi tắt bảo trì. Còn ${toggle.pendingViewings} lịch hẹn chưa xử lý.`, confirmLabel: 'Bật bảo trì' }
-    : { title: `Tắt bảo trì cho phòng ${code}?`, text: 'Trạng thái phòng sẽ được tính lại từ hợp đồng.', confirmLabel: 'Tắt bảo trì' }
+    ? { title: `${staffText("Bật bảo trì cho phòng ")}${code}?`, text: `${staffText("Phòng sẽ không công khai cho đến khi tắt bảo trì. Còn ")}${toggle.pendingViewings}${staffText(" lịch hẹn chưa xử lý.")}`, confirmLabel: staffText('Bật bảo trì') }
+    : { title: `${staffText("Tắt bảo trì cho phòng ")}${code}?`, text: staffText('Trạng thái phòng sẽ được tính lại từ hợp đồng.'), confirmLabel: staffText('Tắt bảo trì') }
 }
 
 // Edit needs furniture and description, which the grid item does not carry: read the room first (GET /rooms/:id).
 function RoomEditPanel({ room, onDone }: { room: RoomGridItem; onDone(): void }) {
+  const tr = useStaffText()
   const detail = useQuery({ queryKey: ['rooms', 'detail', room.id], queryFn: () => getRoom(room.id) })
-  if (detail.isPending) return <Spinner block label="Đang tải thông tin phòng" />
+  if (detail.isPending) return <Spinner block label={tr("Đang tải thông tin phòng")} />
   if (detail.isError) return <div className="staff-room-state">
     <FormError>{detail.error.message}</FormError>
-    <RoomsButton variant="sand" onClick={() => void detail.refetch()}>Thử lại</RoomsButton>
+    <RoomsButton variant="sand" onClick={() => void detail.refetch()}>{tr("Thử lại")}</RoomsButton>
   </div>
   return <RoomForm buildingId={room.buildingId} room={detail.data} onSaved={onDone} onCancel={onDone} />
 }
 
 // Selected room: facts, edit, lock and maintenance with the VIEW-13 count, and the price proposal dialog.
 export function RoomInspector({ room, buildingLabel }: { room: RoomGridItem; buildingLabel?: string }) {
+  const tr = useStaffText()
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [showImages, setShowImages] = useState(false)
@@ -68,7 +71,7 @@ export function RoomInspector({ room, buildingLabel }: { room: RoomGridItem; bui
       const fresh = await queryClient.fetchQuery({ queryKey: ['rooms', 'detail', room.id], queryFn: () => getRoom(room.id), staleTime: 0 })
       setDialog({ field, value, pendingViewings: fresh.pendingViewingCount })
     } catch (error) {
-      setOpenError(error instanceof Error ? error.message : 'Chưa mở được xác nhận, vui lòng thử lại')
+      setOpenError(error instanceof Error ? error.message : tr('Chưa mở được xác nhận, vui lòng thử lại'))
     }
   }
 
@@ -76,36 +79,36 @@ export function RoomInspector({ room, buildingLabel }: { room: RoomGridItem; bui
   const proposal = room.pendingProposal
   const status = roomStatusLabels[room.status]
 
-  return <aside className="staff-room-inspector" aria-label={`Chi tiết phòng ${room.code}`}>
+  return <aside className="staff-room-inspector" aria-label={`${tr("Chi tiết phòng ")}${room.code}`}>
     <div className="staff-room-head">
-      <h3>Phòng {room.code}</h3>
-      <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+      <h3>{tr("Phòng")} {room.code}</h3>
+      <StatusBadge tone={status.tone}>{tr(status.label)}</StatusBadge>
     </div>
-    <p className="staff-room-meta">{buildingLabel && `${buildingLabel} · `}Tầng {room.floor}</p>
+    <p className="staff-room-meta">{buildingLabel && `${buildingLabel} · `}{tr("Tầng")} {room.floor}</p>
     <dl className="staff-room-facts">
-      <div><dt>Giá hiện tại</dt><dd>{room.price === null ? 'Chưa có giá' : formatMoney(room.price)}</dd></div>
-      <div><dt>Diện tích</dt><dd>{room.areaM2.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} m²</dd></div>
-      <div><dt>Số người tối đa</dt><dd>{room.maxOccupants} người</dd></div>
+      <div><dt>{tr("Giá hiện tại")}</dt><dd>{room.price === null ? tr('Chưa có giá') : formatMoney(room.price)}</dd></div>
+      <div><dt>{tr("Diện tích")}</dt><dd>{room.areaM2.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} m²</dd></div>
+      <div><dt>{tr("Số người tối đa")}</dt><dd>{room.maxOccupants} {tr("người")}</dd></div>
     </dl>
-    {!room.isActive && <p className="staff-room-notice">Phòng đã khóa, không xuất hiện trong danh sách công khai.</p>}
+    {!room.isActive && <p className="staff-room-notice">{tr("Phòng đã khóa, không xuất hiện trong danh sách công khai.")}</p>}
     {proposal && <div className="staff-room-notice">
-      <div><StatusBadge tone={proposal.expired ? 'maintenance' : 'reserved'}>{proposal.expired ? derivedApprovalLabels.expired : approvalStatusLabels.PENDING}</StatusBadge></div>
-      <p>{proposal.expired ? 'Đề xuất đã quá hạn. Cần đề xuất lại để duyệt.' : `Đề xuất giá ${formatMoney(proposal.price)} áp dụng từ ${formatDate(proposal.effectiveFrom)}.`}</p>
+      <div><StatusBadge tone={proposal.expired ? 'maintenance' : 'reserved'}>{tr(proposal.expired ? derivedApprovalLabels.expired : approvalStatusLabels.PENDING)}</StatusBadge></div>
+      <p>{proposal.expired ? tr('Đề xuất đã quá hạn. Cần đề xuất lại để duyệt.') : `${tr("Đề xuất giá ")}${formatMoney(proposal.price)}${tr(" áp dụng từ ")}${formatDate(proposal.effectiveFrom)}.`}</p>
     </div>}
 
     <div className="staff-room-actions">
-      <RoomsButton variant="outline" aria-haspopup="dialog" onClick={() => setEditing(true)}>Sửa thông tin</RoomsButton>
-      <RoomsButton variant="outline" aria-expanded={showImages} onClick={() => setShowImages(!showImages)}>{showImages ? 'Đóng ảnh phòng' : 'Ảnh phòng'}</RoomsButton>
-      <RoomsButton variant="outline" onClick={() => void openToggle('isActive', !room.isActive)}>{room.isActive ? 'Khóa phòng' : 'Mở khóa phòng'}</RoomsButton>
-      <RoomsButton variant="outline" onClick={() => void openToggle('underMaintenance', !room.underMaintenance)}>{room.underMaintenance ? 'Tắt bảo trì' : 'Bật bảo trì'}</RoomsButton>
+      <RoomsButton variant="outline" aria-haspopup="dialog" onClick={() => setEditing(true)}>{tr("Sửa thông tin")}</RoomsButton>
+      <RoomsButton variant="outline" aria-expanded={showImages} onClick={() => setShowImages(!showImages)}>{showImages ? tr('Đóng ảnh phòng') : tr('Ảnh phòng')}</RoomsButton>
+      <RoomsButton variant="outline" onClick={() => void openToggle('isActive', !room.isActive)}>{room.isActive ? tr('Khóa phòng') : tr('Mở khóa phòng')}</RoomsButton>
+      <RoomsButton variant="outline" onClick={() => void openToggle('underMaintenance', !room.underMaintenance)}>{room.underMaintenance ? tr('Tắt bảo trì') : tr('Bật bảo trì')}</RoomsButton>
       {openError && <FormError>{openError}</FormError>}
-      <RoomsButton variant="outline" onClick={() => setPricing(true)}>{proposal?.expired ? 'Đề xuất lại' : 'Đề xuất giá'}</RoomsButton>
+      <RoomsButton variant="outline" onClick={() => setPricing(true)}>{proposal?.expired ? tr('Đề xuất lại') : tr('Đề xuất giá')}</RoomsButton>
     </div>
 
     {/* Gallery loads only when opened: opening, unlocking or turning maintenance off must not call GET /rooms/:id (ROOM-09). */}
     {showImages && <RoomImages roomId={room.id} />}
 
-    {editing && <EditDialog title={`Sửa phòng ${room.code}${buildingLabel ? ` · ${buildingLabel}` : ''}`} onClose={() => setEditing(false)}>
+    {editing && <EditDialog title={`${tr("Sửa phòng ")}${room.code}${buildingLabel ? ` · ${buildingLabel}` : ''}`} onClose={() => setEditing(false)}>
       <RoomEditPanel room={room} onDone={() => setEditing(false)} />
     </EditDialog>}
 

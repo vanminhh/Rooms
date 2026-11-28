@@ -1,3 +1,4 @@
+import { useStaffText } from '../../shared/i18n/staff'
 import { useState } from 'react'
 import { TextField } from '../../components'
 import { SelectField, TextAreaField } from '../buildings/fields'
@@ -16,6 +17,7 @@ type Kind = keyof typeof emailKinds
 const staffOnly = new Set<Kind>(['viewingNew', 'lateReadings', 'contractExpiringStaff'])
 
 export function EmailFields({ value, change, error }: { value: EmailTemplates; change(v: EmailTemplates): void; error?: string }) {
+  const tr = useStaffText()
   const [kind, setKind] = useState<Kind>('emailCode')
   const [lang, setLang] = useState<'vi' | 'en'>('vi')
   const template = value[kind]?.[lang]
@@ -29,13 +31,13 @@ export function EmailFields({ value, change, error }: { value: EmailTemplates; c
     if (!Object.keys(translations).length) delete result[kind]
     change(result)
   }
-  return <><SelectField label="Loại email" value={kind} onChange={e => {
+  return <><SelectField label={tr("Loại email")} value={kind} onChange={e => {
     const next = e.target.value as Kind; setKind(next); if (staffOnly.has(next)) setLang('vi')
-  }}>{Object.entries(emailKinds).map(([key, item]) => <option key={key} value={key}>{item[0]}</option>)}</SelectField>
-    <SelectField label="Ngôn ngữ email" value={lang} onChange={e => setLang(e.target.value as 'vi' | 'en')}>
-      <option value="vi">Tiếng Việt</option>{!staffOnly.has(kind) && <option value="en">English</option>}</SelectField>
-    <p>{template ? 'Đang dùng mẫu tùy chỉnh.' : 'Đang dùng mẫu mặc định.'} Các biến cần có: {emailKinds[kind][1].split(' ').map(k => '{' + k + '}').join(', ')}.</p>
-    <TextField label="Tiêu đề email" value={template?.subject ?? ''} required={!!template} onChange={e => update('subject', e.target.value)} />
-    <TextAreaField label="Nội dung email" value={template?.text ?? ''} required={!!template} onChange={e => update('text', e.target.value)} error={error} />
-    {template && <button type="button" onClick={restore}>Dùng lại mẫu mặc định</button>}</>
+  }}>{Object.entries(emailKinds).map(([key, item]) => <option key={key} value={key}>{tr(item[0])}</option>)}</SelectField>
+    <SelectField label={tr("Ngôn ngữ email")} value={lang} onChange={e => setLang(e.target.value as 'vi' | 'en')}>
+      <option value="vi">{tr("Tiếng Việt")}</option>{!staffOnly.has(kind) && <option value="en">English</option>}</SelectField>
+    <p>{template ? tr('Đang dùng mẫu tùy chỉnh.') : tr('Đang dùng mẫu mặc định.')} {tr("Các biến cần có:")} {emailKinds[kind][1].split(' ').map(k => '{' + k + '}').join(', ')}.</p>
+    <TextField label={tr("Tiêu đề email")} value={template?.subject ?? ''} required={!!template} onChange={e => update('subject', e.target.value)} />
+    <TextAreaField label={tr("Nội dung email")} value={template?.text ?? ''} required={!!template} onChange={e => update('text', e.target.value)} error={error} />
+    {template && <button type="button" onClick={restore}>{tr("Dùng lại mẫu mặc định")}</button>}</>
 }

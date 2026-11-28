@@ -1,3 +1,4 @@
+import { useStaffText } from '../../shared/i18n/staff'
 import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { authScopeKey, useAuth } from '../../app/auth-context'
@@ -31,6 +32,7 @@ const ACTION_LABELS: Record<string, string> = {
 }
 const empty = { entity: '', entityId: '', actorId: '', from: '', to: '' }
 export function AuditPage() {
+  const tr = useStaffText()
   const { user } = useAuth()
   const [draft, setDraft] = useState(empty)
   const [filters, setFilters] = useState(empty)
@@ -38,26 +40,26 @@ export function AuditPage() {
   const q = useQuery({ queryKey: ['audit-logs', authScopeKey(user), filters, page],
     queryFn: () => apiRequestPage<Entry>(listPath('/audit-logs', { ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v.trim())), page })) })
   function apply(e: FormEvent) { e.preventDefault(); setFilters({ ...draft, entity: draft.entity.trim() }); setPage(1) }
-  return <><SectionHeading>Nhật ký thao tác</SectionHeading>
+  return <><SectionHeading>{tr("Nhật ký thao tác")}</SectionHeading>
     <form className="contracts-form" onSubmit={apply}><div className="contracts-form-grid">
-      {([['entity', 'Loại đối tượng', 'text'], ['entityId', 'Mã đối tượng', 'number'], ['actorId', 'Mã người thao tác', 'number'],
-        ['from', 'Từ ngày', 'date'], ['to', 'Đến ngày', 'date']] as const).map(([key, label, type]) =>
+      {([['entity', tr('Loại đối tượng'), 'text'], ['entityId', tr('Mã đối tượng'), 'number'], ['actorId', tr('Mã người thao tác'), 'number'],
+        ['from', tr('Từ ngày'), 'date'], ['to', tr('Đến ngày'), 'date']] as const).map(([key, label, type]) =>
         <TextField key={key} name={key} label={label} type={type} min={key === 'entityId' ? 0 : key === 'actorId' ? 1 : key === 'to' ? draft.from : undefined}
           maxLength={key === 'entity' ? 50 : undefined} value={draft[key]} onChange={e => setDraft({ ...draft, [key]: e.target.value })} />)}
-    </div><div className="contracts-actions"><RoomsButton type="submit">Lọc nhật ký</RoomsButton>
-      <RoomsButton type="button" variant="outline" onClick={() => { setDraft(empty); setFilters(empty); setPage(1) }}>Xóa bộ lọc</RoomsButton></div></form>
-    {q.isPending && <Spinner block label="Đang tải nhật ký" />}
-    {q.isError && <><FormError>{q.error.message}</FormError><RoomsButton onClick={() => void q.refetch()}>Thử lại</RoomsButton></>}
-    {q.data && <>{q.data.data.length === 0 && <p>Không có thao tác phù hợp.</p>}
+    </div><div className="contracts-actions"><RoomsButton type="submit">{tr("Lọc nhật ký")}</RoomsButton>
+      <RoomsButton type="button" variant="outline" onClick={() => { setDraft(empty); setFilters(empty); setPage(1) }}>{tr("Xóa bộ lọc")}</RoomsButton></div></form>
+    {q.isPending && <Spinner block label={tr("Đang tải nhật ký")} />}
+    {q.isError && <><FormError>{q.error.message}</FormError><RoomsButton onClick={() => void q.refetch()}>{tr("Thử lại")}</RoomsButton></>}
+    {q.data && <>{q.data.data.length === 0 && <p>{tr("Không có thao tác phù hợp.")}</p>}
       {q.data.data.map(row => <details key={row.id} className="contracts-card"><summary>
-        {new Date(row.createdAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })} · {ACTION_LABELS[row.action] ?? row.action} · {row.actor?.fullName ?? 'Hệ thống'}
-      </summary><p>Mã thao tác {row.action} · {row.entity} #{row.entityId} · Nhật ký #{row.id}{row.ip && ' · IP ' + row.ip}</p>
-        <h3>Trước thay đổi</h3><pre className="contracts-terms">{JSON.stringify(row.before, null, 2)}</pre>
-        <h3>Sau thay đổi</h3><pre className="contracts-terms">{JSON.stringify(row.after, null, 2)}</pre>
+        {new Date(row.createdAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })} · {tr(ACTION_LABELS[row.action] ?? row.action)} · {row.actor?.fullName ?? tr('Hệ thống')}
+      </summary><p>{tr("Mã thao tác")} {row.action} · {row.entity} #{row.entityId} {tr("· Nhật ký #")}{row.id}{row.ip && ' · IP ' + row.ip}</p>
+        <h3>{tr("Trước thay đổi")}</h3><pre className="contracts-terms">{JSON.stringify(row.before, null, 2)}</pre>
+        <h3>{tr("Sau thay đổi")}</h3><pre className="contracts-terms">{JSON.stringify(row.after, null, 2)}</pre>
       </details>)}
-      {q.data.meta.total > q.data.meta.limit && <nav aria-label="Phân trang nhật ký" className="contracts-actions">
-        <RoomsButton disabled={page <= 1} onClick={() => setPage(page - 1)}>Trang trước</RoomsButton>
-        <span>Trang {page}</span><RoomsButton disabled={page * q.data.meta.limit >= q.data.meta.total} onClick={() => setPage(page + 1)}>Trang sau</RoomsButton>
+      {q.data.meta.total > q.data.meta.limit && <nav aria-label={tr("Phân trang nhật ký")} className="contracts-actions">
+        <RoomsButton disabled={page <= 1} onClick={() => setPage(page - 1)}>{tr("Trang trước")}</RoomsButton>
+        <span>{tr("Trang")} {page}</span><RoomsButton disabled={page * q.data.meta.limit >= q.data.meta.total} onClick={() => setPage(page + 1)}>{tr("Trang sau")}</RoomsButton>
       </nav>}</>}
   </>
 }

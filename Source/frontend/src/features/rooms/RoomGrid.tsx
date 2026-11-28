@@ -1,3 +1,4 @@
+import { useStaffText } from '../../shared/i18n/staff'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { FormError, RoomsButton, Spinner, StatusBadge } from '../../components'
@@ -25,8 +26,9 @@ function groupRooms(rooms: RoomGridItem[], by: 'floor' | 'buildingId') {
 function RoomFloors({ rooms, heading: Heading, selectedId, onSelect }: {
   rooms: RoomGridItem[]; heading: 'h3' | 'h4'; selectedId: number | null; onSelect(id: number): void
 }) {
-  return groupRooms(rooms, 'floor').map(([floor, floorRooms]) => <section key={floor} className="staff-room-floor" aria-label={`Tầng ${floor}`}>
-    <Heading>Tầng {floor}</Heading>
+  const tr = useStaffText()
+  return groupRooms(rooms, 'floor').map(([floor, floorRooms]) => <section key={floor} className="staff-room-floor" aria-label={`${tr("Tầng ")}${floor}`}>
+    <Heading>{tr("Tầng")} {floor}</Heading>
     <div className="staff-room-cards">
       {floorRooms.map(room => {
         const status = roomStatusLabels[room.status]
@@ -36,16 +38,16 @@ function RoomFloors({ rooms, heading: Heading, selectedId, onSelect }: {
           onClick={() => onSelect(room.id)}>
           <span className="staff-room-card-head">
             <span className="staff-room-code">{room.code}</span>
-            <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+            <StatusBadge tone={status.tone}>{tr(status.label)}</StatusBadge>
           </span>
           {room.occupancy && <span className="staff-room-renter">
-            <span className="staff-room-renter-name">{room.occupancy.signerName ?? 'Chưa có người đứng hợp đồng'}</span>
+            <span className="staff-room-renter-name">{room.occupancy.signerName ?? tr('Chưa có người đứng hợp đồng')}</span>
             {room.occupancy.signerPhone && <span>{room.occupancy.signerPhone}</span>}
-            <span>{room.occupancy.occupantCount}/{room.maxOccupants} người</span>
+            <span>{room.occupancy.occupantCount}/{room.maxOccupants} {tr("người")}</span>
           </span>}
-          <strong className="staff-room-price">{room.price === null ? 'Chưa có giá' : formatMoney(room.price)}</strong>
-          {!room.isActive && <span className="staff-room-extra">Đã khóa</span>}
-          {room.pendingProposal?.expired && <span className="staff-room-extra">Đề xuất giá: {derivedApprovalLabels.expired}</span>}
+          <strong className="staff-room-price">{room.price === null ? tr('Chưa có giá') : formatMoney(room.price)}</strong>
+          {!room.isActive && <span className="staff-room-extra">{tr("Đã khóa")}</span>}
+          {room.pendingProposal?.expired && <span className="staff-room-extra">{tr("Đề xuất giá:")} {tr(derivedApprovalLabels.expired)}</span>}
         </button>
       })}
     </div>
@@ -56,6 +58,7 @@ function RoomFloors({ rooms, heading: Heading, selectedId, onSelect }: {
 export function RoomGrid({ selection, buildings = [], includeInactive }: {
   selection: BuildingSelection; buildings?: MeBuilding[]; includeInactive?: boolean
 }) {
+  const tr = useStaffText()
   const [page, setPage] = useState(1)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const query = useQuery({
@@ -67,17 +70,17 @@ export function RoomGrid({ selection, buildings = [], includeInactive }: {
   const multipleBuildings = typeof selection !== 'number'
   function buildingLabel(id: number) {
     const building = buildings.find(item => item.id === id)
-    return building ? `${building.code} · ${building.name}` : `Tòa #${id}`
+    return building ? `${building.code} · ${building.name}` : `${tr("Tòa #")}${id}`
   }
 
   return <>
-    {query.isPending && <Spinner block label="Đang tải danh sách phòng" />}
+    {query.isPending && <Spinner block label={tr("Đang tải danh sách phòng")} />}
     {query.isError && <div className="staff-room-state">
       <FormError>{query.error.message}</FormError>
-      <RoomsButton variant="sand" onClick={() => void query.refetch()}>Thử lại</RoomsButton>
+      <RoomsButton variant="sand" onClick={() => void query.refetch()}>{tr("Thử lại")}</RoomsButton>
     </div>}
     {query.isSuccess && query.data.data.length === 0 && <p className="rooms-empty">
-      {typeof selection === 'number' ? 'Chưa có phòng nào ở tòa này. Bấm “Thêm phòng” để tạo phòng đầu tiên.' : 'Chưa có phòng nào trong phạm vi của bạn.'}
+      {typeof selection === 'number' ? tr('Chưa có phòng nào ở tòa này. Bấm “Thêm phòng” để tạo phòng đầu tiên.') : tr('Chưa có phòng nào trong phạm vi của bạn.')}
     </p>}
     {query.isSuccess && query.data.data.length > 0 && <>
       <div className="staff-room-layout">
@@ -93,13 +96,13 @@ export function RoomGrid({ selection, buildings = [], includeInactive }: {
         <div className="staff-room-side">
           {selected
             ? <RoomInspector key={selected.id} room={selected} buildingLabel={multipleBuildings ? buildingLabel(selected.buildingId) : undefined} />
-            : <p className="rooms-empty">Chọn một phòng trong lưới để xem và sửa.</p>}
+            : <p className="rooms-empty">{tr("Chọn một phòng trong lưới để xem và sửa.")}</p>}
         </div>
       </div>
-      {meta && (page > 1 || meta.total > meta.limit) && <nav className="staff-room-pager" aria-label="Phân trang phòng">
-        <RoomsButton variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>Trang trước</RoomsButton>
-        <span>Trang {page}/{Math.max(1, Math.ceil(meta.total / meta.limit))}</span>
-        <RoomsButton variant="outline" disabled={page * meta.limit >= meta.total} onClick={() => setPage(page + 1)}>Trang sau</RoomsButton>
+      {meta && (page > 1 || meta.total > meta.limit) && <nav className="staff-room-pager" aria-label={tr("Phân trang phòng")}>
+        <RoomsButton variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>{tr("Trang trước")}</RoomsButton>
+        <span>{tr("Trang")} {page}/{Math.max(1, Math.ceil(meta.total / meta.limit))}</span>
+        <RoomsButton variant="outline" disabled={page * meta.limit >= meta.total} onClick={() => setPage(page + 1)}>{tr("Trang sau")}</RoomsButton>
       </nav>}
     </>}
   </>

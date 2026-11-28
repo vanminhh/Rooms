@@ -72,7 +72,9 @@ class FakeElement extends FakeNode {
   querySelectorAll(selector) {
     const tag = selector.toUpperCase()
     const out = []
-    const matches = c => selector === 'button, a[href]' ? c.tagName === 'BUTTON' || (c.tagName === 'A' && c.hasAttribute('href')) : c.tagName === tag
+    const matches = c => selector.startsWith('button:not(:disabled), input:')
+      ? !c.hasAttribute('disabled') && (['BUTTON', 'TEXTAREA'].includes(c.tagName) || c.tagName === 'INPUT' && c.getAttribute('type') !== 'file' || c.tagName === 'A' && c.hasAttribute('href'))
+      : selector === 'button, a[href]' ? c.tagName === 'BUTTON' || (c.tagName === 'A' && c.hasAttribute('href')) : c.tagName === tag
     const walk = n => { n.childNodes.forEach(c => { if (c.nodeType === 1) { if (matches(c)) out.push(c); walk(c) } }) }
     walk(this)
     return out
