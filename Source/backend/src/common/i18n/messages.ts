@@ -58,6 +58,7 @@ export const FIELDS_EN: Record<string, string> = {
   'Trang không hợp lệ': 'Invalid page',
   'Số dòng mỗi trang phải từ 1 đến 100': 'The number of rows per page must be between 1 and 100',
   'Số điện thoại không hợp lệ': 'Invalid phone number',
+  'Số điện thoại không đúng': 'The phone number does not match',
   'Email không hợp lệ': 'Invalid email address',
   'Đường dẫn không hợp lệ': 'Invalid URL',
   'Ngôn ngữ không hợp lệ': 'Invalid language',

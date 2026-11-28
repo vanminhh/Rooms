@@ -14,6 +14,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { PaginationQuery } from '../../../common/pagination.js';
+import { ACCOUNT_PHONE_RE } from '../../../common/deleted-account.js';
 
 const PHONE_MESSAGE = 'Số điện thoại không hợp lệ';
 const NAME_MESSAGE = 'Họ và tên không hợp lệ';
@@ -42,7 +43,7 @@ export class ManagersQueryDto extends PaginationQuery {
 }
 
 export class CreateManagerDto {
-  @Matches(/^0[0-9]{9}$/, { message: PHONE_MESSAGE })
+  @Matches(ACCOUNT_PHONE_RE, { message: PHONE_MESSAGE })
   phone!: string;
 
   @IsString({ message: NAME_MESSAGE })

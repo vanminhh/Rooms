@@ -12,6 +12,7 @@ import {
   Matches,
 } from 'class-validator';
 import { PASSWORD_MIN_LENGTH } from '../../../common/crypto/password.js';
+import { ACCOUNT_PHONE_RE } from '../../../common/deleted-account.js';
 
 // G-04: Vietnamese phone, 10 digits starting with 0.
 const PHONE_RE = /^0[0-9]{9}$/;
@@ -90,7 +91,7 @@ export class RegisterDto {
   @MaxLength(100, { message: 'Họ và tên tối đa 100 ký tự' })
   fullName: string;
 
-  @Matches(PHONE_RE, { message: PHONE_MSG })
+  @Matches(ACCOUNT_PHONE_RE, { message: PHONE_MSG })
   phone: string;
 
   @IsEmail({}, { message: EMAIL_MSG })
@@ -109,7 +110,7 @@ export class GoogleCompleteDto {
   @MaxLength(4096, { message: GOOGLE_TOKEN_MSG })
   signupToken: string;
 
-  @Matches(PHONE_RE, { message: PHONE_MSG })
+  @Matches(ACCOUNT_PHONE_RE, { message: PHONE_MSG })
   phone: string;
 
   @IsString({ message: NAME_MSG })
@@ -155,6 +156,12 @@ export class LoginCodeVerifyDto {
   @IsOptional()
   @IsBoolean({ message: 'Giá trị ghi nhớ đăng nhập không hợp lệ' })
   remember?: boolean;
+}
+
+// AUTH-22: the phone typed again in the confirmation dialog.
+export class DeleteMeDto {
+  @Matches(PHONE_RE, { message: PHONE_MSG })
+  phone: string;
 }
 
 export class ResendCodeDto {

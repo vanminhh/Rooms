@@ -31,6 +31,7 @@ describe('CON-01: create contract request', () => {
     [{ signer: [] }, 'signer'],
     [{ signer: { ...valid.signer, fullName: '  ' } }, 'signer.fullName'],
     [{ signer: { ...valid.signer, phone: '01234' } }, 'signer.phone'],
+    [{ signer: { ...valid.signer, phone: '0012345678' } }, 'signer.phone'], // G-04, D-51
     [{ signer: { ...valid.signer, email: 'bad' } }, 'signer.email'],
     [{ signer: { ...valid.signer, dateOfBirth: '2001-02-29' } }, 'signer.dateOfBirth'],
     [{ signer: { ...valid.signer, idNumber: '123456789' } }, 'signer.idNumber'],

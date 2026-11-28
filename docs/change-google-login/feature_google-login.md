@@ -72,11 +72,11 @@ Plan: [plans/GG-2/PLAN.md](plans/GG-2/PLAN.md). Owner decisions 28/11/2026; no m
   Done when: the AUTH-07, AUTH-20, D-51 rows of PLAN §5 pass; `ME_KEYS` updated.
 - [x] **BE-GG-13** `POST /auth/login-code` + `/verify` (AUTH-21).
   Done when: every AUTH-21 row of PLAN §5 passes, including the race where a guest becomes a tenant under the lock.
-- [ ] **BE-GG-14** `POST /auth/me/delete` (AUTH-22, VIEW-18a); past viewings unchanged (OQ-3 = b).
+- [x] **BE-GG-14** `POST /auth/me/delete` (AUTH-22, VIEW-18a); past viewings unchanged (OQ-3 = b).
   Done when: every AUTH-22 row passes; audit holds no personal data; sign-up again with the old phone and Gmail works.
-- [ ] **BE-GG-15** Refuse phones starting `00` where accounts are created (G-04).
+- [x] **BE-GG-15** Refuse phones starting `00` where accounts are created (G-04).
   Done when: the G-04 row passes; older register, managers and contracts tests still pass.
-- [ ] **BE-GG-16** ⏸ CP-2/3 · lint, test, build, check-constraints (count unchanged); ask before the e2e on the dev DB (rollback), then `test/auth-account-delete.e2e-spec.ts` and the old auth e2e, one file at a time.
+- [x] **BE-GG-16** ⏸ CP-2/3 · lint, test, build, check-constraints (count unchanged); ask before the e2e on the dev DB (rollback), then `test/auth-account-delete.e2e-spec.ts` and the old auth e2e, one file at a time.
 - [ ] **FE-GG-11** Hide "Đổi mật khẩu" when `hasPassword` is false; `GoogleLinkCard` without the password branch.
 - [ ] **FE-GG-12** `/dang-nhap-ma` (last child of `GuestOnly`), link on `/dang-nhap` (not at the staff entry), `safeNext`, phone filled from `location.state`.
 - [ ] **FE-GG-13** "Xóa tài khoản" card (GUEST) with a ConfirmDialog asking the phone again; logout and a notice on `/`.
@@ -103,3 +103,5 @@ Answered 27/11/2026, PLAN.md §6, all as proposed: OQ-GG-1 Google's own button (
 - 28/11/2026 · option A · BE 3043/3043 (auth.google.spec 35, +4), lint 0 errors, build passes; FE 1090/1090 (+1 in tests/gg), lint, build pass. e2e not rerun (its fixtures use unique emails, untouched by this rule).
 - 28/11/2026 · QA-GG-02 · owner reported every step right; the dev DB showed one Google-linked guest (step 1, it replaced a never-verified self-registered row) but no trace of steps 5 and 8. Closed on the owner's report; steps 5 and 8 change with D-51 and are walked again in QA-GG-12.
 - 28/11/2026 · CP-2 · BE-GG-12/13: `npm run test` 153 files / 3062 tests passed, lint 0 errors (4 old warnings), build passes; no migration, no new error code. `DELETED_ACCOUNT_PASSWORD_HASH` moves to BE-GG-14 where it is first used. Mutation check: allowing password accounts to get a code, and removing the Google skip in forgot-password, each turned one test red.
+- 28/11/2026 · CP-3 · BE-GG-14/15: `npm run test` 154 files / 3078 tests passed (14 new in `auth.delete.spec.ts`, plus G-04 rows in the google, managers and contract-DTO specs), lint 0 errors (4 old warnings), build passes, `check-constraints` 132/132 (unchanged); no migration. Mutation check: keeping CONFIRMED viewings open, keeping the old phone, and skipping the phone check each turned 1-2 tests red. The constants (`ACCOUNT_PHONE_RE`, `anonymisedPhone`, the stored "Tài khoản đã xóa" name and viewing note) live in `src/common/deleted-account.ts`, not the planned `common/phone/reserved-phone.ts`: the LOC-02 catalog test scans `auth.service.ts` and these are stored data, not messages. A second delete call with the same token gets 401 (the guard sees the locked row), not the `VALIDATION_FAILED` the plan wrote for the parallel race; still one audit row. `test/auth-account-delete.e2e-spec.ts` written, waiting for the go-ahead to run on the dev DB.
+- 28/11/2026 · CP-3 · BE-GG-16 e2e on the dev DB (owner OK in chat), one file at a time: `auth-account-delete` 2/2 (first run red on the test itself: `JSON.stringify` of an audit row with a BigInt id; now checks before/after/ip), `auth` 10/10, `guest-signup` 7/7, `auth-google` 2/2. Read-only check afterwards: 0 users with a `00` phone or the e2e emails, 0 `user.delete_self` rows, so the rollback left nothing.

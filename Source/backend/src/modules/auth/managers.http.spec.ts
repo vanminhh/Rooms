@@ -63,6 +63,7 @@ describe('BE-P2-16 managers HTTP', () => {
     const auth = await bearer(1, 'BOSS');
     for (const body of [
       { phone: '9123', fullName: 'Tên' },
+      { phone: '0012345678', fullName: 'Tên' }, // G-04, D-51: kept for deleted accounts
       { phone: '0912345678', fullName: '' },
       { phone: '0912345678', fullName: 'x'.repeat(101) },
       { phone: '0912345678', fullName: 'Tên', email: 'bad' },

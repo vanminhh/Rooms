@@ -12,7 +12,14 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Prisma, Role, type User } from '@prisma/client';
-import { GOOGLE_ONLY_PASSWORD_HASH, hashPassword, isUnusablePasswordHash, verifyPassword } from '../../common/crypto/password.js';
+import {
+  DELETED_ACCOUNT_PASSWORD_HASH,
+  GOOGLE_ONLY_PASSWORD_HASH,
+  hashPassword,
+  isUnusablePasswordHash,
+  verifyPassword,
+} from '../../common/crypto/password.js';
+import { anonymisedPhone, DELETED_ACCOUNT_NAME, DELETED_ACCOUNT_VIEWING_NOTE } from '../../common/deleted-account.js';
 import { randomToken, sha256Hex } from '../../common/crypto/token.js';
 import { isUniqueOn } from '../../common/errors/db-errors.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
@@ -26,6 +33,7 @@ import {
   type ForgotPasswordDto,
   type GoogleCompleteDto,
   type GoogleLinkDto,
+  type DeleteMeDto,
   type GoogleLoginDto,
   type LoginCodeDto,
   type LoginCodeVerifyDto,
@@ -44,6 +52,7 @@ import { TokenService } from './token.service.js';
 // AUTH-16, D-43: the roles each login entry accepts.
 const PORTAL_ROLES: Record<'TENANT' | 'STAFF', readonly Role[]> = { TENANT: [Role.TENANT], STAFF: [Role.MANAGER, Role.BOSS] };
 const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
+const DELETE_PHONE_MSG = 'Số điện thoại không đúng'; // AUTH-22
 // AUTH-11 wording, carried in fields: the PHONE_TAKEN message itself is shared with manager creation.
 export const PHONE_TAKEN_SIGNUP_MSG = 'Số điện thoại đã có tài khoản. Hãy đăng nhập hoặc dùng Quên mật khẩu';
 export const EMAIL_TAKEN_SIGNUP_MSG = 'Email đã được dùng cho tài khoản khác';
@@ -307,6 +316,41 @@ export class AuthService {
       await this.audit.log(user.id, 'user.unlink_google', 'user', user.id, { googleEmail: current.googleEmail }, undefined, ip, tx);
     });
     return this.getMe(user.id);
+  }
+
+  // AUTH-22, VIEW-18a (D-51). Rows with history stay (G-05): the account is locked and anonymised so its phone and Gmail
+  // can register again; past viewings keep their name and phone (owner 28/11/2026). The password change also voids
+  // every access token (AUTH-T3).
+  async deleteMe(user: AuthUser, { phone }: DeleteMeDto, ip?: string): Promise<void> {
+    if (user.role !== Role.GUEST) throw new ForbiddenException(ErrorCode.FORBIDDEN);
+    await this.prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.id} FOR UPDATE`;
+      const current = await tx.user.findUnique({ where: { id: user.id } });
+      if (!current?.isActive) throw new UnauthorizedException(ErrorCode.UNAUTHENTICATED);
+      if (current.role !== Role.GUEST) throw new ForbiddenException(ErrorCode.FORBIDDEN); // became a tenant (CON-07)
+      if (current.phone !== phone) {
+        throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { phone: DELETE_PHONE_MSG } });
+      }
+      // Safety net: check_contract_tenant already keeps contracts off guests.
+      if (await tx.contract.count({ where: { tenantId: user.id } }) > 0) throw new ConflictException(ErrorCode.CONFLICT_STATE);
+      const now = new Date();
+      const { count } = await tx.viewing.updateMany({
+        where: { userId: user.id, status: { in: ['NEW', 'CONFIRMED'] } },
+        data: { status: 'CANCELLED', handledById: null, outcomeNote: DELETED_ACCOUNT_VIEWING_NOTE },
+      });
+      await tx.user.update({
+        where: { id: user.id },
+        data: {
+          fullName: DELETED_ACCOUNT_NAME, phone: anonymisedPhone(user.id), email: null, emailVerifiedAt: null,
+          googleSub: null, googleEmail: null, contactPhone: null, zaloUrl: null, facebookUrl: null,
+          passwordHash: DELETED_ACCOUNT_PASSWORD_HASH, mustChangePassword: false, isActive: false,
+        },
+      });
+      await tx.session.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: now } });
+      await tx.passwordResetToken.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: now } });
+      // AUD-01: no name, phone or email, or the personal data would live on in the log.
+      await this.audit.log(user.id, 'user.delete_self', 'user', user.id, undefined, { viewingsCancelled: count }, ip, tx);
+    });
   }
 
   // A-30. Reserved before the first await, like login(), so parallel calls respect the limit.

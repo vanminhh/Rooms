@@ -13,6 +13,7 @@ import {
   ForgotPasswordDto,
   GoogleCompleteDto,
   GoogleLinkDto,
+  DeleteMeDto,
   GoogleLoginDto,
   LoginCodeDto,
   LoginCodeVerifyDto,
@@ -109,6 +110,21 @@ export class AuthController {
   @Post('me/google/unlink')
   unlinkGoogle(@CurrentUser() user: AuthUser, @Ip() ip: string): Promise<Me> {
     return this.auth.unlinkGoogle(user, ip);
+  }
+
+  // AUTH-22: a guest deletes its own account; the FE logs out afterwards.
+  @Roles('GUEST')
+  @HttpCode(200)
+  @Post('me/delete')
+  async deleteMe(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: DeleteMeDto,
+    @Ip() ip: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<null> {
+    await this.auth.deleteMe(user, dto, ip);
+    res.clearCookie(REFRESH_COOKIE, cookieOptions());
+    return null;
   }
 
   @Public()

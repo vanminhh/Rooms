@@ -270,7 +270,7 @@ describe('AUTH-18: Google sign-up', () => {
     expect(res.status).toBe(401);
   });
 
-  it.each(['', '09123', '0912 345 678', '091234567890'])('AUTH-18 / G-04: phone %j -> VALIDATION_FAILED', async phone => {
+  it.each(['', '09123', '0912 345 678', '091234567890', '0012345678'])('AUTH-18 / G-04: phone %j -> VALIDATION_FAILED', async phone => {
     const res = await complete(await signupToken(), phone);
     expect(res.status).toBe(400);
     expect(res.body.error).toMatchObject({ code: 'VALIDATION_FAILED', fields: { phone: 'Số điện thoại không hợp lệ' } });

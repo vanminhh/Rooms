@@ -148,6 +148,7 @@ export async function createFakePrisma() {
   const passwordResetToken = new Table(['tokenHash'], { usedAt: null });
   const auditLog = new Table();
   const emailOtp = new Table([], { tries: 0, usedAt: null });
+  const viewing = new Table([], { handledById: null, outcomeNote: null });
 
   function reset(): void {
     user.load(
@@ -180,12 +181,13 @@ export async function createFakePrisma() {
     passwordResetToken.load([]);
     auditLog.load([]);
     emailOtp.load([]);
+    viewing.load([]);
   }
   reset();
 
   const fake = {
-    user, building, contract, setting, session, passwordResetToken, auditLog, emailOtp,
-    db: { user: user.rows, building: building.rows, contract: contract.rows, setting: setting.rows, session: session.rows, passwordResetToken: passwordResetToken.rows, auditLog: auditLog.rows, emailOtp: emailOtp.rows },
+    user, building, contract, setting, session, passwordResetToken, auditLog, emailOtp, viewing,
+    db: { user: user.rows, building: building.rows, contract: contract.rows, setting: setting.rows, session: session.rows, passwordResetToken: passwordResetToken.rows, auditLog: auditLog.rows, emailOtp: emailOtp.rows, viewing: viewing.rows },
     /** Raw SQL is only the advisory lock (OtpService.lock); the fake runs one request at a time, so it is a no-op. */
     async $queryRaw(): Promise<unknown[]> {
       return [];

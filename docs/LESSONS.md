@@ -166,3 +166,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - The chat attach folder icon (commit 34a3796) was also swapped in as the brand logo in every layout; a change to a chat-only icon must not touch `logoSrc` or `.rooms-brand-mark` (restored 27/11/2026).
 - Do not run `npx prisma format` to add a field: it realigns every model (262 lines of diff for 2 new columns); edit `schema.prisma` by hand and check with `prisma validate` [BE-GG-03, 27/11/2026].
 - After replacing an inline script section in the staff HTML preview, parse the complete script before browser checks. The normal Vite build covers its configured entries and can miss a damaged function boundary in this standalone page (UI-13, 28/11/2026).
+- `audit_logs.id` is a BigInt on the real DB, so `JSON.stringify(auditRow)` throws in e2e (the fake uses numbers and hides it); stringify only `before`/`after`/`ip` [BE-GG-16, 28/11/2026].

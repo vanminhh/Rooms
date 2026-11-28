@@ -198,6 +198,24 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
 .scope-wrap{inline-size:min(210px,100%)}
 .report-toolbar .picker{inline-size:190px}
 .graph-head{flex-wrap:wrap}
+@media (min-width:761px) and (max-width:980px){
+  .report-graphs{grid-template-columns:1fr}
+  .report-plot text{font-size:13px}
+}
+.bell{position:relative;anchor-name:--staff-bell}
+.bell-count{position:absolute;top:-3px;right:-3px;min-width:17px;padding:0 4px;border-radius:12px;background:var(--rooms-error);color:white;font:700 11px/17px Manrope,sans-serif}
+.inbox{position:fixed;inset:60px 12px auto auto;margin:0;width:min(355px,calc(100vw - 24px));max-height:70vh;overflow:auto;padding:14px;background:var(--paper);color:var(--text);border:1px solid var(--sep);border-radius:12px;box-shadow:0 8px 28px #153d3624}
+@supports (top:anchor(bottom)){
+  .inbox{position-anchor:--staff-bell;top:calc(anchor(bottom) + 8px);right:clamp(12px,anchor(right),calc(100vw - min(355px,100vw - 24px) - 12px))}
+}
+.inbox h2,.rental-history h3{font-size:18px}
+.inbox .result{width:100%;text-align:start;min-height:44px}
+.inbox .result small{white-space:normal}
+.inbox .is-read b{color:var(--quiet);font-weight:500}
+.rental-history{margin-top:18px}
+.rental-history ul{list-style:none;margin:8px 0 0;padding:0}
+.rental-history li{display:grid;gap:2px;padding:9px 0;border-top:1px solid var(--sep)}
+.rental-history small{color:var(--quiet)}
 .graph-head .picker{inline-size:132px;margin-inline-start:auto}
 .role-picker{inline-size:110px}
 .rooms-theme .picker select{
@@ -239,7 +257,8 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
 <button class="mobile-btn square" id="menu" aria-label="Mở điều hướng"><i data-icon="menu"></i></button>
 <a class="mobile-brand" href="#home" aria-label="ROOMS · Tổng quan"><img class="logo" alt=""></a>
 <button class="search" id="search" aria-label="Tìm kiếm trong Rooms"><i data-icon="search"></i><span>Tìm phòng, lịch hẹn, hóa đơn…</span><kbd>Ctrl K</kbd></button>
-<div class="profile-tools"><button class="square bell" id="bell" aria-label="Mở thông báo"><i data-icon="bell"></i></button><span class="top-split"></span>
+<div class="profile-tools"><button class="square bell" id="bell" popovertarget="staff-inbox" aria-label="Mở thông báo"><i data-icon="bell"></i><span class="bell-count" id="bell-count" hidden aria-hidden="true"></span></button>
+<section class="inbox" id="staff-inbox" popover="auto" aria-labelledby="inbox-title"><h2 id="inbox-title">Thông báo của bạn</h2><div id="inbox-items"></div></section><span class="top-split"></span>
 <span class="avatar" id="avatar"></span><div class="profile"><span id="person"></span><label class="picker role-picker"><select id="role" aria-label="Xem trước theo vai trò"><option value="boss">Boss</option><option value="manager">Quản lý</option></select><i data-icon="down"></i></label></div></div>
 </div></header>
 <main id="main" class="content" tabindex="-1"><div class="intro"><div><h1 id="title"></h1><p id="intro-note"></p></div>
@@ -324,6 +343,11 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
   ];
   const tenantByRoom={'km-302':'Trần Ngọc Hà','tb-103':'Nguyễn Thái Sơn','cg-301':'Ngô Quỳnh Anh','km-305':'Lý Thanh Tâm','tb-201':'Đoàn Hải Nam','km-102':'Vũ Hồng Phương','tb-204':'Lê Thanh Hà'};
   const contracts=inventory.filter(r=>tenantByRoom[r.id]).map((r,i)=>({r,name:tenantByRoom[r.id],code:r.code==='102'?'HD0268':r.code==='305'?'HD0185':'HD0'+(201+i),until:r.code==='305'?'05/12/2026':'30/06/2027'}));
+  // Ended leases in the design preview. The current lease is taken from contracts.
+  const previousLeases=[
+    {room:'km-302',name:'Đỗ Minh Thư',from:'2025-07-01',until:'2026-06-30'},
+    {room:'tb-205',name:'Lê Hoàng Sơn',from:'2025-10-01',until:'2026-09-30'}
+  ];
   const modules=[
     {id:'home',title:'Tổng quan',symbol:'grid'},
     {id:'property',title:'Nhà & phòng',symbol:'building',note:'Theo dõi tòa nhà, phòng cho thuê và giá đang áp dụng.',tabs:[['toa-nha','Tòa nhà'],['phong','Phòng'],['don-gia','Đơn giá'],['duyet-gia','Duyệt giá',true]]},
@@ -361,23 +385,33 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
   const appointments=()=>visits.filter(v=>inScope(v.b));
   const work=()=>tasks.filter(t=>inScope(t.b)&&(!t.boss||isBoss()));
   const place=(b,room)=>names[b]+' · P.'+room.replace(/^P\./,'');
+  const roomSearchText=value=>normalized(value).replace(/\b(?:phong\s*|p\s*\.?\s*)(?=\d)/g,'').replace(/[·\s]+/g,' ').trim();
+  function matchesRoom(room,query){
+    const label=place(room.b,room.code)+' '+room.title+' '+room.status;
+    const words=roomSearchText(label).split(' ');
+    return roomSearchText(query).split(' ').every(part=>words.some(word=>word.includes(part)));
+  }
   const buildingFor=id=>buildings.find(b=>b.id===id);
   const openTabs=m=>(m.tabs||[]).filter(([, ,bossOnly])=>!bossOnly||isBoss());
   const byMonth=(i,field)=>scope().reduce((sum,b)=>sum+b[field][i],0);
   const expenses={km:[500000,740000,350000,900000,1200000,650000],tb:[400000,680000,900000,450000,380000,850000],cg:[250000,190000,500000,580000,760000,400000]};
   function record(id,b,cells,extra=[],note=''){return {id,b,cells,extra,note};}
-  function records(key){
+  function records(key,todayOnly=false){
     const selected=scope();
     switch(key){
       case 'tasks':return work().map(t=>record(String(t.id),t.b,[t.title,place(t.b,t.room),date(t.date),t.status],[['Tham chiếu',t.ref],...(t.amount?[['Số tiền',money(t.amount)]]:[])]));
-      case 'lich-hen':return appointments().slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(v=>record(v.id,v.b,[v.name,place(v.b,v.room),date(v.date)+' · '+v.time,v.status],[['Khung giờ',v.time+' – '+(Number(v.time.slice(0,2))+1)+':00']]));
+      case 'lich-hen':return appointments().filter(v=>!todayOnly||v.date===dayZero).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(v=>record(v.id,v.b,[v.name,place(v.b,v.room),date(v.date)+' · '+v.time,v.status],[['Khung giờ',v.time+' – '+(Number(v.time.slice(0,2))+1)+':00']]));
       case 'hop-dong':return contracts.filter(c=>inScope(c.r.b)).map(c=>record(c.code,c.r.b,[c.name,place(c.r.b,c.r.code),c.until,c.r.status==='Đã cọc'?'Giữ chỗ':'Hiệu lực'],[['Mã hợp đồng',c.code],['Tiền thuê mỗi tháng',money(c.r.rent)]]));
       case 'yeu-cau':return work().filter(t=>t.kind==='request').map(t=>record(String(t.id),t.b,[t.title,place(t.b,t.room),date(t.date),t.status],[['Loại yêu cầu',t.ref]]));
       case 'xe':return [['km','302','29-B1 123.45'],['tb','201','29-C1 246.80'],['cg','301','29-Y1 135.79']].filter(([b])=>inScope(b)).map(([b,r,plate])=>record(b,b,[plate,tenantByRoom[b+'-'+r],place(b,r),'Xe máy']));
       case 'thong-bao':return selected.map(b=>record(b.id,b.id,[b.id==='tb'?'Bảo trì thang máy':'Lịch chốt chỉ số tháng 11',b.name,'26/11/2026',Math.floor(b.occupied*.8)+' / '+b.occupied],[['Nội dung',b.id==='tb'?'Thang máy được bảo trì từ 09:00 đến 10:00 ngày 30/11.':'Quản lý ghi chỉ số điện và nước cuối kỳ vào ngày 30/11.']]));
       case 'don-gia':return selected.flatMap(b=>[['Gửi xe máy',100000,'xe/tháng'],['Internet',80000,'phòng/tháng'],['Nước sinh hoạt',22000,'m³']].map(([n,p,u],i)=>record(b.id+i,b.id,[n,b.name,money(p),u],[['Áp dụng từ','01/11/2026']])));
       case 'duyet-gia':return work().filter(t=>t.kind==='price').map(t=>record(String(t.id),t.b,['Giá phòng '+t.room,names[t.b],money(5000000)+' → '+money(t.amount),t.status],[['Ngày đề xuất',date(t.date)]]));
-      case 'hoa-don':return work().filter(t=>t.kind==='invoice'||t.kind==='deposit').map(t=>record(String(t.id),t.b,[t.kind==='deposit'?'TT1902':t.ref,place(t.b,t.room),money(t.amount),t.status],[['Loại hóa đơn',t.kind==='deposit'?'Tiền cọc':'Tiền thuê hằng tháng'],['Hạn thu',date(t.date)]]));
+      case 'hoa-don':{
+        const invoices=work().filter(t=>t.kind==='invoice'||t.kind==='deposit').map(t=>record(String(t.id),t.b,[t.kind==='deposit'?'TT1902':t.ref,place(t.b,t.room),money(t.amount),t.status],[['Loại hóa đơn',t.kind==='deposit'?'Tiền cọc':'Tiền thuê hằng tháng'],['Hạn thu',date(t.date)]]));
+        if(inScope('km'))invoices.push(record('paid-305','km',['TT1880',place('km','305'),money(4500000),'Đã thu'],[['Ngày ghi nhận','27/11/2026'],['Giao dịch','GD-KM1127']]));
+        return invoices;
+      }
       case 'chi-so':return [['km','302',5230,113],['tb','201',2845,95],['cg','301',3410,120]].filter(([b])=>inScope(b)).map(([b,r,e,w])=>record(b,b,[place(b,r),'Tháng 10/2026',e+' kWh · '+w+' m³','Chờ chốt'],[['Ngày lập nháp','01/11/2026'],['Điện đầu kỳ',e+' kWh'],['Nước đầu kỳ',w+' m³']]));
       case 'giao-dich':return selected.map((b)=>record(b.id,b.id,['GD-'+b.id.toUpperCase()+'1127',b.name+' · '+(b.id==='km'?'P.305':b.id==='tb'?'P.204':'P.301'),money(b.id==='tb'?4900000:4500000),b.id==='tb'?'Chờ đối soát':'Đã khớp'],[['Ngày ghi nhận','27/11/2026'],['Nguồn','SePay · MB Bank']]));
       case 'bao-cao':return reportMonths(selected).reverse().map(row=>
@@ -388,7 +422,7 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
       default:return [];
     }
   }
-  const state={module:'home',page:'',day:dayZero,urgent:'all',filter:'all',query:''};
+  const state={module:'home',page:'',day:dayZero,urgent:'all',filter:'all',query:'',todayOnly:false};
   const $body=el('body'), dialog=el('dialog');
   const iconNames={home:'grid',property:'building',guests:'people',money:'wallet',admin:'sliders'};
   const pageLabel=key=>key==='tasks'?'Việc cần xử lý':modules.flatMap(openTabs).find(([id])=>id===key)?.[1]||'';
@@ -398,7 +432,7 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
   function symbolTab(){return currentModule().symbol;}
   function cellSafe(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function badge(status){
-    const tone=['Trống','Đã xác nhận','Đã khớp','Hiệu lực','Đang hoạt động','Đã xem'].includes(status)?'available':
+    const tone=['Trống','Đã xác nhận','Đã khớp','Đã thu','Hiệu lực','Đang hoạt động','Đã xem'].includes(status)?'available':
       ['Đang thuê','Chờ xử lý'].includes(status)?'occupied':
       ['Quá hạn','Đã chuyển Boss'].includes(status)?'overdue':'reserved';
     return `<span class="rooms-status rooms-status--${tone}"><span aria-hidden="true"></span>${cellSafe(status)}</span>`;
@@ -410,7 +444,7 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
   }
   function topStats(){
     const list=scope(),total=list.reduce((s,b)=>s+b.rooms,0),leased=list.reduce((s,b)=>s+b.occupied,0);
-    return `<div class="stats">${stat('Phòng đang thuê',leased+' <small>/ '+total+'</small>','door',route('property','toa-nha'))}
+    return `<div class="stats">${stat('Phòng đang thuê',leased+' <small>/ '+total+'</small>','door',route('property','phong')+'?view=occupied')}
       ${stat('Lịch xem hôm nay',appointments().filter(v=>v.date===dayZero).length,'calendar',route('guests','lich-hen')+'?view=today')}
       ${stat('Hóa đơn quá hạn',work().filter(t=>t.kind==='invoice').length,'receipt',route('money','hoa-don')+'?view=overdue')}
       ${stat('Doanh thu tháng 11',number(byMonth(5,'revenue')/1e6)+' <small>triệu đ</small>','trend',route('admin','bao-cao'))}</div>`;
@@ -433,7 +467,7 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
       <div class="task-stack">${chosen.slice(0,4).map(t=>`<button class="work-row" data-list="tasks" data-record="${t.id}"><span class="mini-avatar">${icon(groups[t.kind].icon)}</span><span class="grow"><b>${t.title}</b><small>${place(t.b,t.room)}</small></span>${badge(t.status)}</button>`).join('')||'<p class="empty">Không có việc trong nhóm này.</p>'}</div></section>`;
   }
   const roomTile={'km-402':0,'tb-205':1,'cg-304':2,'km-102':3,'tb-201':4,'cg-401':5,'km-305':4,'tb-204':0,'cg-301':2};
-  const coverUrls=new Map(), uploadsInProgress=new Set();
+  const coverUrls=new Map(), pendingCoverReads=new Map(), uploadsInProgress=new Set();
   const coverNote='Ảnh bìa lưu trên trình duyệt này · JPG, PNG, WebP · tối đa 5 MB.';
   let pictureDb=null, messageTimeout;
   function assetFor(key){
@@ -447,9 +481,10 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
   }
   function coverImage(key,thumbnail=false){
     const asset=assetFor(key);if(!asset)return '';
+    loadCover(key);
     const src=coverUrls.get(key)||asset.fallback;
     const img=`<img ${thumbnail?'class="thumb"':''} data-cover-key="${key}" src="${src}" alt="${thumbnail?'':'Ảnh bìa '+asset.name}">`;
-    return thumbnail?img:`<div class="photo">${img}<span class="rooms-illustration-label" ${coverUrls.has(key)?'hidden':''}>Ảnh minh họa</span></div>`;
+    return thumbnail?img:`<div class="photo">${img}<span class="rooms-illustration-label" ${coverUrls.get(key)?'hidden':''}>Ảnh minh họa</span></div>`;
   }
   function fileControl(key){
     const asset=assetFor(key);if(!asset)return '';
@@ -478,15 +513,17 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
     });
     if(previous)URL.revokeObjectURL(previous);
   }
-  async function loadCovers(){
-    try{
-      const db=await database();
-      const rows=await new Promise((resolve,reject)=>{
-        const req=db.transaction('covers').objectStore('covers').getAll();
-        req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
-      });
-      rows.forEach(({key,file})=>{if(file instanceof Blob)setCoverUrl(key,URL.createObjectURL(file));});
-    }catch{/* The page still opens on illustrative photos when browser storage is unavailable. */}
+  function loadCover(key){
+    if(coverUrls.has(key)||pendingCoverReads.has(key))return;
+    const read=database().then(db=>new Promise((resolve,reject)=>{
+      const req=db.transaction('covers').objectStore('covers').get(key);
+      req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+    })).then(row=>{
+      if(row?.file instanceof Blob)setCoverUrl(key,URL.createObjectURL(row.file));
+      else coverUrls.set(key,null);
+    }).catch(()=>{/* Keep the illustrative cover if storage is unavailable. */})
+      .finally(()=>pendingCoverReads.delete(key));
+    pendingCoverReads.set(key,read);
   }
   function photoMessage(text){
     const inside=dialog.open&&dialog.querySelector('.dialog-upload-status');
@@ -508,7 +545,7 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
       url=URL.createObjectURL(file);
       const image=new Image();image.src=url;
       try{await image.decode();}catch{photoMessage('Không đọc được ảnh. Hãy chọn tệp ảnh khác.');return;}
-      await coversReady;
+      await pendingCoverReads.get(key);
       if(!assetFor(key))return;
       const db=await database();
       await new Promise((resolve,reject)=>{
@@ -551,7 +588,7 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
     return `<div class="table-tools"><div class="pills">${options.map(v=>chip('filter',v,v==='all'?'Tất cả':v,state.filter)).join('')}</div><label class="local-search">${icon('search')}<input type="search" id="local-query" value="${cellSafe(state.query)}" placeholder="${placeholder}" aria-label="${placeholder}"></label></div>`;
   }
   function roomItems(){
-    const matches=units().filter(r=>(state.filter==='all'||r.status===state.filter)&&normalized([r.code,r.title,names[r.b],r.status].join(' ')).includes(normalized(state.query.trim())));
+    const matches=units().filter(r=>(state.filter==='all'||r.status===state.filter)&&matchesRoom(r,state.query));
     if(!matches.length)return '<p class="empty-list">Không tìm thấy phòng phù hợp.</p>';
     return [...new Set(matches.map(r=>r.code[0]))].sort().map(f=>`<h3 class="floor">Tầng ${f}</h3><div class="room-grid">${matches.filter(r=>r.code[0]===f).map(propertyCard).join('')}</div>`).join('');
   }
@@ -559,7 +596,7 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
   const categoryKeys=['tasks','lich-hen','hop-dong','yeu-cau','hoa-don','chi-so','duyet-gia','giao-dich'];
   function matchingRecords(k){
     const query=normalized(state.query.trim());
-    return records(k).filter(r=>(state.filter==='all'||r.cells.at(-1)===state.filter)&&normalized([...r.cells,...r.extra.flat(),r.id].join(' ')).includes(query));
+    return records(k,state.todayOnly).filter(r=>(state.filter==='all'||r.cells.at(-1)===state.filter)&&normalized([...r.cells,...r.extra.flat(),r.id].join(' ')).includes(query));
   }
   function tableItems(k,rows){
     const cols=headings[k];
@@ -573,10 +610,11 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
     return `<table class="data-table"><thead><tr>${cols.map(c=>'<th scope="col">'+c+'</th>').join('')}<th scope="col"><span class="rooms-visually-hidden">Thao tác</span></th></tr></thead><tbody>${rows.map(r=>`<tr>${r.cells.map((v,i)=>`<td${i?' data-label="'+cols[i]+'"':''}>${i===3&&categoryKeys.includes(k)?badge(v):cellSafe(v)}</td>`).join('')}<td>${rowActions(r)}</td></tr>`).join('')}</tbody></table>`;
   }
   function tablePage(k){
-    const list=records(k),labels=categoryKeys.includes(k)?[...new Set(list.map(r=>r.cells.at(-1)))]:[];
+    const list=records(k),labels=categoryKeys.includes(k)?[...new Set([...list.map(r=>r.cells.at(-1)),...(state.filter==='all'?[]:[state.filter])])]:[];
     const name=k==='bao-cao'?'Chi tiết theo tháng':pageLabel(k),tools=filterControls(labels.length?['all',...labels]:[],'Tìm trong '+name.toLowerCase());
     const rows=matchingRecords(k);
-    return `<section class="panel">${head(name,k==='tasks'?'list':symbolTab(),'<span class="soft" id="record-count">'+rows.length+' mục</span>')}${tools}<div id="listing">${tableItems(k,rows)}</div></section>`;
+    const today=k==='lich-hen'?`<button type="button" class="chip" data-today aria-pressed="${state.todayOnly}">Hôm nay · ${date(dayZero)}</button>`:'';
+    return `<section class="panel">${head(name,k==='tasks'?'list':symbolTab(),'<span class="soft" id="record-count">'+rows.length+' mục</span>')}${today}${tools}<div id="listing">${tableItems(k,rows)}</div></section>`;
   }
   const periods={
     all:{start:0,end:5,label:'Tháng 6 – 11/2026'},
@@ -652,6 +690,7 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
   function render(){
     const m=currentModule(),isHome=m.id==='home',taskView=isHome&&state.page==='tasks';
     el('person').textContent=isBoss()?'Minh Đức':'Hà Linh';el('avatar').textContent=isBoss()?'MĐ':'HL';
+    renderInbox();
     el('side').innerHTML=sidebar();
     el('title').textContent=taskView?'Việc cần xử lý':isHome?'Xin chào, '+el('person').textContent:m.title;
     el('intro-note').textContent=taskView?'Các công việc trong phạm vi phụ trách.':isHome?'Thứ Bảy, 28/11/2026 · Tổng quan vận hành hôm nay':m.note;
@@ -665,8 +704,9 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
     const m=modules.find(item=>item.id===moduleId)||modules[0],available=openTabs(m);
     state.module=m.id;
     state.page=m.id==='home'?(sub==='tasks'?'tasks':''):(available.some(([key])=>key===sub)?sub:available[0][0]);
-    state.filter=state.page==='hoa-don'&&view==='overdue'?'Quá hạn':'all';
-    state.query=state.page==='lich-hen'&&view==='today'?date(dayZero):'';
+    state.filter=state.page==='hoa-don'&&view==='overdue'?'Quá hạn':state.page==='phong'&&view==='occupied'?'Đang thuê':'all';
+    state.todayOnly=state.page==='lich-hen'&&view==='today';
+    state.query='';
     state.urgent='all';
     if(dialog.open)dialog.close();
     render();if(scroll)window.scrollTo(0,0);
@@ -732,8 +772,16 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
   }
   function roomDetails(id){
     const r=units().find(u=>u.id===id);if(!r)return;
+    const prior=previousLeases.filter(lease=>lease.room===id).sort((a,b)=>b.until.localeCompare(a.until));
+    const current=contracts.find(contract=>contract.r.id===id&&r.status==='Đang thuê');
+    const historyRows=[
+      ...(current?[`<li><strong>${cellSafe(current.name)}</strong><small>Đang thuê · Hợp đồng ${current.code} · Đến ${current.until}</small></li>`]:[]),
+      ...prior.map(lease=>`<li><strong>${cellSafe(lease.name)}</strong><small>Đã kết thúc · ${date(lease.from)} – ${date(lease.until)}</small></li>`)
+    ];
+    const historySection='<section class="rental-history"><h3>Lịch sử thuê</h3>'+
+      (historyRows.length?'<ul>'+historyRows.join('')+'</ul>':'<p class="sub">Chưa có lượt thuê nào trong dữ liệu mẫu.</p>')+'</section>';
     show(place(r.b,r.code),detailCover("room:"+r.id)+
-      details([['Loại phòng',r.title],['Tầng',r.code[0]],['Diện tích',r.area+' m²'],['Giá thuê/tháng',money(r.rent)],['Trạng thái',r.status],...(tenantByRoom[r.id]?[['Người ký hợp đồng',tenantByRoom[r.id]]]:[])]));
+      details([['Loại phòng',r.title],['Tầng',r.code[0]],['Diện tích',r.area+' m²'],['Giá thuê/tháng',money(r.rent)],['Trạng thái',r.status],...(r.status==='Đã cọc'&&tenantByRoom[r.id]?[['Người ký hợp đồng',tenantByRoom[r.id]]]:[])])+historySection);
   }
   function buildingDetails(id){
     if(!inScope(id))return;
@@ -746,7 +794,7 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
     const hits=[];
     modules.forEach(m=>openTabs(m).forEach(([key,label])=>{if(normalized(label+' '+m.title).includes(q))hits.push(`<a class="result" href="${route(m.id,key)}"><b>${label}</b><small>${m.title}</small></a>`);}));
     if(q){
-      units().filter(r=>normalized([r.code,names[r.b],r.title].join(' ')).includes(q)).forEach(r=>hits.push(`<button class="result" data-room="${r.id}"><b>${place(r.b,r.code)}</b><small>Phòng</small></button>`));
+      units().filter(r=>matchesRoom(r,q)).forEach(r=>hits.push(`<button class="result" data-room="${r.id}"><b>${place(r.b,r.code)}</b><small>Phòng</small></button>`));
       ['lich-hen','hop-dong','hoa-don','yeu-cau'].forEach(k=>records(k).filter(r=>normalized([r.id,...r.cells].join(' ')).includes(q)).forEach(r=>hits.push(`<button class="result" data-list="${k}" data-record="${r.id}"><b>${r.cells[0]}</b><small>${pageLabel(k)}</small></button>`)));
     }
     el('matches').innerHTML=hits.slice(0,15).join('')||'<p class="empty">Không tìm thấy kết quả.</p>';
@@ -755,16 +803,69 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
     show('Tìm trong Rooms','<input type="search" id="global-query" class="search-input" aria-label="Từ khóa tìm kiếm" placeholder="Nhập tên phòng, khách thuê, mã hóa đơn…"><div id="matches" class="search-results"></div>');
     searchResults('');el('global-query').focus();
   }
+  // Personal preview inbox. Staff recipients are independent of the current building filter.
+  const inboxEvents=[
+    {id:'km-expiry-1128',role:'manager',b:'km',page:'hop-dong',record:'HD0185',day:dayZero,title:'Hợp đồng HD0185 sắp hết hạn',summary:'P.305 · Hết hạn ngày 05/12/2026'},
+    {id:'km-overdue-1128',role:'manager',b:'km',page:'hoa-don',record:'1',day:dayZero,title:'Hóa đơn TT1842 quá hạn',summary:'P.302 · Hạn thanh toán 31/10/2026'},
+    {id:'tb-overdue-1128',role:'manager',b:'tb',page:'hoa-don',record:'9',day:dayZero,title:'Hóa đơn TT1854 quá hạn',summary:'P.103 · Hạn thanh toán 31/10/2026'},
+    {id:'km-payment-1127',role:'manager',b:'km',page:'hoa-don',record:'paid-305',day:'2026-11-27',title:'Đã nhận tiền cho hóa đơn TT1880',summary:'P.305 · 4.500.000 đ'},
+    {id:'km-meter-1110',role:'boss',b:'km',page:'chi-so',record:'km',day:'2026-11-10',title:'Hóa đơn tháng 10 còn chờ chỉ số',summary:'P.302 · Cần chốt chỉ số điện nước'}
+  ];
+  const readInSession=new Set();
+  const inboxKey=id=>'rooms.staff-preview.inbox.'+el('role').value+'.'+id;
+  const personalEvents=()=>inboxEvents.filter(item=>item.role===el('role').value&&allowed().some(b=>b.id===item.b));
+  function wasRead(id){
+    const key=inboxKey(id);
+    try{return readInSession.has(key)||localStorage.getItem(key)==='1';}catch{return readInSession.has(key);}
+  }
+  function markRead(id){
+    const key=inboxKey(id);
+    readInSession.add(key);
+    try{localStorage.setItem(key,'1');}catch{/* Keep read state for this preview session. */}
+  }
+  function renderInbox(){
+    const items=personalEvents(),unread=items.filter(item=>!wasRead(item.id)).length;
+    const count=el('bell-count');
+    count.hidden=unread===0;count.textContent=String(unread);
+    el('bell').setAttribute('aria-label',unread?'Mở thông báo, '+unread+' chưa đọc':'Mở thông báo');
+    const markAll=unread?'<button type="button" class="detail-btn" data-read-all>Đánh dấu tất cả đã đọc</button>':'';
+    const rows=items.map(item=>{
+      const read=wasRead(item.id);
+      return `<button type="button" class="result ${read?'is-read':''}" data-notice="${item.id}"><span><b>${item.title}</b><small class="sub">${names[item.b]} · ${item.summary}</small><small>${date(item.day)} · ${read?'Đã đọc':'Chưa đọc'}</small></span>${icon('chevron')}</button>`;
+    });
+    el('inbox-items').innerHTML=markAll+'<div class="dialog-links">'+(rows.join('')||'<p class="sub">Chưa có thông báo.</p>')+'</div>';
+  }
+  function openNotice(id){
+    const item=personalEvents().find(notice=>notice.id===id);if(!item)return;
+    el('staff-inbox').hidePopover();
+    if(!inScope(item.b))el('scope').value=item.b;
+    markRead(id);
+    render();
+    openRecord(item.page,item.record);
+  }
   document.addEventListener('click',event=>{
     const point=event.target.closest('[data-month]');
     if(point){openRecord('bao-cao',point.dataset.month);return;}
     const target=event.target.closest('button,a');if(!target)return;
     const d=target.dataset;
+    if(d.notice){openNotice(d.notice);return;}
+    if(target.hasAttribute('data-read-all')){
+      personalEvents().forEach(item=>markRead(item.id));renderInbox();
+      el('inbox-items').querySelector('[data-notice]')?.focus();return;
+    }
     if(d.previewReminder){previewReminder(d.previewReminder);return;}
     if(d.sendReminder){sendPreviewReminder(d.sendReminder);return;}
     if(d.day||d.week){state.day=d.day||dayAdd(state.day,7*Number(d.week));render();document.querySelector(d.day?'[data-day="'+state.day+'"]':'[data-week="'+d.week+'"]')?.focus({preventScroll:true});}
     if(d.urgent){state.urgent=d.urgent;render();document.querySelector('[data-urgent="'+d.urgent+'"]')?.focus({preventScroll:true});}
-    if(d.filter){state.filter=d.filter;render();[...document.querySelectorAll('[data-filter]')].find(n=>n.dataset.filter===d.filter)?.focus({preventScroll:true});}
+    if(d.filter||target.hasAttribute('data-today')){
+      if(d.filter)state.filter=d.filter;
+      else state.todayOnly=!state.todayOnly;
+      const view=state.todayOnly?'today':state.page==='hoa-don'&&state.filter==='Quá hạn'?'overdue':state.page==='phong'&&state.filter==='Đang thuê'?'occupied':'';
+      history.replaceState(null,'',route(state.module,state.page)+(view?'?view='+view:''));
+      render();
+      const active=d.filter?[...document.querySelectorAll('[data-filter]')].find(n=>n.dataset.filter===d.filter):document.querySelector('[data-today]');
+      active?.focus({preventScroll:true});
+    }
     if(d.record)openRecord(d.list,d.record);
     if(d.room)roomDetails(d.room);
     if(d.building)buildingDetails(d.building);
@@ -801,13 +902,12 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
   el('close').onclick=()=>dialog.close();
   dialog.onclick=e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}};
   el('menu').onclick=()=>show('Điều hướng','<nav class="dialog-nav">'+sidebar()+'</nav>');
-  el('bell').onclick=()=>show('Thông báo','<div class="dialog-links">'+records('thong-bao').map(r=>`<button class="result" data-list="thong-bao" data-record="${r.id}"><span><b>${r.cells[0]}</b><small class="sub">${r.cells[1]} · ${r.cells[2]}</small></span>${icon('chevron')}</button>`).join('')+'</div>');
+  window.addEventListener('storage',event=>{if(!event.key||event.key.startsWith('rooms.staff-preview.inbox.'))renderInbox();});
   el('search').onclick=openSearch;
   el('role').onchange=()=>{fillScope();state.day=dayZero;fromHash();};
   document.addEventListener('pointerdown',()=>{document.body.dataset.pointer='';},true);
   document.addEventListener('keydown',()=>{delete document.body.dataset.pointer;},true);
-  el('scope').onchange=()=>{state.filter='all';state.query='';state.urgent='all';render();};
+  el('scope').onchange=render;
   window.addEventListener('hashchange',()=>fromHash(true));
   fillScope();fromHash();
-  const coversReady=loadCovers();
 </script></body></html>

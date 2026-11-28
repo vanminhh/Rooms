@@ -4,6 +4,7 @@ import {
   ValidateBy, ValidateIf, ValidateNested,
 } from 'class-validator';
 import { parseDateOnly } from '../../../common/date/today.js';
+import { ACCOUNT_PHONE_RE } from '../../../common/deleted-account.js';
 
 const INT_MAX = 2147483647;
 const present = (_object: unknown, value: unknown) => value !== undefined;
@@ -24,7 +25,7 @@ class SignerDto {
   fullName: string;
 
   @Transform(trim)
-  @Matches(/^0[0-9]{9}$/, { message: 'Số điện thoại không hợp lệ' })
+  @Matches(ACCOUNT_PHONE_RE, { message: 'Số điện thoại không hợp lệ' }) // G-04: a signer may become a new account
   phone: string;
 
   @ValidateIf(present)
