@@ -1,9 +1,9 @@
 import type { Request } from 'express';
 import { localeOf } from '../../common/i18n/locale.js';
-import { Controller, Get, Param, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Param, Post, Query, Req } from '@nestjs/common';
 import { Public } from '../../common/guards/auth.decorators.js';
 import type { Paginated } from '../../common/pagination.js';
-import { PublicIdParamsDto, PublicRoomsQueryDto } from './dto/public-rooms.dto.js';
+import { PublicIdParamsDto, PublicRoomsQueryDto, SavedRoomIdsDto } from './dto/public-rooms.dto.js';
 import { PublicRoomsService } from './public-rooms.service.js';
 import type { PublicFiltersView, PublicRoomDetail, PublicRoomListItem } from './public.types.js';
 
@@ -16,6 +16,14 @@ export class PublicRoomsController {
   @Get('rooms')
   list(@Query() query: PublicRoomsQueryDto): Promise<Paginated<PublicRoomListItem>> {
     return this.rooms.list(query);
+  }
+
+  @Public()
+  @Post('rooms/saved')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  saved(@Body() selection: SavedRoomIdsDto, @Query() query: PublicRoomsQueryDto): Promise<Paginated<PublicRoomListItem>> {
+    return this.rooms.list(query, selection.ids);
   }
 
   @Public()

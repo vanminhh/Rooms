@@ -101,6 +101,7 @@ Cả 3 app · hero theo Stitch · loại phòng/giường/WC/hướng để Đ�
   Bạn kiểm tay: cuộn hết trang chủ; bấm thẻ phòng, thẻ khu vực, menu "Khu vực", "Liên hệ".
 
 - [?] **UI-22** `/phong`: thanh lọc kiểu mới (quận, phường, tòa, khoảng giá theo ROOM-05, giữ trong URL), chip quận có số đếm, lưới thẻ phòng kiểu mới, phân trang.
+  - [~] Bố cục đã duyệt 29/11/2026: Inter, tìm từ khóa toàn danh sách, phòng lưu trên thiết bị và bộ lọc nâng cao (PUB-07).
   Đã làm thẳng vào file chính (nhánh `tquynh`, commit `ab287b9`, merge `ff78ce5`), không qua bản nháp; chờ chủ dự án kiểm tay. Review 10/11/2026: build, lint sạch.
   Xong khi: lọc và phân trang như cũ (test `tests/p2/fe-p2-15-search.test.mjs` xanh); 3 lệnh xanh.
   Bạn kiểm tay: lọc vài kiểu, tải lại trang vẫn giữ bộ lọc, trang trống "không có phòng".

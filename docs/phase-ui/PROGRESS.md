@@ -81,3 +81,8 @@
 - Đã thử đổi vai trò, chọn tòa, so sánh các tòa của Boss, tìm công việc không dấu và mở chi tiết trên trình duyệt. Ở viewport 360 px, chiều rộng nội dung bằng chiều rộng hiển thị.
 - Frontend lint và build thành công. Vite báo có chunk trên 500 kB. Bộ test frontend đạt 1090/1090, 0 lỗi, 0 bỏ qua. Bản mẫu độc lập với các entry build chính.
 - Chờ chủ dự án duyệt giao diện. Màn vận hành thật vẫn dùng thiết kế hiện tại.
+
+## 29/11/2026 — Local room search layout preview (UI-22, KIT-05)
+
+- Added `Source/frontend/Rooms-tim-phong.html`, the standalone owner-review layout with four illustrative rooms, embedded Inter fonts and images. Open `/Rooms-tim-phong.html` on the frontend development server.
+- Browser check: all four room photos loaded, filtering Ba Đình returned two rooms, and clearing the filter restored four. The desktop grid had four columns. At a 360 px viewport the grid had one column and the document fit horizontally.

@@ -33,7 +33,7 @@ export function PublicLayout() {
       : { label: t('nav.login'), href: '/dang-nhap' }
   const links = status === 'loading' ? [] : [{ label: t('nav.findRoom'), href: '/phong' }, account]
 
-  return <div className="rooms-theme" onClick={event => handleInternalLinkClick(event, navigate)}>
+  return <div className="rooms-theme" data-functional={pathname === '/' ? undefined : ''} onClick={event => handleInternalLinkClick(event, navigate)}>
     <div inert={showEntry}>
     <RoomsHeader
       homeHref="/"

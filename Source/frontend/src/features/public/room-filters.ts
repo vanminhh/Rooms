@@ -7,6 +7,7 @@ import type { PublicFiltersView, PublicRoomSort, PublicRoomsQuery } from './api'
 const MAX_INT32 = 2147483647
 
 export interface PublicFilters {
+  q?: string
   district: string
   ward: string
   buildingId: string
@@ -44,6 +45,7 @@ function isBuildingId(value: string): boolean {
 // Messages copy the BE DTO text (public-rooms.dto.ts), so the client shows the same words as the API.
 // '-price' is in the type only: the UI offers 'price' and 'newest' (A-7), and parseFilters never produces '-price'.
 export function filterSchemaFor(t: I18nValue['t']) { return z.object({
+  q: z.string().trim().max(160, t('rooms.filters.keywordLength')).optional(),
   district: z.string(),
   ward: z.string(),
   minPrice: z.string().refine(isPrice, t('rooms.filters.invalidMinPrice')),
@@ -69,6 +71,7 @@ export type FilterFormValues = z.infer<typeof filterSchema>
 export function parseFilters(params: URLSearchParams): PublicFilters {
   const buildingId = params.get('buildingId') ?? ''
   return {
+    q: params.get('q')?.trim() ?? '',
     district: params.get('district') ?? '',
     ward: params.get('ward') ?? '',
     buildingId: isBuildingId(buildingId) ? buildingId : '',
@@ -106,6 +109,7 @@ export function needsCatalog(values: PublicFilters): boolean {
 // Filters → URL. Empty fields and the default sort are left out.
 export function filtersToParams(values: PublicFilters): URLSearchParams {
   const params = new URLSearchParams()
+  if (values.q?.trim()) params.set('q', values.q.trim())
   for (const key of ['district', 'ward', 'buildingId', 'minPrice', 'maxPrice', 'minArea', 'maxArea', 'minOccupants', 'floor'] as const) {
     if (values[key]) params.set(key, values[key])
   }
@@ -121,6 +125,7 @@ export function filtersToParams(values: PublicFilters): URLSearchParams {
 // Filters → API query. '0' is a real price, so only '' counts as empty.
 export function filtersToQuery(values: PublicFilters): PublicRoomsQuery {
   return {
+    ...(values.q?.trim() && { q: values.q.trim() }),
     district: values.district || undefined,
     ward: values.ward || undefined,
     buildingId: values.buildingId ? Number(values.buildingId) : undefined,

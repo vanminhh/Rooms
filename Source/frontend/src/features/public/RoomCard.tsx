@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
 import { Link } from 'react-router'
+import { StatusBadge } from '../../components'
 import { formatMoney } from '../../shared/formatters'
 import { useI18n } from '../../shared/i18n'
 import type { PublicRoomListItem } from './api'
@@ -8,15 +9,40 @@ import './public.css'
 interface RoomCardProps {
   room: PublicRoomListItem
   ctaLabel?: string
+  listing?: { saved: boolean; onToggle: () => void; typeLabel?: string }
 }
 
 // One room in a public list; the whole card links to the room detail (PUB-02).
-export function RoomCard({ room, ctaLabel }: RoomCardProps): ReactElement {
+export function RoomCard({ room, ctaLabel, listing }: RoomCardProps): ReactElement {
   const { t } = useI18n()
-  return <Link className="public-room-card" to={`/phong/${room.id}`}>
-    {room.imageUrl
+  const photo = room.imageUrl
       ? <img className="public-room-image" src={room.imageUrl} alt={t('room.imageAlt', { code: room.code, building: room.buildingName })} />
-      : <span className="public-room-media">{t('room.noPhoto')}</span>}
+      : <span className="public-room-media">{t('room.noPhoto')}</span>
+  if (listing) {
+    const title = `${t('room.name', { code: room.code })} · ${room.buildingName}`
+    return <article className="catalog-card">
+      <Link className="public-room-card" to={`/phong/${room.id}`}>
+        {photo}
+        <div className="catalog-card-body">
+          <h3>{title}</h3>
+          <p className="catalog-price">{formatMoney(room.price)} <small>{t('rooms.price.month')}</small></p>
+          <p className="catalog-address">{room.ward}, {room.district}</p>
+          <div className="catalog-facts"><span>{room.areaM2.toLocaleString('vi-VN')} m²</span>
+            <span>{t('room.floor')} {room.floor}</span>{listing.typeLabel && <span>{listing.typeLabel}</span>}</div>
+          <div className="catalog-card-footer"><StatusBadge>{t('room.available')}</StatusBadge><span>{ctaLabel}</span></div>
+        </div>
+      </Link>
+      <button type="button" className="catalog-heart" aria-pressed={listing.saved}
+        aria-label={t(listing.saved ? 'rooms.saved.remove' : 'rooms.saved.add', { room: title })} onClick={listing.onToggle}>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill={listing.saved ? 'currentColor' : 'none'}
+          stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
+          <path d="M20.8 4.8a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.4a5.5 5.5 0 0 0 0-7.8Z" />
+        </svg>
+      </button>
+    </article>
+  }
+  return <Link className="public-room-card" to={`/phong/${room.id}`}>
+    {photo}
     <h3>{t('room.name', { code: room.code })}</h3>
     <p>{room.buildingName}</p>
     <p>{room.ward}, {room.district}</p>

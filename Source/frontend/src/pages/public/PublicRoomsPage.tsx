@@ -1,10 +1,13 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
-import { FilterChip, RoomsButton, SectionHeading } from '../../components'
-import { getPublicBuilding, getPublicFilters, listPublicLocations, listPublicRooms, publicQueryKeys } from '../../features/public/api'
+import { FilterChip, IllustrationLabel, RoomsButton } from '../../components'
+import { getPublicBuilding, getPublicFilters, listPublicLocations, listPublicRooms, listSavedRooms, publicQueryKeys } from '../../features/public/api'
 import { ListState } from '../../features/public/ListState'
 import { RoomCard } from '../../features/public/RoomCard'
+import { labelOf } from '../../features/public/attributes'
+import { districtImages } from '../../features/public/district-images'
+import { useSavedRooms } from '../../features/public/saved-rooms'
 import { RoomFilters } from '../../features/public/RoomFilters'
 import { filtersToParams, filtersToQuery, needsCatalog, parseFilters, validFilters, withCatalog } from '../../features/public/room-filters'
 import type { PublicFilters } from '../../features/public/room-filters'
@@ -23,6 +26,9 @@ function pageOf(params: URLSearchParams): number {
 export function PublicRoomsPage() {
   const { lang, t } = useI18n()
   const [params, setParams] = useSearchParams()
+  const saved = useSavedRooms()
+  const savedOnly = params.get('saved') === '1'
+  const titleRef = useRef<HTMLHeadingElement>(null)
   const catalog = useQuery({ queryKey: [...publicQueryKeys.filters, lang], queryFn: getPublicFilters })
   // PUB-06: a code in the URL that the list does not know is dropped before the request; until the list loads, a URL that needs it waits.
   const parsed = useMemo(() => parseFilters(params), [params])
@@ -34,7 +40,11 @@ export function PublicRoomsPage() {
   const query = { ...filtersToQuery(values), page, limit: PAGE_SIZE }
 
   const locations = useQuery({ queryKey: [...publicQueryKeys.locations, lang], queryFn: listPublicLocations })
-  const rooms = useQuery({ queryKey: [...publicQueryKeys.rooms(query), lang], queryFn: () => listPublicRooms(query), enabled: ready })
+  const rooms = useQuery({
+    queryKey: savedOnly ? ['public', 'saved-rooms', saved.ids, query, lang] : [...publicQueryKeys.rooms(query), lang],
+    queryFn: () => savedOnly ? listSavedRooms(query, saved.ids) : listPublicRooms(query),
+    enabled: ready,
+  })
   const hasBuilding = valid && values.buildingId !== ''
   const building = useQuery({
     queryKey: [...publicQueryKeys.building(Number(values.buildingId)), lang],
@@ -43,37 +53,43 @@ export function PublicRoomsPage() {
   })
 
   // A new filter set starts again at page 1, because the page is not carried over.
-  const apply = (next: PublicFilters) => setParams(filtersToParams(next))
-  const reset = () => setParams(new URLSearchParams())
-  const selectDistrict = (district: string) => apply({ ...values, district, ward: '' })
+  const setFilters = (next: URLSearchParams, showSaved = savedOnly) => {
+    if (showSaved) next.set('saved', '1')
+    setParams(next)
+  }
+  const apply = (next: PublicFilters) => setFilters(filtersToParams(next))
+  const reset = () => setFilters(new URLSearchParams())
+  const selectDistrict = (district: string) => {
+    apply({ ...values, district, ward: '' })
+    titleRef.current?.focus()
+  }
   const goToPage = (target: number) => {
     const next = filtersToParams(values)
     next.set('page', String(target))
-    setParams(next)
+    setFilters(next)
   }
 
   const totalLocations = locations.data?.reduce((sum, item) => sum + item.roomCount, 0) ?? 0
   const totalPages = rooms.data ? Math.max(1, Math.ceil(rooms.data.meta.total / rooms.data.meta.limit)) : 1
 
-  return <>
+  // Removing a saved room can make the last page disappear, including in another tab.
+  useEffect(() => {
+    if (!savedOnly || !ready || !rooms.isSuccess || page <= totalPages) return
+    const next = new URLSearchParams(params)
+    if (totalPages === 1) next.delete('page')
+    else next.set('page', String(totalPages))
+    setParams(next, { replace: true })
+  }, [page, params, ready, rooms.isSuccess, savedOnly, setParams, totalPages])
+
+  return <div className="room-catalog">
     <section className="public-listing-intro" aria-labelledby="public-listing-title">
-      <SectionHeading eyebrow={t('rooms.page.eyebrow')} description={t('rooms.page.description')}>
-        <span id="public-listing-title">{t('rooms.page.leading')}<em>{t('rooms.page.highlight')}</em>{t('rooms.page.trailing')}</span>
-      </SectionHeading>
-
-      <div className="public-district-filter" aria-label={t('rooms.district.quickLabel')}>
-        <div className="public-district-filter-heading">
-          <strong>{t('rooms.district.quickTitle')}</strong>
-          {locations.isPending && <span role="status">{t('rooms.district.loading')}</span>}
-          {locations.isError && <button type="button" onClick={() => void locations.refetch()}>{t('common.retry')}</button>}
-        </div>
-        <div className="public-district-chips">
-          <FilterChip selected={!values.district} count={totalLocations} onClick={() => selectDistrict('')}>{t('rooms.district.all')}</FilterChip>
-          {locations.data?.map(item => <FilterChip key={item.district} selected={values.district === item.district}
-            count={item.roomCount} onClick={() => selectDistrict(item.district)}>{item.district}</FilterChip>)}
-        </div>
+      <div className="catalog-titlebar">
+        <h1 id="public-listing-title" tabIndex={-1} ref={titleRef}>{t('rooms.page.title')}</h1>
+        <RoomsButton variant={savedOnly ? 'primary' : 'outline'} aria-pressed={savedOnly}
+          onClick={() => setFilters(filtersToParams(values), !savedOnly)}>
+          {t('rooms.saved.title')} <span>{saved.ids.length}</span>
+        </RoomsButton>
       </div>
-
       <RoomFilters locations={locations.data ?? []} catalog={catalog.data} values={values} onChange={apply} onReset={reset} />
       {hasBuilding && <div className="public-building-filter">
         <span className="public-building-filter-status" aria-live="polite">
@@ -93,20 +109,23 @@ export function PublicRoomsPage() {
       error={rooms.error}
       isEmpty={!rooms.data?.data.length}
       loadingLabel={t('rooms.list.loading')}
-      emptyTitle={t('rooms.list.empty')}
-      emptyHint={<RoomsButton variant="outline" onClick={reset}>{t('rooms.list.clear')}</RoomsButton>}
+      emptyTitle={t(savedOnly ? 'rooms.saved.empty' : 'rooms.list.empty')}
+      emptyHint={<div className="public-filter-actions"><RoomsButton variant="outline" onClick={reset}>{t('rooms.list.clear')}</RoomsButton>
+        {savedOnly && <RoomsButton onClick={() => setFilters(new URLSearchParams(), false)}>{t('rooms.saved.browse')}</RoomsButton>}</div>}
       onRetry={() => void rooms.refetch()}
     >
       <section className="public-results" aria-labelledby="public-results-title">
         <div className="public-results-heading">
-          <div>
-            <p className="rooms-eyebrow">{t('rooms.list.results')}</p>
-            <h2 id="public-results-title">{t('rooms.list.count', { count: rooms.data?.meta.total ?? 0 })}</h2>
+          <div className="catalog-result-title">
+            <h2 id="public-results-title">{t(savedOnly ? 'rooms.saved.title' : 'rooms.list.results')}</h2>
+            <span>{t('rooms.list.count', { count: rooms.data?.meta.total ?? 0 })}</span>
           </div>
           {rooms.data && rooms.data.meta.total > 0 && <p>{t('rooms.list.page', { page, total: totalPages })}</p>}
         </div>
         <div className="public-grid public-room-listing">
-          {rooms.data?.data.map(room => <RoomCard key={room.id} room={room} ctaLabel={t('rooms.list.viewDetail')} />)}
+          {rooms.data?.data.map(room => <RoomCard key={room.id} room={room} ctaLabel={t('rooms.list.viewDetail')}
+            listing={{ saved: saved.ids.includes(room.id), onToggle: () => saved.toggle(room.id),
+              typeLabel: room.roomType && catalog.data ? labelOf(room.roomType, catalog.data.roomTypes, lang) : undefined }} />)}
         </div>
         {rooms.data && (page > 1 || rooms.data.meta.total > rooms.data.meta.limit) && <nav className="public-pager" aria-label={t('rooms.list.pagination')}>
           <RoomsButton variant="outline" disabled={page <= 1} onClick={() => goToPage(page - 1)}>{t('rooms.list.previous')}</RoomsButton>
@@ -115,6 +134,24 @@ export function PublicRoomsPage() {
         </nav>}
       </section>
     </ListState>}
-  </>
+
+    <section className="catalog-districts" aria-label={t('rooms.district.quickLabel')}>
+      <div className="public-results-heading">
+        <h2>{t('rooms.district.quickTitle')}</h2>
+        <FilterChip selected={!values.district} count={totalLocations} onClick={() => selectDistrict('')}>{t('rooms.district.all')}</FilterChip>
+      </div>
+      {locations.isPending && <p role="status">{t('rooms.district.loading')}</p>}
+      {locations.isError && <RoomsButton variant="outline" onClick={() => void locations.refetch()}>{t('common.retry')}</RoomsButton>}
+      <div className="catalog-district-grid">
+        {locations.data?.map(item => <button key={item.district} type="button" className="catalog-district"
+          aria-pressed={values.district === item.district} onClick={() => selectDistrict(item.district)}>
+          {districtImages[item.district] && <><img src={districtImages[item.district]} alt="" loading="lazy" />
+            <IllustrationLabel>{t('home.illustration')}</IllustrationLabel></>}
+          <strong>{item.district}</strong>
+          <span className="catalog-district-count">{t('home.district.availableCount', { count: item.roomCount })}</span>
+        </button>)}
+      </div>
+    </section>
+  </div>
 }
 

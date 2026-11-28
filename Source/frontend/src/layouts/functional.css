@@ -1,0 +1,72 @@
+/* KIT-16. Shared screen typography and spacing for the working areas of Rooms. */
+@media screen {
+  .rooms-theme[data-functional] {
+    --ui-family: Inter, Arial, sans-serif;
+    --ui-page: 1.5rem;
+    --ui-page-line: 2rem;
+    --ui-gap: 12px;
+    --ui-group-gap: 16px;
+    --ui-section-gap: 24px;
+    font: 400 .875rem/1.45 var(--ui-family);
+    letter-spacing: normal;
+  }
+
+  .rooms-theme[data-functional] .layout-main :is(h1,h2,h3),
+  .rooms-theme[data-functional] :is(.rooms-dialog, .rooms-edit-dialog) :is(h2,h3) {
+    font-family: var(--ui-family);
+    font-weight: 600;
+    letter-spacing: normal;
+  }
+  .rooms-theme[data-functional] .layout-main h1,
+  .rooms-theme[data-functional] .layout-main > .rooms-section-heading:first-child h2 {
+    font-size: var(--ui-page);
+    line-height: var(--ui-page-line);
+  }
+  .rooms-theme[data-functional] .layout-main h2,
+  .rooms-theme[data-functional] .layout-main .rooms-section-heading h2,
+  .rooms-theme[data-functional] dialog h2 {
+    font-family: var(--ui-family);
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.625rem;
+    letter-spacing: normal;
+  }
+  .rooms-theme[data-functional] .layout-main h3 { font-size: 1rem; line-height: 1.375rem; }
+  .rooms-theme[data-functional] .layout-main .rooms-section-heading { margin-bottom: var(--ui-group-gap); }
+  .rooms-theme[data-functional] .rooms-section-description { margin-top: 8px; font-size: .875rem; line-height: 1.375rem; }
+  .rooms-theme[data-functional] .rooms-eyebrow { font-size: .8125rem; font-weight: 500; letter-spacing: normal; text-transform: none; }
+  .rooms-theme[data-functional] :is(.rooms-button,.rooms-filter-chip,.rooms-header-cta) {
+    min-height: 44px; padding: 8px 16px; gap: 8px;
+    font-family: var(--ui-family); font-size: .875rem; line-height: 1.25rem; font-weight: 600; letter-spacing: normal;
+  }
+  .rooms-theme[data-functional] .rooms-field { gap: 8px; }
+  .rooms-theme[data-functional] .rooms-field-label { font: 600 .875rem/1.25rem var(--ui-family); }
+  .rooms-theme[data-functional] .rooms-field-input {
+    min-height: 44px; padding-block: 10px; padding-inline-start: 12px;
+    font: 400 .875rem/1.375rem var(--ui-family);
+  }
+  .rooms-theme[data-functional] .rooms-elevated-card { padding: var(--ui-group-gap); }
+  .rooms-theme[data-functional] :is(.auth-column form,.contracts-form-grid,.pricing-form,.staff-room-form,.buildings-form) {
+    gap: var(--ui-group-gap);
+  }
+  .rooms-theme[data-functional] :is(.contracts-actions,.staff-room-form-actions,.buildings-form-actions,.viewings-actions) { gap: var(--ui-gap); }
+  .rooms-theme[data-functional] .layout-main :is(.public-room-price,.public-detail-facts dd,.public-building-facts dd,.staff-room-code,.invoices-total) {
+    font: 600 1.125rem/1.625rem var(--ui-family); font-variant-numeric: tabular-nums;
+  }
+  .rooms-theme[data-functional] :is(.invoices-num,.pricing-tiers td:not(:first-child),.pricing-tiers th:not(:first-child)) {
+    text-align: right; font-variant-numeric: tabular-nums;
+  }
+  .rooms-theme[data-functional] :is(.workspace-nav a,.workspace-tabs a,.rooms-header-panel a) {
+    font-family: var(--ui-family); font-size: .875rem; letter-spacing: normal;
+  }
+  .rooms-theme[data-functional]:not(.layout-staff) > .layout-main,
+  .rooms-theme[data-functional]:not(.layout-staff) > div > .layout-main {
+    padding-inline: 24px;
+  }
+}
+@media screen and (max-width: 700px) {
+  .rooms-theme[data-functional] { --ui-page: 1.25rem; --ui-page-line: 1.75rem; --ui-section-gap: 16px; }
+  .rooms-theme[data-functional] .rooms-field-input { font-size: 1rem; }
+  .rooms-theme[data-functional]:not(.layout-staff) > .layout-main,
+  .rooms-theme[data-functional]:not(.layout-staff) > div > .layout-main { padding-inline: 16px; }
+}

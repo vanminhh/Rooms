@@ -17,6 +17,10 @@ import type { PublicFiltersView, PublicRoomDetail, PublicRoomListItem } from './
 
 const FEATURED_LIMIT = 6;
 
+function foldKeyword(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('đ', 'd').trim();
+}
+
 // Every query starts from publicRoomWhere(today) (ROOM-05, PUB-01).
 function publicWhere(query: PublicRoomsQueryDto, today: Date): Prisma.RoomWhereInput {
   const conditions: Prisma.RoomWhereInput[] = [publicRoomWhere(today)];
@@ -62,10 +66,29 @@ export class PublicRoomsService {
     return toPublicRoomDetail(room, rates, contact, lang);
   }
 
-  async list(query: PublicRoomsQueryDto): Promise<Paginated<PublicRoomListItem>> {
+  async list(query: PublicRoomsQueryDto, savedIds?: number[]): Promise<Paginated<PublicRoomListItem>> {
     const today = todayHanoi();
     const { page, limit, skip, take } = pageParams(query);
-    const where = publicWhere(query, today);
+    let where = publicWhere(query, today);
+    if (savedIds) {
+      if (!savedIds.length) return paginated([], page, limit, 0);
+      where = { AND: [where, { id: { in: [...new Set(savedIds)] } }] };
+    }
+    const keyword = foldKeyword(query.q ?? '');
+    if (keyword) {
+      // Match all eligible rooms before ordering and paging, including Vietnamese searches typed without accents.
+      const candidates = await this.prisma.room.findMany({
+        where,
+        select: { id: true, code: true, building: { select: { name: true, address: true, ward: true, district: true } } },
+      });
+      const words = keyword.split(/\s+/);
+      const ids = candidates.filter(({ code, building }) => {
+        const text = foldKeyword([code, building.name, building.address, building.ward, building.district].join(' '));
+        return words.every(word => text.includes(word));
+      }).map(room => room.id);
+      if (!ids.length) return paginated([], page, limit, 0);
+      where = { AND: [where, { id: { in: ids } }] };
+    }
     const sort = query.sort ?? 'price';
     if (sort === 'newest') {
       const ids = await newestRoomIds(this.prisma, where, today);

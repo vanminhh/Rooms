@@ -64,7 +64,7 @@ export function StaffLayout() {
   const initials = (user?.fullName ?? '').trim().split(/\s+/).filter(Boolean)
   const avatar = [initials[0]?.[0], initials.length > 1 ? initials.at(-1)?.[0] : ''].join('').toLocaleUpperCase('vi')
 
-  return <div className="rooms-theme layout-staff" lang="vi" onClick={event => handleInternalLinkClick(event, navigate)}>
+  return <div className="rooms-theme layout-staff" data-functional={pathname.endsWith('/in') ? undefined : ''} lang="vi" onClick={event => handleInternalLinkClick(event, navigate)}>
     <a className="workspace-skip" href="#workspace-main">Đến nội dung chính</a>
     <RoomsHeader
       key={pathname}

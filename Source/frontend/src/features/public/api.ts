@@ -114,6 +114,7 @@ export interface PublicBuildingDetail extends PublicBuildingSummary {
 export type PublicRoomSort = 'price' | '-price' | 'newest'
 
 export interface PublicRoomsQuery {
+  q?: string
   district?: string
   ward?: string
   buildingId?: number
@@ -152,6 +153,10 @@ export function getPublicFilters(): Promise<PublicFiltersView> {
 
 export function listPublicRooms(query: PublicRoomsQuery): Promise<ListPage<PublicRoomListItem>> {
   return apiRequestPage<PublicRoomListItem>(listPath('/public/rooms', { ...query }))
+}
+
+export function listSavedRooms(query: PublicRoomsQuery, ids: number[]): Promise<ListPage<PublicRoomListItem>> {
+  return apiRequestPage<PublicRoomListItem>(listPath('/public/rooms/saved', { ...query }), { method: 'POST', body: { ids } })
 }
 
 export function listFeaturedRooms(): Promise<PublicRoomListItem[]> {

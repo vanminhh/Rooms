@@ -6,6 +6,7 @@ import { usePublicContact } from '../../features/auth/usePublicContact'
 import { listFeaturedRooms, listPublicLocations, publicQueryKeys } from '../../features/public/api'
 import type { PublicLocation } from '../../features/public/api'
 import { ListState } from '../../features/public/ListState'
+import { districtImages } from '../../features/public/district-images'
 import { RoomCard } from '../../features/public/RoomCard'
 import { formatMoney } from '../../shared/formatters'
 import { useI18n } from '../../shared/i18n'
@@ -24,12 +25,6 @@ const steps = [
   { number: '02', title: 'home.steps.2.title', body: 'home.steps.2.body' },
   { number: '03', title: 'home.steps.3.title', body: 'home.steps.3.body' },
 ] as const
-
-const districtImages: Record<string, string> = {
-  'Đống Đa': '/images/area-lang-ha.webp',
-  'Ba Đình': '/images/area-ba-dinh.webp',
-  'Cầu Giấy': '/images/area-cau-giay.webp',
-}
 
 function roomsSearch({ district, maxPrice }: RoomSearchValues): string {
   const params = new URLSearchParams()

@@ -12,6 +12,7 @@ const toCodeList = ({ value }: { value: unknown }): unknown => {
 };
 // Only the string 'true' means on (PUB-06: "true only"); anything else stays as given and fails IsIn.
 const BOOLEAN_FILTER_MESSAGE = 'Giá trị bộ lọc không hợp lệ';
+const SAVED_IDS_MESSAGE = 'Danh sách phòng đã lưu không hợp lệ';
 
 // Shared by /public/rooms/:id and /public/buildings/:id.
 export class PublicIdParamsDto {
@@ -22,7 +23,20 @@ export class PublicIdParamsDto {
   id!: number;
 }
 
+export class SavedRoomIdsDto {
+  @IsArray({ message: SAVED_IDS_MESSAGE })
+  @IsInt({ each: true, message: SAVED_IDS_MESSAGE })
+  @Min(1, { each: true, message: SAVED_IDS_MESSAGE })
+  @Max(2147483647, { each: true, message: SAVED_IDS_MESSAGE })
+  ids!: number[];
+}
+
 export class PublicRoomsQueryDto extends PaginationQuery {
+  @IsOptional()
+  @IsString({ message: 'Từ khóa không hợp lệ' })
+  @MaxLength(160, { message: 'Từ khóa tối đa 160 ký tự' })
+  q?: string;
+
   @IsOptional()
   @IsString({ message: 'Quận/huyện không hợp lệ' })
   @MaxLength(50, { message: 'Quận/huyện không hợp lệ' })

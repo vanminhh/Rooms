@@ -98,6 +98,45 @@ async function mountRooms(initialPath, rules) {
 function formOf(app) { return find(app.container, n => n.tagName === 'FORM')[0] }
 function submit(app) { dispatch(app.container, formOf(app), 'submit') }
 
+test('PUB-07/UI-22: saved room ids survive remount, keyword applies before paging and removing the last saved room updates the selection', async () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  const items = new Map()
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    get length() { return items.size },
+    key: index => [...items.keys()][index] ?? null,
+    setItem: (key, value) => items.set(key, value),
+    removeItem: key => items.delete(key),
+  } })
+  const savedRule = { prefix: '/public/rooms/saved', method: 'POST', handler: call => {
+    const { ids } = JSON.parse(call.body)
+    const data = ids.includes(1) ? [room()] : []
+    return ok(data, pageMeta(data))
+  } }
+  let app
+  try {
+    app = await mountRooms('/phong?q=doi+can', [roomsRule([room()]), locationsRule(), savedRule])
+    const heart = () => find(app.container, n => n.tagName === 'BUTTON' && n.getAttribute('class') === 'catalog-heart')[0]
+    await until(() => Boolean(heart()), 'room card present')
+    assert.equal(byName(app.container, 'q').value, 'doi can')
+    assert.equal(queryOf(lastRoomsCall(app.calls).url).get('q'), 'doi can')
+    dispatch(app.container, heart(), 'click')
+    await until(() => heart().getAttribute('aria-pressed') === 'true', 'room saved without following its link')
+    await app.stop()
+    app = await mountRooms('/phong?saved=1&q=doi+can', [roomsRule([]), locationsRule(), savedRule])
+    await until(() => Boolean(heart()), 'saved room after remount')
+    const call = app.calls.find(c => c.method === 'POST' && c.url.includes('/rooms/saved?'))
+    assert.deepEqual(JSON.parse(call.body).ids, [1])
+    assert.equal(queryOf(call.url).get('q'), 'doi can')
+    dispatch(app.container, heart(), 'click')
+    await until(() => app.container.textContent.includes('Chưa có phòng đã lưu phù hợp'), 'empty after unsaving')
+    assert.equal(items.size, 0)
+  } finally {
+    await app?.stop()
+    if (previous) Object.defineProperty(globalThis, 'localStorage', previous)
+    else delete globalThis.localStorage
+  }
+})
+
 // ======================================================================================
 // #1
 // ======================================================================================

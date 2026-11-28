@@ -13,7 +13,7 @@ export function GuestLayout() {
   const { signOut, signingOut } = useSignOut()
   const { lang, setLang, t } = useI18n()
 
-  return <div className="rooms-theme" onClick={event => handleInternalLinkClick(event, navigate)}>
+  return <div className="rooms-theme" data-functional="" onClick={event => handleInternalLinkClick(event, navigate)}>
     <RoomsHeader
       homeHref="/toi"
       logoSrc="/images/rooms-logo.webp"

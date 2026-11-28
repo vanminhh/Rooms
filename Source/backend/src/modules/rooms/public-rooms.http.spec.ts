@@ -10,6 +10,7 @@ import { RolesGuard } from '../../common/guards/roles.guard.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { TokenService } from '../auth/token.service.js';
 import { RoomsModule } from './rooms.module.js';
+import { PublicRoomsService } from './public-rooms.service.js';
 
 // CP-1 (BE-P2-29) · PUB-01, ROOM-05, BLD-05, API-02: /public/rooms, /public/featured-rooms HTTP contract.
 // Prisma is the external database edge; real guards, ValidationPipe, PublicRoomsController,
@@ -27,12 +28,12 @@ function ratePlans(effectiveFrom: Date) {
 function building(overrides: Partial<Record<string, unknown>> = {}) {
   return {
     isActive: true, ratePlans: ratePlans(d('2026-01-01')),
-    code: 'DD01', name: 'Dương Đình 1', district: 'Cầu Giấy', ward: 'Dịch Vọng', amenities: [] as string[],
+    code: 'DD01', name: 'Dương Đình 1', address: '24 Phố Đội Cấn', district: 'Cầu Giấy', ward: 'Dịch Vọng', amenities: [] as string[],
     ...overrides,
   };
 }
 const BUILD_DD = building();
-const BUILD_HK = building({ code: 'HK01', name: 'Hàng Khay 1', district: 'Hoàn Kiếm', ward: 'Hàng Bạc', amenities: ['PARKING', 'ELEVATOR', 'wifi cũ'] });
+const BUILD_HK = building({ code: 'HK01', name: 'Hàng Khay 1', address: '1 Hàng Khay', district: 'Hoàn Kiếm', ward: 'Hàng Bạc', amenities: ['PARKING', 'ELEVATOR', 'wifi cũ'] });
 // R2-1/BLD-05: only ELECTRIC approved -> missing WATER -> no room of this building is ever public.
 const BUILD_NORATE = building({
   code: 'NR01', name: 'Chưa đủ giá', district: 'Cầu Giấy', ward: 'Dịch Vọng',
@@ -137,6 +138,7 @@ describe('CP-1 (BE-P2-29) · /public/rooms, /public/featured-rooms HTTP contract
     if (skip !== undefined) rows = rows.slice(skip, skip + (take ?? rows.length));
     else if (take !== undefined) rows = rows.slice(0, take);
     if (select && Object.keys(select).length === 1 && select.id) return rows.map((r) => ({ id: r.id }));
+    if (select?.building?.select?.address) return rows.map(({ id, code, building }) => ({ id, code, building }));
     return rows.map(toIncludeShape);
   });
   const roomCount = vi.fn(async ({ where }: any) => ROOMS.filter((r) => matches(r, where)).length);
@@ -173,6 +175,38 @@ describe('CP-1 (BE-P2-29) · /public/rooms, /public/featured-rooms HTTP contract
   });
   afterAll(async () => { await app.close(); delete process.env.JWT_SECRET; });
   beforeEach(() => { roomFindMany.mockClear(); roomCount.mockClear(); roomPriceFindMany.mockClear(); });
+
+  it('PUB-07/ROOM-05: service combines device ids, keyword and public eligibility before both sorts and pagination', async () => {
+    const service = app.get(PublicRoomsService);
+    const search = await service.list({ q: '  DOI can a  ', limit: 1, page: 2 });
+    expect(search.meta.total).toBe(6);
+    expect(search.data.map(item => item.id)).toEqual([301]);
+    const saved = await service.list({ q: 'duong dinh', sort: 'newest', limit: 1, page: 2 }, [101, 102, 101, 104, 201]);
+    expect(saved.meta.total).toBe(2);
+    expect(saved.data.map(item => item.id)).toEqual([102]);
+    expect((await service.list({ q: 'A104' })).meta.total).toBe(0);
+    expect((await service.list({}, [])).meta.total).toBe(0);
+  });
+
+  it('PUB-07/ROOM-05: accentless address and code search filters before count, price order and pagination', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1/public/rooms').query({ q: '  DOI can a  ', limit: 1, page: 2 }).expect(200);
+    expect(res.body.meta.total).toBe(6);
+    expect(res.body.data.map((item: { id: number }) => item.id)).toEqual([301]);
+    const hidden = await request(app.getHttpServer()).get('/api/v1/public/rooms').query({ q: 'A104' }).expect(200);
+    expect(hidden.body.meta.total).toBe(0);
+  });
+
+  it('PUB-07: saved rooms combine visibility, search and newest order, deduplicate ids and reject malformed selections', async () => {
+    const url = '/api/v1/public/rooms/saved';
+    const res = await request(app.getHttpServer()).post(url).query({ q: 'duong dinh', sort: 'newest', limit: 1, page: 2 })
+      .send({ ids: [101, 102, 101, 104, 201] }).expect(200);
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.body.meta.total).toBe(2);
+    expect(res.body.data.map((item: { id: number }) => item.id)).toEqual([102]);
+    const empty = await request(app.getHttpServer()).post(url).send({ ids: [] }).expect(200);
+    expect(empty.body.meta.total).toBe(0);
+    await request(app.getHttpServer()).post(url).send({ ids: [0, -1] }).expect(400);
+  });
 
   it('PUB-01/ROOM-05: GET /public/rooms returns only public rooms, each with a non-null numeric price, and meta.total', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/public/rooms').expect(200);
