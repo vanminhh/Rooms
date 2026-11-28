@@ -261,10 +261,10 @@ test('AUTH-20: a tenant links Google from the account card, then the card refres
   await app.stop()
 })
 
-test('AUTH-20 / D-51: linked card shows the Google email; unlinking needs no password and refreshes the account', async () => {
+test('AUTH-20 / D-51: a password account sees its Google email; unlinking needs no password and refreshes the account', async () => {
   const fetches = fakeFetch([{ prefix: '/auth/me/google/unlink', handler: () => ok(USER('TENANT')) }])
   let refreshed = 0
-  const app = await mountAt('/thue/tai-khoan', null, { user: USER('TENANT', { googleLinked: true, googleEmail: 'an@gmail.com', hasPassword: false }), refreshMe: async () => { refreshed++ } })
+  const app = await mountAt('/thue/tai-khoan', null, { user: USER('TENANT', { googleLinked: true, googleEmail: 'an@gmail.com', hasPassword: true }), refreshMe: async () => { refreshed++ } })
   assert.ok(text(app.container).includes('Đã liên kết Google.'))
   assert.ok(text(app.container).includes('an@gmail.com'))
   dispatch(app.container, find(app.container, n => n.tagName === 'BUTTON' && n.textContent.trim() === 'Bỏ liên kết')[0], 'click')
@@ -273,6 +273,15 @@ test('AUTH-20 / D-51: linked card shows the Google email; unlinking needs no pas
   assert.ok(!text(app.container).includes('mật khẩu'))
   assert.equal(link(app.container, 'Quên mật khẩu?'), undefined)
   await app.stop()
+})
+
+test('D-51 (owner 28/11/2026): an account made through Google does not see the card while linked; once unlinked it can link again', async () => {
+  for (const [linked, shown] of [[true, false], [false, true]]) {
+    fakeFetch([])
+    const app = await mountAt('/thue/tai-khoan', null, { user: USER('GUEST', { googleLinked: linked, googleEmail: linked ? 'k@gmail.com' : null, hasPassword: false }) })
+    assert.equal(text(app.container).includes('Liên kết Google'), shown, `linked=${linked}`)
+    await app.stop()
+  }
 })
 
 test('AUTH-20: staff never see the card', async () => {

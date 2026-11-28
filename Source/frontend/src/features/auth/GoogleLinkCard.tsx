@@ -9,6 +9,7 @@ import './account.css'
 
 // AUTH-20 (D-50, D-51): "Liên kết Google" on /toi/tai-khoan and /thue/tai-khoan. Linking keeps the account email; unlinking
 // needs no password (the account can still log in with a code, AUTH-21). Hidden while Google is not configured, unless linked.
+// An account made through Google never sees it while linked (owner 28/11/2026, QA-GG-12): it signs in with Google.
 export function GoogleLinkCard() {
   const { t } = useI18n()
   const { user, refreshMe } = useAuth()
@@ -16,6 +17,7 @@ export function GoogleLinkCard() {
   const [error, setError] = useState('')
   if (!user || (user.role !== 'GUEST' && user.role !== 'TENANT')) return null
   if (!user.googleLinked && !googleClientId()) return null
+  if (user.googleLinked && user.hasPassword === false) return null
 
   async function run(action: () => Promise<unknown>) {
     setError('')

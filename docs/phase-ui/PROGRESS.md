@@ -1,5 +1,14 @@
 # Phase UI · Tiến độ
 
+## 28/11/2026 · Rà soát dashboard nhân viên (UI-13, RPT-06, NOTI-11)
+
+- Ở trang vận hành `/ql/hoa-don`, trạng thái đang lọc được lưu trên URL. Khi đổi tòa, trạng thái đã chọn và danh sách hóa đơn vẫn khớp. Nút Quay lại khôi phục bộ lọc trước và liên kết Hóa đơn trong menu đưa về tất cả trạng thái. Kiểm thử hồi quy đối chiếu cả ô chọn lẫn yêu cầu gửi API.
+- Danh sách phòng trong bản HTML hiển thị số phòng minh họa đang khớp. Với bộ lọc Đang thuê, cả ba tòa có 6 phòng minh họa trong tổng 108 phòng đang thuê. Kim Mã có 2 trong 44, tìm P.302 còn 1 trong 44, Trúc Bạch có 3 trong 36.
+- Lượt kiểm tra sau sửa đạt 1.109/1.109 ca frontend, chạy lần lượt 80 tệp, 0 bỏ qua. Tệp kiểm tra luồng đăng nhập đạt 103/103. Lint và build đạt. Vite cảnh báo gói JavaScript sau nén dung lượng lớn hơn 500 kB.
+- Hai thẻ **Lịch xem hôm nay** và **Hóa đơn quá hạn** đếm trên cùng dữ liệu với danh sách mở từ thẻ. Đổi tòa vẫn giữ điều kiện đang xem. Trên trình duyệt, Trúc Bạch có một hóa đơn quá hạn TT1854, Kim Mã có một lịch xem trong ngày mẫu 28/11.
+- Biểu đồ báo cáo tự xếp theo chiều rộng phần nội dung. Đã đo ở 360, 768, 981 và 1024 px với một biểu đồ mỗi hàng, ở 1280 px với hai biểu đồ cùng hàng. Cả năm cỡ đều vừa chiều ngang. Ở 768 px chữ trên trục hiển thị khoảng 17 px. Phím Enter trên điểm tháng 11 mở đúng chi tiết.
+- Thẻ **Phòng đang thuê** mở danh sách phòng với trạng thái tương ứng. Hai ô tìm kiếm đều tìm được Kim Mã · P.302. Chi tiết phòng hiển thị người thuê hiện tại và kỳ thuê trước. Chuông Quản lý có thông báo hóa đơn TT1854 và số chưa đọc. Các bước trên đã được thử trong bản HTML với dữ liệu minh họa.
+
 ## 28/11/2026 · Các ô chọn trong báo cáo và ô chọn vai trò (UI-07, UI-08, KIT-05)
 
 - Kỳ báo cáo, chỉ số biểu đồ đường, chỉ số biểu đồ cột, tòa và vai trò dùng chung kiểu hiển thị. Lựa chọn bằng chuột không tạo viền cam bên trong. Thao tác bằng bàn phím có viền tiêu điểm ngay cả sau khi biểu đồ vẽ lại.

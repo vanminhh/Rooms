@@ -33,13 +33,30 @@ export function InvoiceRow({ invoice }: { invoice: InvoiceSummary }) {
 // "Quá hạn" is a filter on the BE's derived flag, not a stored status (D-40).
 type StatusFilter = InvoiceStatus | 'OVERDUE' | ''
 
+function readStatus(params: URLSearchParams): StatusFilter {
+  if (params.get('overdue') === 'true') return 'OVERDUE'
+  const value = params.get('status')
+  return value && Object.hasOwn(invoiceStatusLabels, value) ? value as InvoiceStatus : ''
+}
+
 function InvoiceList({ selection, scope }: { selection: BuildingSelection; scope: string }) {
-  const [params] = useSearchParams()
-  const [status, setStatus] = useState<StatusFilter>(params.get('overdue') === 'true' ? 'OVERDUE' : '') // Q-P4-56: no filter by default
+  const [params, setParams] = useSearchParams()
+  const status = readStatus(params)
   const [type, setType] = useState<InvoiceType | ''>('')
   const [periodDraft, setPeriodDraft] = useState('')
   const [period, setPeriod] = useState('')
-  const [page, setPage] = useState(1)
+  const [pagination, setPagination] = useState({ status, page: 1 })
+  const page = pagination.status === status ? pagination.page : 1
+  function setPage(page: number) { setPagination({ status, page }) }
+  function changeStatus(value: StatusFilter) {
+    const next = new URLSearchParams(params)
+    next.delete('overdue')
+    next.delete('status')
+    if (value === 'OVERDUE') next.set('overdue', 'true')
+    else if (value) next.set('status', value)
+    setPagination({ status: value, page: 1 })
+    setParams(next)
+  }
   const filters = { status, type, period }
   const query = useQuery({
     queryKey: ['invoices', 'list', scope, selection, filters, page],
@@ -48,7 +65,7 @@ function InvoiceList({ selection, scope }: { selection: BuildingSelection; scope
   })
   return <>
     <form className="invoices-toolbar" onSubmit={event => { event.preventDefault(); setPeriod(periodDraft.trim()); setPage(1) }}>
-      <SelectField label="Trạng thái" value={status} onChange={event => { setStatus(event.target.value as StatusFilter); setPage(1) }}>
+      <SelectField label="Trạng thái" value={status} onChange={event => changeStatus(event.target.value as StatusFilter)}>
         <option value="">Tất cả trạng thái</option>
         {(Object.keys(invoiceStatusLabels) as InvoiceStatus[]).map(value => <option key={value} value={value}>{invoiceStatusLabels[value]}</option>)}
         <option value="OVERDUE">Quá hạn</option>

@@ -172,8 +172,10 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
 .report-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.analytic-kpi{padding:15px 16px 11px}
 .analytic-kpi p{font-size:12px;font-weight:650}.analytic-kpi strong{display:block;font:650 clamp(24px,2.5vw,38px)/1.2 Manrope,'Segoe UI',sans-serif;letter-spacing:-.045em;margin:9px 0 5px;color:var(--ink)}.analytic-kpi strong small{font-size:12px;letter-spacing:0;font-weight:600}
 .kpi-base{min-height:27px;font-size:10px;color:var(--quiet);gap:4px}.spark{width:66px;height:26px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;flex-shrink:1}.spark.gold{stroke:var(--rooms-gold)}.occupancy-bar{width:56px;height:5px;background:var(--cream);border-radius:4px;overflow:hidden}.occupancy-bar i{display:block;height:100%;background:var(--ink)}
-.report-graphs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:13px 0}.graph{padding:14px 17px 12px}.graph-head h3{font:650 15px/1.35 Manrope,'Segoe UI',sans-serif}
-.axis-unit,.graph-legend{font-size:10px;color:var(--quiet)}.axis-unit{padding-top:5px}.report-plot{display:block;width:100%;height:auto;max-height:222px}.report-plot text{font:500 11px Manrope,'Segoe UI',sans-serif;fill:var(--quiet)}
+.report-graphs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,28rem),1fr));gap:13px;margin:13px 0}
+.graph{container-type:inline-size;padding:14px 17px 12px}.graph-head h3{font:650 15px/1.35 Manrope,'Segoe UI',sans-serif}
+.axis-unit,.graph-legend{font-size:10px;color:var(--quiet)}.axis-unit{padding-top:5px}.report-plot{display:block;width:100%;height:auto;max-height:222px}.report-plot text{font:500 14px Manrope,'Segoe UI',sans-serif;fill:var(--quiet)}
+@container(max-width:390px){.report-plot text{font-size:18px}}
 .axis{stroke:var(--sep);stroke-width:1;stroke-dasharray:3 4}.report-line{stroke:var(--ink);stroke-width:2.8;fill:none;stroke-linejoin:round}.line-area{fill:#e2e9de;opacity:.65}.line-point circle{stroke:var(--ink);stroke-width:2;fill:var(--paper)}.bar-point rect:not(.hit){fill:var(--rooms-gold)}.hit{fill:transparent}.chart-point{cursor:pointer}.chart-point:focus-visible{outline:2px solid var(--gold)}.chart-point:hover circle,.chart-point:focus-visible circle{fill:var(--ink)}.bar-point:hover rect:not(.hit),.bar-point:focus-visible rect:not(.hit){fill:var(--gold)}
 .graph-legend{justify-content:flex-start;gap:7px}.line-key,.bar-key{display:inline-block;background:var(--ink);width:17px;height:3px}.bar-key{width:8px;height:9px;background:var(--rooms-gold)}.report-comparison .spark{width:80px;height:22px;vertical-align:middle}.report-comparison th,.report-comparison td{padding:8px 12px}
 .asset-card{position:relative;display:flex;flex-direction:column}.asset-card .asset-open{display:block;width:100%;height:100%;color:inherit;text-align:left;padding:0;min-width:0}.cover-foot{padding:6px 11px;border-top:1px solid var(--sep);margin-top:auto;gap:5px}.cover-foot>span{font-size:10px;color:var(--quiet)}
@@ -181,7 +183,7 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
 .room-grid .asset-open{display:grid;grid-template-columns:clamp(88px,32%,135px) minmax(0,1fr);align-items:stretch}.room-grid .photo{height:100%;min-height:92px;aspect-ratio:auto}.room-grid .photo .rooms-illustration-label{top:auto;bottom:3px;left:3px;right:auto;font-size:8px;padding:2px 4px}.room-grid .info{align-self:center}.room-grid .prop-title{display:block}.room-grid .price{display:block;margin:2px 0}.room-grid .sub{display:none}.room-grid .prop-meta{gap:5px;border:0;margin-top:3px;padding:0}
 .photo-msg{position:fixed;z-index:20;bottom:18px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 28px);padding:9px 15px;border-radius:9px;background:var(--ink);color:var(--paper);font-size:12px;box-shadow:0 3px 16px #153d3622}.photo-msg:empty,.dialog-upload-status:empty{display:none}.dialog-upload-status{margin-top:8px;font-size:12px;color:var(--ink)}
 @media(max-width:1050px){.room-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.analytic-kpi{padding:12px}.kpi-base{flex-wrap:wrap}.spark{max-width:50px}.graph{padding:12px}.report-comparison th,.report-comparison td{padding:7px}}
-@media(max-width:760px){.report-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.report-graphs{grid-template-columns:1fr;gap:10px}.report-toolbar{flex-wrap:wrap}.rooms-theme .report-toolbar h2{font-size:22px}.report-comparison .data-table td:last-child{grid-row:1 / 6}.room-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.graph-head h3{font-size:14px}.report-plot text{font-size:13px}.cover-foot>span{display:none}.cover-foot{justify-content:flex-end}.upload-cover{min-height:36px}}
+@media(max-width:760px){.report-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.report-graphs{gap:10px}.report-toolbar{flex-wrap:wrap}.rooms-theme .report-toolbar h2{font-size:22px}.report-comparison .data-table td:last-child{grid-row:1 / 6}.room-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.graph-head h3{font-size:14px}.cover-foot>span{display:none}.cover-foot{justify-content:flex-end}.upload-cover{min-height:36px}}
 @media(max-width:550px){.room-grid{grid-template-columns:1fr}.room-grid .asset-open{grid-template-columns:34% minmax(0,1fr)}.room-grid .cover-foot{padding:3px 9px}.room-grid .cover-foot>span{display:block}.room-grid .cover-foot{justify-content:space-between}.report-toolbar{gap:5px}.graph-head{gap:5px}}
 .invoice-tools{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}
 .reminder-link{display:inline-flex;align-items:center;gap:5px;color:var(--ink);font-size:12px;font-weight:650;min-height:34px}
@@ -198,10 +200,6 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
 .scope-wrap{inline-size:min(210px,100%)}
 .report-toolbar .picker{inline-size:190px}
 .graph-head{flex-wrap:wrap}
-@media (min-width:761px) and (max-width:980px){
-  .report-graphs{grid-template-columns:1fr}
-  .report-plot text{font-size:13px}
-}
 .bell{position:relative;anchor-name:--staff-bell}
 .bell-count{position:absolute;top:-3px;right:-3px;min-width:17px;padding:0 4px;border-radius:12px;background:var(--rooms-error);color:white;font:700 11px/17px Manrope,sans-serif}
 .inbox{position:fixed;inset:60px 12px auto auto;margin:0;width:min(355px,calc(100vw - 24px));max-height:70vh;overflow:auto;padding:14px;background:var(--paper);color:var(--text);border:1px solid var(--sep);border-radius:12px;box-shadow:0 8px 28px #153d3624}
@@ -445,8 +443,8 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
   function topStats(){
     const list=scope(),total=list.reduce((s,b)=>s+b.rooms,0),leased=list.reduce((s,b)=>s+b.occupied,0);
     return `<div class="stats">${stat('Phòng đang thuê',leased+' <small>/ '+total+'</small>','door',route('property','phong')+'?view=occupied')}
-      ${stat('Lịch xem hôm nay',appointments().filter(v=>v.date===dayZero).length,'calendar',route('guests','lich-hen')+'?view=today')}
-      ${stat('Hóa đơn quá hạn',work().filter(t=>t.kind==='invoice').length,'receipt',route('money','hoa-don')+'?view=overdue')}
+      ${stat('Lịch xem hôm nay',records('lich-hen',true).length,'calendar',route('guests','lich-hen')+'?view=today')}
+      ${stat('Hóa đơn quá hạn',records('hoa-don').filter(r=>r.cells.at(-1)==='Quá hạn').length,'receipt',route('money','hoa-don')+'?view=overdue')}
       ${stat('Doanh thu tháng 11',number(byMonth(5,'revenue')/1e6)+' <small>triệu đ</small>','trend',route('admin','bao-cao'))}</div>`;
   }
   function dayAdd(iso,delta){const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+delta);return d.toISOString().slice(0,10);}
@@ -589,8 +587,14 @@ dialog{width:min(510px,calc(100vw - 28px));max-height:84vh;padding:20px;border:1
   }
   function roomItems(){
     const matches=units().filter(r=>(state.filter==='all'||r.status===state.filter)&&matchesRoom(r,state.query));
-    if(!matches.length)return '<p class="empty-list">Không tìm thấy phòng phù hợp.</p>';
-    return [...new Set(matches.map(r=>r.code[0]))].sort().map(f=>`<h3 class="floor">Tầng ${f}</h3><div class="room-grid">${matches.filter(r=>r.code[0]===f).map(propertyCard).join('')}</div>`).join('');
+    let summary=`Hiển thị ${matches.length} phòng minh họa.`;
+    if(state.filter==='Đang thuê'){
+      const occupied=scope().reduce((total,building)=>total+building.occupied,0);
+      summary=`Hiển thị ${matches.length} phòng minh họa trong tổng số ${occupied} phòng đang thuê.`;
+    }
+    const count=`<p class="cover-hint" role="status">${summary}</p>`;
+    if(!matches.length)return count+'<p class="empty-list">Không tìm thấy phòng phù hợp.</p>';
+    return count+[...new Set(matches.map(r=>r.code[0]))].sort().map(f=>`<h3 class="floor">Tầng ${f}</h3><div class="room-grid">${matches.filter(r=>r.code[0]===f).map(propertyCard).join('')}</div>`).join('');
   }
   function roomPage(){return `<section class="panel">${head('Sơ đồ phòng theo tầng','door')} <p class="cover-hint">${coverNote}</p>${filterControls(['all','Trống','Đang thuê','Đã cọc'],'Tìm phòng hoặc tòa')}<div id="listing">${roomItems()}</div></section>`;}
   const categoryKeys=['tasks','lich-hen','hop-dong','yeu-cau','hoa-don','chi-so','duyet-gia','giao-dich'];

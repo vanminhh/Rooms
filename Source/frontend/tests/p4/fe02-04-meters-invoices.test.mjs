@@ -71,6 +71,47 @@ test('FE-P4-03/UI-02/D-40: labels follow 16-billing and "Quá hạn" comes only 
   } finally { await app.stop() }
 })
 
+test('FE-P4-03/NOTI-06: invoice status follows the URL across building changes, browser history and the staff menu', async () => {
+  const app = await mountContractPage(InvoicesPage, { path: '/ql/hoa-don', rules: [
+    { prefix: '/invoices?', handler: () => ok([row(1)], { page: 1, limit: 20, total: 41 }) },
+  ] })
+  const select = () => find(app.container, n => n.tagName === 'SELECT')[0]
+  async function expectFilter(selected, building, page = 1) {
+    await until(() => {
+      const query = queryOf(app.calls.at(-1)?.url ?? '')
+      return select()?.options.find(o => o.selected)?.value === selected &&
+        query.get('buildingId') === String(building) && query.get('page') === String(page) &&
+        query.get('overdue') === (selected === 'OVERDUE' ? 'true' : null) &&
+        query.get('status') === (selected && selected !== 'OVERDUE' ? selected : null)
+    }, `invoice filter ${selected || 'all'} at building ${building}, page ${page}`)
+  }
+  try {
+    await expectFilter('', 2)
+    await app.router.navigate('/ql/hoa-don?overdue=true&from=dashboard')
+    await expectFilter('OVERDUE', 2)
+    selectOption(app.container, select(), '')
+    await expectFilter('', 2)
+    assert.equal(app.router.state.location.search, '?from=dashboard')
+    await app.setSelection(3)
+    await expectFilter('', 3)
+
+    selectOption(app.container, select(), 'OVERDUE')
+    await expectFilter('OVERDUE', 3)
+    await app.setSelection(2)
+    await expectFilter('OVERDUE', 2)
+    selectOption(app.container, select(), 'PAID')
+    await expectFilter('PAID', 2)
+    assert.equal(app.router.state.location.search, '?from=dashboard&status=PAID')
+    await app.router.navigate(-1)
+    await expectFilter('OVERDUE', 2)
+    await until(() => buttonByText(app.container, 'Trang sau'), 'invoice pagination')
+    dispatch(app.container, buttonByText(app.container, 'Trang sau'), 'click')
+    await expectFilter('OVERDUE', 2, 2)
+    await app.router.navigate('/ql/hoa-don')
+    await expectFilter('', 2)
+  } finally { await app.stop() }
+})
+
 const detail = (extra = {}) => ({ ...row(9), cancelReason: null, replacesId: null, replacedById: null,
   lines: [{ kind: 'RENT', label: 'Tiền phòng 01/10–31/10', quantity: 1, unitPrice: 2_500_000, amount: 2_500_000 }, { kind: 'ELECTRIC', label: 'Điện bậc 1 (0–50 kWh)', quantity: 50, unitPrice: 3_000, amount: 150_000 }],
   meterReadings: [{ id: 1, kind: 'ELECTRIC', value: 1368, readOn: '2026-10-31', isMeterReplaced: false, oldMeterFinal: null, photoUrl: null }],

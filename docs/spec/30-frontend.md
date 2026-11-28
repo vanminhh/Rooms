@@ -53,7 +53,7 @@ The public, guest and tenant layouts have the language switch "Tiếng Việt / 
 | `/thue/hop-dong`, `/thue/hop-dong/:id` | Hợp đồng: current + past contracts; term progress; deposit; print page (CON-22); signed scan (CON-16); occupants (CCCD last 4 only); vehicles (read-only). The buttons "Báo trả phòng", "Xin gia hạn", "Cập nhật người ở", "Cập nhật xe" come with requests in Phase 5 | CON, REQ-03 |
 | `/thue/yeu-cau`, `/thue/yeu-cau/:id` | Yêu cầu và sự cố: list by type; create incident with photos; status timeline; "Đã sửa xong" / "Chưa ổn" | REQ |
 | `/thue/thong-bao` | Thông báo: inbox, unread dot, mark all read | NOTI-01 |
-| `/thue/tai-khoan` | Tài khoản: change password (hidden when `hasPassword` is false, D-51), email; card "Liên kết Google": not linked → Google's button; linked → "Đã liên kết Google" + Google email (read only) + "Bỏ liên kết" | AUTH-09, AUTH-20 |
+| `/thue/tai-khoan` | Tài khoản: change password (hidden when `hasPassword` is false, D-51), email; card "Liên kết Google": not linked → Google's button; linked → "Đã liên kết Google" + Google email (read only) + "Bỏ liên kết"; no card for an account made through Google while linked (`hasPassword` false, owner 28/11/2026) | AUTH-09, AUTH-20 |
 
 ### Staff (13, MANAGER + BOSS)
 
