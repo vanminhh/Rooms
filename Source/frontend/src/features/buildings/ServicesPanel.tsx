@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FormError, RoomsButton, SectionHeading, Spinner } from '../../components'
+import { EditDialog, FormError, RoomsButton, SectionHeading, Spinner } from '../../components'
 import { listServices, updateService } from './api'
 import type { ServiceView } from './api'
 import { ServiceForm } from './ServiceForm'
@@ -21,6 +21,7 @@ export function ServicesPanel({ buildingId, canManage }: { buildingId: number; c
     mutationFn: (service: ServiceView) => updateService(service.id, { isActive: !service.isActive }),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['services'] }),
   })
+  const editing = services.data?.data.find(service => service.id === editingId)
 
   return <section className="buildings-section">
     <SectionHeading>Dịch vụ</SectionHeading>
@@ -37,21 +38,20 @@ export function ServicesPanel({ buildingId, canManage }: { buildingId: number; c
     </p>}
     {services.isSuccess && services.data.data.length > 0 && <ul className="buildings-list">
       {services.data.data.map(service => <li key={service.id} className="buildings-item">
-        {canManage && editingId === service.id
-          ? <ServiceForm buildingId={buildingId} service={service} onClose={() => setEditingId(null)} />
-          : <>
-            <div>
-              <p className="buildings-item-title">{service.name}</p>
-              <p className="buildings-item-meta">{serviceUnitLabels[service.unit]} · {service.hasCurrentRate ? 'Đã có giá' : 'Chưa có giá'} · {service.isActive ? 'Đang dùng' : 'Đã khóa'}</p>
-            </div>
-            {canManage && <div className="buildings-item-actions">
-              <RoomsButton variant="outline" aria-label={`Sửa dịch vụ ${service.name}`} onClick={() => setEditingId(service.id)}>Sửa</RoomsButton>
-              <RoomsButton variant="outline" aria-label={`${service.isActive ? 'Khóa' : 'Mở khóa'} dịch vụ ${service.name}`} disabled={setActive.isPending} onClick={() => setActive.mutate(service)}>
-                {service.isActive ? 'Khóa' : 'Mở khóa'}
-              </RoomsButton>
-            </div>}
-          </>}
+        <div>
+          <p className="buildings-item-title">{service.name}</p>
+          <p className="buildings-item-meta">{serviceUnitLabels[service.unit]} · {service.hasCurrentRate ? 'Đã có giá' : 'Chưa có giá'} · {service.isActive ? 'Đang dùng' : 'Đã khóa'}</p>
+        </div>
+        {canManage && <div className="buildings-item-actions">
+          <RoomsButton variant="outline" aria-haspopup="dialog" aria-label={`Sửa dịch vụ ${service.name}`} onClick={() => setEditingId(service.id)}>Sửa</RoomsButton>
+          <RoomsButton variant="outline" aria-label={`${service.isActive ? 'Khóa' : 'Mở khóa'} dịch vụ ${service.name}`} disabled={setActive.isPending} onClick={() => setActive.mutate(service)}>
+            {service.isActive ? 'Khóa' : 'Mở khóa'}
+          </RoomsButton>
+        </div>}
       </li>)}
     </ul>}
+    {canManage && editing && <EditDialog title={`Sửa dịch vụ ${editing.name}`} onClose={() => setEditingId(null)}>
+      <ServiceForm buildingId={buildingId} service={editing} onClose={() => setEditingId(null)} />
+    </EditDialog>}
   </section>
 }

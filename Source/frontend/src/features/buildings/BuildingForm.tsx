@@ -83,7 +83,7 @@ export function BuildingForm({ building, onSaved, onCancel }: { building?: Build
     }
   }
 
-  return <form noValidate className="buildings-form" onSubmit={handleSubmit(onSubmit)}>
+  return <form noValidate aria-busy={save.isPending} className="buildings-form" onSubmit={handleSubmit(onSubmit)}>
     <TextField label="Mã tòa" autoComplete="off" error={errors.code?.message} {...register('code')} />
     <TextField label="Tên tòa" error={errors.name?.message} {...register('name')} />
     <TextField label="Địa chỉ" error={errors.address?.message} {...register('address')} />
@@ -105,13 +105,13 @@ export function BuildingForm({ building, onSaved, onCancel }: { building?: Build
     <FormError>{formError}</FormError>
     <div className="buildings-form-actions">
       <RoomsButton type="submit" disabled={save.isPending}>Lưu{save.isPending && <Spinner label="Đang lưu" />}</RoomsButton>
-      {onCancel && <RoomsButton variant="outline" onClick={onCancel}>Hủy</RoomsButton>}
+      {onCancel && <RoomsButton variant="outline" disabled={save.isPending} onClick={onCancel}>Hủy</RoomsButton>}
     </div>
   </form>
 }
 
 // Manager edits amenities and description of his own building only (BLD-02).
-export function BuildingNotesForm({ building }: { building: BuildingView }) {
+export function BuildingNotesForm({ building, onSaved, onCancel }: { building: BuildingView; onSaved?(): void; onCancel?(): void }) {
   const queryClient = useQueryClient()
   const [formError, setFormError] = useState('')
   const [saved, setSaved] = useState(false)
@@ -125,6 +125,7 @@ export function BuildingNotesForm({ building }: { building: BuildingView }) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['buildings'] })
       setSaved(true)
+      onSaved?.()
     },
   })
 
@@ -140,13 +141,14 @@ export function BuildingNotesForm({ building }: { building: BuildingView }) {
 
   return <>
     {saved && <p className="buildings-notice" role="status">Đã lưu.</p>}
-    <form noValidate className="buildings-form" onSubmit={handleSubmit(onSubmit)}>
+    <form noValidate aria-busy={isSubmitting} className="buildings-form" onSubmit={handleSubmit(onSubmit)}>
       <Controller control={control} name="amenities" render={({ field }) => <AmenityField value={field.value} onChange={field.onChange} />} />
       <LegacyAmenities building={building} />
       <TextAreaField label="Mô tả" rows={4} error={errors.description?.message} {...register('description')} />
       <FormError>{formError}</FormError>
       <div className="buildings-form-actions">
         <RoomsButton type="submit" disabled={isSubmitting}>Lưu{isSubmitting && <Spinner label="Đang lưu" />}</RoomsButton>
+        {onCancel && <RoomsButton variant="outline" disabled={isSubmitting} onClick={onCancel}>Hủy</RoomsButton>}
       </div>
     </form>
   </>

@@ -18,6 +18,37 @@ async function detail(data = detailFixture(), extra = []) {
   return app
 }
 
+test('UI-13/CON-13/CON-14: staff edit occupants, vehicles and contract services inside separate modals', async () => {
+  const data = detailFixture({ vehicles: [{ id: 61, plate: '29A12345', type: 'MOTORBIKE', serviceId: 6, registeredAt: '2027-01-31', removedAt: null, isActive: true }] })
+  const app = await detail(data, [
+    { prefix: '/contracts/31/occupants/51', method: 'PATCH', handler: () => ok(data.occupants[0]) },
+    { prefix: '/contracts/31/vehicles/61', method: 'PATCH', handler: () => ok(data.vehicles[0]) },
+    { prefix: '/contracts/31/services', method: 'PATCH', handler: () => ok([]) },
+    { prefix: '/services?', handler: () => collection([{ id: 6, name: 'Gửi xe', unit: 'VEHICLE', isActive: true }]) },
+  ])
+  try {
+    const modal = () => find(app.container, node => node.tagName === 'DIALOG' && node.hasAttribute('open'))[0]
+    for (const [label, path, field, expected] of [
+      ['Sửa người ở', '/contracts/31/occupants/51', 'fullName', 'Test signer'],
+      ['Sửa xe', '/contracts/31/vehicles/61', 'plate', '29A12345'],
+      ['Sửa dịch vụ hợp đồng', '/contracts/31/services'],
+    ]) {
+      await until(() => buttonByText(app.container, label), label)
+      dispatch(app.container, buttonByText(app.container, label), 'click')
+      await until(modal, 'edit dialog')
+      if (field) assert.equal(byName(modal(), field).value, expected)
+      dispatch(app.container, buttonByText(modal(), 'Hủy'), 'click')
+      await until(() => !modal(), 'cancel')
+      assert.ok(!app.calls.some(call => call.method === 'PATCH' && call.url.endsWith(path)))
+      dispatch(app.container, buttonByText(app.container, label), 'click')
+      await until(modal, 'reopened dialog')
+      dispatch(app.container, find(modal(), node => node.tagName === 'FORM')[0], 'submit')
+      await until(() => !modal(), 'closed after save')
+      assert.equal(app.calls.filter(call => call.method === 'PATCH' && call.url.endsWith(path)).length, 1)
+    }
+  } finally { await app.stop() }
+})
+
 test('FE-P3-05/CON-22/Q-15: print renders server content as text, mandatory draft banner and window.print', async () => {
   let printed = 0
   const previous = window.print

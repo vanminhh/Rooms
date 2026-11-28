@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { RoomsButton, RoomsHeader, RoomsFooter, LanguageSwitch, SectionHeading, StatusBadge, FilterChip, ElevatedCard, IllustrationLabel, RoomSearch, RoomAccordion, ImageJourney, FeatureList, FloorPlan, QuoteCarousel, CostBreakdown, Reveal, SmoothScroll, Preloader, TextField, PasswordField, Checkbox, FormError, Spinner, ConfirmDialog, ImageUploader } from '../components'
+import { RoomsButton, RoomsHeader, RoomsFooter, LanguageSwitch, SectionHeading, StatusBadge, FilterChip, ElevatedCard, IllustrationLabel, RoomSearch, RoomAccordion, ImageJourney, FeatureList, FloorPlan, QuoteCarousel, CostBreakdown, Reveal, SmoothScroll, Preloader, TextField, PasswordField, Checkbox, FormError, Spinner, ConfirmDialog, EditDialog, ImageUploader } from '../components'
 import type { JourneySlide, RoomCardData, RoomFeature, PlanArea } from '../components'
 import { formatMoney } from '../shared/formatters'
 
@@ -57,6 +57,8 @@ export default function ComponentPreview() {
   const [signingIn, setSigningIn] = useState(false)
   const [signInError, setSignInError] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [editingRoom, setEditingRoom] = useState(false)
+  const [roomCode, setRoomCode] = useState('203')
   const [confirming, setConfirming] = useState(false)
   const [photos, setPhotos] = useState([{ id: 1, url: interior, alt: 'Phòng mẫu nhìn từ cửa' }, { id: 2, url: exterior, alt: '' }])
   const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined)
@@ -168,6 +170,20 @@ export default function ComponentPreview() {
           </Sample>
           <Sample id="dialog" number="12" name="Hộp xác nhận" hint="ConfirmDialog · Tab giữ trong hộp, Escape hoặc Hủy trả focus về nút đã mở; nút xác nhận chỉ nhận một lần khi đang xử lý." code={'<ConfirmDialog\n  open={open}\n  title="Khóa phòng 101?"\n  description="Còn 2 lịch hẹn chưa xử lý."\n  confirmLabel="Khóa phòng"\n  pending={pending}\n  onConfirm={lockRoom}\n  onClose={() => setOpen(false)}\n/>'}>
             <RoomsButton variant="outline" onClick={() => setDialogOpen(true)}>Mở hộp xác nhận</RoomsButton>
+            <RoomsButton variant="outline" aria-haspopup="dialog" onClick={() => setEditingRoom(true)}>Sửa phòng {roomCode}</RoomsButton>
+            {editingRoom && <EditDialog title={`Sửa phòng ${roomCode}`} onClose={() => setEditingRoom(false)}>
+              <form onSubmit={event => {
+                event.preventDefault()
+                setRoomCode(String(new FormData(event.currentTarget).get('code')))
+                setEditingRoom(false)
+              }}>
+                <TextField name="code" label="Mã phòng" defaultValue={roomCode} required maxLength={10} />
+                <div className="rooms-dialog-actions">
+                  <RoomsButton variant="outline" onClick={() => setEditingRoom(false)}>Hủy</RoomsButton>
+                  <RoomsButton type="submit">Lưu</RoomsButton>
+                </div>
+              </form>
+            </EditDialog>}
             <ConfirmDialog open={dialogOpen} title="Khóa phòng 101?" description="Còn 2 lịch hẹn chưa xử lý. Phòng sẽ không nhận lịch mới sau khi khóa." confirmLabel="Khóa phòng" cancelLabel="Giữ mở" pending={confirming} onConfirm={confirmDemo} onClose={() => setDialogOpen(false)} />
           </Sample>
           <Sample id="uploader" number="13" name="Tải ảnh" hint="ImageUploader · Chặn file quá dung lượng hoặc sai định dạng trước onUpload; giới hạn số ảnh; sắp xếp bằng nút Lên và Xuống." code={'<ImageUploader\n  images={photos}  // { id, url, alt }[]\n  maxImages={10}\n  maxBytes={5_000_000}\n  accept="image/jpeg,image/png,image/webp"\n  onUpload={uploadPhoto}\n  onDelete={deletePhoto}\n  onReorder={reorderPhotos}\n/>'}>

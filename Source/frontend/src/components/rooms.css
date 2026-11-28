@@ -273,6 +273,23 @@
 .rooms-dialog-description { margin-top: 14px; color: var(--rooms-muted); font-size: 13px; }
 .rooms-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 26px; }
 .rooms-dialog-actions .rooms-button { flex: 1 1 140px; justify-content: center; }
+.rooms-edit-dialog {
+  width: min(580px, calc(100% - 28px));
+  max-height: 84vh;
+  max-height: 84dvh;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 16px 75px color-mix(in srgb, var(--rooms-ink) 22%, transparent);
+}
+.rooms-edit-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.rooms-edit-dialog::backdrop { background: rgb(16 42 38 / 36%); }
+body:has(.rooms-edit-dialog[open]) { overflow: hidden; }
+.rooms-edit-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--rooms-line); }
+.rooms-edit-dialog-head .rooms-dialog-title { font-size: 24px; }
+.rooms-edit-dialog-head .rooms-button { flex: none; justify-content: center; width: 44px; min-height: 44px; padding: 0; font-size: 22px; line-height: 1; }
+.rooms-edit-dialog-body { min-width: 0; overflow: auto; overscroll-behavior: contain; padding: 20px; }
+.rooms-theme .rooms-edit-dialog-body form { max-width: 100%; margin: 0; }
 .rooms-uploader { position: relative; display: grid; gap: 16px; min-width: 0; }
 .rooms-uploader-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .rooms-uploader-hint { font-size: 12px; font-weight: 500; color: var(--rooms-muted); }

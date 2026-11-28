@@ -1,5 +1,15 @@
 # Phase UI · Tiến độ
 
+## 28/11/2026 · Popup chỉnh sửa trong khu quản lý (UI-13, KIT-05, KIT-07)
+
+- Nút Sửa trên phòng, tòa, dịch vụ của tòa, người ở, xe và dịch vụ hợp đồng mở cùng một kiểu hộp thoại. Tiêu đề sửa phòng có cả tên tòa trong chế độ xem nhiều tòa. Boss sửa toàn bộ thông tin tòa, Quản lý sửa tiện ích và mô tả theo BLD-02. Đăng ký xe dùng chung biểu mẫu với sửa xe nên cũng mở trong popup.
+- Bộ giao diện cập nhật `components/EditDialog.tsx`, `components/index.ts`, `components/rooms.css`, hướng dẫn và trang mẫu `pages/ComponentPreview.tsx`. Màn vận hành cập nhật `RoomInspector.tsx`, `RoomForm.tsx`, `BuildingDetailPage.tsx`, `BuildingForm.tsx`, `ServicesPanel.tsx`, `ServiceForm.tsx`, `StaffContractRegistrations.tsx` và `OccupantForm.tsx`. Các đường dẫn mã nằm dưới `Source/frontend/src/`.
+- Ca hồi quy ở `p2/cp5-buildings-services.test.mjs`, `p2/cp7-rooms.test.mjs` và `p3/fe05-07-detail-print.test.mjs` kiểm tra mở đúng bản ghi, hủy, giữ dữ liệu khi API trả lỗi và đóng sau khi lưu. Các DOM phục vụ test hỗ trợ thao tác mở và đóng dialog trong `p2/cp8-images.test.mjs` và `p2/public-dom.mjs`.
+- Đã thử trên trình duyệt tại `/components.html#dialog`. Escape bỏ mã phòng vừa nhập và đưa focus về nút Sửa. Lưu cập nhật mã trong bản mẫu và đóng popup. Ở viewport 360 px, hộp rộng 326 px, hai mép tại 17 px và 343 px. Nút Hủy cũng trả focus về nút mở.
+- Trang `/ql/phong` trong phiên duyệt kiểm tra chuyển đến màn đăng nhập quản lý. Các luồng Lưu thật của frontend được kiểm tra với phản hồi API giả lập, gồm cả từ chối lưu và thử lại.
+- Lint và build đạt. Vite cảnh báo có gói trên 500 kB sau minify. Nhóm kiểm tra trực tiếp đạt 104/104. Hai tệp ngôn ngữ gặp lỗi hết bộ nhớ ở lần chạy song song. Khi chạy tuần tự toàn bộ danh sách test frontend, kết quả đạt 1.113/1.113, 0 lỗi, 0 bỏ qua trong 383,2 giây.
+- Kiểm tay trong tài khoản nhân viên: mở Phòng → Sửa thông tin hoặc Chi tiết tòa → Sửa, đổi một trường rồi Hủy và mở lại để so sánh. Trên điện thoại, cuộn bên trong biểu mẫu dài đến nút Lưu.
+
 ## 28/11/2026 · Ô chọn yêu cầu và lưới phòng theo tòa (UI-13, KIT-05, ROOM-01)
 
 - Trên trang Yêu cầu, hai ô Loại yêu cầu và Trạng thái dùng cùng kiểu với ô Tòa, kể cả danh sách mở trên trình duyệt hỗ trợ. Hai ô tự xuống dòng khi màn hình hẹp. Khi chọn Gia hạn và Đã duyệt, truy vấn gửi cả hai điều kiện cùng tòa đang xem.

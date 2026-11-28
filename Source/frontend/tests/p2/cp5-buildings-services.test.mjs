@@ -55,6 +55,8 @@ class FakeText extends FakeNode {
   set textContent(v) { this.nodeValue = v }
 }
 class FakeElement extends FakeNode {
+  showModal() { this.setAttribute('open', '') }
+  close() { this.removeAttribute('open') }
   constructor(tag, doc) {
     super(1, tag.toUpperCase(), doc)
     this.tagName = tag.toUpperCase(); this.attributes = {}; this.listeners = []; this.namespaceURI = 'http://www.w3.org/1999/xhtml'
@@ -628,17 +630,34 @@ test('SVC-01: creating a service sends buildingId/name/unit; the unit select off
   await app.stop()
 })
 
-test('SVC-01: editing a service hides the unit select (fixed after creation) and PATCHes name only, never unit', async () => {
+test('SVC-01/UI-13: editing a service opens a modal, hides its fixed unit and PATCHes name only', async t => {
   const service = { id: 9, buildingId: 5, name: 'Wifi', unit: 'ROOM', isActive: true, hasCurrentRate: true }
-  const calls = fakeFetch([{ prefix: '/services/9', method: 'PATCH', handler: () => ok({ ...service, name: 'Wifi tốc độ cao' }) }])
-  const app = await mount(withQuery(React.createElement(ServiceForm, { buildingId: 5, service, onClose: () => {} })))
-  assert.equal(byName(app.container, 'unit'), undefined, 'unit must not be editable once the service exists')
-  fill(app.container, byName(app.container, 'name'), 'Wifi tốc độ cao')
-  dispatch(app.container, find(app.container, n => n.tagName === 'FORM')[0], 'submit')
-  await wait(30)
-  assert.equal(calls.length, 1)
-  assert.deepEqual(JSON.parse(calls[0].body), { name: 'Wifi tốc độ cao' }, 'unit must never be in the edit payload')
-  await app.stop()
+  let completeSave
+  const response = new Promise(resolve => { completeSave = resolve })
+  const calls = fakeFetch([
+    { prefix: '/services?', method: 'GET', handler: () => ok([service], pageMeta([service])) },
+    { prefix: '/services/9', method: 'PATCH', handler: () => response },
+  ])
+  const app = await mount(withQuery(React.createElement(ServicesPanel, { buildingId: 5, canManage: true })))
+  try {
+    await t.waitFor(() => assert.ok(buttonByText(app.container, 'Sửa')))
+    assert.equal(byName(app.container, 'name'), undefined)
+    dispatch(app.container, buttonByText(app.container, 'Sửa'), 'click')
+    const getDialog = () => find(app.container, n => n.tagName === 'DIALOG' && n.hasAttribute('open'))[0]
+    await t.waitFor(() => assert.ok(getDialog()))
+    const dialog = getDialog()
+    assert.equal(byName(dialog, 'unit'), undefined, 'unit must not be editable once the service exists')
+    fill(app.container, byName(dialog, 'name'), 'Wifi tốc độ cao')
+    const form = find(dialog, n => n.tagName === 'FORM')[0]
+    dispatch(app.container, form, 'submit')
+    await t.waitFor(() => assert.equal(form.getAttribute('aria-busy'), 'true'))
+    dispatch(app.container, find(dialog, n => n.getAttribute('aria-label') === 'Đóng biểu mẫu')[0], 'click')
+    await wait(20)
+    assert.ok(getDialog(), 'the form stays open while the PATCH is in flight')
+    completeSave(ok({ ...service, name: 'Wifi tốc độ cao' }))
+    await t.waitFor(() => assert.ok(!getDialog()))
+    assert.deepEqual(calls.filter(c => c.method === 'PATCH').map(c => JSON.parse(c.body)), [{ name: 'Wifi tốc độ cao' }])
+  } finally { await app.stop() }
 })
 
 test('SVC-04: ServicesPanel locks a service softly (PATCH isActive:false), never a DELETE, and shows "Chưa có giá"/"Đã khóa"', async () => {
@@ -693,6 +712,47 @@ test('Q5 CP-4: a valid id whose list comes back empty shows "Không tìm thấy 
   assert.ok(app.container.textContent.includes('Không tìm thấy tòa nhà'))
   await app.stop()
 })
+
+for (const [user, label] of [[BOSS, 'Sửa thông tin tòa'], [MANAGER, 'Sửa tiện ích và mô tả']]) {
+  test(`UI-13/BLD-02: ${user.role} edits a building in a modal and can retry without losing the draft`, async t => {
+    let building = baseBuilding()
+    let reject = true
+    const calls = fakeFetch([
+      { prefix: '/buildings?', method: 'GET', handler: () => ok([building], pageMeta([building])) },
+      { prefix: '/managers?', handler: () => ok([building.manager], pageMeta([building.manager])) },
+      { prefix: '/buildings/5', method: 'PATCH', handler: call => {
+        if (reject) return fail(409, 'CONFLICT_STATE', 'Chưa lưu được thay đổi')
+        building = { ...building, ...JSON.parse(call.body) }
+        return ok(building)
+      } },
+    ])
+    const app = await mount(withStaffPage({ children: React.createElement(BuildingDetailPage), user, routePath: '/ql/toa-nha/5', routePattern: '/ql/toa-nha/:id' }))
+    try {
+      await t.waitFor(() => assert.ok(buttonByText(app.container, label)))
+      assert.equal(byName(app.container, 'description'), undefined)
+      dispatch(app.container, buttonByText(app.container, label), 'click')
+      const getDialog = () => find(app.container, n => n.tagName === 'DIALOG' && n.hasAttribute('open'))[0]
+      await t.waitFor(() => assert.ok(getDialog()))
+      const dialog = getDialog()
+      assert.equal(Boolean(byName(dialog, 'managerId')), user.role === 'BOSS')
+      const description = byName(dialog, 'description')
+      assert.equal(description.value, building.description)
+      fill(app.container, description, 'Mô tả mới')
+      const form = find(dialog, n => n.tagName === 'FORM')[0]
+      dispatch(app.container, form, 'submit')
+      await t.waitFor(() => assert.ok(dialog.textContent.includes('Chưa lưu được thay đổi')))
+      assert.equal(getDialog(), dialog)
+      assert.equal(description.value, 'Mô tả mới')
+      reject = false
+      dispatch(app.container, form, 'submit')
+      await t.waitFor(() => assert.ok(!getDialog()))
+      await t.waitFor(() => assert.ok(app.container.textContent.includes('Mô tả mới')))
+      const patches = calls.filter(call => call.method === 'PATCH')
+      assert.equal(patches.length, 2)
+      if (user.role === 'MANAGER') assert.deepEqual(JSON.parse(patches[1].body), { amenities: ['ELEVATOR'], description: 'Mô tả mới' })
+    } finally { await app.stop() }
+  })
+}
 
 test('Q5 CP-4: Boss requests includeInactive=true, buildingId=<id> and limit=1 for the detail page', async () => {
   const calls = fakeFetch([{ prefix: '/buildings', handler: () => ok([baseBuilding({ pendingViewingCount: 4 })], pageMeta([1])) }])

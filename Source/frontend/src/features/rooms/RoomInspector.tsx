@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ConfirmDialog, FormError, RoomsButton, Spinner, StatusBadge } from '../../components'
+import { ConfirmDialog, EditDialog, FormError, RoomsButton, Spinner, StatusBadge } from '../../components'
 import { RoomPriceDialog } from '../pricing/RoomPriceDialog'
 import { formatDate, formatMoney } from '../../shared/formatters'
 import { approvalStatusLabels, derivedApprovalLabels, roomStatusLabels } from '../../shared/status-labels'
@@ -94,7 +94,7 @@ export function RoomInspector({ room, buildingLabel }: { room: RoomGridItem; bui
     </div>}
 
     <div className="staff-room-actions">
-      <RoomsButton variant="outline" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Đóng form sửa' : 'Sửa thông tin'}</RoomsButton>
+      <RoomsButton variant="outline" aria-haspopup="dialog" onClick={() => setEditing(true)}>Sửa thông tin</RoomsButton>
       <RoomsButton variant="outline" aria-expanded={showImages} onClick={() => setShowImages(!showImages)}>{showImages ? 'Đóng ảnh phòng' : 'Ảnh phòng'}</RoomsButton>
       <RoomsButton variant="outline" onClick={() => void openToggle('isActive', !room.isActive)}>{room.isActive ? 'Khóa phòng' : 'Mở khóa phòng'}</RoomsButton>
       <RoomsButton variant="outline" onClick={() => void openToggle('underMaintenance', !room.underMaintenance)}>{room.underMaintenance ? 'Tắt bảo trì' : 'Bật bảo trì'}</RoomsButton>
@@ -105,7 +105,9 @@ export function RoomInspector({ room, buildingLabel }: { room: RoomGridItem; bui
     {/* Gallery loads only when opened: opening, unlocking or turning maintenance off must not call GET /rooms/:id (ROOM-09). */}
     {showImages && <RoomImages roomId={room.id} />}
 
-    {editing && <RoomEditPanel room={room} onDone={() => setEditing(false)} />}
+    {editing && <EditDialog title={`Sửa phòng ${room.code}${buildingLabel ? ` · ${buildingLabel}` : ''}`} onClose={() => setEditing(false)}>
+      <RoomEditPanel room={room} onDone={() => setEditing(false)} />
+    </EditDialog>}
 
     {dialog && copy && <ConfirmDialog
       open

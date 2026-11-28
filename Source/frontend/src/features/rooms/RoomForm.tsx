@@ -77,7 +77,7 @@ export function RoomForm({ buildingId, room, onSaved, onCancel }: { buildingId: 
     }
   }
 
-  return <form noValidate className="staff-room-form" onSubmit={handleSubmit(onSubmit)}>
+  return <form noValidate aria-busy={save.isPending} className="staff-room-form" onSubmit={handleSubmit(onSubmit)}>
     <TextField label="Mã phòng" autoComplete="off" error={errors.code?.message} {...register('code')} />
     <TextField label="Tầng" type="number" inputMode="numeric" min={1} error={errors.floor?.message} {...register('floor', { valueAsNumber: true })} />
     <TextField label="Diện tích (m²)" type="number" inputMode="decimal" step="0.1" min={0.1} max={9999.9} error={errors.areaM2?.message} {...register('areaM2', { valueAsNumber: true })} />
@@ -97,7 +97,7 @@ export function RoomForm({ buildingId, room, onSaved, onCancel }: { buildingId: 
     <FormError>{formError}</FormError>
     <div className="staff-room-form-actions">
       <RoomsButton type="submit" disabled={save.isPending}>Lưu{save.isPending && <Spinner label="Đang lưu" />}</RoomsButton>
-      <RoomsButton variant="outline" onClick={onCancel}>Hủy</RoomsButton>
+      <RoomsButton variant="outline" disabled={save.isPending} onClick={onCancel}>Hủy</RoomsButton>
     </div>
   </form>
 }

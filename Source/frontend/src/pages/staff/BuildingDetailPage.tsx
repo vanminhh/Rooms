@@ -1,15 +1,31 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
-import { FormError, RoomsButton, SectionHeading, Spinner } from '../../components'
+import { EditDialog, FormError, RoomsButton, SectionHeading, Spinner } from '../../components'
 import { useAuth } from '../../app/auth-context'
 import { BuildingForm, BuildingNotesForm } from '../../features/buildings/BuildingForm'
 import { BuildingLockControl } from '../../features/buildings/BuildingLockControl'
-import { listBuildings } from '../../features/buildings/api'
+import { listBuildings, type BuildingView } from '../../features/buildings/api'
 import { getPublicFilters, publicQueryKeys } from '../../features/public/api'
 import { labelOf } from '../../features/public/attributes'
 import { managerText, waterModeLabels } from '../../features/buildings/labels'
 import { ServicesPanel } from '../../features/buildings/ServicesPanel'
 import '../../features/buildings/buildings.css'
+
+function BuildingEditor({ building, isBoss }: { building: BuildingView; isBoss: boolean }) {
+  const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
+  return <>
+    <RoomsButton variant="outline" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      {isBoss ? 'Sửa thông tin tòa' : 'Sửa tiện ích và mô tả'}
+    </RoomsButton>
+    {open && <EditDialog title={`Sửa tòa ${building.code} · ${building.name}`} onClose={close}>
+      {isBoss
+        ? <BuildingForm key={building.updatedAt} building={building} onSaved={close} onCancel={close} />
+        : <BuildingNotesForm building={building} onSaved={close} onCancel={close} />}
+    </EditDialog>}
+  </>
+}
 
 // Staff building detail (BLD-02, BLD-03, BLD-06). There is no GET /buildings/:id in the API, so the page
 // reads the building through the list filtered by id and takes the first row (Q5 CP-4).
@@ -61,15 +77,10 @@ export function BuildingDetailPage() {
       <div><dt>Mô tả</dt><dd>{building.description ?? 'Chưa có mô tả'}</dd></div>
     </dl>
 
-    {isBoss ? <>
-      <SectionHeading>Sửa thông tin tòa</SectionHeading>
-      {/* Keyed by updatedAt: after a lock or a save the form restarts from the server values, so a stale managerId is never sent back. */}
-      <BuildingForm key={building.updatedAt} building={building} />
+    <BuildingEditor key={building.id} building={building} isBoss={isBoss} />
+    {isBoss && <>
       <SectionHeading>Khóa hoặc mở khóa</SectionHeading>
       <BuildingLockControl building={building} />
-    </> : <>
-      <SectionHeading>Tiện ích và mô tả</SectionHeading>
-      <BuildingNotesForm building={building} />
     </>}
 
     <ServicesPanel buildingId={building.id} canManage={isBoss} />

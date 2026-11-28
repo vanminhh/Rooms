@@ -48,7 +48,7 @@ export function ServiceForm({ buildingId, service, onClose }: { buildingId: numb
     }
   }
 
-  return <form noValidate className="buildings-form" onSubmit={handleSubmit(onSubmit)}>
+  return <form noValidate aria-busy={save.isPending} className="buildings-form" onSubmit={handleSubmit(onSubmit)}>
     <TextField label="Tên dịch vụ" autoComplete="off" error={errors.name?.message} {...register('name')} />
     {!service && <SelectField label="Đơn vị tính" error={errors.unit?.message} {...register('unit')}>
       <option value="">Chọn đơn vị tính</option>
@@ -57,7 +57,7 @@ export function ServiceForm({ buildingId, service, onClose }: { buildingId: numb
     <FormError>{formError}</FormError>
     <div className="buildings-form-actions">
       <RoomsButton type="submit" disabled={save.isPending}>Lưu{save.isPending && <Spinner label="Đang lưu" />}</RoomsButton>
-      <RoomsButton variant="outline" onClick={onClose}>Hủy</RoomsButton>
+      <RoomsButton variant="outline" disabled={save.isPending} onClick={onClose}>Hủy</RoomsButton>
     </div>
   </form>
 }

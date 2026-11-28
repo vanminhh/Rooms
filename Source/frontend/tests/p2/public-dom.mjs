@@ -40,6 +40,8 @@ class FakeText extends FakeNode {
   set textContent(v) { this.nodeValue = v }
 }
 class FakeElement extends FakeNode {
+  showModal() { this.setAttribute('open', '') }
+  close() { this.removeAttribute('open') }
   constructor(tag, doc) {
     super(1, tag.toUpperCase(), doc)
     this.tagName = tag.toUpperCase(); this.attributes = {}; this.listeners = []; this.namespaceURI = 'http://www.w3.org/1999/xhtml'

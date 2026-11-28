@@ -58,6 +58,8 @@ class FakeText extends FakeNode {
   set textContent(v) { this.nodeValue = v }
 }
 class FakeElement extends FakeNode {
+  showModal() { this.setAttribute('open', '') }
+  close() { this.removeAttribute('open') }
   constructor(tag, doc) {
     super(1, tag.toUpperCase(), doc)
     this.tagName = tag.toUpperCase(); this.attributes = {}; this.listeners = []; this.namespaceURI = 'http://www.w3.org/1999/xhtml'
@@ -583,7 +585,8 @@ test('ROOM-01/UI-03/SCOPE-02: identical room numbers belong to separate building
   ]
   for (const [role, selection] of [['BOSS', 'all'], ['MANAGER', null]]) {
     const calls = fakeFetch([
-      { prefix: '/rooms/32', handler: () => ok(baseRoomView(rows[2])) },
+      { prefix: '/rooms/32', method: 'GET', handler: () => ok(baseRoomView(rows[2])) },
+      { prefix: '/rooms/32', method: 'PATCH', handler: call => ok(baseRoomView({ ...rows[2], ...JSON.parse(call.body) })) },
       { prefix: '/rooms?', handler: () => ok(rows, pageMeta(rows)) },
     ])
     const app = await mount(withSelection(React.createElement(RoomsPage), selection, { ...BOSS_USER, role, buildings }))
@@ -603,8 +606,25 @@ test('ROOM-01/UI-03/SCOPE-02: identical room numbers belong to separate building
       await t.waitFor(() => assert.equal(card.getAttribute('aria-pressed'), 'true'))
       assert.equal(buttons(section(km, 'Tầng 1'))[0].getAttribute('aria-pressed'), 'false')
       assert.ok(app.container.textContent.includes('TB · Trúc Bạch · Tầng 1'))
+      assert.equal(byName(app.container, 'code'), undefined)
       dispatch(app.container, buttonByText(app.container, 'Sửa thông tin'), 'click')
       await t.waitFor(() => assert.ok(calls.some(call => call.url.endsWith('/rooms/32'))))
+      const modal = find(app.container, n => n.tagName === 'DIALOG' && n.hasAttribute('open'))[0]
+      assert.match(modal.textContent, /Sửa phòng 101 · TB · Trúc Bạch/)
+      await t.waitFor(() => assert.equal(byName(modal, 'code')?.value, '101'))
+      fill(app.container, byName(modal, 'code'), '105')
+      dispatch(app.container, buttonByText(modal, 'Hủy'), 'click')
+      await t.waitFor(() => assert.ok(!byName(app.container, 'code')))
+      assert.ok(calls.every(call => call.method === 'GET'))
+      dispatch(app.container, buttonByText(app.container, 'Sửa thông tin'), 'click')
+      await t.waitFor(() => assert.equal(byName(app.container, 'code')?.value, '101'))
+      const reopened = find(app.container, n => n.tagName === 'DIALOG')[0]
+      fill(app.container, byName(reopened, 'code'), '106')
+      dispatch(app.container, find(reopened, n => n.tagName === 'FORM')[0], 'submit')
+      await t.waitFor(() => assert.ok(!byName(app.container, 'code')))
+      const patch = calls.find(call => call.method === 'PATCH')
+      assert.ok(patch.url.endsWith('/rooms/32'))
+      assert.equal(JSON.parse(patch.body).code, '106')
     } finally { await app.stop() }
   }
 })

@@ -22,7 +22,7 @@ const schema = (t: I18nValue['t']) => z.object({
 })
 type Values = z.infer<ReturnType<typeof schema>>
 
-export function OccupantForm({ contractId, tenant = false, current, onSaved }: { contractId: number; tenant?: boolean; current?: OccupantView; onSaved?(): void }) {
+export function OccupantForm({ contractId, tenant = false, current, onSaved, onCancel }: { contractId: number; tenant?: boolean; current?: OccupantView; onSaved?(): void; onCancel?(): void }) {
   const { t, lang } = useI18n()
   const client = useQueryClient()
   const action = useContractAction()
@@ -35,7 +35,7 @@ export function OccupantForm({ contractId, tenant = false, current, onSaved }: {
   const { register, trigger, handleSubmit, reset, setError, formState: { errors } } = useForm<Values>({ resolver: zodResolver(schema(t)),
     defaultValues: { fullName: current?.fullName ?? '', phone: current?.phone ?? '', dateOfBirth: current?.dateOfBirth ?? '', idNumber: '', moveInDate: current?.moveInDate ?? todayHanoi(), moveOutDate: current?.moveOutDate ?? '' } })
   useValidationLanguage(lang, errors, trigger)
-  return <form className="contracts-form" noValidate onSubmit={handleSubmit(values => void action.run(async () => {
+  return <form className="contracts-form" noValidate aria-busy={action.pending || frontBusy || backBusy} onSubmit={handleSubmit(values => void action.run(async () => {
     if (frontBusy || backBusy) return
     setSaved(false)
     const input = { fullName: values.fullName, phone: values.phone || null, dateOfBirth: values.dateOfBirth || null, idNumber: values.idNumber || undefined,
@@ -58,6 +58,7 @@ export function OccupantForm({ contractId, tenant = false, current, onSaved }: {
       <PrivateUploadField key={`front-${uploadsVersion}`} contractId={contractId} purpose="ID_PHOTO" tenant={tenant} label={t('contracts.frontOptional')} value={front} onChange={setFront} onBusy={setFrontBusy} />
       <PrivateUploadField key={`back-${uploadsVersion}`} contractId={contractId} purpose="ID_PHOTO" tenant={tenant} label={t('contracts.backOptional')} value={back} onChange={setBack} onBusy={setBackBusy} />
       <RoomsButton type="submit" disabled={action.pending || frontBusy || backBusy}>{action.pending ? t('contracts.saving') : current ? t('contracts.saveOccupant') : t('contracts.addOccupant')}</RoomsButton>
+      {onCancel && <RoomsButton variant="outline" disabled={frontBusy || backBusy} onClick={onCancel}>{t('common.cancel')}</RoomsButton>}
     </fieldset>
     {saved && <p role="status">{t('contracts.occupantAdded')}</p>}
     {action.error && <FormError>{action.error}</FormError>}

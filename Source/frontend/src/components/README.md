@@ -141,3 +141,6 @@ Ba dependency hiệu ứng `lenis`, `motion`, `three` dùng cùng phiên bản v
 Chưa đo bộ nhớ GPU hoặc hiệu năng trên điện thoại thật. Gói Three.js tải riêng 529,78 kB trước gzip (132,66 kB nén); Vite còn cảnh báo kích thước gói này. Xem kết quả và đề xuất bước tiếp theo ở `../../../../Artifacts/reviews/2026-10-25-rooms-components-review.md`.
 
 
+## EditDialog
+
+Biểu mẫu chỉnh sửa của nhân viên mở trong `EditDialog` với tiêu đề chỉ rõ mục đang sửa. Mount hộp thoại khi người dùng bấm Sửa, truyền `title`, `onClose` và biểu mẫu vào `children`. Đặt `aria-busy` lên form và khóa nút Hủy trong lúc đang lưu. Chỉ gọi `onClose` sau khi lưu thành công hoặc người dùng hủy. Mẫu tương tác có ở `/components.html#dialog`.

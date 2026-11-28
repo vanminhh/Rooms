@@ -86,6 +86,8 @@ Cả 3 app · hero theo Stitch · loại phòng/giường/WC/hướng để Đ�
 
 - [?] **UI-13 · Lưới phòng và bộ lọc yêu cầu**. Đã tách các phòng cùng tầng theo tòa và dùng chung kiểu ô chọn cho tòa, loại yêu cầu và trạng thái. Chờ chủ dự án kiểm tay hai màn trên tài khoản nhân viên. Xem [tiến độ](PROGRESS.md).
 
+- [?] **UI-13 · Popup chỉnh sửa**. Đã chuyển các biểu mẫu sửa phòng, tòa, dịch vụ, người ở và xe sang hộp thoại chung. Chờ chủ dự án kiểm tay trong tài khoản nhân viên. Xem [tiến độ](PROGRESS.md).
+
 ## Đợt 2 · Trang công khai (cần UI-02, UI-03)
 
 - [?] **UI-20** Trang chủ, phần trên: hero 2 cột (nhãn nhỏ, tiêu đề "Một nơi ở *vừa vặn* giữa phố.", đoạn giới thiệu, nút "Tìm phòng trống" → `/phong`; ẩn "Trải nghiệm mô hình 3D"), 3 số liệu theo UI-02 hoặc tính từ `/public/locations`, ảnh `hero-building.webp` + nhãn "Ảnh minh họa" + thẻ "Còn N phòng trống"; thanh lọc dưới hero: Quận/Khu vực, Khoảng giá, nút "Lọc phòng trống" → `/phong?district=&minPrice=&maxPrice=`.

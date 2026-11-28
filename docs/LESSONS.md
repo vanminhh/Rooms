@@ -171,3 +171,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - `PlaceholderPage` must stay a hook-free wrapper that returns `<PublicHomePage />` (a Q4-A test calls it as a plain function); put anything for "/" inside `PublicHomePage` [FE-GG-13, 28/11/2026].
 - Mount a workspace search dialog's inputs and results only while open. The hidden search field appeared alongside the seven profile/password fields in the account DOM check [UI-13, UI-08, 28/11/2026].
 - Test the staff room grid with two buildings that both have room 101 on floor 1. Grouping directly by floor merged different buildings and single-building fixtures missed it [UI-13, ROOM-01, 28/11/2026].
+- When polling for a dialog to disappear, assert a boolean presence check. Comparing a mounted fake DOM node to undefined made the polling assertion format a large cyclic React tree before the next render [UI-13, 28/11/2026].
