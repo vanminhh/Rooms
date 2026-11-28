@@ -31,3 +31,18 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+
+/* AUTH-21: "Đổi số điện thoại" on /dang-nhap-ma looks like the link next to it. */
+.rooms-theme .auth-code-actions > .auth-text-button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--rooms-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}

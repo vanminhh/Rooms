@@ -23,6 +23,7 @@ import { ForgotPasswordPage } from '../pages/public/ForgotPasswordPage'
 import { RegisterPage } from '../pages/public/RegisterPage'
 import { VerifyEmailPage } from '../pages/public/VerifyEmailPage'
 import { GoogleProfilePage } from '../pages/public/GoogleProfilePage'
+import { LoginCodePage } from '../pages/public/LoginCodePage'
 import { GuestHomePage } from '../pages/guest/GuestHomePage'
 import { GuestAccountPage } from '../pages/guest/GuestAccountPage'
 import { TenantHomePage } from '../pages/tenant/TenantHomePage'
@@ -65,6 +66,7 @@ export const routes: RouteObject[] = [
         { path: '/dang-ky', element: <RegisterPage /> },
         { path: '/xac-minh-email', element: <VerifyEmailPage /> },
         { path: '/hoan-tat-google', element: <GoogleProfilePage /> },
+        { path: '/dang-nhap-ma', element: <LoginCodePage /> },
       ] },
       { path: '/quen-mat-khau', element: <ForgotPasswordPage /> },
       { element: <RequireAuth allow="any" />, children: [{ path: '/doi-mat-khau', element: <ChangePasswordPage /> }] },

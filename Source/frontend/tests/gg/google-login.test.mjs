@@ -239,14 +239,17 @@ test('AUTH-20: a tenant links Google from the account card, then the card refres
   await app.stop()
 })
 
-test('AUTH-20: linked card shows the Google email; unlink without a password points to "Quên mật khẩu"', async () => {
-  fakeFetch([{ prefix: '/auth/me/google/unlink', handler: () => fail(409, 'CONFLICT_STATE', 'Thao tác không hợp lệ ở trạng thái hiện tại') }])
-  const app = await mountAt('/thue/tai-khoan', null, { user: USER('TENANT', { googleLinked: true, googleEmail: 'an@gmail.com' }) })
+test('AUTH-20 / D-51: linked card shows the Google email; unlinking needs no password and refreshes the account', async () => {
+  const fetches = fakeFetch([{ prefix: '/auth/me/google/unlink', handler: () => ok(USER('TENANT')) }])
+  let refreshed = 0
+  const app = await mountAt('/thue/tai-khoan', null, { user: USER('TENANT', { googleLinked: true, googleEmail: 'an@gmail.com', hasPassword: false }), refreshMe: async () => { refreshed++ } })
   assert.ok(text(app.container).includes('Đã liên kết Google.'))
   assert.ok(text(app.container).includes('an@gmail.com'))
   dispatch(app.container, find(app.container, n => n.tagName === 'BUTTON' && n.textContent.trim() === 'Bỏ liên kết')[0], 'click')
-  await until(() => text(app.container).includes('Hãy đặt mật khẩu trước khi bỏ liên kết.'), 'need password')
-  assert.equal(link(app.container, 'Quên mật khẩu?').attributes.href, '/quen-mat-khau')
+  await until(() => refreshed === 1, 'account refreshed')
+  assert.equal(fetches.filter(c => c.url.endsWith('/auth/me/google/unlink')).length, 1)
+  assert.ok(!text(app.container).includes('mật khẩu'))
+  assert.equal(link(app.container, 'Quên mật khẩu?'), undefined)
   await app.stop()
 })
 

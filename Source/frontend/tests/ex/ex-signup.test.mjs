@@ -348,7 +348,7 @@ test('AUTH-06, SCOPE-03: routes.tsx opens /toi to GUEST and TENANT only and puts
   assert.deepEqual(toi.children[0].children.map(r => r.path ?? 'index'), ['index', 'tai-khoan', 'lich-hen/:id']) // inside GuestLayout
   const pub = routes.find(r => r.element?.type?.name === 'PublicLayout')
   const guestOnly = pub.children.find(r => r.element?.type?.name === 'GuestOnly')
-  assert.deepEqual(guestOnly.children.map(r => r.path), ['/dang-nhap', '/dang-ky', '/xac-minh-email', '/hoan-tat-google']) // + AUTH-18 (D-50)
+  assert.deepEqual(guestOnly.children.map(r => r.path), ['/dang-nhap', '/dang-ky', '/xac-minh-email', '/hoan-tat-google', '/dang-nhap-ma']) // + AUTH-18 (D-50), AUTH-21 (D-51)
   const thue = routes.find(r => r.path === '/thue')
   assert.deepEqual(thue.element.props.allow, ['TENANT'])
 })

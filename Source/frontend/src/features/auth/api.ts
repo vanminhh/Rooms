@@ -22,6 +22,7 @@ export interface Me {
   facebookUrl: string | null
   googleLinked: boolean // AUTH-20
   googleEmail: string | null // AUTH-20: shown read only
+  hasPassword: boolean // D-51: false for an account made through Google, which never deals with passwords
   buildings?: MeBuilding[] // BOSS and MANAGER only
 }
 
@@ -90,6 +91,18 @@ export function verifyEmailRequest(input: { phone: string; code: string }) {
 // AUTH-13: always answers 200 with no body, whether or not the phone has an account.
 export function resendCodeRequest(input: { phone: string }) {
   return apiRequest<null>('/auth/resend-code', { method: 'POST', body: { phone: input.phone } })
+}
+
+// AUTH-21 (D-51): always 200 with no body, whether or not the phone has an account.
+export function loginCodeRequest(input: { phone: string; portal?: 'TENANT' | 'STAFF' }) {
+  return apiRequest<null>('/auth/login-code', { method: 'POST', body: { phone: input.phone, portal: input.portal } })
+}
+
+export function loginCodeVerifyRequest(input: { phone: string; code: string; portal?: 'TENANT' | 'STAFF'; remember: boolean }) {
+  return apiRequest<{ accessToken: string; user: Me }>('/auth/login-code/verify', {
+    method: 'POST',
+    body: { phone: input.phone, code: input.code, portal: input.portal, remember: input.remember },
+  })
 }
 
 export function getPublicContact() {

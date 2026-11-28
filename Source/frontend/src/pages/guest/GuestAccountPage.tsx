@@ -8,7 +8,7 @@ import '../../features/auth/auth.css'
 import '../../features/auth/forgot-password.css'
 import '../../features/auth/account.css'
 
-// /toi/tai-khoan (AUTH-09): name and phone are read only; the password can be changed.
+// /toi/tai-khoan (AUTH-09): name and phone are read only; the password can be changed, unless the account has none (D-51).
 // A guest's email is the address the sign-up code verified (AUTH-12), so it is read only; a tenant may edit theirs.
 export function GuestAccountPage() {
   const { t } = useI18n()
@@ -27,13 +27,13 @@ export function GuestAccountPage() {
           ? <TextField label={t('auth.email')} type="email" readOnly defaultValue={user.email ?? ''} />
           : <EmailForm />}
       </ElevatedCard>
-      <ElevatedCard className="auth-account-card">
+      {user?.hasPassword !== false && <ElevatedCard className="auth-account-card">
         <header className="auth-account-card-heading">
           <h3 id="account-password-title">{t('auth.changePassword')}</h3>
           <p>{t('account.passwordIntro')}</p>
         </header>
         <ChangePasswordForm afterSuccess="stay" layout="page" />
-      </ElevatedCard>
+      </ElevatedCard>}
       <GoogleLinkCard />
     </div>
   </div>

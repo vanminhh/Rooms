@@ -17,6 +17,12 @@ import { ApiError } from '../../shared/api'
 import { applyApiError } from '../../shared/form-errors'
 import '../../features/auth/auth.css'
 
+// A page that sends the user here may hand over the phone to fill in (D-51: "log in to that account").
+const statePhone = (state: unknown): string => {
+  const phone = (state as { phone?: unknown } | null)?.phone
+  return typeof phone === 'string' ? phone : ''
+}
+
 export function LoginPage() {
   const { t, lang } = useI18n()
   const { login } = useAuth()
@@ -28,7 +34,7 @@ export function LoginPage() {
   const schema = useMemo(() => loginSchema((key, params) => translate(key, params, lang)), [lang])
   const { register, trigger, handleSubmit, setError, getValues, formState: { errors, isSubmitting } } = useForm<LoginValues>({
     resolver: zodResolver(schema),
-    defaultValues: { phone: '', password: '', remember: false },
+    defaultValues: { phone: statePhone(location.state), password: '', remember: false },
   })
   useValidationLanguage(lang, errors, trigger)
   const next = safeNext(params.get('next'))
@@ -36,6 +42,7 @@ export function LoginPage() {
   const portal = portalOf(params.get('loi-vao'))
   const title = portal === 'TENANT' ? t('auth.portal.tenantTitle') : portal === 'STAFF' ? t('auth.portal.staffTitle') : t('auth.login')
   const signUpHref = next ? `/dang-ky?next=${encodeURIComponent(next)}` : '/dang-ky'
+  const codeHref = '/dang-nhap-ma' + (params.toString() ? `?${params.toString()}` : '')
   const passwordReset = (location.state as { notice?: string } | null)?.notice === 'password-reset'
   const managementHref = contact.data?.phone
     ? `tel:${contact.data.phone.replace(/[^\d+]/g, '')}`
@@ -114,6 +121,8 @@ export function LoginPage() {
             {isSubmitting ? <Spinner label={t('auth.signingIn')} /> : <span aria-hidden="true">→</span>}
           </RoomsButton>
         </form>
+        {/* AUTH-21: never at the staff entry, no staff account logs in with a code. */}
+        {portal !== 'STAFF' && <p className="auth-login-code-link"><Link to={codeHref} onClick={event => { event.preventDefault(); navigate(codeHref, { state: { phone: getValues('phone') } }) }}>{t('auth.loginCode.link')}</Link></p>}
         <GoogleLogin text="signin_with" portal={portal} remember={() => getValues('remember')} onError={setFormError} />
 
         <div className="auth-login-account-note">

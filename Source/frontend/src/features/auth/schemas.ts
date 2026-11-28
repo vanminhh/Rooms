@@ -48,6 +48,10 @@ export const verifyEmailSchema = (t: Translate) => z.object({
   code: z.string().regex(/^[0-9]{6}$/, t('auth.validation.code')),
 })
 
+// AUTH-21: the code as AUTH-13, plus "Ghi nhớ đăng nhập" as at login.
+export const loginCodeSchema = (t: Translate) => verifyEmailSchema(t).extend({ remember: z.boolean() })
+
+export type LoginCodeValues = z.infer<ReturnType<typeof loginCodeSchema>>
 export type GoogleProfileValues = z.infer<ReturnType<typeof googleProfileSchema>>
 export type RegisterValues = z.infer<ReturnType<typeof registerSchema>>
 export type VerifyEmailValues = z.infer<ReturnType<typeof verifyEmailSchema>>

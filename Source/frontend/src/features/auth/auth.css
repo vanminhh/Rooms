@@ -301,3 +301,20 @@
   pointer-events: none;
   opacity: 0.6;
 }
+
+/* AUTH-21: "Đăng nhập bằng mã qua email" under the login button. */
+.rooms-theme .auth-login-code-link {
+  margin: 4px 0 0;
+  text-align: center;
+}
+
+.rooms-theme .auth-login-code-link > a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--rooms-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
