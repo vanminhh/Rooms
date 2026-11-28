@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { IllustrationLabel, RoomSearch, SectionHeading } from '../../components'
 import type { RoomSearchValues } from '../../components'
 import { usePublicContact } from '../../features/auth/usePublicContact'
@@ -10,6 +10,7 @@ import { RoomCard } from '../../features/public/RoomCard'
 import { formatMoney } from '../../shared/formatters'
 import { useI18n } from '../../shared/i18n'
 import '../../features/public/home-lower.css'
+import '../../features/auth/auth.css'
 
 const reasons = [
   { number: '01', title: 'home.reasons.1.title', body: 'home.reasons.1.body', note: 'home.reasons.1.note' },
@@ -62,6 +63,8 @@ function DistrictCard({ item }: { item: PublicLocation }) {
 export function PublicHomePage() {
   const { lang, t } = useI18n()
   const navigate = useNavigate()
+  // AUTH-22: after deleting the account the visitor lands here with a notice.
+  const deleted = (useLocation().state as { notice?: string } | null)?.notice === 'account-deleted'
   const budgets = [2_000_000, 3_000_000, 4_000_000, 5_000_000].map(value => ({ value: String(value), label: t('home.budget.upTo', { amount: formatMoney(value) }) }))
   budgets.push({ value: '5000000+', label: t('home.budget.from', { amount: formatMoney(5_000_000) }) })
   const featured = useQuery({ queryKey: [...publicQueryKeys.featured, lang], queryFn: listFeaturedRooms })
@@ -75,6 +78,7 @@ export function PublicHomePage() {
   const zalo = contact.data?.zaloUrl?.startsWith('https://') ? contact.data.zaloUrl : null
 
   return <>
+    {deleted && <p className="auth-notice auth-home-notice" role="status">{t('auth.delete.done')}</p>}
     <section className="public-hero" aria-labelledby="public-home-title">
       <div className="public-hero-copy">
         <p className="rooms-eyebrow">{t('home.hero.eyebrow')}</p>

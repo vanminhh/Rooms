@@ -195,15 +195,37 @@ test('AUTH-18: finishing logs in, clears the sign-up and goes to the guest home'
   await app.stop()
 })
 
-test('AUTH-18 / AUTH-11: PHONE_TAKEN goes under the phone with a link to log in', async () => {
-  pending()
+test('AUTH-18 / D-51: PHONE_TAKEN offers two ways; both drop the sign-up and open login for /toi/tai-khoan with the phone filled in', async () => {
   const hint = 'Số điện thoại đã có tài khoản. Hãy đăng nhập bằng mật khẩu rồi bấm "Liên kết Google"'
-  fakeFetch([{ prefix: '/auth/google/complete', handler: () => fail(409, 'PHONE_TAKEN', 'Số điện thoại đã được sử dụng', { phone: hint }) }])
+  for (const label of ['Đăng nhập tài khoản này để liên kết Google', 'Đăng nhập để xóa tài khoản này']) {
+    store.clear(); pending()
+    fakeFetch([
+      { prefix: '/auth/google/complete', handler: () => fail(409, 'PHONE_TAKEN', 'Số điện thoại đã được sử dụng', { phone: hint }) },
+      { prefix: '/public/contact', handler: () => ok(null) },
+    ])
+    const app = await mountAt('/hoan-tat-google', 'profile')
+    fill(app.container, byName(app.container, 'phone'), '0900000004')
+    dispatch(app.container, find(app.container, n => n.tagName === 'FORM')[0], 'submit')
+    await until(() => text(app.container).includes(hint), 'phone hint')
+    assert.equal(link(app.container, 'Đăng nhập'), undefined)
+    dispatch(app.container, find(app.container, n => n.tagName === 'BUTTON' && n.textContent.trim() === label)[0], 'click')
+    await until(() => find(app.container, n => n.attributes.id === 'login-title').length === 1, 'login page')
+    assert.equal(store.has('rooms.pendingGoogle'), false, label)
+    assert.equal(byName(app.container, 'phone').value, '0900000004', label)
+    assert.equal(link(app.container, 'Đăng ký').attributes.href, '/dang-ky?next=%2Ftoi%2Ftai-khoan', label) // next kept
+    await app.stop()
+  }
+})
+
+test('AUTH-18: EMAIL_TAKEN keeps the single "Đăng nhập" link and no D-51 buttons', async () => {
+  pending()
+  fakeFetch([{ prefix: '/auth/google/complete', handler: () => fail(409, 'EMAIL_TAKEN', 'Email đã được dùng cho tài khoản khác', { email: 'Email này đã có tài khoản.' }) }])
   const app = await mountAt('/hoan-tat-google', 'profile')
-  fill(app.container, byName(app.container, 'phone'), '0900000004')
+  fill(app.container, byName(app.container, 'phone'), '0912345678')
   dispatch(app.container, find(app.container, n => n.tagName === 'FORM')[0], 'submit')
-  await until(() => text(app.container).includes(hint), 'phone hint')
+  await until(() => text(app.container).includes('Email này đã có tài khoản.'), 'email hint')
   assert.equal(link(app.container, 'Đăng nhập').attributes.href, '/dang-nhap')
+  assert.equal(find(app.container, n => n.tagName === 'BUTTON' && n.textContent.trim() === 'Đăng nhập để xóa tài khoản này').length, 0)
   await app.stop()
 })
 

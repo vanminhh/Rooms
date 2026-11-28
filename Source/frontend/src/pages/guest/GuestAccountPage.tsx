@@ -3,6 +3,7 @@ import { ElevatedCard, SectionHeading, TextField } from '../../components'
 import { useAuth } from '../../app/auth-context'
 import { ChangePasswordForm } from '../../features/auth/ChangePasswordForm'
 import { EmailForm } from '../../features/auth/ProfileForm'
+import { DeleteAccountCard } from '../../features/auth/DeleteAccountCard'
 import { GoogleLinkCard } from '../../features/auth/GoogleLinkCard'
 import '../../features/auth/auth.css'
 import '../../features/auth/forgot-password.css'
@@ -35,6 +36,7 @@ export function GuestAccountPage() {
         <ChangePasswordForm afterSuccess="stay" layout="page" />
       </ElevatedCard>}
       <GoogleLinkCard />
+      <DeleteAccountCard />
     </div>
   </div>
 }

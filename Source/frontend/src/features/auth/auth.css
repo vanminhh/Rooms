@@ -318,3 +318,16 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+
+/* D-51: the two ways out of a taken phone on /hoan-tat-google. */
+.rooms-theme .auth-google-taken {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* AUTH-22: the notice on "/" after deleting the account. */
+.rooms-theme .auth-home-notice {
+  width: min(1180px, calc(100% - 32px));
+  margin: 16px auto 0;
+}

@@ -133,6 +133,11 @@ export function linkGoogleRequest(input: { idToken: string }) {
   return apiRequest<Me>('/auth/me/google/link', { method: 'POST', body: { idToken: input.idToken } })
 }
 
+// AUTH-22: GUEST only; the API checks the phone again and clears the refresh cookie.
+export function deleteMeRequest(input: { phone: string }) {
+  return apiRequest<null>('/auth/me/delete', { method: 'POST', body: { phone: input.phone } })
+}
+
 export function unlinkGoogleRequest() {
   return apiRequest<Me>('/auth/me/google/unlink', { method: 'POST', body: {} })
 }
