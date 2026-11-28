@@ -26,3 +26,6 @@ services:
         sync: false
       - key: CCCD_KEY
         sync: false
+      # D-50, AUTH-17: OAuth web client ID (public); same value as VITE_GOOGLE_CLIENT_ID on Vercel.
+      - key: GOOGLE_CLIENT_ID
+        sync: false

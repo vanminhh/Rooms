@@ -133,3 +133,27 @@ if ($LASTEXITCODE -ne 0) { throw 'Không đọc được các bảng vừa khôi
 ```
 
 Đạt khi restore hoàn tất và ba số đếm khớp mốc đã ghi, kể cả bảng có 0 dòng. Ghi thời điểm, tên archive, tên database thử và kết quả vào nhật ký GL-24. Giữ backend và các tác vụ gửi mail, lập hóa đơn trỏ về môi trường của chúng trong suốt buổi thử. [pg_dump](https://www.postgresql.org/docs/current/app-pgdump.html) · [pg_restore](https://www.postgresql.org/docs/current/app-pgrestore.html)
+
+## 7. Bật đăng nhập Google trên bản demo (D-50, D-51)
+
+Làm theo đúng thứ tự dưới đây. Code Google chỉ chạy được khi database đã có hai cột `google_sub` và `google_email` (migration `20261127000000_google_login`). DB demo dùng chung DB dev Supabase, nơi migration này đã được áp ngày 27/11/2026. Nếu sau này đổi sang một DB khác, áp migration **trước khi** push: thiếu cột thì mọi truy vấn bảng `users` đều lỗi, kể cả đăng nhập bằng mật khẩu.
+
+1. **Google Cloud → APIs & Services → Credentials →** OAuth client loại *Web application* đang dùng ở máy dev. Trong **Authorized JavaScript origins**, thêm `https://rooms-sigma-ten.vercel.app` (đúng domain production, không có `/` ở cuối) rồi **Save**. Không cần *Authorized redirect URIs*: nút Google trả token thẳng về trang. Các domain preview của Vercel (mỗi lần deploy một tên) không có trong danh sách, nên nút Google trên đó báo `origin_mismatch`; chỉ thử trên domain production. Thay đổi có thể mất vài phút mới có hiệu lực.
+2. **OAuth consent screen** phải ở trạng thái *In production*. Nếu còn *Testing*, chỉ các Gmail trong *Test users* đăng nhập được.
+3. **Render → rooms-demo-api → Environment:** thêm `GOOGLE_CLIENT_ID` bằng Client ID ở bước 1 (giá trị công khai, dạng `….apps.googleusercontent.com`). Thiếu biến này thì backend vẫn chạy, nhưng mọi lần bấm Google đều báo "Chưa đăng nhập được bằng Google, vui lòng thử lại sau".
+4. **Vercel → project Rooms → Settings → Environment Variables:** thêm `VITE_GOOGLE_CLIENT_ID` với cùng giá trị, môi trường **Production**. Biến này được gắn vào bản build, nên chỉ có tác dụng từ lần deploy kế tiếp. Thiếu biến này thì trang không hiện nút Google.
+5. Đăng nhập bằng mã qua Gmail (AUTH-21) và mã xác minh dùng Resend với domain đã Verified (`MAIL_PROVIDER`, `MAIL_API_KEY`, `MAIL_FROM` như mục 2).
+6. Push nhánh `master`. Render và Vercel tự deploy. Chờ cả hai báo **Ready / Live**. Nếu bước 3 hoặc 4 làm sau khi push, chạy **Manual Deploy** (Render) hoặc **Redeploy** (Vercel).
+
+Kiểm tra trên `https://rooms-sigma-ten.vercel.app`:
+
+| Thử | Kết quả mong đợi |
+|---|---|
+| Mở `/dang-nhap` và `/dang-ky` | Có chữ "hoặc" và nút "Đăng nhập bằng Google". `/dang-nhap?loi-vao=quan-ly` không có nút. |
+| Bấm Google bằng một Gmail chưa có tài khoản | Sang `/hoan-tat-google`, email Google hiện sẵn. Nhập số điện thoại và họ tên → vào `/toi`. |
+| Đăng xuất rồi bấm Google lại | Vào thẳng `/toi`, không hỏi thêm gì. |
+| `/toi/tai-khoan` của tài khoản đó | Không có "Đổi mật khẩu", không có "Liên kết Google", có "Xóa tài khoản". |
+| `/dang-nhap` → "Đăng nhập bằng mã qua email" với số điện thoại đó | Gmail nhận mã 6 số; nhập mã thì vào `/toi`. |
+| Tài khoản có mật khẩu → Tài khoản → "Liên kết Google" | Liên kết được; lần sau bấm Google vào thẳng tài khoản đó. |
+
+Nếu nút Google báo `origin_mismatch`, kiểm tra lại bước 1. Nếu trang báo "Chưa đăng nhập được bằng Google, vui lòng thử lại sau", kiểm tra `GOOGLE_CLIENT_ID` trên Render rồi khởi động lại service. Nếu không thấy nút Google, kiểm tra `VITE_GOOGLE_CLIENT_ID` trên Vercel rồi deploy lại.
