@@ -42,7 +42,11 @@ export function PublicRoomsPage() {
   const locations = useQuery({ queryKey: [...publicQueryKeys.locations, lang], queryFn: listPublicLocations })
   const rooms = useQuery({
     queryKey: savedOnly ? ['public', 'saved-rooms', saved.ids, query, lang] : [...publicQueryKeys.rooms(query), lang],
-    queryFn: () => savedOnly ? listSavedRooms(query, saved.ids) : listPublicRooms(query),
+    queryFn: () => {
+      if (!savedOnly) return listPublicRooms(query)
+      if (saved.ids.length) return listSavedRooms(query, saved.ids)
+      return { data: [], meta: { page, limit: PAGE_SIZE, total: 0 } }
+    },
     enabled: ready,
   })
   const hasBuilding = valid && values.buildingId !== ''

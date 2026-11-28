@@ -130,6 +130,8 @@ test('PUB-07/UI-22: saved room ids survive remount, keyword applies before pagin
     dispatch(app.container, heart(), 'click')
     await until(() => app.container.textContent.includes('Chưa có phòng đã lưu phù hợp'), 'empty after unsaving')
     assert.equal(items.size, 0)
+    assert.equal(app.calls.filter(c => c.method === 'POST' && c.url.includes('/rooms/saved?')).length, 1,
+      'removing the last saved room shows the empty state without another request')
   } finally {
     await app?.stop()
     if (previous) Object.defineProperty(globalThis, 'localStorage', previous)
