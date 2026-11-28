@@ -1,0 +1,70 @@
+import { useEffect, useId, useRef, useState } from 'react'
+import type { RoomsNavItem } from '../components'
+
+const paths = {
+  overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  building: 'M4 21V7l8-4v18 M12 9h7v12 M2 21h20 M7 9v1m0 3v1m0 3v1m9-5h1m-1 3h1',
+  people: 'M15 20v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M13 7a3.5 3.5 0 1 1-7 0a3.5 3.5 0 0 1 7 0 M16 4a3.5 3.5 0 0 1 0 6.7 M17 14a4 4 0 0 1 3 4v2',
+  wallet: 'M3 7a2 2 0 0 1 2-2l12-2v4 M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M21 11h-5v5h5',
+  settings: 'M3 7h5m4 0h9M3 17h11m4 0h3 M12 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0 M18 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0',
+  search: 'M16 10a6 6 0 1 1-12 0a6 6 0 1 1 12 0 M15 15l6 6',
+  logout: 'M11 4H5v16h6 M10 12h11m-5-5 5 5-5 5',
+}
+
+export function StaffIcon({ name }: { name: keyof typeof paths }) {
+  return <svg className="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={paths[name]} /></svg>
+}
+
+const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('đ', 'd').trim()
+
+export function StaffQuickNav({ links }: { links: RoomsNavItem[] }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const titleId = useId()
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+
+  function openSearch() {
+    if (!dialog.current || dialog.current.open) return
+    setQuery('')
+    dialog.current.showModal()
+    setOpen(true)
+  }
+  useEffect(() => { if (open) input.current?.focus() }, [open])
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !event.altKey && !event.shiftKey) {
+        if (document.querySelector('dialog[open], [aria-modal="true"]')) return
+        event.preventDefault()
+        openSearch()
+      }
+    }
+    document.addEventListener('keydown', shortcut)
+    return () => document.removeEventListener('keydown', shortcut)
+  }, [])
+
+  const searchTerm = fold(query)
+  const results = links.flatMap(item => 'links' in item
+    ? item.links.map(link => ({ ...link, group: item.label }))
+    : [{ ...item, group: '' }]).filter(link => fold(link.label + ' ' + link.group).includes(searchTerm))
+  return <>
+    <button className="workspace-search" type="button" aria-label="Tìm chức năng" aria-haspopup="dialog" onClick={openSearch}>
+      <StaffIcon name="search" /><span>Tìm chức năng trong Rooms…</span><kbd>Ctrl K</kbd>
+    </button>
+    <dialog className="workspace-search-dialog" ref={dialog} aria-labelledby={titleId} onClose={() => setOpen(false)}>
+      {open && <>
+        <div className="workspace-search-head"><h2 id={titleId}>Tìm chức năng</h2>
+          <button type="button" aria-label="Đóng tìm kiếm" onClick={() => dialog.current?.close()}>×</button>
+        </div>
+        <input ref={input} className="rooms-field-input" type="search" aria-label="Tên chức năng"
+          placeholder="Tên trang hoặc nhóm chức năng" value={query} onChange={event => setQuery(event.target.value)} />
+        <div className="workspace-results">
+          {results.map(link => <a key={link.href} href={link.href} onClick={() => dialog.current?.close()}>
+            <strong>{link.label}</strong><small>{link.group}</small>
+          </a>)}
+          {!results.length && <p role="status">Không tìm thấy chức năng phù hợp.</p>}
+        </div>
+      </>}
+    </dialog>
+  </>
+}

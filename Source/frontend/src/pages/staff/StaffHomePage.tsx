@@ -70,8 +70,11 @@ export function StaffHomePage() {
   })
 
   return <>
+    <div className="workspace-home-heading">
+      <h1>{user ? `Xin chào, ${user.fullName}` : 'Tổng quan'}</h1>
+      <p>{new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())}</p>
+    </div>
     <SectionHeading>Việc hôm nay</SectionHeading>
-    {user && <p>Xin chào, {user.fullName}</p>}
     {dashboard.isPending
       ? <Spinner block label="Đang xử lý" />
       : dashboard.isError

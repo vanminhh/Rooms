@@ -268,6 +268,7 @@ function loadLayout(file, { auth = { status: 'ready', user: null }, contact = {}
     '../features/buildings/BuildingSelector': { BuildingSelector: fakes.BuildingSelector },
     '../features/buildings/BuildingSelectionProvider': { BuildingSelectionProvider: fakes.BuildingSelectionProvider },
     './internal-links': internalLinks,
+    './StaffQuickNav': { StaffIcon: () => null, StaffQuickNav: () => null },
     './layouts.css': {},
   }
   const exports = compile(file, id => {
@@ -367,7 +368,7 @@ test('Q3-A, Q2-A, FE-P3-01: TenantLayout has the tenant menu including announcem
 
 // KIT-15 (owner 27/11/2026): staff links are grouped by task; Boss-only links (AUTH-06, BANK-05) sit inside their group.
 const staffMenu = boss => [
-  { label: 'Việc hôm nay', href: '/ql' },
+  { label: 'Tổng quan', href: '/ql' },
   { label: 'Nhà & phòng', links: [
     { label: 'Tòa nhà', href: '/ql/toa-nha' },
     { label: 'Phòng', href: '/ql/phong' },
@@ -382,13 +383,13 @@ const staffMenu = boss => [
     { label: 'Thông báo', href: '/ql/thong-bao' },
   ] },
   { label: 'Thu tiền', links: [
-    { label: 'Chốt chỉ số', href: '/ql/chi-so' },
     { label: 'Hóa đơn', href: '/ql/hoa-don' },
+    { label: 'Chốt chỉ số', href: '/ql/chi-so' },
     ...(boss ? [{ label: 'Giao dịch ngân hàng', href: '/ql/giao-dich' }] : []),
   ] },
   { label: 'Quản trị', links: [
-    ...(boss ? [{ label: 'Nhân sự', href: '/ql/nhan-su' }] : []),
     { label: 'Báo cáo', href: '/ql/bao-cao' },
+    ...(boss ? [{ label: 'Nhân sự', href: '/ql/nhan-su' }] : []),
     ...(boss ? [{ label: 'Nhật ký', href: '/ql/nhat-ky' }, { label: 'Cài đặt', href: '/ql/cai-dat' }] : []),
   ] },
   { label: 'Tài khoản', href: '/ql/tai-khoan' },
@@ -408,8 +409,8 @@ test('Q2-A, FE-P3-01, KIT-15: StaffLayout grouped menu follows role (manager: no
   assert.equal(header.props.accountHref, '/ql/tai-khoan')
   assert.deepEqual(header.props.links, staffMenu(false))
   assert.equal(find(root, n => n.type === fakes.RoomsFooter), undefined)
-  // FE-P4-08a: the header action is the staff bell (NOTI-11) followed by the sign-out button.
-  const [bell, signOutButton] = header.props.action.props.children
+  const [bell, account, signOutButton] = header.props.action.props.children
+  assert.equal(account.props.href, '/ql/tai-khoan')
   assert.equal(bell.type.name, 'NotificationBell')
   assert.equal(signOutButton.type, fakes.RoomsButton)
   assert.equal(signOutButton.props.disabled, true)
@@ -528,9 +529,7 @@ test('FE-LOGIN-11: TenantHomePage "Tổng quan" greets by full name while the re
 // react-dom render inside QueryClientProvider + AuthContext.Provider + BuildingSelectionContext.Provider
 // (MemoryRouter for its <Link>s), reusing tests/p2/public-dom.mjs's fake DOM / fetch harness. StaffHomePage,
 // dashboard/api.ts, auth-context.ts and building-selection.ts all run unmodified; only globalThis.fetch and the
-// DOM are faked. GET /dashboard is faked to never resolve so the page stays in its pending state (a Spinner,
-// not a <p>), isolating exactly what the original assertion checked: the heading and the single greeting <p>
-// (or none, with no user).
+// DOM are faked. GET /dashboard stays pending so the visible headings are independent of the API response.
 test('FE-LOGIN-11: StaffHomePage "Việc hôm nay" greets by full name; no greeting without a user', async () => {
   const nodeRequire = createRequire(import.meta.url)
   const React = nodeRequire('react')
@@ -554,15 +553,14 @@ test('FE-LOGIN-11: StaffHomePage "Việc hôm nay" greets by full name; no greet
 
   const withUser = await renderWith({ fullName: 'Nguyễn Thu Hà' })
   await until(() => domFind(withUser.container, n => n.tagName === 'H2').some(n => n.textContent === 'Việc hôm nay'), 'staff heading with user')
-  await until(() => domFind(withUser.container, n => n.tagName === 'P').some(n => n.textContent === 'Xin chào, Nguyễn Thu Hà'), 'staff greeting with user')
   assert.deepEqual(domFind(withUser.container, n => n.tagName === 'H2').map(n => n.textContent), ['Việc hôm nay'])
-  assert.deepEqual(domFind(withUser.container, n => n.tagName === 'P').map(n => n.textContent), ['Xin chào, Nguyễn Thu Hà'])
+  assert.deepEqual(domFind(withUser.container, n => n.tagName === 'H1').map(n => n.textContent), ['Xin chào, Nguyễn Thu Hà'])
   await withUser.stop()
 
   const anon = await renderWith(null)
   await until(() => domFind(anon.container, n => n.tagName === 'H2').some(n => n.textContent === 'Việc hôm nay'), 'staff heading without user')
   assert.deepEqual(domFind(anon.container, n => n.tagName === 'H2').map(n => n.textContent), ['Việc hôm nay'])
-  assert.deepEqual(domFind(anon.container, n => n.tagName === 'P'), [])
+  assert.deepEqual(domFind(anon.container, n => n.tagName === 'H1').map(n => n.textContent), ['Tổng quan'])
   await anon.stop()
 })
 

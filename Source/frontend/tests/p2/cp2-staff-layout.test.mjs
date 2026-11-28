@@ -75,6 +75,7 @@ function loadStaffLayout(user) {
     '../features/auth/useSignOut': { useSignOut: () => ({ signOut() {}, signingOut: false }) },
     '../features/notifications/NotificationBell': { NotificationBell: function NotificationBell() { return null } }, // NOTI-11, tested in tests/p4
     './internal-links': { handleInternalLinkClick: () => {} },
+    './StaffQuickNav': { StaffIcon: () => null, StaffQuickNav: () => null },
     './layouts.css': {},
   }
   const { StaffLayout } = compile('../../src/layouts/StaffLayout.tsx', id => { if (id in modules) return modules[id]; throw new Error(`unexpected import ${id}`) })
@@ -85,7 +86,7 @@ function loadStaffLayout(user) {
 // KIT-15 (owner 27/11/2026): the 18 Boss links are grouped by task; a manager loses only the Boss-only ones.
 const BOSS_ONLY = ['Nhân sự', 'Duyệt giá', 'Giao dịch ngân hàng', 'Nhật ký', 'Cài đặt']
 const BOSS_MENU = [
-  { label: 'Việc hôm nay', href: '/ql' },
+  { label: 'Tổng quan', href: '/ql' },
   { label: 'Nhà & phòng', links: [
     { label: 'Tòa nhà', href: '/ql/toa-nha' },
     { label: 'Phòng', href: '/ql/phong' },
@@ -100,13 +101,13 @@ const BOSS_MENU = [
     { label: 'Thông báo', href: '/ql/thong-bao' },
   ] },
   { label: 'Thu tiền', links: [
-    { label: 'Chốt chỉ số', href: '/ql/chi-so' },
     { label: 'Hóa đơn', href: '/ql/hoa-don' },
+    { label: 'Chốt chỉ số', href: '/ql/chi-so' },
     { label: 'Giao dịch ngân hàng', href: '/ql/giao-dich' },
   ] },
   { label: 'Quản trị', links: [
-    { label: 'Nhân sự', href: '/ql/nhan-su' },
     { label: 'Báo cáo', href: '/ql/bao-cao' },
+    { label: 'Nhân sự', href: '/ql/nhan-su' },
     { label: 'Nhật ký', href: '/ql/nhat-ky' },
     { label: 'Cài đặt', href: '/ql/cai-dat' },
   ] },
@@ -115,7 +116,7 @@ const BOSS_MENU = [
 const MANAGER_MENU = BOSS_MENU.map(item => item.links ? { ...item, links: item.links.filter(link => !BOSS_ONLY.includes(link.label)) } : item)
 const flat = menu => menu.flatMap(item => item.links ?? [item])
 
-test('FE-P2-02/FE-P3-01/FE-P4-01/KIT-15: Boss sees 6 top items (4 groups, "Việc hôm nay", "Tài khoản") holding the 18 links, money pages and vehicle lookup grouped', () => {
+test('FE-P2-02/FE-P3-01/FE-P4-01/KIT-15: the Boss navigation model holds 18 links across overview, 4 groups and account', () => {
   assert.deepEqual(loadStaffLayout({ role: 'BOSS', buildings: [] }), BOSS_MENU)
   assert.equal(BOSS_MENU.length, 6)
   assert.equal(flat(BOSS_MENU).length, 18)

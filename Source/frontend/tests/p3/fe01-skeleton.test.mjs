@@ -99,6 +99,7 @@ function loadLayout(name, role, initialLanguage = 'vi') {
       useI18n: () => ({ lang: language, t: (key, params) => t(key, params, language), setLang: next => { language = next } }),
     },
     './internal-links': loadModule(draftFirst('src/layouts/internal-links.ts')),
+    './StaffQuickNav': { StaffIcon: () => null, StaffQuickNav: () => null },
     './layouts.css': {},
   }
   const source = compile(`src/layouts/${name}.tsx`, id => {

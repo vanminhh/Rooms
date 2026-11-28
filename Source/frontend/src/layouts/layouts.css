@@ -1,13 +1,5 @@
 /* Frame shared by the three layouts; colors come from the kit tokens inside .rooms-theme. */
 
-/* The staff menu has ten links for Boss. Wrap the desktop row above the kit's mobile breakpoint. */
-@media (min-width: 1121px) {
-  .rooms-theme.layout-staff .rooms-header-panel,
-  .rooms-theme.layout-staff .rooms-nav {
-    flex-wrap: wrap;
-  }
-}
-
 /* Session check before a protected layout renders (RequireAuth): fill the screen with sand, not white. */
 .rooms-theme.layout-startup {
   display: grid;
@@ -115,5 +107,149 @@
     white-space: normal;
     text-align: center;
   }
+}
+
+.layout-staff {
+  --staff-rail: 202px;
+  --staff-bar: 75px;
+  --staff-gutter: clamp(20px, 2.4vw, 48px);
+  padding-inline-start: var(--staff-rail);
+  min-height: 100dvh;
+  font-variant-numeric: tabular-nums;
+}
+.workspace-skip { position: fixed; z-index: 90; inset: 8px auto auto 12px; padding: 8px 12px; background: var(--rooms-paper); transform: translateY(-180%); }
+.workspace-skip:focus { transform: none; }
+.workspace-header { position: relative; z-index: 25; background: var(--rooms-paper); border-bottom: 1px solid var(--rooms-line); }
+.workspace-rail { position: fixed; inset: 0 auto 0 0; width: var(--staff-rail); display: flex; flex-direction: column; overflow-y: auto; background: var(--rooms-paper); border-right: 1px solid var(--rooms-line); }
+.workspace-rail .rooms-brand { padding-inline: 20px; min-height: var(--staff-bar); border-bottom: 1px solid var(--rooms-line); }
+.workspace-rail .rooms-brand-mark { width: 38px; }
+.workspace-rail .rooms-brand-wordmark strong { font-size: 21px; }
+.workspace-nav { display: grid; gap: 5px; padding: 22px 12px; }
+.workspace-nav a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 13px; border-radius: var(--rooms-radius-input); font-size: 13px; font-weight: 600; }
+.workspace-nav a:hover, .workspace-results a:hover, .workspace-tools button:hover { background: var(--rooms-sand); }
+.rooms-theme .workspace-nav a[aria-current], .rooms-theme .workspace-tabs a[aria-current] { background: var(--rooms-ink); color: var(--rooms-paper); }
+.workspace-icon, .workspace-menu svg { flex: 0 0 auto; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+.workspace-menu { display: none; }
+.workspace-tools { max-width: 1550px; min-height: var(--staff-bar); margin: auto; display: flex; align-items: center; gap: 10px; padding: 8px var(--staff-gutter); }
+.workspace-search { display: inline-flex; align-items: center; gap: 10px; width: min(410px, 48%); min-height: 40px; padding: 8px 12px; margin-inline-end: auto; background: var(--rooms-paper); color: var(--rooms-muted); border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-input); font: inherit; font-size: 13px; cursor: pointer; }
+.workspace-search kbd { margin-inline-start: auto; padding: 1px 5px; border: 1px solid var(--rooms-line); border-radius: 4px; background: var(--rooms-sand); font-size: 11px; white-space: nowrap; }
+.workspace-account { min-width: 0; display: flex; align-items: center; gap: 9px; padding-inline-start: 12px; border-left: 1px solid var(--rooms-line); }
+.workspace-avatar { width: 36px; height: 36px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--rooms-ink) 12%, var(--rooms-paper)); font-size: 12px; font-weight: 700; }
+.workspace-person { line-height: 1.4; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.workspace-person small { display: block; color: var(--rooms-muted); font-size: 11px; font-weight: 500; }
+.workspace-tools .workspace-logout, .workspace-tools .notifications-bell > .rooms-button { display: grid; place-items: center; min-height: 44px; width: 44px; padding: 0; border-color: transparent; border-radius: var(--rooms-radius-input); }
+.workspace-tools .notifications-dot { position: absolute; inset: 0 0 auto auto; padding-inline: 4px; min-width: 17px; font-size: 10px; line-height: 17px; }
+.workspace-tools .notifications-popup { left: auto; right: 0; }
+.workspace-search-dialog { width: min(510px, calc(100vw - 28px)); max-height: 80dvh; padding: 18px; color: var(--rooms-text); background: var(--rooms-paper); border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-card); }
+.workspace-search-dialog::backdrop { background: color-mix(in srgb, var(--rooms-text) 36%, transparent); }
+.workspace-search-head, .workspace-results a { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.workspace-search-head { margin-bottom: 10px; }
+.workspace-search-head h2 { font-size: 24px; }
+.workspace-search-head button, .workspace-menu { border: 0; background: transparent; color: inherit; cursor: pointer; min-width: 44px; min-height: 44px; }
+.workspace-search-head button { font-size: 22px; }
+.workspace-results { margin-top: 10px; }
+.workspace-results a { min-height: 44px; padding: 6px 10px; border-radius: var(--rooms-radius-input); }
+.workspace-results small { color: var(--rooms-muted); }
+.layout-staff .layout-main { width: min(100%, 1550px); padding: 23px var(--staff-gutter) 48px; }
+.workspace-intro { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.workspace-intro h1, .workspace-home-heading h1 { font-size: clamp(28px, 2.5vw, 41px); letter-spacing: -.035em; }
+.workspace-home-heading p { margin-top: 5px; color: var(--rooms-muted); font-size: 13px; }
+.layout-staff .layout-building-select { position: relative; width: min(210px, 100%); margin: 0; }
+.layout-staff .layout-building-select::before { content: ''; position: absolute; top: 50%; left: 13px; translate: 0 -50%; width: 17px; height: 17px; pointer-events: none; background: var(--rooms-ink); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 21V7l8-4v18 M12 9h7v12 M2 21h20 M7 9v1m0 3v1m0 3v1m9-5h1m-1 3h1'/%3E%3C/svg%3E") center / contain no-repeat; }
+.layout-staff .layout-building-select label { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+.layout-staff .staff-picker select.rooms-field-input {
+  min-height: 44px;
+  padding-block: 8px;
+  padding-inline-start: 13px;
+  background-color: var(--rooms-paper);
+  color: var(--rooms-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.layout-staff .layout-building-select select.rooms-field-input { padding-inline-start: 38px; }
+.layout-staff .staff-picker select:enabled { cursor: pointer; }
+.layout-staff .staff-picker select:focus-visible { outline: 2px solid var(--rooms-ink); outline-offset: 2px; }
+@supports (appearance: base-select) {
+  .layout-staff .staff-picker select.rooms-field-input,
+  .staff-picker select::picker(select) { appearance: base-select; }
+  .staff-picker select::picker-icon { display: none; }
+  .staff-picker select::picker(select) {
+    min-inline-size: anchor-size(width);
+    max-inline-size: calc(100vw - 24px);
+    max-block-size: min(24rem, 60dvh);
+    overflow-y: auto;
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--rooms-line);
+    border-radius: var(--rooms-radius-input);
+    background: var(--rooms-paper);
+    color: var(--rooms-ink);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--rooms-ink) 14%, transparent);
+    font: inherit;
+  }
+  .staff-picker option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+  .staff-picker option:enabled { cursor: pointer; }
+  .staff-picker option::checkmark { order: 1; margin-inline-start: auto; }
+  .staff-picker option:checked { background: color-mix(in srgb, var(--rooms-ink) 9%, var(--rooms-paper)); font-weight: 650; }
+  .staff-picker option:enabled:hover, .staff-picker option:focus-visible { background: var(--rooms-sand); }
+}
+@media (max-width: 430px) {
+  .layout-staff .staff-picker select.rooms-field-input { font-size: 16px; }
+}
+.layout-staff .layout-main[data-home] { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.layout-staff .layout-main[data-home] > * { grid-column: 1 / -1; }
+.layout-staff .layout-main[data-home] > .workspace-home-heading { grid-area: 1 / 1; }
+.layout-staff .layout-main[data-home] > .layout-building-select { grid-area: 1 / 2; width: 210px; }
+.layout-staff .layout-main[data-home] > .rooms-section-heading { margin: 20px 0 0; }
+.layout-staff .layout-main .rooms-section-heading h2 { font-size: clamp(23px, 2vw, 30px); }
+.workspace-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 20px; }
+.workspace-tabs a { display: inline-flex; align-items: center; padding: 7px 14px; min-height: 38px; background: var(--rooms-paper); border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-chip); font-size: 13px; font-weight: 600; }
+.rooms-theme .workspace-tabs a[aria-current] { border-color: var(--rooms-ink); }
+@media (min-width: 761px) and (max-width: 1150px) {
+  .layout-staff { --staff-rail: 173px; --staff-gutter: 18px; }
+  .workspace-rail .rooms-brand { padding-inline: 12px; }
+}
+@media (min-width: 1000px) and (max-height: 820px) {
+  .layout-staff { --staff-bar: 60px; }
+}
+@media (max-width: 760px) {
+  .layout-staff { --staff-rail: 0px; --staff-bar: 56px; --staff-gutter: 14px; }
+  .workspace-header { display: flex; align-items: center; padding-inline: var(--staff-gutter); }
+  .workspace-rail { position: static; flex-direction: row-reverse; align-items: center; width: auto; border: 0; overflow: visible; }
+  .workspace-rail .rooms-brand { padding-inline: 5px; min-height: 44px; border: 0; }
+  .workspace-rail .rooms-brand-mark { width: 30px; }
+  .workspace-rail .rooms-brand-wordmark, .workspace-search span, .workspace-search kbd, .workspace-person { display: none; }
+  .workspace-menu { display: inline-grid; place-items: center; }
+  .workspace-nav { display: none; position: absolute; z-index: 2; inset: 100% auto auto 10px; width: min(280px, calc(100vw - 20px)); max-height: 70dvh; overflow: auto; padding: 8px; background: var(--rooms-paper); border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-card); box-shadow: 0 8px 28px color-mix(in srgb, var(--rooms-ink) 14%, transparent); }
+  .workspace-nav.is-open { display: grid; }
+  .workspace-tools { flex: 1; justify-content: flex-end; gap: 2px; padding: 0; }
+  .workspace-search { justify-content: center; margin: 0; width: 44px; min-height: 44px; padding: 0; border: 0; }
+  .workspace-tools .notifications-bell { position: static; }
+  .workspace-tools .notifications-bell > button { position: relative; }
+  .workspace-tools .notifications-popup { top: calc(100% + 4px); right: 10px; width: min(355px, calc(100vw - 20px)); }
+  .workspace-account { padding-inline: 4px; border: 0; min-height: 44px; }
+  .workspace-avatar { width: 32px; height: 32px; }
+  .workspace-tabs a { min-height: 44px; }
+}
+@media (max-width: 520px) {
+  .layout-staff .layout-main { padding-top: 17px; }
+  .workspace-intro { display: grid; gap: 10px; }
+  .layout-staff .layout-main[data-home] { grid-template-columns: minmax(0, 1fr); }
+  .layout-staff .layout-main[data-home] > .layout-building-select { grid-area: 2 / 1; margin-top: 10px; width: 100%; }
+  .layout-staff .layout-building-select { width: 100%; }
+}
+@media print {
+  .layout-staff { padding: 0; }
+  .layout-staff .workspace-header, .layout-staff .workspace-intro, .layout-staff .workspace-tabs, .layout-staff .workspace-skip { display: none; }
 }
 

@@ -25,9 +25,11 @@ type RoomsHeaderProps = {
   menuLabel?: string
   mainNavLabel?: string
   exploreLabel?: string
+  /** A workspace uses section links in a rail, with utilities always visible above the content. */
+  workspace?: { icons: Record<string, ReactNode>; search: ReactNode }
 }
 
-export function RoomsHeader({ links, currentPath, supplementalLinks = [], accountHref, action, homeHref = '/', logoSrc,
+export function RoomsHeader({ links, currentPath, supplementalLinks = [], accountHref, action, homeHref = '/', logoSrc, workspace,
   homeLabel = 'Rooms — Trang chủ', closeLabel = 'Đóng', menuLabel = 'Menu', mainNavLabel = 'Điều hướng chính', exploreLabel = 'Khám phá', // i18n-allow: Vietnamese kit defaults preserve existing callers.
 }: RoomsHeaderProps) {
   const [open, setOpen] = useState(false)
@@ -50,6 +52,43 @@ export function RoomsHeader({ links, currentPath, supplementalLinks = [], accoun
     setOpenGroup(null)
   }
 
+  useEffect(() => {
+    if (!open || !workspace) return
+    const closeOutside = (event: PointerEvent) => {
+      if (!header.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOutside)
+    return () => document.removeEventListener('pointerdown', closeOutside)
+  }, [open, workspace])
+
+  const brand = <a className="rooms-brand" href={homeHref} aria-label={homeLabel} onClick={closeMenu}>
+    {logoSrc && <span className="rooms-brand-mark" aria-hidden="true"><img src={logoSrc} alt="" /></span>}
+    <span className="rooms-brand-wordmark"><strong>ROOMS</strong><small>APARTMENTS HANOI</small></span>
+  </a>
+
+  if (workspace) return <header ref={header} className="workspace-header" onKeyDown={event => {
+    if (event.key === 'Escape' && open) { closeMenu(); toggle.current?.focus() }
+  }}>
+    <div className="workspace-rail">
+      {brand}
+      <button type="button" ref={toggle} className="workspace-menu" aria-label={open ? closeLabel : menuLabel}
+        aria-controls={panelId} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+      </button>
+      <nav id={panelId} className={open ? 'workspace-nav is-open' : 'workspace-nav'} aria-label={mainNavLabel}>
+        {links.map(item => {
+          const first = isGroup(item) ? item.links[0] : item
+          if (!first || first.href === accountHref) return null
+          const active = isGroup(item) ? item.links.some(link => matchesPath(link.href, currentPath)) : matchesPath(item.href, currentPath)
+          return <a key={item.label} href={first.href} aria-current={active ? (first.href === currentPath ? 'page' : 'location') : undefined} onClick={closeMenu}>
+            {workspace.icons[item.label]}{item.label}
+          </a>
+        })}
+      </nav>
+    </div>
+    <div className="workspace-tools" onClick={closeMenu}>{workspace.search}{action}</div>
+  </header>
+
   return <header ref={header} className="rooms-header" onKeyDown={event => {
     if (event.key === 'Escape' && openGroup !== null) {
       header.current?.querySelector<HTMLButtonElement>(`[data-group="${CSS.escape(openGroup)}"]`)?.focus()
@@ -59,10 +98,7 @@ export function RoomsHeader({ links, currentPath, supplementalLinks = [], accoun
       toggle.current?.focus()
     }
   }}>
-    <a className="rooms-brand" href={homeHref} aria-label={homeLabel}>
-      {logoSrc && <span className="rooms-brand-mark" aria-hidden="true"><img src={logoSrc} alt="" /></span>}
-      <span className="rooms-brand-wordmark"><strong>ROOMS</strong><small>APARTMENTS HANOI</small></span>
-    </a>
+    {brand}
     <button ref={toggle} className="rooms-menu-toggle" type="button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(value => !value)}>
       <span>{open ? closeLabel : menuLabel}</span><span aria-hidden="true">{open ? '−' : '+'}</span>
     </button>

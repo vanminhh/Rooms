@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { source, mountContractPage, ok, fail, until, find, buttonByText, dispatch, fill, queryOf, detailFixture } from '../p3/contracts-dom.mjs'
+import { source, mountContractPage, ok, fail, until, find, buttonByText, dispatch, fill, selectOption, queryOf, detailFixture } from '../p3/contracts-dom.mjs'
 
 const { RequestsPage } = source('pages/staff/RequestsPage.tsx')
 const { RequestRenewalPage } = source('pages/staff/RequestRenewalPage.tsx')
@@ -75,6 +75,14 @@ test('request board retries the scoped list and shows the server move-out amount
       app.container.textContent.includes('Chưa có yêu cầu trên trang này.'), 'filtered empty board')
     const query = queryOf(app.calls.at(-1).url)
     assert.deepEqual([query.get('type'), query.get('status'), query.get('buildingId')], ['MOVE_OUT', 'REJECTED', '2'])
+    for (const [label, value, key] of [['Loại yêu cầu', 'RENEW', 'type'], ['Trạng thái', 'APPROVED', 'status']]) {
+      const fieldLabel = find(app.container, node => node.tagName === 'LABEL' && node.textContent === label)[0]
+      const select = find(app.container, node => node.tagName === 'SELECT' && node.getAttribute('id') === fieldLabel.getAttribute('for'))[0]
+      selectOption(app.container, select, value)
+      await until(() => queryOf(app.calls.at(-1).url).get(key) === value, label)
+    }
+    const updated = queryOf(app.calls.at(-1).url)
+    assert.deepEqual([updated.get('type'), updated.get('status'), updated.get('buildingId')], ['RENEW', 'APPROVED', '2'])
   } finally { await app.stop() }
 })
 

@@ -169,3 +169,5 @@ Read this before the first task of any part. Each line is a mistake that really 
 - `audit_logs.id` is a BigInt on the real DB, so `JSON.stringify(auditRow)` throws in e2e (the fake uses numbers and hides it); stringify only `before`/`after`/`ip` [BE-GG-16, 28/11/2026].
 - React Compiler lint (`react-hooks/purity`) refuses `Date.now()` in a submit handler given to `handleSubmit`, and warns on `watch()` in JSX; take the time in the next step's lazy `useState(() => Date.now())` and read form values with `getValues` in an onClick [FE-GG-12, 28/11/2026].
 - `PlaceholderPage` must stay a hook-free wrapper that returns `<PublicHomePage />` (a Q4-A test calls it as a plain function); put anything for "/" inside `PublicHomePage` [FE-GG-13, 28/11/2026].
+- Mount a workspace search dialog's inputs and results only while open. The hidden search field appeared alongside the seven profile/password fields in the account DOM check [UI-13, UI-08, 28/11/2026].
+- Test the staff room grid with two buildings that both have room 101 on floor 1. Grouping directly by floor merged different buildings and single-building fixtures missed it [UI-13, ROOM-01, 28/11/2026].

@@ -234,9 +234,9 @@ function withRouter(children, client) {
 
 // BOSS fixture for RoomPriceDialog's useAuth() (CP-2): a context value, not a mock of RoomInspector/RoomPriceDialog.
 const BOSS_USER = { id: 1, role: 'BOSS', phone: '0900000001', fullName: 'Chủ nhà', email: null, mustChangePassword: false, contactPhone: null, zaloUrl: null, facebookUrl: null, buildings: [] }
-function withAuthedRouter(children, client) {
-  const authValue = { status: 'ready', user: BOSS_USER, login: async () => { throw new Error('unused in test') }, logout: async () => {}, refreshMe: async () => null, retry() {} }
-  return React.createElement(QueryClientProvider, { client: client ?? newClient() },
+function withAuthedRouter(children, user = BOSS_USER) {
+  const authValue = { status: 'ready', user, login: async () => { throw new Error('unused in test') }, logout: async () => {}, refreshMe: async () => null, retry() {} }
+  return React.createElement(QueryClientProvider, { client: newClient() },
     React.createElement(AuthContext.Provider, { value: authValue },
       React.createElement(MemoryRouter, null, children)))
 }
@@ -569,10 +569,45 @@ test('UI-03: RoomGrid 4 list states — loading, empty (manager vs a specific bu
 // RoomsPage — "Thêm phòng" locked for "all"/null selection (ROOM-01, SCOPE-02)
 // ======================================================================================
 
-function withSelection(children, selectedBuildingId) {
+function withSelection(children, selectedBuildingId, user) {
   const value = { selectedBuildingId, setSelectedBuildingId: () => {} }
-  return withRouter(React.createElement(BuildingSelectionContext.Provider, { value }, children))
+  return withAuthedRouter(React.createElement(BuildingSelectionContext.Provider, { value }, children), user)
 }
+
+test('ROOM-01/UI-03/SCOPE-02: identical room numbers belong to separate buildings and open the correct room', async t => {
+  const buildings = [{ id: 5, code: 'KM', name: 'Kim Mã' }, { id: 7, code: 'TB', name: 'Trúc Bạch' }]
+  const rows = [
+    baseRoomGridItem({ id: 30, buildingId: 7, floor: 2, code: '201' }),
+    baseRoomGridItem({ id: 31, buildingId: 5, floor: 1, code: '101' }),
+    baseRoomGridItem({ id: 32, buildingId: 7, floor: 1, code: '101' }),
+  ]
+  for (const [role, selection] of [['BOSS', 'all'], ['MANAGER', null]]) {
+    const calls = fakeFetch([
+      { prefix: '/rooms/32', handler: () => ok(baseRoomView(rows[2])) },
+      { prefix: '/rooms?', handler: () => ok(rows, pageMeta(rows)) },
+    ])
+    const app = await mount(withSelection(React.createElement(RoomsPage), selection, { ...BOSS_USER, role, buildings }))
+    try {
+      const section = (root, label) => find(root, n => n.tagName === 'SECTION' && n.getAttribute('aria-label') === label)[0]
+      await t.waitFor(() => assert.ok(section(app.container, 'TB · Trúc Bạch')))
+      const km = section(app.container, 'KM · Kim Mã')
+      const tb = section(app.container, 'TB · Trúc Bạch')
+      assert.deepEqual(find(tb, n => n.tagName === 'H4').map(n => n.textContent), ['Tầng 2', 'Tầng 1'])
+      assert.deepEqual(find(km, n => n.tagName === 'H4').map(n => n.textContent), ['Tầng 1'])
+      const codes = root => find(root, n => n.getAttribute('class') === 'staff-room-code').map(n => n.textContent)
+      assert.deepEqual(codes(section(km, 'Tầng 1')), ['101'])
+      assert.deepEqual(codes(section(tb, 'Tầng 1')), ['101'])
+      assert.deepEqual(codes(section(tb, 'Tầng 2')), ['201'])
+      const card = buttons(section(tb, 'Tầng 1'))[0]
+      dispatch(app.container, card, 'click')
+      await t.waitFor(() => assert.equal(card.getAttribute('aria-pressed'), 'true'))
+      assert.equal(buttons(section(km, 'Tầng 1'))[0].getAttribute('aria-pressed'), 'false')
+      assert.ok(app.container.textContent.includes('TB · Trúc Bạch · Tầng 1'))
+      dispatch(app.container, buttonByText(app.container, 'Sửa thông tin'), 'click')
+      await t.waitFor(() => assert.ok(calls.some(call => call.url.endsWith('/rooms/32'))))
+    } finally { await app.stop() }
+  }
+})
 
 test('ROOM-01: "Thêm phòng" is disabled and a hint shown when no building is selected (Boss "Tất cả tòa" or a manager with no pick)', async () => {
   for (const selection of ['all', null]) {

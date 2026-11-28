@@ -1,5 +1,23 @@
 # Phase UI · Tiến độ
 
+## 28/11/2026 · Ô chọn yêu cầu và lưới phòng theo tòa (UI-13, KIT-05, ROOM-01)
+
+- Trên trang Yêu cầu, hai ô Loại yêu cầu và Trạng thái dùng cùng kiểu với ô Tòa, kể cả danh sách mở trên trình duyệt hỗ trợ. Hai ô tự xuống dòng khi màn hình hẹp. Khi chọn Gia hạn và Đã duyệt, truy vấn gửi cả hai điều kiện cùng tòa đang xem.
+- Trang Phòng hiện tên và mã tòa khi xem nhiều tòa. Phòng được xếp theo tầng trong từng tòa trên trang hiện tại. Khi chọn phòng, phần chi tiết ghi cả tòa và tầng. Khi đã chọn một tòa cụ thể, danh sách bắt đầu ngay từ tầng.
+- Tệp giao diện gồm `BuildingSelector.tsx`, `RequestsPage.tsx`, `requests.css`, `layouts.css`, `RoomsPage.tsx`, `RoomGrid.tsx`, `RoomInspector.tsx` và `staff-rooms.css`. Ca hồi quy nằm trong `p2/cp7-rooms.test.mjs` và `p5/requests.test.mjs`. Mô tả màn phòng nằm trong `docs/spec/30-frontend.md`.
+- Lint và build frontend đạt. Vite cảnh báo có gói trên 500 kB sau nén. Toàn bộ 1.110/1.110 bài kiểm thử frontend đạt, 0 lỗi, 0 bỏ qua (193,8 giây). CSS sau build đạt 7/7 kiểm tra cho ô chọn và danh sách mở. Phiên duyệt thử chuyển đến màn đăng nhập quản lý, nên chưa kiểm tra trực quan trong tài khoản nhân viên.
+- Kiểm tay với tài khoản nhân viên: mở hai danh sách chọn trong Khách thuê → Yêu cầu và so với danh sách Tòa. Vào Nhà & phòng → Phòng → Tất cả tòa, chọn lần lượt hai phòng trùng số rồi kiểm tra tên tòa trong chi tiết.
+
+## 28/11/2026 · Khung quản trị trên trang thật (UI-13, KIT-15)
+
+- Áp dụng thanh bên và các tab của bản HTML vào `/ql` cho Boss và Quản lý. Nhà & phòng mở Tòa nhà, Khách thuê mở Lịch hẹn, Thu tiền mở Hóa đơn, Quản trị mở Báo cáo. Các trang chi tiết vẫn dùng URL cũ và hiển thị tab của trang cha.
+- Thanh trên dùng tên và vai trò từ phiên đăng nhập, chuông thông báo hiện tại và thao tác đăng xuất. Tìm chức năng bằng Ctrl+K hoặc nút kính lúp hỗ trợ tiếng Việt không dấu và chỉ liệt kê trang mà vai trò được phép mở. Bộ chọn tòa vẫn dùng phạm vi tài khoản và lựa chọn của phiên làm việc.
+- Tổng quan hiển thị ngày Hà Nội và các thẻ việc từ API trong lưới tự điều chỉnh. Phần thân chi tiết của từng phân hệ sẽ được đối chiếu với bản HTML ở các checkpoint sau.
+- Mã giao diện gồm `components/Navigation.tsx`, `layouts/StaffLayout.tsx`, `layouts/StaffQuickNav.tsx`, `layouts/layouts.css`, `pages/staff/StaffHomePage.tsx` và `features/dashboard/dashboard.css`. Các đường dẫn này nằm dưới `Source/frontend/src/`.
+- Các tệp test cập nhật dưới `Source/frontend/tests/` gồm `auth-guards.test.mjs`, `auth-login-flow.test.mjs`, `p2/cp2-staff-layout.test.mjs` và `p3/fe01-skeleton.test.mjs`. Tài liệu đồng bộ gồm `src/components/README.md` của frontend, KIT-15, danh sách UI-13, tiến độ và nhật ký kinh nghiệm.
+- Lint và build đạt. Toàn bộ danh sách test frontend chạy với hai tệp song song đạt 1.109/1.109, 0 lỗi, 0 bỏ qua (194,4 giây). Vite cảnh báo có gói lớn hơn 500 kB sau minify. Kiểm tra CSS đã build đạt 4/4 điều kiện cho menu thu gọn và bản in. Trình duyệt thử nghiệm hết thời gian chờ khi mở máy chủ local, nên chưa đối chiếu trực quan với HTML ở 360 px hoặc desktop.
+- Kiểm tay cần nghiệm thu trên desktop và 360 px: mở bốn nhóm từ thanh bên/menu, gõ `hoa don` trong tìm chức năng, đổi tòa, mở chuông và tài khoản. Với Quản lý, nhóm Quản trị chỉ có Báo cáo. Bản in hợp đồng cần kiểm tra ở chế độ xem trước khi in.
+
 ## 28/11/2026 · Rà soát dashboard nhân viên (UI-13, RPT-06, NOTI-11)
 
 - Ở trang vận hành `/ql/hoa-don`, trạng thái đang lọc được lưu trên URL. Khi đổi tòa, trạng thái đã chọn và danh sách hóa đơn vẫn khớp. Nút Quay lại khôi phục bộ lọc trước và liên kết Hóa đơn trong menu đưa về tất cả trạng thái. Kiểm thử hồi quy đối chiếu cả ô chọn lẫn yêu cầu gửi API.

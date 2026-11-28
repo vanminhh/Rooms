@@ -41,7 +41,7 @@ function RoomEditPanel({ room, onDone }: { room: RoomGridItem; onDone(): void })
 }
 
 // Selected room: facts, edit, lock and maintenance with the VIEW-13 count, and the price proposal dialog.
-export function RoomInspector({ room }: { room: RoomGridItem }) {
+export function RoomInspector({ room, buildingLabel }: { room: RoomGridItem; buildingLabel?: string }) {
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [showImages, setShowImages] = useState(false)
@@ -81,7 +81,7 @@ export function RoomInspector({ room }: { room: RoomGridItem }) {
       <h3>Phòng {room.code}</h3>
       <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
     </div>
-    <p className="staff-room-meta">Tầng {room.floor}</p>
+    <p className="staff-room-meta">{buildingLabel && `${buildingLabel} · `}Tầng {room.floor}</p>
     <dl className="staff-room-facts">
       <div><dt>Giá hiện tại</dt><dd>{room.price === null ? 'Chưa có giá' : formatMoney(room.price)}</dd></div>
       <div><dt>Diện tích</dt><dd>{room.areaM2.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} m²</dd></div>

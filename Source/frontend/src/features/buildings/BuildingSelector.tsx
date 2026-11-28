@@ -13,7 +13,7 @@ export function BuildingSelector() {
   // Placeholder only: a manager with null does not block the list, which then loads without buildingId (Q-FE8A-4).
   const value = isEmpty || selectedBuildingId === null ? '' : String(selectedBuildingId)
 
-  return <div className="rooms-field layout-building-select">
+  return <div className="rooms-field layout-building-select staff-picker">
     <label className="rooms-field-label" htmlFor={selectId}>Tòa</label>
     <select
       id={selectId}

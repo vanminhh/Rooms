@@ -739,21 +739,36 @@ test('FE-LOGIN-10, FE-P3-01, Q2-A: TenantLayout menu includes "Hợp đồng" al
   await app.stop()
 })
 
-test('FE-LOGIN-10, FE-P3-01, Q2-A, Q5-A, KIT-15: StaffLayout menu follows role inside the 4 closed task groups, no read-only building line, no footer', async () => {
-  // DOM order: "Việc hôm nay", then each group's links (Nhà & phòng, Khách thuê, Thu tiền, Quản trị), then "Tài khoản".
-  const common = [['Việc hôm nay', '/ql'], ['Tòa nhà', '/ql/toa-nha'], ['Phòng', '/ql/phong'], ['Đơn giá', '/ql/don-gia'], ['Lịch hẹn', '/ql/lich-hen'], ['Hợp đồng', '/ql/hop-dong'], ['Yêu cầu', '/ql/yeu-cau'], ['Tra cứu xe', '/ql/xe'], ['Thông báo', '/ql/thong-bao'], ['Chốt chỉ số', '/ql/chi-so'], ['Hóa đơn', '/ql/hoa-don'], ['Báo cáo', '/ql/bao-cao'], ['Tài khoản', '/ql/tai-khoan']]
-  const boss = [['Việc hôm nay', '/ql'], ['Tòa nhà', '/ql/toa-nha'], ['Phòng', '/ql/phong'], ['Đơn giá', '/ql/don-gia'], ['Duyệt giá', '/ql/duyet-gia'], ['Lịch hẹn', '/ql/lich-hen'], ['Hợp đồng', '/ql/hop-dong'], ['Yêu cầu', '/ql/yeu-cau'], ['Tra cứu xe', '/ql/xe'], ['Thông báo', '/ql/thong-bao'], ['Chốt chỉ số', '/ql/chi-so'], ['Hóa đơn', '/ql/hoa-don'], ['Giao dịch ngân hàng', '/ql/giao-dich'], ['Nhân sự', '/ql/nhan-su'], ['Báo cáo', '/ql/bao-cao'], ['Nhật ký', '/ql/nhat-ky'], ['Cài đặt', '/ql/cai-dat'], ['Tài khoản', '/ql/tai-khoan']]
-  for (const [session, links] of [['manager', common], ['managerEmpty', common], ['bossThree', boss], ['boss', boss]]) {
+test('UI-13/KIT-15: staff rail opens the four sections and renders only the tabs available to the signed-in role', async () => {
+  const rail = [['Tổng quan', '/ql'], ['Nhà & phòng', '/ql/toa-nha'], ['Khách thuê', '/ql/lich-hen'], ['Thu tiền', '/ql/hoa-don'], ['Quản trị', '/ql/bao-cao']]
+  for (const session of ['manager', 'managerEmpty', 'bossThree', 'boss']) {
     const app = await mount('/ql', { session })
-    await until(() => app.text().includes('Xin chào'), `staff home ${session}`)
-    assert.deepEqual(navLinks(app), links, session)
-    const toggles = find(app.container, n => n.tagName === 'BUTTON' && n.attributes.class === 'rooms-nav-group-toggle')
-    assert.deepEqual(toggles.map(n => [n.textContent.replace(/[+−]$/, ''), n.attributes['aria-expanded']]), [['Nhà & phòng', 'false'], ['Khách thuê', 'false'], ['Thu tiền', 'false'], ['Quản trị', 'false']], session)
-    assert.ok(find(app.container, n => n.tagName === 'UL' && n.attributes.class === 'rooms-nav-group-list').every(n => 'hidden' in n.attributes), 'groups start closed')
-    assert.equal(find(app.container, n => n.tagName === 'A' && n.attributes['aria-current'] === 'page').map(n => n.attributes.href).join(), '/ql', 'only the current page is marked')
-    assert.equal(find(app.container, n => n.tagName === 'P' && /^(Tòa đang quản lý|Chưa được giao tòa nào)/.test(n.textContent)).length, 0, 'old building line is gone')
-    assert.equal(find(app.container, n => n.tagName === 'FOOTER').length, 0)
-    await app.stop()
+    try {
+      await until(() => app.text().includes('Xin chào'), `staff home ${session}`)
+      assert.deepEqual(navLinks(app), rail)
+      assert.equal(find(app.container, n => n.tagName === 'A' && n.attributes['aria-current'] === 'page')[0].attributes.href, '/ql')
+      const railNav = find(app.container, n => n.tagName === 'NAV' && n.attributes['aria-label'] === 'Điều hướng chính')[0]
+      app.dispatch(find(railNav, n => n.tagName === 'A' && n.textContent === 'Quản trị')[0], 'click')
+      const admin = () => find(app.container, n => n.tagName === 'NAV' && n.attributes['aria-label'] === 'Chức năng Quản trị')[0]
+      await until(admin, 'admin section tabs')
+      const tabs = find(admin(), n => n.tagName === 'A')
+      assert.deepEqual(tabs.map(n => n.textContent), session.startsWith('boss') ? ['Báo cáo', 'Nhân sự', 'Nhật ký', 'Cài đặt'] : ['Báo cáo'])
+      assert.equal(tabs[0].attributes['aria-current'], 'page')
+      const quickNav = find(app.container, n => n.tagName === 'DIALOG')[0]
+      quickNav.showModal = () => { quickNav.open = true }
+      quickNav.close = () => { quickNav.open = false }
+      app.dispatch(find(app.container, n => n.tagName === 'BUTTON' && n.attributes['aria-label'] === 'Tìm chức năng')[0], 'click')
+      assert.equal(quickNav.open, true)
+      await until(() => find(quickNav, n => n.tagName === 'INPUT').length === 1, 'search dialog input')
+      assert.equal(find(quickNav, n => n.tagName === 'A' && n.attributes.href === '/ql/nhan-su').length, session.startsWith('boss') ? 1 : 0)
+      const search = find(quickNav, n => n.tagName === 'INPUT')[0]
+      search.type = 'search'
+      app.type(search, 'hoa don')
+      await until(() => find(quickNav, n => n.tagName === 'A').length === 1, 'accent-insensitive page search')
+      app.dispatch(find(quickNav, n => n.tagName === 'A')[0], 'click')
+      await until(() => app.path() === '/ql/hoa-don', 'invoice list opened from search')
+      assert.equal(find(app.container, n => n.tagName === 'FOOTER').length, 0)
+    } finally { await app.stop() }
   }
 })
 

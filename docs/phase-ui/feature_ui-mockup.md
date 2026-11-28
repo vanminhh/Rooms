@@ -82,6 +82,10 @@ Cả 3 app · hero theo Stitch · loại phòng/giường/WC/hướng để Đ�
   Xong khi: AI ghi bảng "màn · desktop · 360 px · đã sửa gì" vào `REVIEW.md`; 3 lệnh xanh.
   Bạn kiểm tay: đăng nhập Boss và người thuê dev, đi lần lượt các màn trong bảng.
 
+- [?] **UI-13 · Khung vận hành nhân sự** (28/11/2026). Đã áp dụng điều hướng, thanh tài khoản và bộ chọn tòa từ HTML đã duyệt cho các trang thật dưới `/ql`. Chờ chủ dự án kiểm tay desktop, 360 px và bản in hợp đồng. Xem [tiến độ](PROGRESS.md).
+
+- [?] **UI-13 · Lưới phòng và bộ lọc yêu cầu**. Đã tách các phòng cùng tầng theo tòa và dùng chung kiểu ô chọn cho tòa, loại yêu cầu và trạng thái. Chờ chủ dự án kiểm tay hai màn trên tài khoản nhân viên. Xem [tiến độ](PROGRESS.md).
+
 ## Đợt 2 · Trang công khai (cần UI-02, UI-03)
 
 - [?] **UI-20** Trang chủ, phần trên: hero 2 cột (nhãn nhỏ, tiêu đề "Một nơi ở *vừa vặn* giữa phố.", đoạn giới thiệu, nút "Tìm phòng trống" → `/phong`; ẩn "Trải nghiệm mô hình 3D"), 3 số liệu theo UI-02 hoặc tính từ `/public/locations`, ảnh `hero-building.webp` + nhãn "Ảnh minh họa" + thẻ "Còn N phòng trống"; thanh lọc dưới hero: Quận/Khu vực, Khoảng giá, nút "Lọc phòng trống" → `/phong?district=&minPrice=&maxPrice=`.

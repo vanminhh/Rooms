@@ -4,6 +4,7 @@ import { useAuth, authScopeKey } from '../../app/auth-context'
 import { FormError, RoomsButton, SectionHeading, Spinner } from '../../components'
 import { useBuildingSelection } from '../../features/buildings/building-selection'
 import { buildingIdQuery } from '../../features/buildings/api'
+import { SelectField } from '../../features/buildings/fields'
 import { listRequests, requestStatuses, requestTypes, type RequestStatus } from '../../features/requests/api'
 import { RequestCard } from '../../features/requests/RequestCard'
 import './requests.css'
@@ -45,11 +46,15 @@ export function RequestsPage() {
   }
   const data = query.data
   return <div className="requests-page"><SectionHeading>Yêu cầu</SectionHeading>
-    <div className="requests-filters">
-      <label>Loại yêu cầu<select value={type} onChange={e => change('type', e.target.value)}><option value="">Tất cả loại</option>
-        {Object.entries(requestTypes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-      <label>Trạng thái<select value={status} onChange={e => change('status', e.target.value)}><option value="">Tất cả trạng thái</option>
-        {Object.entries(requestStatuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+    <div className="requests-filters staff-picker">
+      <SelectField label="Loại yêu cầu" value={type} onChange={e => change('type', e.target.value)}>
+        <option value="">Tất cả loại</option>
+        {Object.entries(requestTypes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      </SelectField>
+      <SelectField label="Trạng thái" value={status} onChange={e => change('status', e.target.value)}>
+        <option value="">Tất cả trạng thái</option>
+        {Object.entries(requestStatuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      </SelectField>
     </div>
     {query.isPending && <Spinner block label="Đang tải yêu cầu" />}
     {query.isError && <><FormError>{query.error.message}</FormError><RoomsButton onClick={() => void query.refetch()}>Thử lại</RoomsButton></>}

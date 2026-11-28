@@ -1,4 +1,12 @@
-.requests-filters, .requests-page nav { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin: 1rem 0; }
+.requests-page nav { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin: 1rem 0; }
+.requests-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  max-inline-size: 27rem;
+  gap: .75rem;
+  margin-block: 1rem;
+}
+.requests-filters .rooms-field { min-inline-size: 0; }
 .requests-page label { display: grid; gap: .35rem; }
 .requests-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .requests-board section { padding: 1rem; border: 1px solid #d4d4d4; border-radius: .75rem; overflow-wrap: anywhere; }
