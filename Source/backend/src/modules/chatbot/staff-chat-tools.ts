@@ -203,12 +203,19 @@ export function staffChatTools(user: AuthUser, deps: StaffChatDeps) {
     }),
     betaTool({
       name: 'get_contract',
-      description: 'One contract by id (e.g. the contract page /ql/hop-dong/<id> the user is on): status, dates, rent, deposit, progress, next billing date, occupant and vehicle counts, renewal links.',
+      description: 'One contract by id (e.g. the contract page /ql/hop-dong/<id> the user is on): status, dates, rent, deposit, progress, next billing date, occupant and vehicle counts, renewal links, and missedPeriods = billing periods already due that have no invoice yet (late, BIL-05/BIL-21).',
       inputSchema: { type: 'object', properties: { id: { type: 'integer', minimum: 1 } }, required: ['id'], additionalProperties: false },
       run: async (input) => {
         try {
           const id = recordId(input.id);
-          return guarded(async () => contractDetail(await deps.contracts.get(user, id)));
+          return guarded(async () => {
+            const contract = await deps.contracts.get(user, id);
+            // Same rule as the dashboard red card (it lists every missed period, not only 5), filtered to this contract.
+            const work = await deps.dashboard.get(user, { buildingId: contract.building.id }, true);
+            const missedPeriods = work.missedPeriods.items.filter(p => p.contract.id === contract.id)
+              .map(p => ({ periodNo: p.periodNo, periodStart: p.periodStart, periodEnd: p.periodEnd, billingDate: p.billingDate }));
+            return { ...contractDetail(contract), missedPeriods };
+          });
         } catch (error) { return invalid(error) ?? STAFF_LOOKUP_FAILED_TEXT; }
       },
     }),

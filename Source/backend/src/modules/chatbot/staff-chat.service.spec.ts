@@ -37,7 +37,7 @@ const DASHBOARD = {
   escalatedPaymentIssues: { count: 1, items: [request] },
   newViewings: { count: 1, items: [viewing] }, overlappingViewings: { count: 0, items: [] }, depositCancelledViewings: { count: 1, items: [viewing] },
   unpaidDeposits: { count: 1, items: [invoiceItem] }, pendingPrices: { count: 1, rooms: 1, ratePlans: 0 },
-  awaitingReadings: { count: 1, late: 0, items: [period] }, missedPeriods: { count: 1, items: [period] },
+  awaitingReadings: { count: 1, late: 0, items: [period] }, missedPeriods: { count: 2, items: [period, { ...period, periodNo: 3, contract: { ...contract, id: 6, code: 'HD6' } }] },
   overdueInvoices: { count: 1, items: [invoiceItem] },
   expiringContracts: { count: 1, items: [{ ...contract, endDate: '2026-12-31' }] }, expiredContracts: { count: 0, items: [] },
   renewalsWaiting: { count: 0, items: [] },
@@ -202,7 +202,7 @@ describe('staffChatTools (CHAT-22..24)', () => {
   });
 
   it('CHAT-27, CHAT-23: get_invoice and get_contract return the record of the page by code — lines, readings, payment, counts — never names, phones, ID, terms or cancel reasons', async () => {
-    const { invoices, contracts, deps } = stubs();
+    const { invoices, contracts, dashboard, deps } = stubs();
     const invoice = JSON.parse(await tool(manager, deps, 'get_invoice').run({ id: 7 }));
     expect(invoices.get).toHaveBeenCalledWith(manager, 7);
     expect(invoice).toMatchObject({ code: 'TT7', total: 3_119_000, overdue: true, roomCode: 'P101', link: '/ql/hoa-don/7',
@@ -210,6 +210,9 @@ describe('staffChatTools (CHAT-22..24)', () => {
       payment: { amount: 3_119_000, method: 'BANK', paidAt: '2026-11-05T03:00:00.000Z' } });
     const contractOut = JSON.parse(await tool(manager, deps, 'get_contract').run({ id: 5 }));
     expect(contracts.get).toHaveBeenCalledWith(manager, 5);
+    // BIL-05/BIL-21: the due periods without an invoice of this contract only (the dashboard also lists contract 6).
+    expect(dashboard.get).toHaveBeenCalledWith(manager, { buildingId: 10 }, true);
+    expect(contractOut.missedPeriods).toEqual([{ periodNo: 2, periodStart: '2026-11-01', periodEnd: '2026-11-30', billingDate: '2026-12-01' }]);
     expect(contractOut).toMatchObject({ code: 'HD5', rent: 2_400_000, occupantCount: 1, activeVehicleCount: 1, nextBillingDate: '2026-12-01', link: '/ql/hop-dong/5' });
     for (const out of [JSON.stringify(invoice), JSON.stringify(contractOut)]) {
       for (const value of [...PII, '29A-12345', '1234', 'meter.jpg', 'báo nhầm']) expect(out).not.toContain(value);
