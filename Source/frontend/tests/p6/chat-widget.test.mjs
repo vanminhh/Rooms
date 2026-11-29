@@ -495,9 +495,9 @@ test('CHAT-20, LOC-01: the staff assistant stays Vietnamese even when English wa
   } finally { await app.stop(); store.delete('rooms.lang') }
 })
 
-test('CHAT-20: tenants keep the public room-advice bot (public intro, /public/chat)', async () => {
+test('CHAT-30: a guest keeps the public room-advice bot (public intro, /public/chat)', async () => {
   storage()
-  const app = await bootStaff('/phong', () => ok({ reply: 'never' }), { role: 'TENANT', id: 3, buildings: [] })
+  const app = await bootStaff('/phong', () => ok({ reply: 'never' }), { role: 'GUEST', id: 6, buildings: [] })
   try {
     await openAndAsk(app, 'Phòng nào rẻ?')
     await until(() => logText(app).includes('3.000.000'), 'public reply')
@@ -506,7 +506,6 @@ test('CHAT-20: tenants keep the public room-advice bot (public intro, /public/ch
     assert.ok(logText(app).includes('Bạn muốn tìm phòng ở khu vực nào'))
   } finally { await app.stop() }
 })
-
 test('CHAT-27: staff questions carry the page path so "hóa đơn này" means the invoice on screen; an odd path is simply left out', async () => {
   storage()
   for (const [path, expected] of [['/ql/hoa-don/9', '/ql/hoa-don/9'], ['/ql/hop-dong/5', '/ql/hop-dong/5'], ['/ql/Hoa-Don/9', undefined]]) {
@@ -518,3 +517,44 @@ test('CHAT-27: staff questions carry the page path so "hóa đơn này" means th
     } finally { await app.stop() }
   }
 })
+
+// ---------- CHAT-30..37 tenant assistant (FE-CHAT-30..33) ----------
+const tenantCalls = calls => calls.filter(c => String(c.url).startsWith('/api/v1/me/chat'))
+const tenantUser = { role: 'TENANT', id: 3, buildings: [] }
+async function bootTenant(path, handler) {
+  return boot(path, undefined, undefined, [{ prefix: '/me/chat', method: 'POST', handler }], PublicLayout, tenantUser)
+}
+
+test('CHAT-35: tenant page links /thue/... become links', () => {
+  assert.deepEqual(splitRoomLinks('Trả tại /thue/hoa-don/7.'), [{ text: 'Trả tại ' }, { text: '/thue/hoa-don/7', href: '/thue/hoa-don/7' }, { text: '.' }])
+  assert.deepEqual(splitRoomLinks('/thuex'), [{ text: '/thuex' }])
+})
+
+test('CHAT-30, CHAT-37: a tenant gets the tenant intro and suggestions; a tapped one goes to /me/chat with the page; /thue links and room cards work', async () => {
+  storage()
+  const app = await bootTenant('/thue/hoa-don/7', () => ok({ reply: 'Hóa đơn TT7 còn nợ, trả tại /thue/hoa-don/7. Phòng /phong/101 còn trống.' }))
+  try {
+    dispatch(app.container, toggle(app), 'click')
+    await until(() => input(app), 'open')
+    assert.ok(logText(app).includes('Tôi xem được hóa đơn, hợp đồng, điện nước'))
+    assert.deepEqual(suggestionButtons(app), ['Tôi còn nợ hóa đơn nào?', 'Hợp đồng của tôi đến khi nào?', 'Tháng trước tôi dùng bao nhiêu điện nước?', 'Yêu cầu của tôi đang thế nào?'])
+    dispatch(app.container, find(app.container, el => el.tagName === 'BUTTON' && el.textContent === 'Tôi còn nợ hóa đơn nào?')[0], 'click')
+    await until(() => logText(app).includes('TT7'), 'reply')
+    assert.equal(chatCalls(app.calls).length + staffCalls(app.calls).length, 0, 'never the public or staff bot')
+    assert.deepEqual(JSON.parse(tenantCalls(app.calls)[0].body), { messages: [{ role: 'user', content: 'Tôi còn nợ hóa đơn nào?' }], page: '/thue/hoa-don/7' })
+    assert.equal(find(app.container, el => el.tagName === 'A' && el.attributes.href === '/thue/hoa-don/7').length, 1)
+    assert.ok(app.calls.some(c => /\/public\/rooms\/101/.test(String(c.url))), 'room card lookup for the linked room (CHAT-34)')
+  } finally { await app.stop() }
+})
+
+test('CHAT-31: a tenant out of questions sees the tenant limit text with a link to /thue and no building phone', async () => {
+  storage()
+  const app = await bootTenant('/thue', () => fail(429, 'TOO_MANY_REQUESTS', 'x'))
+  try {
+    await openAndAsk(app, 'Hóa đơn?')
+    await until(() => alertText(app).includes('Trợ lý đã hết lượt trong giờ này'), 'limit text')
+    assert.equal(find(app.container, el => el.tagName === 'A' && el.attributes.href === '/thue').length >= 1, true)
+    assert.ok(!alertText(app).includes('Số điện thoại'))
+  } finally { await app.stop() }
+})
+

@@ -33,7 +33,7 @@ Owner decisions (26/11/2026): Claude Haiku 5.5, public visitors only, handoff = 
 | [x] | BE-CHAT-32 | `tenant-chat-prompt.ts` (vi/en, read-only, /thue links, page facts) | prompt test |
 | [x] | BE-CHAT-33 | `POST /me/chat` (TENANT), 30/h per account, 6 calls, 25 s, public room tools kept, 3 MB route | `tenant-chat.http.spec.ts` |
 | [x] | BE-CHAT-34 | Tests: 9 unit + 4 HTTP | chatbot 90/90; full suite 3113/3113 before the review fix |
-| [ ] | BE-CHAT-35 | Manual walk as a tenant with the real key | with CP-2 |
+| [x] | BE-CHAT-35 | Manual walk as a tenant with the real key | done 30/11/2026 (see PROGRESS) |
 
 ## Issues log
 

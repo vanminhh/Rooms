@@ -24,6 +24,8 @@ export interface DevAccount {
   isActive: boolean;
 }
 
+// Dev DB note (30/11/2026, tenant-assistant walk, owner approved): the tenant 0900000004 changed its password to
+// NguoiThue@2027 through the app; running this seed again resets it to the value below with mustChangePassword.
 export const DEV_ACCOUNTS: readonly DevAccount[] = [
   { key: 'boss', role: 'BOSS', phone: '0900000001', fullName: 'Phạm Minh Đức', password: 'Boss@2026', mustChangePassword: false, isActive: true },
   { key: 'manager1', role: 'MANAGER', phone: '0900000002', fullName: 'Nguyễn Thu Hà', password: 'QuanLy1@2026', mustChangePassword: false, isActive: true },

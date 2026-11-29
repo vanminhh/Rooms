@@ -12,12 +12,13 @@ import {
   CHAT_IMAGE_TYPES, CHAT_MAX_CHARS, CHAT_MAX_MESSAGES, chatErrorKey, imageSrc, isAbortError, pickImageError, prepareImage,
   roomIdsOfReply, sendChat, splitRoomLinks,
 } from './chat'
-import type { ChatImage, ChatMessage } from './chat'
+import type { ChatImage, ChatMessage, ChatMode } from './chat'
 import './chat-widget.css'
 
 const GENERAL_SUGGESTIONS = ['chat.suggest.cheap', 'chat.suggest.areas', 'chat.suggest.pets', 'chat.suggest.booking'] as const
 const ROOM_SUGGESTIONS = ['chat.suggest.roomCost', 'chat.suggest.roomUtilities', 'chat.suggest.roomBooking'] as const
 const STAFF_SUGGESTIONS = ['chat.staff.suggest.revenue', 'chat.staff.suggest.today', 'chat.staff.suggest.vacant', 'chat.staff.suggest.overdue'] as const
+const TENANT_SUGGESTIONS = ['chat.tenant.suggest.invoice', 'chat.tenant.suggest.contract', 'chat.tenant.suggest.consumption', 'chat.tenant.suggest.request'] as const
 type ImageErrorKey = 'chat.imageType' | 'chat.imageTooBig' | 'chat.imageBad'
 
 // CHAT-10: a room the bot linked, from the same public query the room page uses (shared cache). No card if it fails.
@@ -59,8 +60,9 @@ function AttachFolder() {
 
 // CHAT-01..12: public room-advice bubble. Nothing is fetched until the visitor sends a question,
 // and the conversation lives only in this component (gone on reload, CHAT-07).
-// CHAT-20..25: with `staff` (signed-in Boss or manager) the same bubble is the read-only staff assistant.
-export function ChatWidget({ roomId, fallbackPhone, host, staff = false, page }: { host?: HTMLElement | null; roomId?: number; fallbackPhone?: string | null; staff?: boolean; page?: string }) {
+// CHAT-20..25 / CHAT-30..37: `mode` staff (Boss, manager) or tenant turns the same bubble into a read-only assistant.
+export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page }: { host?: HTMLElement | null; roomId?: number; fallbackPhone?: string | null; mode?: ChatMode; page?: string }) {
+  const staff = mode === 'staff'
   const { lang, t } = useI18n()
   const queryClient = useQueryClient()
   const panelId = useId()
@@ -76,7 +78,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, staff = false, page }:
   const chat = useMutation({
     mutationFn: ({ next, image: sentImage }: { next: ChatMessage[]; image: ChatImage | null }) => {
       abortRef.current = new AbortController()
-      return sendChat(next, roomId, sentImage ?? undefined, abortRef.current.signal, staff, page)
+      return sendChat(next, roomId, sentImage ?? undefined, abortRef.current.signal, mode, page)
     },
     // Clears the box only if it still holds the question just answered (the visitor may have typed the next one).
     onSuccess: ({ reply }, { next, image: sentImage }) => {
@@ -97,7 +99,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, staff = false, page }:
   const canSend = !full && !chat.isPending && question.length > 0 && question.length <= CHAT_MAX_CHARS
   // CHAT-08: suggestions only before the first question; tapping one sends it as that question.
   const suggestions = messages.length > 0 || chat.isPending ? []
-    : staff ? STAFF_SUGGESTIONS : roomId === undefined ? GENERAL_SUGGESTIONS : ROOM_SUGGESTIONS
+    : staff ? STAFF_SUGGESTIONS : mode === 'tenant' ? TENANT_SUGGESTIONS : roomId === undefined ? GENERAL_SUGGESTIONS : ROOM_SUGGESTIONS
 
   function ask(text: string) {
     chat.mutate({ next: [...messages, { role: 'user', content: text, ...(image ? { imageUrl: imageSrc(image) } : {}) }], image })
@@ -146,7 +148,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, staff = false, page }:
       </div>
       <div className="chat-widget-body">
         <ol className="chat-widget-log" aria-live="polite">
-          <li className="chat-widget-msg chat-widget-msg--assistant"><span className="rooms-visually-hidden">{t('chat.bot')}: </span>{t(staff ? 'chat.staff.intro' : 'chat.intro')}</li>
+          <li className="chat-widget-msg chat-widget-msg--assistant"><span className="rooms-visually-hidden">{t('chat.bot')}: </span>{t(staff ? 'chat.staff.intro' : mode === 'tenant' ? 'chat.tenant.intro' : 'chat.intro')}</li>
           {(chat.isPending ? chat.variables.next : messages).map((m, i) => <li key={i} className={`chat-widget-msg chat-widget-msg--${m.role}`}>
             <span className="rooms-visually-hidden">{t(m.role === 'user' ? 'chat.you' : 'chat.bot')}: </span>
             {m.imageUrl && <img className="chat-widget-msg-image" src={m.imageUrl} alt={t('chat.imageAlt')} />}
@@ -163,11 +165,13 @@ export function ChatWidget({ roomId, fallbackPhone, host, staff = false, page }:
       </div>
       <FormError>{(errorKey || imageError) && <>
         {imageError && <p>{t(imageError)}</p>}
-        {/* CHAT-21: staff out of questions → the reports page instead of a building phone. */}
+        {/* CHAT-21 / CHAT-31: out of questions → the reports page (staff) or the tenant home instead of a building phone. */}
         {staff && errorKey === 'chat.limit'
           ? <p>{t('chat.staff.limit')} <a href="/ql/bao-cao">{t('chat.staff.reports')}</a></p>
+          : mode === 'tenant' && errorKey === 'chat.limit'
+          ? <p>{t('chat.tenant.limit')} <a href="/thue">{t('chat.tenant.home')}</a></p>
           : errorKey && <p>{t(errorKey)}</p>}
-        {!staff && errorKey && errorKey !== 'chat.failed' && phone && <p>{t('chat.phone', { phone })}</p>}
+        {mode === 'public' && errorKey && errorKey !== 'chat.failed' && phone && <p>{t('chat.phone', { phone })}</p>}
       </>}</FormError>
       {full
         ? <p className="chat-widget-note">{t('chat.full')}</p>

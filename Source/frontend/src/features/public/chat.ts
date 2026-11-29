@@ -42,17 +42,19 @@ export function isAbortError(error: unknown): boolean {
 }
 
 // History goes as text only; the image (if any) belongs to the last question (CHAT-11).
-// CHAT-20: signed-in Boss and managers talk to the staff assistant, which ignores roomId.
+// CHAT-20 / CHAT-30: Boss and managers talk to the staff assistant (which ignores roomId), tenants to the tenant assistant.
+export type ChatMode = 'public' | 'staff' | 'tenant'
+const CHAT_PATH: Record<ChatMode, string> = { public: '/public/chat', staff: '/staff/chat', tenant: '/me/chat' }
 // CHAT-27: the page path goes along only when it fits the BE rule, so an odd URL never blocks the question.
 const PAGE = /^\/[a-z0-9/-]{0,199}$/
-export function sendChat(messages: ChatMessage[], roomId?: number, image?: ChatImage, signal?: AbortSignal, staff = false, page?: string): Promise<{ reply: string }> {
+export function sendChat(messages: ChatMessage[], roomId?: number, image?: ChatImage, signal?: AbortSignal, mode: ChatMode = 'public', page?: string): Promise<{ reply: string }> {
   const body = {
     messages: messages.map(({ role, content }) => ({ role, content })),
-    ...(roomId === undefined || staff ? {} : { roomId }),
+    ...(roomId === undefined || mode === 'staff' ? {} : { roomId }),
     ...(page && PAGE.test(page) ? { page } : {}),
     ...(image ? { image } : {}),
   }
-  return apiRequest<{ reply: string }>(staff ? '/staff/chat' : '/public/chat', { method: 'POST', body, signal })
+  return apiRequest<{ reply: string }>(CHAT_PATH[mode], { method: 'POST', body, signal })
 }
 
 // '/phong/12' -> 12, so the bot knows which room page the visitor is on (CHAT-01).
@@ -69,8 +71,8 @@ export function chatErrorKey(error: unknown): 'chat.busy' | 'chat.limit' | 'chat
   return 'chat.failed'
 }
 
-// Room links ("/phong/12") and staff page links ("/ql/hoa-don/9", CHAT-25) in a reply become clickable; the rest stays text.
-const LINK = /(\/phong\/\d+|\/ql(?:\/[a-z0-9-]+)*(?![\w/-]))/
+// Room links ("/phong/12"), staff ("/ql/hoa-don/9", CHAT-25) and tenant page links ("/thue/hoa-don/9", CHAT-35) become clickable.
+const LINK = /(\/phong\/\d+|\/(?:ql|thue)(?:\/[a-z0-9-]+)*(?![\w/-]))/
 const WHOLE_LINK = new RegExp(`^${LINK.source}$`)
 export function splitRoomLinks(text: string): { text: string; href?: string }[] {
   return text.split(LINK).filter(Boolean).map(part => (WHOLE_LINK.test(part) ? { text: part, href: part } : { text: part }))

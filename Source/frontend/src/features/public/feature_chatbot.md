@@ -22,6 +22,10 @@ Before you start: root `CLAUDE.md`, `Source/frontend/CLAUDE.md`, `docs/LESSONS.m
 | [x] | FE-CHAT-22 | `/ql/...` links clickable; no room cards for staff | `tests/p6` CHAT-25 cases |
 | [x] | FE-CHAT-23 | Tests (6 new) + real walk as Boss in the browser | `tests/p6` 28/28 |
 | [x] | FE-CHAT-24 | CHAT-27: send the current path as `page` (only when it fits the BE rule) for both bots | `tests/p6` 29/29 |
+| [x] | FE-CHAT-30 | `chat.ts`: `ChatMode` public/staff/tenant → /public/chat, /staff/chat, /me/chat; `/thue/...` links | `tests/p6` CHAT-35 case |
+| [x] | FE-CHAT-31 | `ChatWidget` `mode`: tenant intro + 4 suggestions, room cards kept, tenant limit text with /thue link | `tests/p6` CHAT-30/31 cases |
+| [x] | FE-CHAT-32 | `AppChatLayout`: TENANT → tenant mode (vi/en), GUEST → public, BOSS/MANAGER → staff | `tests/p6` 32/32 |
+| [x] | FE-CHAT-33 | `chat.tenant.*` texts in vi.ts + en.ts | build + ex3-i18n |
 
 ## Issues log
 

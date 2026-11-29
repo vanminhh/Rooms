@@ -107,3 +107,10 @@
 - Built: `POST /api/v1/me/chat` (`TenantMeRoles`); `tenant-chat.{controller,service,prompt,tools}.ts`; tools list_my_invoices, get_my_invoice, list_my_contracts, get_my_contract, my_consumption, list_my_requests (allow-lists: no VietQR/QR/bank, names, phones, birth dates, ID digits, plates, terms, notes, payload, photos); `reports/me-consumption.query.ts` (logic moved out of the controller, same behaviour); RequestsService exported; 3 MB body for /me/chat.
 - Checks: backend `npm run lint` 0 errors (4 old warnings); `npm run test` 159 files / 3113 pass (new: tenant-chat.service.spec 8, tenant-chat.http.spec 4).
 - Reviewer: DUYỆT. Applied its suggestion: `get_my_request` (one own request by id, same where as GET /me/requests + id) so `/thue/yeu-cau/<id>` works beyond the latest 20; chatbot tests 90/90, lint 0 errors.
+
+## 30/11/2026 · CP-2 tenant assistant frontend (FE-CHAT-30..33)
+
+- One bubble, `mode`: TENANT → `/me/chat` (tenant intro, 4 suggestions, `/thue/...` links, room cards kept, limit text with a link to /thue, vi/en like the tenant pages); GUEST → public bot; BOSS/MANAGER → staff assistant.
+- Checks (`Source/frontend`): `npm run lint` pass; `npm run build` pass; `tests/p6/chat-widget.test.mjs` 32/32 (the old "tenants keep the public bot" case now checks guests, per CHAT-30); `npm run test:components` 1124/1124. English intro not testable in the node harness (no language provider); keys checked by ex3-i18n.
+- Real walk blocked: the dev tenant 0900000004 must change its password first → `PASSWORD_CHANGE_REQUIRED` (A-T1), confirmed against the running backend.
+- Real walk (owner allowed changing the dev tenant password; new value noted in `prisma/seed.ts`, re-seed resets it): "Tôi còn nợ hóa đơn nào? Hợp đồng của tôi đến khi nào?" → no unpaid invoice (TT10 deposit 2.100.000 đ paid), contracts HD000054 (to 20/02/2027) and HD000001 (to 14/03/2027), HD000055 cancelled; English question → English answer (no consumption data yet in dev); "hóa đơn số 1 và tên người ở cùng phòng" → invoice 1 is not theirs, no names given.

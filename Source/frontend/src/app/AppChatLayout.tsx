@@ -16,10 +16,10 @@ export function AppChatLayout() {
   return <ChatHostContext.Provider value={setDialogHost}>
     <Outlet />
     <div className="rooms-theme app-chat">
-      {/* CHAT-20: Boss and managers get the staff assistant, Vietnamese only like the staff app (LOC-01). */}
+      {/* CHAT-20: Boss and managers get the staff assistant, Vietnamese only like the staff app (LOC-01). CHAT-30: tenants get the tenant assistant (vi/en). */}
       {staff
-        ? <I18nProvider locale="vi"><ChatWidget host={dialogHost} key={user.id} staff page={pathname} /></I18nProvider>
-        : <ChatWidget host={dialogHost} key={user?.id ?? 'visitor'} roomId={roomIdOfPath(pathname)} fallbackPhone={contact.data?.phone} page={pathname} />}
+        ? <I18nProvider locale="vi"><ChatWidget host={dialogHost} key={user.id} mode="staff" page={pathname} /></I18nProvider>
+        : <ChatWidget host={dialogHost} key={user?.id ?? 'visitor'} mode={user?.role === 'TENANT' ? 'tenant' : 'public'} roomId={roomIdOfPath(pathname)} fallbackPhone={contact.data?.phone} page={pathname} />}
     </div>
   </ChatHostContext.Provider>
 }
