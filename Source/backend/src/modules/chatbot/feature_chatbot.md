@@ -28,6 +28,12 @@ Owner decisions (26/11/2026): Claude Haiku 5.5, public visitors only, handoff = 
 | [x] | BE-CHAT-25 | Vietnamese staff prompt, read-only, staff page links | prompt test |
 | [x] | BE-CHAT-26 | Manual walk with the real key as BOSS and MANAGER | done 29/11/2026 (see PROGRESS) |
 | [x] | BE-CHAT-27 | CHAT-27 page context: `page` field (narrow charset) as a prompt fact for both bots; staff tools get_invoice / get_contract (allow-list, caller scope; contract includes missed billing periods) | chatbot tests 77/77; `npm run test` 3101/3101 |
+| [x] | BE-CHAT-30 | `tenantConsumption()` shared by GET /me/consumption and the assistant; RequestsService exported | report tests green |
+| [x] | BE-CHAT-31 | `tenant-chat-tools.ts`: 7 own-data tools (incl. get_my_request after review), allow-lists (CHAT-32/33) | `tenant-chat.service.spec.ts` |
+| [x] | BE-CHAT-32 | `tenant-chat-prompt.ts` (vi/en, read-only, /thue links, page facts) | prompt test |
+| [x] | BE-CHAT-33 | `POST /me/chat` (TENANT), 30/h per account, 6 calls, 25 s, public room tools kept, 3 MB route | `tenant-chat.http.spec.ts` |
+| [x] | BE-CHAT-34 | Tests: 9 unit + 4 HTTP | chatbot 90/90; full suite 3113/3113 before the review fix |
+| [ ] | BE-CHAT-35 | Manual walk as a tenant with the real key | with CP-2 |
 
 ## Issues log
 

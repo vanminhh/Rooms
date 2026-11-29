@@ -4,16 +4,19 @@ import { BuildingsModule } from '../buildings/buildings.module.js';
 import { ContractsModule } from '../contracts/contracts.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { ReportsModule } from '../reports/reports.module.js';
+import { RequestsModule } from '../requests/requests.module.js';
 import { RoomsModule } from '../rooms/rooms.module.js';
 import { anthropicProvider } from './anthropic.provider.js';
 import { ChatbotService } from './chatbot.service.js';
 import { PublicChatController } from './public-chat.controller.js';
 import { StaffChatController } from './staff-chat.controller.js';
 import { StaffChatService } from './staff-chat.service.js';
+import { TenantChatController } from './tenant-chat.controller.js';
+import { TenantChatService } from './tenant-chat.service.js';
 
 @Module({
-  imports: [RoomsModule, BuildingsModule, ReportsModule, NotificationsModule, BillingModule, ContractsModule],
-  controllers: [PublicChatController, StaffChatController],
-  providers: [ChatbotService, StaffChatService, anthropicProvider],
+  imports: [RoomsModule, BuildingsModule, ReportsModule, NotificationsModule, BillingModule, ContractsModule, RequestsModule],
+  controllers: [PublicChatController, StaffChatController, TenantChatController],
+  providers: [ChatbotService, StaffChatService, TenantChatService, anthropicProvider],
 })
 export class ChatbotModule {}

@@ -100,3 +100,10 @@
 - Real key, Boss on `/ql/hop-dong/1`: "Hợp đồng này còn bao lâu hết hạn…" → HD000001, phòng 203, hết hạn 14/03/2027, next billing 01/12/2026.
 - Known gap: get_contract has no "missed billing periods" (those are only in today_work), so "trễ kỳ" for one contract may be answered from invoices only.
 - 30/11/2026 follow-up (owner: "Có, thêm vào"): `get_contract` now returns `missedPeriods` (due billing periods with no invoice, BIL-05/BIL-21) from the same dashboard rule, filtered to that contract. Staff prompt: "Chữ thường" was read as lowercase → now "câu bình thường, văn bản thuần". Checks: chatbot tests 77/77, backend `npm run test` 3101/3101, lint 0 errors. Real key: Boss and manager1 on /ql/hop-dong/1 → "trễ 2 kỳ chưa có hóa đơn: kỳ 1 (15/09–30/09/2026), kỳ 2 (01/10–31/10/2026)".
+
+## 30/11/2026 · CP-1 tenant assistant backend (CHAT-30..37, BE-CHAT-30..34)
+
+- Owner: TENANT only; own invoices, contracts, electricity/water use, own requests (own title/description may go to Claude); public room tools kept; 30/h per account, 6 calls, 25 s, Haiku 5.5; vi/en; no storage. Plan: `plans/CHAT-TENANT/PLAN.md` (planner, no blocking questions; assumptions A-T1..A-T4).
+- Built: `POST /api/v1/me/chat` (`TenantMeRoles`); `tenant-chat.{controller,service,prompt,tools}.ts`; tools list_my_invoices, get_my_invoice, list_my_contracts, get_my_contract, my_consumption, list_my_requests (allow-lists: no VietQR/QR/bank, names, phones, birth dates, ID digits, plates, terms, notes, payload, photos); `reports/me-consumption.query.ts` (logic moved out of the controller, same behaviour); RequestsService exported; 3 MB body for /me/chat.
+- Checks: backend `npm run lint` 0 errors (4 old warnings); `npm run test` 159 files / 3113 pass (new: tenant-chat.service.spec 8, tenant-chat.http.spec 4).
+- Reviewer: DUYỆT. Applied its suggestion: `get_my_request` (one own request by id, same where as GET /me/requests + id) so `/thue/yeu-cau/<id>` works beyond the latest 20; chatbot tests 90/90, lint 0 errors.

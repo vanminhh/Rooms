@@ -35,3 +35,18 @@ The same chat bubble becomes a read-only assistant for signed-in staff. Visitors
 | **CHAT-25** | Read-only: the bot never creates, changes, approves or sends anything. For an action it gives the staff page link (`/ql/hoa-don`, `/ql/hop-dong`, `/ql/chi-so`, `/ql/lich-hen`, `/ql/yeu-cau`, `/ql/phong`, `/ql/bao-cao`, …). |
 | **CHAT-26** | As CHAT-07: nothing about the conversation is stored, no audit row, message text never logged. |
 | **CHAT-27** | Page context (owner 29/11/2026): the FE sends `page` = the path of the page the user is on (`/` + up to 199 characters of `a-z 0-9 - /`, else `VALIDATION_FAILED`). The bot reads it as a fact only, so "this invoice / this contract / this building / this room" means the record of that page: staff `/ql/hoa-don/<id>`, `/ql/hop-dong/<id>`, `/ql/toa-nha/<id>`, public `/phong/<id>`, `/toa/<id>`. Staff get two more read-only tools for that: invoice detail and contract detail, through the existing staff services with the caller's scope (CHAT-22) and without personal data (CHAT-23: no names, phones, ID, occupants' details, notes or cancel reasons; only codes, dates, amounts and counts). |
+
+## Tenant assistant (owner 30/11/2026)
+
+The same bubble becomes a read-only assistant for signed-in tenants. Guests keep the public bot; Boss and managers keep the staff assistant.
+
+| ID | Rule |
+|---|---|
+| **CHAT-30** | `POST /api/v1/me/chat`, JWT, role TENANT only (others → `FORBIDDEN`, no token → `UNAUTHORIZED`; a tenant who must change the password first gets `PASSWORD_CHANGE_REQUIRED` like every `/me` route [ASSUMPTION]). Body and answer as CHAT-01 (`roomId` used for room questions), image CHAT-11, stop CHAT-12, page CHAT-37. Never cached. |
+| **CHAT-31** | 30 requests per tenant account per hour → `TOO_MANY_REQUESTS`; at most 6 model calls and 25 s per answer, then `CHAT_UNAVAILABLE`; Claude Haiku 5.5. Replies in English when the tenant writes English, otherwise Vietnamese (LOC-01). |
+| **CHAT-32** | Own data only (SCOPE-03): every tool runs the existing tenant service with the caller's account. Another tenant's invoice, contract or request is "not found", never its figures. |
+| **CHAT-33** | Tools send Claude only: invoices (code, type, status, amounts, dates, lines, meter readings, payment amount/method/date — no VietQR, QR image, bank account, cancel reason), contracts (dates, rent, deposit, next billing date, progress, occupant and vehicle counts — no names, phones, birth dates, ID digits, plates, terms, settlement note), electricity/water use by period, and the tenant's own requests (type, status, title, description, cost, dates — no payload, photos or staff notes). Each list at most 20 rows with the real total [ASSUMPTION]. |
+| **CHAT-34** | The public room tools (CHAT-02) stay available in the same assistant. |
+| **CHAT-35** | Read-only: for an action the bot gives the tenant page (`/thue`, `/thue/hoa-don`, `/thue/hoa-don/<id>` to pay with VietQR, `/thue/hop-dong`, `/thue/yeu-cau`, `/thue/thong-bao`, `/thue/tai-khoan`) or `/phong` for rooms. |
+| **CHAT-36** | As CHAT-07: nothing stored, no audit row, message text never logged. |
+| **CHAT-37** | Page context as CHAT-27: `/thue/hoa-don/<id>`, `/thue/hop-dong/<id>`, `/thue/yeu-cau/<id>` mean that record of the tenant. |
