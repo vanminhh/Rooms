@@ -177,3 +177,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Scope shared button padding away from the floating chat: horizontal padding squeezed its fixed-width SVG and folder icons [KIT-16, CHAT-09/11, 29/11/2026].
 
 - When a widget moves above the route layouts, mount that route boundary in its integration tests and dispatch dialog events through the portal host.
+- In Git Bash, a bare `cat > file` with no heredoc waits on stdin and hangs the command until the timeout [tooling, 30/11/2026].

@@ -81,7 +81,7 @@ export function RoomDetailView({ room, statusBadge, estimatePanel, rateTable, co
 
   return <article className="public-detail public-room-detail">
     <nav className="public-detail-breadcrumb" aria-label={t('room.detail.breadcrumb')}>
-      <Link to="/">{t('room.detail.home')}</Link><span aria-hidden="true">›</span>
+      <Link to="/timphong">{t('room.detail.home')}</Link><span aria-hidden="true">›</span>
       <Link to={`/phong?district=${encodeURIComponent(building.district)}`}>{building.district}</Link><span aria-hidden="true">›</span>
       <Link to={`/toa/${building.id}`}>{building.name}</Link><span aria-hidden="true">›</span>
       <span aria-current="page">{t('room.name', { code: room.code })}</span>

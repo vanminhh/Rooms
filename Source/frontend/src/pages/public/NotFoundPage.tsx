@@ -6,6 +6,6 @@ export function NotFoundPage() {
   const { t } = useI18n()
   return <>
     <SectionHeading>{t('home.notFound.title')}</SectionHeading>
-    <p><Link to="/">{t('home.notFound.back')}</Link></p>
+    <p><Link to="/timphong">{t('home.notFound.back')}</Link></p>
   </>
 }

@@ -63,7 +63,6 @@ export const en: Record<keyof typeof vi, string> = {
   'entry.findRoom': 'Find a room',
   'entry.tenant': 'I am a tenant',
   'entry.staff': 'Building management',
-  'entry.guestLogin': 'Guest with an account? Sign in',
   'common.retry': 'Try again',
   'common.loading': 'Loading...',
   'common.comingSoon': 'This page is being updated.',

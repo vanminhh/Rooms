@@ -15,12 +15,10 @@ import './layouts.css'
 export function PublicLayout() {
   const { status, user } = useAuth()
   const navigate = useNavigate()
-  const { pathname, state } = useLocation()
+  const { pathname } = useLocation()
   const [choice, setChoice] = useState(readEntryChoice)
-  const [entryOpen, setEntryOpen] = useState(() => choice === null)
-  // UI-11: a link with state { entry: true } (the sign-up page's "Đã có tài khoản?") opens the entry screen again.
-  const entryRequested = pathname === '/' && (state as { entry?: boolean } | null)?.entry === true
-  const showEntry = pathname === '/' && (entryOpen || entryRequested)
+  // UI-11 (owner 29/11/2026): / is always the entry screen; the find-room home is /timphong, so Back reaches the screen again.
+  const showEntry = pathname === '/'
   const contact = usePublicContact()
   const { lang, setLang, t } = useI18n()
   // UI-11 (owner 21/11/2026): a visitor who chose "Tìm phòng" is a prospective guest, so the corner button offers sign-up (the sign-up page links back to login).
@@ -31,15 +29,15 @@ export function PublicLayout() {
       : { label: t('nav.login'), href: '/dang-nhap' }
   const links = status === 'loading' ? [] : [{ label: t('nav.findRoom'), href: '/phong' }, account]
 
-  return <div className="rooms-theme" data-functional={pathname === '/' ? undefined : ''} onClick={event => handleInternalLinkClick(event, navigate)}>
+  return <div className="rooms-theme" data-functional={pathname === '/timphong' ? undefined : ''} onClick={event => handleInternalLinkClick(event, navigate)}>
     <div inert={showEntry}>
     <RoomsHeader
-      homeHref="/"
+      homeHref="/timphong"
       links={links}
-      supplementalLinks={[{ label: t('nav.area'), href: '/#khu-vuc' }, { label: t('nav.contact'), href: '/#lien-he' }]}
+      supplementalLinks={[{ label: t('nav.area'), href: '/timphong#khu-vuc' }, { label: t('nav.contact'), href: '/timphong#lien-he' }]}
       accountHref={status === 'loading' ? undefined : account.href}
       action={<div className="rooms-language-actions">
-        <RoomsButton variant="outline" onClick={() => { setEntryOpen(true); navigate('/') }}>{t('entry.chooseAgain')}</RoomsButton>
+        <RoomsButton variant="outline" onClick={() => navigate('/')}>{t('entry.chooseAgain')}</RoomsButton>
         <LanguageSwitch value={lang} onChange={setLang} viLabel={t('nav.vietnamese')} enLabel={t('nav.english')} groupLabel={t('nav.language')} />
         <a className="rooms-header-cta" href="/phong">{t('nav.bookViewing')}</a>
       </div>}
@@ -52,7 +50,7 @@ export function PublicLayout() {
     />
     <main className="layout-main"><Outlet /></main>
     <RoomsFooter id="lien-he" description={t('footer.description')} contact={<ContactInfo contact={contact.data ?? null} />}
-      links={[{ label: t('footer.viewRooms'), href: '/phong' }]} areaLinks={[{ label: t('footer.viewAreas'), href: '/#khu-vuc' }]}
+      links={[{ label: t('footer.viewRooms'), href: '/phong' }]} areaLinks={[{ label: t('footer.viewAreas'), href: '/timphong#khu-vuc' }]}
       findTitle={t('footer.findTitle')} findDescription={t('footer.findDescription')}
       areaTitle={t('footer.areaTitle')} areaDescription={t('footer.areaDescription')}
       contactTitle={t('footer.contactTitle')} contactEmpty={t('footer.contactEmpty')} bottomLocation={t('footer.location')} />
@@ -60,8 +58,6 @@ export function PublicLayout() {
     {showEntry && <EntryScreen videoSrc="/videos/rooms-entry.mp4" onChoose={picked => {
       saveEntryChoice(picked)
       setChoice(picked)
-      setEntryOpen(false)
-      if (entryRequested) navigate('/', { replace: true, state: null })
     }} />}
   </div>
 }

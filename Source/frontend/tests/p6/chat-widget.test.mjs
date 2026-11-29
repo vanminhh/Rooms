@@ -117,7 +117,7 @@ test('CHAT-01/05: on a room page the question is posted with roomId; the reply s
     await until(() => logText(app).includes('3.000.000 đ'), 'reply shown')
     const [call] = chatCalls(app.calls)
     assert.equal(call.method, 'POST')
-    assert.deepEqual(JSON.parse(call.body), { messages: [{ role: 'user', content: 'Phòng này bao nhiêu?' }], roomId: 12 })
+    assert.deepEqual(JSON.parse(call.body), { messages: [{ role: 'user', content: 'Phòng này bao nhiêu?' }], roomId: 12, page: '/phong/12' })
     assert.equal(find(app.container, n => n.tagName === 'A' && n.attributes.href === '/phong/101').length, 1)
     assert.equal(input(app).value, '')
   } finally { await app.stop() }
@@ -133,7 +133,7 @@ test('CHAT-01: outside a room page no roomId is sent; the second question carrie
     await openAndAsk(app, 'Câu 2')
     await until(() => logText(app).includes('Trả lời 2'), 'second reply')
     const bodies = chatCalls(app.calls).map(c => JSON.parse(c.body))
-    assert.deepEqual(bodies[0], { messages: [{ role: 'user', content: 'Câu 1' }] })
+    assert.deepEqual(bodies[0], { messages: [{ role: 'user', content: 'Câu 1' }], page: '/phong' })
     assert.deepEqual(bodies[1].messages, [
       { role: 'user', content: 'Câu 1' }, { role: 'assistant', content: 'Trả lời 1' }, { role: 'user', content: 'Câu 2' },
     ])
@@ -236,7 +236,7 @@ test('CHAT-08: outside a room page the four general suggestions show; tapping on
     const pets = find(app.container, n => n.tagName === 'BUTTON' && n.textContent === 'Phòng cho nuôi thú cưng?')[0]
     dispatch(app.container, pets, 'click')
     await until(() => logText(app).includes('3.000.000 đ'), 'reply shown')
-    assert.deepEqual(JSON.parse(chatCalls(app.calls)[0].body), { messages: [{ role: 'user', content: 'Phòng cho nuôi thú cưng?' }] })
+    assert.deepEqual(JSON.parse(chatCalls(app.calls)[0].body), { messages: [{ role: 'user', content: 'Phòng cho nuôi thú cưng?' }], page: '/phong' })
     assert.deepEqual(suggestionButtons(app), [])
   } finally { await app.stop() }
 })
@@ -258,7 +258,7 @@ test('CHAT-08: on a room page the room suggestions show and are sent with roomId
     assert.equal(suggestionButtons(app).length, 3)
     dispatch(app.container, cost(), 'click')
     await until(() => logText(app).includes('Đã trả lời'), 'retry answered')
-    assert.deepEqual(JSON.parse(chatCalls(app.calls)[1].body), { messages: [{ role: 'user', content: 'Phòng này mỗi tháng hết bao nhiêu?' }], roomId: 12 })
+    assert.deepEqual(JSON.parse(chatCalls(app.calls)[1].body), { messages: [{ role: 'user', content: 'Phòng này mỗi tháng hết bao nhiêu?' }], roomId: 12, page: '/phong/12' })
   } finally { await app.stop() }
 })
 
@@ -362,7 +362,7 @@ test('CHAT-11: a picked image is shrunk to 1568 px JPEG, previewed, sent once wi
     dispatch(app.container, formOf(input(app)), 'submit')
     await until(() => logText(app).includes('Trả lời 1'), 'first reply')
     assert.deepEqual(JSON.parse(chatCalls(app.calls)[0].body), {
-      messages: [{ role: 'user', content: 'Phòng giống ảnh này?' }], image: { mediaType: 'image/jpeg', data: 'SU1H' },
+      messages: [{ role: 'user', content: 'Phòng giống ảnh này?' }], page: '/phong', image: { mediaType: 'image/jpeg', data: 'SU1H' },
     })
     assert.equal(byLabel(app, 'Bỏ ảnh'), undefined, 'the preview is cleared after sending')
     assert.equal(find(app.container, el => el.tagName === 'IMG' && el.attributes.src === 'data:image/jpeg;base64,SU1H').length, 1, 'the image shows in the history')
@@ -466,7 +466,7 @@ test('CHAT-20, CHAT-25: Boss gets the staff intro and suggestions; a tapped one 
     dispatch(app.container, find(app.container, el => el.tagName === 'BUTTON' && el.textContent === 'Hóa đơn nào quá hạn?')[0], 'click')
     await until(() => logText(app).includes('TT9'), 'reply')
     assert.equal(chatCalls(app.calls).length, 0, 'never the public bot')
-    assert.deepEqual(JSON.parse(staffCalls(app.calls)[0].body), { messages: [{ role: 'user', content: 'Hóa đơn nào quá hạn?' }] })
+    assert.deepEqual(JSON.parse(staffCalls(app.calls)[0].body), { messages: [{ role: 'user', content: 'Hóa đơn nào quá hạn?' }], page: '/phong/12' })
     assert.equal(find(app.container, el => el.tagName === 'A' && el.attributes.href === '/ql/hoa-don/9').length, 1)
     assert.equal(find(app.container, el => el.tagName === 'A' && el.attributes.class === 'chat-widget-room').length, 0)
     assert.ok(!app.calls.some(c => /\/public\/rooms\/12/.test(String(c.url))), 'no room card lookup')
@@ -505,4 +505,16 @@ test('CHAT-20: tenants keep the public room-advice bot (public intro, /public/ch
     assert.equal(chatCalls(app.calls).length, 1)
     assert.ok(logText(app).includes('Bạn muốn tìm phòng ở khu vực nào'))
   } finally { await app.stop() }
+})
+
+test('CHAT-27: staff questions carry the page path so "hóa đơn này" means the invoice on screen; an odd path is simply left out', async () => {
+  storage()
+  for (const [path, expected] of [['/ql/hoa-don/9', '/ql/hoa-don/9'], ['/ql/hop-dong/5', '/ql/hop-dong/5'], ['/ql/Hoa-Don/9', undefined]]) {
+    const app = await bootStaff(path, () => ok({ reply: 'ok' }))
+    try {
+      await openAndAsk(app, 'Hóa đơn này sao chưa trả?')
+      await until(() => staffCalls(app.calls).length === 1, path)
+      assert.equal(JSON.parse(staffCalls(app.calls)[0].body).page, expected, path)
+    } finally { await app.stop() }
+  }
 })

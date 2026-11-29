@@ -555,9 +555,9 @@ test('AUTH-T2: while booting a guarded route shows only the spinner "Đang tải
 })
 
 test('AUTH-T2/AUTH-06: refresh 401 means signed out with status ready: no error block, no /auth/me call, public page works, guarded route goes to /dang-nhap?next=', async () => {
-  const app = await mount('/')
+  const app = await mount('/timphong')
   await until(() => navLinks(app).length > 0, 'header after boot')
-  assert.deepEqual(navLinks(app).filter(([, href]) => href !== '/'), [['Tìm phòng', '/phong'], ['Đăng nhập', '/dang-nhap']])
+  assert.deepEqual(navLinks(app).filter(([, href]) => href !== '/timphong'), [['Tìm phòng', '/phong'], ['Đăng nhập', '/dang-nhap']])
   assert.ok(app.text().includes('Một nơi ở vừa vặn giữa phố.'), app.text())
   assert.equal(find(app.container, n => n.attributes.role === 'alert').length, 0)
   assert.equal(callsTo(app, 'GET', '/auth/me').length, 0, `me is not called after a 401 refresh; calls ${JSON.stringify(app.api.calls.map(c => [c.method, c.url, c.headers.Authorization]))}`)
@@ -627,8 +627,8 @@ test('Q6-A/A17: login from status error ends the error state: the guarded page s
   await app.stop()
 })
 
-test('Q6-A/A17: with a failed start-up public pages stay usable: "/" shows the home page and header "Đăng nhập" and no error block', async () => {
-  const app = await mount('/', { refreshStatus: 500 })
+test('Q6-A/A17: with a failed start-up public pages stay usable: "/timphong" shows the home page and header "Đăng nhập" and no error block', async () => {
+  const app = await mount('/timphong', { refreshStatus: 500 })
   await until(() => navLinks(app).some(([label]) => label === 'Đăng nhập'), 'header Đăng nhập')
   assert.ok(app.text().includes('Một nơi ở vừa vặn giữa phố.'))
   assert.equal(find(app.container, n => n.attributes.role === 'alert').length, 0)
@@ -673,9 +673,9 @@ test('Q4-A: unknown paths show "Không tìm thấy trang" inside PublicLayout an
   }
 })
 
-test('Q4-A/UI-20: "/" shows the approved hero title and introduction, "/phong" is the real search page (CP-3, empty state "Không có phòng phù hợp" from the default empty mock, not the old "Đang làm" placeholder); the 404 link "Về trang chủ" goes to "/" without a second refresh', async () => {
-  const home = await mount('/')
-  await until(() => home.text().includes('Một nơi ở vừa vặn giữa phố.'), '/')
+test('Q4-A/UI-20: "/timphong" (UI-11, owner 29/11/2026) shows the approved hero title and introduction, "/phong" is the real search page (CP-3, empty state "Không có phòng phù hợp" from the default empty mock, not the old "Đang làm" placeholder); the 404 link "Về trang chủ" goes to "/timphong" without a second refresh', async () => {
+  const home = await mount('/timphong')
+  await until(() => home.text().includes('Một nơi ở vừa vặn giữa phố.'), '/timphong')
   assert.ok(home.text().includes('Khám phá phòng thuê tại Hà Nội với thông tin rõ ràng về giá, diện tích và tiện ích.'))
   await home.stop()
   const rooms = await mount('/phong')
@@ -685,9 +685,9 @@ test('Q4-A/UI-20: "/" shows the approved hero title and introduction, "/phong" i
   const app = await mount('/khong-co')
   await until(() => app.text().includes('Không tìm thấy trang'), '404')
   const link = find(app.container, n => n.tagName === 'A' && n.textContent === 'Về trang chủ')[0]
-  assert.equal(link.attributes.href, '/')
+  assert.equal(link.attributes.href, '/timphong')
   app.dispatch(link, 'click')
-  await settle(app, '/', 'back home')
+  await settle(app, '/timphong', 'back home')
   assert.ok(app.text().includes('Một nơi ở vừa vặn giữa phố.'))
   assert.equal(callsTo(app, 'POST', '/auth/refresh').length, 1)
   await app.stop()
@@ -697,9 +697,9 @@ test('FE-LOGIN-10/D-5: PublicLayout header has "Tìm phòng" -> /phong before th
   for (const [session, expected] of [[undefined, ['Đăng nhập', '/dang-nhap']], ['tenant', ['Trang của tôi', '/thue']], ['manager', ['Trang của tôi', '/ql']], ['boss', ['Trang của tôi', '/ql']]]) {
     const app = await mount('/', { session, delay: 40 })
     await wait(10)
-    assert.deepEqual(navLinks(app).filter(([, href]) => href !== '/'), [], 'no menu item while loading')
+    assert.deepEqual(navLinks(app).filter(([, href]) => href !== '/timphong'), [], 'no menu item while loading')
     await until(() => navLinks(app).some(([label]) => label !== ''), `menu for ${session ?? 'none'}`)
-    assert.deepEqual(navLinks(app).filter(([, href]) => href !== '/'), [['Tìm phòng', '/phong'], expected], session ?? 'none')
+    assert.deepEqual(navLinks(app).filter(([, href]) => href !== '/timphong'), [['Tìm phòng', '/phong'], expected], session ?? 'none')
     assert.ok(hasTheme(app))
     await app.stop()
   }

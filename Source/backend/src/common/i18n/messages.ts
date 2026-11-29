@@ -122,6 +122,7 @@ export const FIELDS_EN: Record<string, string> = {
   'Loại phòng không hợp lệ': 'Invalid room type',
   'Mã phòng không hợp lệ': 'Invalid room ID',
   'Ảnh không hợp lệ': 'Invalid image',
+  'Đường dẫn trang không hợp lệ': 'Invalid page path',
   'Ảnh phải là JPG, PNG hoặc WebP': 'The image must be JPG, PNG or WebP',
   'Ảnh phải là base64 và không quá 1,5 MB': 'The image must be base64 and at most 1.5 MB',
   'Giờ xem không hợp lệ': 'Invalid viewing time',

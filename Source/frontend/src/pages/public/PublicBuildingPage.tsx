@@ -42,7 +42,7 @@ export function BuildingDetail({ building, catalog, catalogLoading = false }: { 
   const amenities = catalogLoading ? [] : building.amenities // wait for the labels instead of showing codes
   return <article className="public-building">
     <nav className="public-building-breadcrumb" aria-label={t('building.breadcrumb')}>
-      <Link to="/">{t('room.detail.home')}</Link><span aria-hidden="true">›</span><Link to="/phong">{t('nav.findRoom')}</Link><span aria-hidden="true">›</span><span>{building.name}</span>
+      <Link to="/timphong">{t('room.detail.home')}</Link><span aria-hidden="true">›</span><Link to="/phong">{t('nav.findRoom')}</Link><span aria-hidden="true">›</span><span>{building.name}</span>
     </nav>
 
     <header className="public-building-hero">

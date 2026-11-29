@@ -5,13 +5,14 @@ import { validate } from 'class-validator';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { InvoicesQueryDto } from '../billing/dto/invoices-query.dto.js';
 import type { InvoiceQueriesService } from '../billing/invoice-queries.service.js';
+import type { ContractsService } from '../contracts/contracts.service.js';
 import type { DashboardService, DashboardView } from '../notifications/dashboard.service.js';
 import { buildingIds } from '../reports/reports.controller.js';
 import { reportRange } from '../reports/report-math.js';
 import type { ReportsService } from '../reports/reports.service.js';
 import type { RoomsService } from '../rooms/rooms.service.js';
 
-export const STAFF_TOOL_NAMES = ['revenue_report', 'occupancy_report', 'today_work', 'list_rooms', 'list_invoices'] as const;
+export const STAFF_TOOL_NAMES = ['revenue_report', 'occupancy_report', 'today_work', 'list_rooms', 'get_invoice', 'get_contract', 'list_invoices'] as const;
 export const STAFF_LIST_MAX = 20; // keeps tool results (tokens) small; `total` still tells the real count
 export const OUT_OF_SCOPE_TEXT = 'Không có dữ liệu trong phạm vi của người hỏi (tòa không do người này phụ trách hoặc không tồn tại).';
 export const STAFF_LOOKUP_FAILED_TEXT = 'Không lấy được số liệu. Đề nghị thử lại sau hoặc xem trang /ql/bao-cao.';
@@ -25,6 +26,7 @@ export interface StaffChatDeps {
   dashboard: DashboardService;
   rooms: RoomsService;
   invoices: InvoiceQueriesService;
+  contracts: ContractsService;
 }
 
 // CHAT-22: out of scope = Forbidden/NotFound from the service; other errors only by name, never a DB message.
@@ -39,6 +41,10 @@ async function guarded(run: () => Promise<unknown>): Promise<string> {
 }
 
 class InvalidFilter extends Error {}
+function recordId(value: unknown): number {
+  if (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 2147483647) return value;
+  throw new InvalidFilter('id');
+}
 function buildingFilter(value: unknown): number | undefined {
   if (value === undefined || value === null) return undefined;
   if (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 2147483647) return value;
@@ -63,6 +69,30 @@ const periods = (g: DashboardView['missedPeriods']) => ({
   items: g.items.map(p => ({ invoiceId: p.invoiceId, code: p.code, periodNo: p.periodNo, periodStart: p.periodStart, periodEnd: p.periodEnd, billingDate: p.billingDate, late: p.late, ...where(p.contract) })),
 });
 const contracts = (g: DashboardView['expiringContracts']) => ({ count: g.count, items: g.items.map(c => ({ endDate: c.endDate, ...where(c) })) });
+
+// CHAT-27, CHAT-23: one invoice / contract by id, still only codes, dates, amounts and counts.
+export function invoiceDetail(i: Awaited<ReturnType<InvoiceQueriesService['get']>>) {
+  return {
+    id: i.id, code: i.code, type: i.type, status: i.status, total: i.total, issueDate: i.issueDate, dueDate: i.dueDate,
+    overdue: i.overdue, periodNo: i.periodNo, periodStart: i.periodStart, periodEnd: i.periodEnd, cancelled: i.status === 'CANCELLED',
+    replacesId: i.replacesId, replacedById: i.replacedById, ...where(i.contract), link: `/ql/hoa-don/${i.id}`,
+    lines: i.lines.map(l => ({ kind: l.kind, label: l.label, quantity: l.quantity, unitPrice: l.unitPrice, amount: l.amount })),
+    meterReadings: i.meterReadings.map(r => ({ kind: r.kind, value: r.value, readOn: r.readOn, isMeterReplaced: r.isMeterReplaced })),
+    payment: i.payment && { amount: i.payment.amount, method: i.payment.method, paidAt: i.payment.paidAt },
+  };
+}
+export function contractDetail(c: Awaited<ReturnType<ContractsService['get']>>) {
+  return {
+    id: c.id, code: c.code, status: c.status, startDate: c.startDate, endDate: c.endDate, termMonths: c.termMonths,
+    rent: c.rent, deposit: c.deposit, roomCode: c.room.code, buildingCode: c.building.code, building: c.building.name,
+    signedAt: c.signedAt, movedInAt: c.movedInAt, nextBillingDate: c.nextBillingDate, progress: c.progress,
+    occupantCount: c.occupants.filter(o => o.moveOutDate === null).length,
+    activeVehicleCount: c.vehicles.filter(v => v.isActive).length,
+    depositInvoice: c.depositInvoice && { id: c.depositInvoice.id, status: c.depositInvoice.status, total: c.depositInvoice.total },
+    previousContractId: c.previousContractId, nextContractId: c.nextContractId, renewalStartDate: c.renewalStartDate,
+    link: `/ql/hop-dong/${c.id}`,
+  };
+}
 
 export function todayWork(view: DashboardView) {
   return {
@@ -157,6 +187,28 @@ export function staffChatTools(user: AuthUser, deps: StaffChatDeps) {
               })),
             };
           });
+        } catch (error) { return invalid(error) ?? STAFF_LOOKUP_FAILED_TEXT; }
+      },
+    }),
+    betaTool({
+      name: 'get_invoice',
+      description: 'One invoice by id (e.g. the invoice page /ql/hoa-don/<id> the user is on): status, amounts, lines, meter readings, payment, room and building codes.',
+      inputSchema: { type: 'object', properties: { id: { type: 'integer', minimum: 1 } }, required: ['id'], additionalProperties: false },
+      run: async (input) => {
+        try {
+          const id = recordId(input.id);
+          return guarded(async () => invoiceDetail(await deps.invoices.get(user, id)));
+        } catch (error) { return invalid(error) ?? STAFF_LOOKUP_FAILED_TEXT; }
+      },
+    }),
+    betaTool({
+      name: 'get_contract',
+      description: 'One contract by id (e.g. the contract page /ql/hop-dong/<id> the user is on): status, dates, rent, deposit, progress, next billing date, occupant and vehicle counts, renewal links.',
+      inputSchema: { type: 'object', properties: { id: { type: 'integer', minimum: 1 } }, required: ['id'], additionalProperties: false },
+      run: async (input) => {
+        try {
+          const id = recordId(input.id);
+          return guarded(async () => contractDetail(await deps.contracts.get(user, id)));
         } catch (error) { return invalid(error) ?? STAFF_LOOKUP_FAILED_TEXT; }
       },
     }),

@@ -21,6 +21,7 @@ Before you start: root `CLAUDE.md`, `Source/frontend/CLAUDE.md`, `docs/LESSONS.m
 | [x] | FE-CHAT-21 | Staff intro + 4 suggestions; 429 → staff limit text with /ql/bao-cao link, no phone | `tests/p6` CHAT-21 case |
 | [x] | FE-CHAT-22 | `/ql/...` links clickable; no room cards for staff | `tests/p6` CHAT-25 cases |
 | [x] | FE-CHAT-23 | Tests (6 new) + real walk as Boss in the browser | `tests/p6` 28/28 |
+| [x] | FE-CHAT-24 | CHAT-27: send the current path as `page` (only when it fits the BE rule) for both bots | `tests/p6` 29/29 |
 
 ## Issues log
 

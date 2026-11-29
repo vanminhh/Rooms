@@ -61,7 +61,7 @@ export class ChatbotService {
     if (this.limiter.isBlocked(ip)) throw new HttpException(ErrorCode.TOO_MANY_REQUESTS, HttpStatus.TOO_MANY_REQUESTS);
     this.limiter.record(ip);
     return this.ask({
-      system: chatSystem(formatDateVn(todayHanoi()), dto.roomId),
+      system: chatSystem(formatDateVn(todayHanoi()), dto.roomId, dto.page),
       tools: chatTools(this.rooms, this.buildings, lang),
       messages: modelMessages(dto),
       maxIterations: CHAT_MAX_ITERATIONS,

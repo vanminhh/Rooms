@@ -107,3 +107,7 @@
 - Mounted the assistant once above the application routes. It keeps a conversation across navigation within an account, including the welcome dialog. On sign-out or account change the conversation resets. The assistant still uses its public room-advice API.
 - Browser check on localhost: opened the assistant on the staff sign-in screen and navigated to the welcome dialog with the panel still open. The test browser had no signed-in staff session. Signed-in role coverage used component tests.
 - Frontend ESLint and production build passed (existing chunk-size warning). Full component suite: 1115 passed, 0 failed, 0 skipped, including 23 chat tests.
+
+## 30/11/2026 · Entry screen on its own URL (UI-11, D-43)
+- Owner request: removed "Khách đã có tài khoản? Đăng nhập" from the entry screen; `/` is always the entry screen and "Tìm phòng" opens the home page at `/timphong`, so Back returns to the choices. Logo, breadcrumb "Trang chủ", 404 link, "Khu vực" and "Liên hệ" lead to `/timphong` (owner choices 30/11/2026). Spec 30-frontend UI-11 and 00-overview D-43 updated.
+- Frontend ESLint and build passed; full component suite 1121 passed, 0 failed. Browser check on localhost: / shows the choices without the guest line, Tìm phòng → /timphong, Back → / with the choices.

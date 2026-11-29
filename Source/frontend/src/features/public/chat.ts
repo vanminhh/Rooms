@@ -43,10 +43,13 @@ export function isAbortError(error: unknown): boolean {
 
 // History goes as text only; the image (if any) belongs to the last question (CHAT-11).
 // CHAT-20: signed-in Boss and managers talk to the staff assistant, which ignores roomId.
-export function sendChat(messages: ChatMessage[], roomId?: number, image?: ChatImage, signal?: AbortSignal, staff = false): Promise<{ reply: string }> {
+// CHAT-27: the page path goes along only when it fits the BE rule, so an odd URL never blocks the question.
+const PAGE = /^\/[a-z0-9/-]{0,199}$/
+export function sendChat(messages: ChatMessage[], roomId?: number, image?: ChatImage, signal?: AbortSignal, staff = false, page?: string): Promise<{ reply: string }> {
   const body = {
     messages: messages.map(({ role, content }) => ({ role, content })),
     ...(roomId === undefined || staff ? {} : { roomId }),
+    ...(page && PAGE.test(page) ? { page } : {}),
     ...(image ? { image } : {}),
   }
   return apiRequest<{ reply: string }>(staff ? '/staff/chat' : '/public/chat', { method: 'POST', body, signal })

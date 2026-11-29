@@ -27,6 +27,7 @@ Owner decisions (26/11/2026): Claude Haiku 5.5, public visitors only, handoff = 
 | [x] | BE-CHAT-24 | Allow-list projections: no names, phones, emails, titles or notes leave the BE (CHAT-23) | PII test over all 5 tools |
 | [x] | BE-CHAT-25 | Vietnamese staff prompt, read-only, staff page links | prompt test |
 | [x] | BE-CHAT-26 | Manual walk with the real key as BOSS and MANAGER | done 29/11/2026 (see PROGRESS) |
+| [x] | BE-CHAT-27 | CHAT-27 page context: `page` field (narrow charset) as a prompt fact for both bots; staff tools get_invoice / get_contract (allow-list, caller scope) | chatbot tests 77/77; `npm run test` 3101/3101 |
 
 ## Issues log
 

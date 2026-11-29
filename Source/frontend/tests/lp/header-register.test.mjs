@@ -83,15 +83,12 @@ test('UI-11: a signed-in visitor sees "Trang của tôi", not "Đăng ký", even
   } finally { await app.stop() }
 })
 
-test('UI-11, D-43: "Khách đã có tài khoản? Đăng nhập" on the entry screen closes it, keeps the choice "Tìm phòng" and opens the plain /dang-nhap', async () => {
+test('UI-11 (owner 29/11/2026): the entry screen has no "Khách đã có tài khoản? Đăng nhập" line', async () => {
   storage()
   const app = await boot('/')
   try {
     assert.equal(dialogs(app).length, 1)
-    dispatch(app.container, button(app, 'Khách đã có tài khoản? Đăng nhập'), 'click')
-    await until(() => dialogs(app).length === 0, 'entry closes')
-    await until(() => find(app.container, n => n.attributes['data-path'])[0]?.textContent === '/dang-nhap', 'plain login opens')
-    assert.equal(store.get('rooms.entryChoice'), '/')
+    assert.equal(button(app, 'Khách đã có tài khoản? Đăng nhập'), undefined)
   } finally { await app.stop() }
 })
 
@@ -107,6 +104,6 @@ test('UI-11: "Đã có tài khoản? Đăng nhập" on the sign-up page leads ba
     await until(() => dialogs(app).length === 1, 'entry screen opens')
     assert.equal(find(app.container, n => n.attributes['data-path'])[0]?.textContent, '/')
     dispatch(app.container, button(app, 'Tìm phòng'), 'click')
-    await until(() => dialogs(app).length === 0, 'entry screen closes and does not come back')
+    await until(() => dialogs(app).length === 0 && find(app.container, n => n.attributes['data-path'])[0]?.textContent === '/timphong', 'entry screen closes onto /timphong')
   } finally { await app.stop() }
 })

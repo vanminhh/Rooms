@@ -30,19 +30,26 @@ async function boot(path = '/') {
   return { ...app, stop: async () => { await app.stop(); client.clear() } }
 }
 
-test('UI-11: first home visit shows choices, the next visit remembers, Choose again reopens', async () => {
+const path = app => find(app.container, n => n.attributes['data-path'])[0]?.textContent
+
+test('UI-11 (owner 29/11/2026): / is always the entry screen, "Tìm phòng" goes to /timphong, Choose again returns to /', async () => {
   storage()
   let app = await boot()
   try {
     assert.equal(dialogs(app).length, 1)
     dispatch(app.container, button(app, 'Tìm phòng'), 'click')
-    await until(() => dialogs(app).length === 0, 'close')
+    await until(() => dialogs(app).length === 0 && path(app) === '/timphong', 'find-room page')
+    assert.equal(store.get('rooms.entryChoice'), '/')
+    dispatch(app.container, button(app, 'Chọn lại'), 'click')
+    await until(() => dialogs(app).length === 1 && path(app) === '/', 'reopen on /')
   } finally { await app.stop() }
   app = await boot()
   try {
+    assert.equal(dialogs(app).length, 1, 'a remembered choice still shows the entry screen on /')
+  } finally { await app.stop() }
+  app = await boot('/timphong')
+  try {
     assert.equal(dialogs(app).length, 0)
-    dispatch(app.container, button(app, 'Chọn lại'), 'click')
-    await until(() => dialogs(app).length === 1, 'reopen')
   } finally { await app.stop() }
 })
 

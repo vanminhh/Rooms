@@ -16,7 +16,6 @@
 .rooms-theme .public-entry-card h2 { margin: 0 0 1.25rem; line-height: 1.4; color: white; text-align: center; }
 .rooms-theme .public-entry-choices { display: grid; gap: 1rem; }
 .rooms-theme .public-entry-choices .rooms-button { white-space: normal; }
-.rooms-theme .public-entry-guest { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 
 .rooms-theme .public-entry-welcome { position: relative; display: grid; justify-items: center; color: white; text-align: center; text-shadow: 0 2px 6px #142322; }
 .public-entry-welcome .public-entry-mark { display: block; width: clamp(52px, 8vh, 82px); aspect-ratio: 614 / 502; }
@@ -26,4 +25,3 @@
 .public-entry-welcome p { margin: .65rem 0 0; font: italic clamp(1.5rem, 4vw, 3.5rem)/1.2 'Taviraj', Georgia, serif; }
 .public-entry-welcome em { color: #ffcc91; }
 .rooms-theme .public-entry-card .rooms-button--outline { color: white; background: rgb(255 255 255 / 8%); border-color: rgb(255 255 255 / 60%); }
-.rooms-theme .public-entry-guest { display: block; margin: .65rem auto 0; }

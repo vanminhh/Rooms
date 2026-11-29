@@ -301,12 +301,12 @@ test('AUTH-06/D-5: PublicLayout shows "Tìm phòng" then "Trang của tôi" poin
   }
 })
 
-test('KIT-01/KIT-10: PublicLayout root is .rooms-theme, header uses the logo and "/" home, Outlet inside <main>', () => {
+test('KIT-01/KIT-10: PublicLayout root is .rooms-theme, header uses the logo and "/timphong" home (UI-11 owner 29/11/2026), Outlet inside <main>', () => {
   const { exports, fakes } = loadLayout('../src/layouts/PublicLayout.tsx')
   const root = exports.PublicLayout()
   assert.equal(root.props.className, 'rooms-theme')
   const header = headerOf(root, fakes)
-  assert.equal(header.props.homeHref, '/')
+  assert.equal(header.props.homeHref, '/timphong')
   assert.equal(header.props.logoSrc, '/images/rooms-logo.webp')
   const main = find(root, n => n.type === 'main')
   assert.ok(find(main, n => n.type === fakes.Outlet))
@@ -319,7 +319,7 @@ test('UI-11/Q3-A: PublicLayout footer carries the Hà Nội description, room li
   assert.equal(footer.props.description, 'Chung cư mini cho thuê tại Hà Nội.')
   assert.deepEqual(footer.props.links, [{ label: 'Xem phòng trống', href: '/phong' }])
   // UI review 10/11/2026: the "Khu vực" column links to the district section of the home page.
-  assert.deepEqual(footer.props.areaLinks, [{ label: 'Xem các khu vực', href: '/#khu-vuc' }])
+  assert.deepEqual(footer.props.areaLinks, [{ label: 'Xem các khu vực', href: '/timphong#khu-vuc' }])
   assert.equal(footer.props.contact.type, fakes.ContactInfo)
   assert.equal(footer.props.contact.props.contact, data)
 })
@@ -570,7 +570,7 @@ test('FE-LOGIN-11: StaffHomePage "Việc hôm nay" greets by full name; no greet
 // (src/pages/public/PublicHomePage.tsx), which has its own test file (tests/p2/fe-p2-14-home.test.mjs) and is
 // too real (useQuery, the kit, react-router Link) to render through this minimal stub-JSX loader. NotFoundPage
 // is unchanged by this draft and keeps its own check.
-test('Q4-A/A-2: PlaceholderPage renders PublicHomePage (the real "/" page); not-found uses the agreed wording and links back to "/"', () => {
+test('Q4-A/A-2: PlaceholderPage renders PublicHomePage (the real home, /timphong since 29/11/2026); not-found uses the agreed wording and links back to "/timphong"', () => {
   const PublicHomePage = () => null
   const placeholder = loadPage('../src/pages/public/PlaceholderPage.tsx', null, { './PublicHomePage': { PublicHomePage } })
   assert.equal(placeholder.exports.PlaceholderPage().type, PublicHomePage)
@@ -578,7 +578,7 @@ test('Q4-A/A-2: PlaceholderPage renders PublicHomePage (the real "/" page); not-
   const tree = notFound.exports.NotFoundPage()
   assert.equal(textOf(find(tree, n => n.type === notFound.SectionHeading)), 'Không tìm thấy trang')
   const link = find(tree, n => n.type === notFound.Link)
-  assert.equal(link.props.to, '/')
+  assert.equal(link.props.to, '/timphong')
   assert.equal(textOf(link), 'Về trang chủ')
 })
 
@@ -650,7 +650,7 @@ test('AUTH-06 / T3 / FE-P2-01: routes wire guards and layouts (tenant area TENAN
   assert.equal(routes.length, 4) // public, tenant, staff, then /toi (EX-2)
   assert.equal(pub.element.type, mods['../layouts/PublicLayout'].PublicLayout)
   const byPath = Object.fromEntries(pub.children.filter(r => r.path).map(r => [r.path, r.element.type]))
-  assert.equal(byPath['/'], mods['../pages/public/PlaceholderPage'].PlaceholderPage)
+  assert.equal(byPath['/timphong'], mods['../pages/public/PlaceholderPage'].PlaceholderPage) // UI-11: / is the entry screen
   assert.equal(byPath['/phong'], mods['../pages/public/PublicRoomsPage'].PublicRoomsPage)
   assert.equal(byPath['/toa/:id'], mods['../pages/public/PublicBuildingPage'].PublicBuildingPage)
   assert.equal(byPath['/phong/:id'], mods['../pages/public/PublicRoomPage'].PublicRoomPage)

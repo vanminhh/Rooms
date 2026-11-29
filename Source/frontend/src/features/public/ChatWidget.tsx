@@ -60,7 +60,7 @@ function AttachFolder() {
 // CHAT-01..12: public room-advice bubble. Nothing is fetched until the visitor sends a question,
 // and the conversation lives only in this component (gone on reload, CHAT-07).
 // CHAT-20..25: with `staff` (signed-in Boss or manager) the same bubble is the read-only staff assistant.
-export function ChatWidget({ roomId, fallbackPhone, host, staff = false }: { host?: HTMLElement | null; roomId?: number; fallbackPhone?: string | null; staff?: boolean }) {
+export function ChatWidget({ roomId, fallbackPhone, host, staff = false, page }: { host?: HTMLElement | null; roomId?: number; fallbackPhone?: string | null; staff?: boolean; page?: string }) {
   const { lang, t } = useI18n()
   const queryClient = useQueryClient()
   const panelId = useId()
@@ -76,7 +76,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, staff = false }: { hos
   const chat = useMutation({
     mutationFn: ({ next, image: sentImage }: { next: ChatMessage[]; image: ChatImage | null }) => {
       abortRef.current = new AbortController()
-      return sendChat(next, roomId, sentImage ?? undefined, abortRef.current.signal, staff)
+      return sendChat(next, roomId, sentImage ?? undefined, abortRef.current.signal, staff, page)
     },
     // Clears the box only if it still holds the question just answered (the visitor may have typed the next one).
     onSuccess: ({ reply }, { next, image: sentImage }) => {

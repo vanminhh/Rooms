@@ -3,6 +3,7 @@ import { formatDateVn, todayHanoi } from '../../common/date/today.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { InvoiceQueriesService } from '../billing/invoice-queries.service.js';
+import { ContractsService } from '../contracts/contracts.service.js';
 import { RateLimiter } from '../auth/rate-limiter.js';
 import { DashboardService } from '../notifications/dashboard.service.js';
 import { ReportsService } from '../reports/reports.service.js';
@@ -29,6 +30,7 @@ export class StaffChatService {
     private readonly dashboard: DashboardService,
     private readonly rooms: RoomsService,
     private readonly invoices: InvoiceQueriesService,
+    private readonly contracts: ContractsService,
   ) {}
 
   // CHAT-26: nothing is stored, no audit row, message text never logged. roomId is ignored (CHAT-20).
@@ -37,10 +39,10 @@ export class StaffChatService {
     // isBlocked + record run without an await in between, so parallel requests cannot both pass the 60th slot.
     if (this.limiter.isBlocked(key)) throw new HttpException(ErrorCode.TOO_MANY_REQUESTS, HttpStatus.TOO_MANY_REQUESTS);
     this.limiter.record(key);
-    const { reports, dashboard, rooms, invoices } = this;
+    const { reports, dashboard, rooms, invoices, contracts } = this;
     return this.chat.ask({
-      system: staffChatSystem(formatDateVn(todayHanoi()), user.role),
-      tools: staffChatTools(user, { reports, dashboard, rooms, invoices }),
+      system: staffChatSystem(formatDateVn(todayHanoi()), user.role, dto.page),
+      tools: staffChatTools(user, { reports, dashboard, rooms, invoices, contracts }),
       messages: modelMessages(dto),
       maxIterations: STAFF_CHAT_MAX_ITERATIONS,
       timeoutMs: STAFF_CHAT_TIMEOUT_MS,

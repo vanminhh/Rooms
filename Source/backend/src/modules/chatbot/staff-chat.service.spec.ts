@@ -4,6 +4,7 @@ import { ErrorCode } from '../../common/errors/error-code.js';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { Paginated } from '../../common/pagination.js';
 import type { InvoiceQueriesService } from '../billing/invoice-queries.service.js';
+import type { ContractsService } from '../contracts/contracts.service.js';
 import type { DashboardService } from '../notifications/dashboard.service.js';
 import type { ReportsService } from '../reports/reports.service.js';
 import type { RoomsService } from '../rooms/rooms.service.js';
@@ -54,12 +55,28 @@ function stubs() {
   };
   const dashboard = { get: vi.fn(async () => DASHBOARD) };
   const rooms = { list: vi.fn(async () => new Paginated([ROOM, { ...ROOM, id: 102, code: 'P102', status: 'Trống', occupancy: null }], { page: 1, limit: 100, total: 2 })) };
-  const invoices = { list: vi.fn(async () => new Paginated([INVOICE], { page: 1, limit: 20, total: 1 })) };
+  const invoices = {
+    list: vi.fn(async () => new Paginated([INVOICE], { page: 1, limit: 20, total: 1 })),
+    get: vi.fn(async () => ({ ...INVOICE, cancelReason: 'Khách Nguyễn Văn An báo nhầm', replacesId: null, replacedById: null,
+      lines: [{ kind: 'RENT', label: 'Tiền phòng', quantity: 1, unitPrice: 2_400_000, amount: 2_400_000, meta: { note: 'Gọi trước 30 phút' } }],
+      meterReadings: [{ id: 1, kind: 'ELECTRIC', value: 120, readOn: '2026-11-01', isMeterReplaced: false, oldMeterFinal: null, photoUrl: 'https://img/meter.jpg' }],
+      payment: { amount: 3_119_000, method: 'BANK', source: 'WEBHOOK', paidAt: '2026-11-05T03:00:00.000Z' }, vietqr: null, qrImageUrl: null })),
+  };
+  const contracts = {
+    get: vi.fn(async () => ({ ...contract, status: 'ACTIVE', startDate: '2026-09-15', endDate: '2027-03-14', termMonths: 6, rent: 2_400_000, deposit: 2_400_000,
+      tenant: { id: 50, fullName: 'Nguyễn Văn An', phone: '0912345678', email: 'an@example.vn' }, terms: 'Gọi trước 30 phút',
+      signedAt: null, movedInAt: null, progress: { elapsed: 2, total: 6 }, nextBillingDate: '2026-12-01',
+      occupants: [{ id: 1, fullName: 'Nguyễn Văn An', phone: '0912345678', isSigner: true, idNumberLast4: '1234', moveOutDate: null },
+        { id: 2, fullName: 'Lê Ký Tên', phone: '0901112222', isSigner: false, idNumberLast4: null, moveOutDate: '2026-10-01' }],
+      vehicles: [{ id: 1, plate: '29A-12345', isActive: true }], services: [],
+      depositInvoice: { id: 4, status: 'PAID', total: 2_400_000 }, settlement: null, previousContractId: null, nextContractId: null, renewalStartDate: null })),
+  };
   const deps = {
     reports: reports as unknown as ReportsService, dashboard: dashboard as unknown as DashboardService,
     rooms: rooms as unknown as RoomsService, invoices: invoices as unknown as InvoiceQueriesService,
+    contracts: contracts as unknown as ContractsService,
   };
-  return { reports, dashboard, rooms, invoices, deps };
+  return { reports, dashboard, rooms, invoices, contracts, deps };
 }
 const tool = (user: AuthUser, deps: ReturnType<typeof stubs>['deps'], name: string) =>
   staffChatTools(user, deps).find(t => t.name === name)! as unknown as { run: (input: Record<string, unknown>) => Promise<string> };
@@ -70,14 +87,14 @@ function service(result: unknown = message) {
   const client = { beta: { messages: { toolRunner } } } as unknown as Anthropic;
   const { deps } = stubs();
   const chat = new ChatbotService(client, {} as never, {} as never);
-  return { toolRunner, staff: new StaffChatService(chat, deps.reports, deps.dashboard, deps.rooms, deps.invoices) };
+  return { toolRunner, staff: new StaffChatService(chat, deps.reports, deps.dashboard, deps.rooms, deps.invoices, deps.contracts) };
 }
 const ask = (text = 'Doanh thu tháng này?'): ChatRequestDto => ({ messages: [{ role: 'user', content: text }] });
 
 describe('StaffChatService (CHAT-20..26)', () => {
   afterEach(() => { vi.restoreAllMocks(); });
 
-  it('CHAT-21, CHAT-24: Haiku 5.5 with the 5 read-only staff tools, 6 model calls, a 25 s timeout and the Vietnamese staff prompt', async () => {
+  it('CHAT-21, CHAT-24: Haiku 5.5 with the 7 read-only staff tools, 6 model calls, a 25 s timeout and the Vietnamese staff prompt', async () => {
     const { toolRunner, staff } = service();
     expect(await staff.reply(ask(), manager)).toEqual({ reply: 'Doanh thu tháng 11 là 5.000.000 đ.' });
     const [params, options] = toolRunner.mock.calls[0] as unknown as [{ model: string; max_iterations: number; tools: { name: string }[]; system: { text: string }[] }, { signal: AbortSignal }];
@@ -153,7 +170,7 @@ describe('staffChatTools (CHAT-22..24)', () => {
 
   it('CHAT-23: no tool result carries a name, phone, email, request title or note — only codes, counts, dates and amounts', async () => {
     const { deps } = stubs();
-    const outputs = await Promise.all(STAFF_TOOL_NAMES.map(name => tool(boss, deps, name).run({})));
+    const outputs = await Promise.all(STAFF_TOOL_NAMES.map(name => tool(boss, deps, name).run(name.startsWith('get_') ? { id: 7 } : {})));
     for (const [i, out] of outputs.entries()) {
       for (const value of PII) expect(out, `${STAFF_TOOL_NAMES[i]} leaks ${value}`).not.toContain(value);
       expect(out).not.toMatch(/fullName|phone|email|signer|tenant|guest|title|note/i);
@@ -182,5 +199,39 @@ describe('staffChatTools (CHAT-22..24)', () => {
     expect(invoices.list).toHaveBeenCalledTimes(1);
     expect(rooms.list).not.toHaveBeenCalled();
     expect(reports.revenue).not.toHaveBeenCalled();
+  });
+
+  it('CHAT-27, CHAT-23: get_invoice and get_contract return the record of the page by code — lines, readings, payment, counts — never names, phones, ID, terms or cancel reasons', async () => {
+    const { invoices, contracts, deps } = stubs();
+    const invoice = JSON.parse(await tool(manager, deps, 'get_invoice').run({ id: 7 }));
+    expect(invoices.get).toHaveBeenCalledWith(manager, 7);
+    expect(invoice).toMatchObject({ code: 'TT7', total: 3_119_000, overdue: true, roomCode: 'P101', link: '/ql/hoa-don/7',
+      lines: [{ kind: 'RENT', label: 'Tiền phòng', quantity: 1, unitPrice: 2_400_000, amount: 2_400_000 }],
+      payment: { amount: 3_119_000, method: 'BANK', paidAt: '2026-11-05T03:00:00.000Z' } });
+    const contractOut = JSON.parse(await tool(manager, deps, 'get_contract').run({ id: 5 }));
+    expect(contracts.get).toHaveBeenCalledWith(manager, 5);
+    expect(contractOut).toMatchObject({ code: 'HD5', rent: 2_400_000, occupantCount: 1, activeVehicleCount: 1, nextBillingDate: '2026-12-01', link: '/ql/hop-dong/5' });
+    for (const out of [JSON.stringify(invoice), JSON.stringify(contractOut)]) {
+      for (const value of [...PII, '29A-12345', '1234', 'meter.jpg', 'báo nhầm']) expect(out).not.toContain(value);
+      expect(out).not.toMatch(/fullName|phone|email|terms|cancelReason|idNumber|plate|photo/i);
+    }
+  });
+
+  it('CHAT-22, CHAT-27: a record outside the scope is the out-of-scope text; a non-integer id never reaches the service', async () => {
+    const { invoices, contracts, deps } = stubs();
+    contracts.get.mockRejectedValueOnce(new ForbiddenException(ErrorCode.OUT_OF_SCOPE));
+    expect(await tool(manager, deps, 'get_contract').run({ id: 99 })).toBe(OUT_OF_SCOPE_TEXT);
+    expect(await tool(manager, deps, 'get_invoice').run({ id: '7' })).toContain('Bộ lọc không hợp lệ');
+    expect(invoices.get).not.toHaveBeenCalled();
+  });
+});
+
+describe('Page context (CHAT-27)', () => {
+  it('CHAT-27: the page the user is on is passed to the staff prompt as a fact', async () => {
+    const { toolRunner, staff } = service();
+    await staff.reply(Object.assign(ask('Hóa đơn này sao chưa trả?'), { page: '/ql/hoa-don/9' }), boss);
+    const params = toolRunner.mock.calls[0] as unknown as [{ system: { text: string }[] }];
+    expect(params[0].system[1].text).toContain('Người hỏi đang xem trang /ql/hoa-don/9.');
+    expect(params[0].system[0].text).toBe(STAFF_CHAT_INSTRUCTIONS);
   });
 });

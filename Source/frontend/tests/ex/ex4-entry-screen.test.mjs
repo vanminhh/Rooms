@@ -37,7 +37,7 @@ async function boot(user, lang = 'vi', videoSrc) {
 
 // UI-11 and AUTH-06 supply the destinations; SCOPE-05 forbids account mutations.
 for (const [label, user, expected] of [
-  ['Tìm phòng', null, '/'],
+  ['Tìm phòng', null, '/timphong'], // UI-11 (owner 29/11/2026): its own URL, so Back returns to the entry on /
   ['Tôi đang thuê', null, '/dang-nhap?loi-vao=thue&next=%2Fthue'],
   ['Quản lý tòa nhà', null, '/dang-nhap?loi-vao=quan-ly&next=%2Fql'],
   ['Tôi đang thuê', { role: 'TENANT', mustChangePassword: false }, '/thue'],
@@ -64,7 +64,7 @@ test('UI-11, LOC-01: English entry choices come from the dictionary', async () =
   const app = await boot(null, 'en')
   try {
     assert.deepEqual(find(app.container, n => n.tagName === 'BUTTON').map(n => n.textContent),
-      ['Find a room', 'I am a tenant', 'Building management', 'Guest with an account? Sign in', 'Tiếng Việt', 'English'])
+      ['Find a room', 'I am a tenant', 'Building management', 'Tiếng Việt', 'English']) // UI-11: no guest-login line (owner 29/11/2026)
   } finally { await app.stop() }
 })
 

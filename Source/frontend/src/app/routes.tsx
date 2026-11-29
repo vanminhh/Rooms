@@ -57,7 +57,8 @@ export const routes: RouteObject[] = [
   {
     element: <PublicLayout />,
     children: [
-      { path: '/', element: <PlaceholderPage /> },
+      { path: '/', element: <></> }, // UI-11: the entry screen (PublicLayout) covers /
+      { path: '/timphong', element: <PlaceholderPage /> },
       { path: '/phong', element: <PublicRoomsPage /> },
       { path: '/toa/:id', element: <PublicBuildingPage /> },
       { path: '/phong/:id', element: <PublicRoomPage /> },

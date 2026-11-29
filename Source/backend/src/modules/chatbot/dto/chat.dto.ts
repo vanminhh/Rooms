@@ -1,6 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import {
-  ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsObject, IsOptional, Max, Min,
+  ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsObject, IsOptional, Matches, Max, Min,
   Validate, ValidateNested, ValidatorConstraint, type ValidationArguments, type ValidatorConstraintInterface,
 } from 'class-validator';
 
@@ -17,6 +17,7 @@ const COUNT_MSG = 'Hội thoại phải có từ 1 đến 20 tin nhắn';
 const TURNS_MSG = 'Hội thoại phải xen kẽ khách và trợ lý, bắt đầu và kết thúc bằng tin của khách';
 const ROOM_MSG = 'Mã phòng không hợp lệ';
 const IMAGE_MSG = 'Ảnh không hợp lệ';
+const PAGE_MSG = 'Đường dẫn trang không hợp lệ';
 const IMAGE_TYPE_MSG = 'Ảnh phải là JPG, PNG hoặc WebP';
 const IMAGE_DATA_MSG = 'Ảnh phải là base64 và không quá 1,5 MB';
 
@@ -89,6 +90,11 @@ export class ChatRequestDto {
   @Min(1, { message: ROOM_MSG })
   @Max(2147483647, { message: ROOM_MSG })
   roomId?: number;
+
+  // CHAT-27: the page the user is on. A narrow charset, because it goes into the prompt as a fact.
+  @IsOptional()
+  @Matches(/^\/[a-z0-9/-]{0,199}$/, { message: PAGE_MSG })
+  page?: string;
 
   // CHAT-11: one image, attached by the service to the last visitor message only.
   @IsOptional()

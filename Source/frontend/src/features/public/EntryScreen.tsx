@@ -8,7 +8,7 @@ import { useI18n } from '../../shared/i18n'
 import './entry-screen.css'
 import type { EntryChoice } from './entry-choice'
 
-// The public layout mounts this only on /. Destination guards own access checks.
+// The public layout mounts this only on / (UI-11: / is always this screen). Destination guards own access checks.
 export function EntryScreen({ onChoose, videoSrc }: { onChoose(choice: EntryChoice): void; videoSrc?: string }) {
   const navigate = useNavigate()
   const chatHost = useContext(ChatHostContext)
@@ -46,7 +46,8 @@ export function EntryScreen({ onChoose, videoSrc }: { onChoose(choice: EntryChoi
 
   function choose(path: EntryChoice) {
     onChoose(path)
-    if (path !== '/') navigate(path)
+    // The stored choice '/' means "Tìm phòng"; its page lives on /timphong so Back returns to this screen on /.
+    navigate(path === '/' ? '/timphong' : path)
   }
 
   return <div ref={root} className="rooms-dialog-backdrop public-entry" role="dialog" aria-modal="true" aria-labelledby="entry-title" onKeyDown={trapFocus}>
@@ -68,8 +69,6 @@ export function EntryScreen({ onChoose, videoSrc }: { onChoose(choice: EntryChoi
         <RoomsButton variant="outline" onClick={() => choose('/thue')}>{t('entry.tenant')}</RoomsButton>
         <RoomsButton variant="outline" onClick={() => choose('/ql')}>{t('entry.staff')}</RoomsButton>
       </div>
-      {/* D-43: a guest with an account logs in on the plain page; this keeps the choice "Tìm phòng" (a guest is a visitor of the rooms). */}
-      <button type="button" className="public-entry-guest" onClick={() => { onChoose('/'); navigate('/dang-nhap') }}>{t('entry.guestLogin')}</button>
       <LanguageSwitch value={lang} onChange={setLang} viLabel={t('nav.vietnamese')} enLabel={t('nav.english')} groupLabel={t('nav.language')} />
     </ElevatedCard>
     <div className="entry-chat-host" ref={chatHost} />

@@ -324,7 +324,7 @@ test('FE-P2-16 #12 (PUB-02): 404 from /public/rooms/999 and /public/buildings/99
   {
     const app = await mountRoom('/phong/999', [roomRule(999, fail(404, 'NOT_FOUND', 'Không tìm thấy'))])
     await until(() => app.container.textContent.includes('Không tìm thấy trang'), 'not found (room)')
-    assert.ok(find(app.container, n => n.tagName === 'A' && n.textContent.trim() === 'Về trang chủ' && n.getAttribute('href') === '/').length === 1)
+    assert.ok(find(app.container, n => n.tagName === 'A' && n.textContent.trim() === 'Về trang chủ' && n.getAttribute('href') === '/timphong').length === 1)
     assert.equal(app.path(), '/phong/999')
     await wait(80)
     assert.equal(app.calls.length, 1, 'no retry storm')

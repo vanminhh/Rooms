@@ -92,3 +92,10 @@
 - Checks (`Source/frontend`): `npm run lint` pass; `npm run build` pass; `tests/p6/chat-widget.test.mjs` 28/28; `npm run test:components` 1120/1120.
 - Real key, dev seed accounts: Boss "Doanh thu tháng này và hôm nay có việc gì?" → chain revenue 46.569.000 đ + today's viewings/missed periods by room and contract code, no names; manager1 → own 2 buildings (occupancy, revenue); manager2 asking about Tòa Cầu Giấy → "không nằm trong phạm vi bạn phụ trách"; guest → 403. Browser as Boss on /ql: staff intro, 4 suggestions, "Hôm nay có việc gì?" answered with /ql/lich-hen and /ql/hop-dong links.
 - Reviewer not run for CP-2 (UI wiring only; CP-1 auth/PII part was DUYỆT).
+
+## 30/11/2026 · Page context (CHAT-27, BE-CHAT-27, FE-CHAT-24)
+
+- Owner chose (1): the bot knows which page the user is on. FE sends `page` (path, `/` + `a-z 0-9 - /`, ≤ 200; left out otherwise); BE validates it and adds it to the prompt facts. Staff: two more read-only tools `get_invoice`, `get_contract` (existing staff services with the caller's scope; allow-list: codes, dates, amounts, lines, readings, payment, occupant/vehicle counts — no names, phones, ID, terms, cancel reasons, plates, photos). Public: `/toa/<id>` → get_building.
+- Checks: backend lint 0 errors (4 old warnings); `npm run test` run 1: 7 failures in older auth/contract/i18n HTTP files (all pass alone), run 2: 157 files / 3101 pass. Frontend: lint pass, build pass, `tests/p6` 29/29; `npm run test:components` 1119/1121 (entry-screen focus test and RATE-01 — files another session is editing at the same time; not chat code).
+- Real key, Boss on `/ql/hop-dong/1`: "Hợp đồng này còn bao lâu hết hạn…" → HD000001, phòng 203, hết hạn 14/03/2027, next billing 01/12/2026.
+- Known gap: get_contract has no "missed billing periods" (those are only in today_work), so "trễ kỳ" for one contract may be answered from invoices only.

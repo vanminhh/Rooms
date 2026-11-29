@@ -38,8 +38,8 @@ test('UI-11/UI-08: compact menu exposes expanded state, controlled panel and Esc
 test('UI-11/UI-01: public header maps every approved item and separates the account action', () => {
   for (const expected of [
     /t\('nav.findRoom'\)[^\n]*\/phong/,
-    /t\('nav.area'\)[^\n]*\/#khu-vuc/,
-    /t\('nav.contact'\)[^\n]*\/#lien-he/,
+    /t\('nav.area'\)[^\n]*\/timphong#khu-vuc/,
+    /t\('nav.contact'\)[^\n]*\/timphong#lien-he/,
     /t\('nav.bookViewing'\)\}<\/a>/,
     /accountHref=/,
   ]) assert.match(publicLayout, expected)

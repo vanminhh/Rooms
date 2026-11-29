@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { BillingModule } from '../billing/billing.module.js';
 import { BuildingsModule } from '../buildings/buildings.module.js';
+import { ContractsModule } from '../contracts/contracts.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { ReportsModule } from '../reports/reports.module.js';
 import { RoomsModule } from '../rooms/rooms.module.js';
@@ -11,7 +12,7 @@ import { StaffChatController } from './staff-chat.controller.js';
 import { StaffChatService } from './staff-chat.service.js';
 
 @Module({
-  imports: [RoomsModule, BuildingsModule, ReportsModule, NotificationsModule, BillingModule],
+  imports: [RoomsModule, BuildingsModule, ReportsModule, NotificationsModule, BillingModule, ContractsModule],
   controllers: [PublicChatController, StaffChatController],
   providers: [ChatbotService, StaffChatService, anthropicProvider],
 })

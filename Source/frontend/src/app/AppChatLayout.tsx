@@ -18,8 +18,8 @@ export function AppChatLayout() {
     <div className="rooms-theme app-chat">
       {/* CHAT-20: Boss and managers get the staff assistant, Vietnamese only like the staff app (LOC-01). */}
       {staff
-        ? <I18nProvider locale="vi"><ChatWidget host={dialogHost} key={user.id} staff /></I18nProvider>
-        : <ChatWidget host={dialogHost} key={user?.id ?? 'visitor'} roomId={roomIdOfPath(pathname)} fallbackPhone={contact.data?.phone} />}
+        ? <I18nProvider locale="vi"><ChatWidget host={dialogHost} key={user.id} staff page={pathname} /></I18nProvider>
+        : <ChatWidget host={dialogHost} key={user?.id ?? 'visitor'} roomId={roomIdOfPath(pathname)} fallbackPhone={contact.data?.phone} page={pathname} />}
     </div>
   </ChatHostContext.Provider>
 }

@@ -61,7 +61,6 @@ export const vi = {
   'entry.findRoom': 'Tìm phòng',
   'entry.tenant': 'Tôi đang thuê',
   'entry.staff': 'Quản lý tòa nhà',
-  'entry.guestLogin': 'Khách đã có tài khoản? Đăng nhập',
   'common.retry': 'Thử lại',
   'common.loading': 'Đang tải...',
   'common.comingSoon': 'Nội dung đang được cập nhật.',

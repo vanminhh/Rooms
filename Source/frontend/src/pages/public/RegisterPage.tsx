@@ -98,6 +98,6 @@ export function RegisterPage() {
       </RoomsButton>
     </form>
     <GoogleLogin text="signup_with" onError={setFormError} />
-    <p className="auth-signup-switch">{t('auth.hasAccount')} <Link to="/" state={{ entry: true }}>{t('auth.login')}</Link></p>
+    <p className="auth-signup-switch">{t('auth.hasAccount')} <Link to="/">{t('auth.login')}</Link></p>
   </AuthFrame>
 }
