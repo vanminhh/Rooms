@@ -14,5 +14,6 @@ import { MyNotificationsService } from './my-notifications.service.js';
   imports: [PrismaModule, MailerModule],
   controllers: [DashboardController, MyNotificationsController, AnnouncementsController],
   providers: [DashboardService, MyNotificationsService, AnnouncementsService, LateReadingsJob, InvoiceReminderJob],
+  exports: [DashboardService],
 })
 export class NotificationsModule {}

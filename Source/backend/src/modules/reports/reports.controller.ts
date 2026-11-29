@@ -13,7 +13,7 @@ class RevenueFilter extends BuildingFilter {
   @IsOptional() @Matches(/^\d{4}-(0[1-9]|1[0-2])$/) from?: string;
   @IsOptional() @Matches(/^\d{4}-(0[1-9]|1[0-2])$/) to?: string;
 }
-function buildingIds(actor: AuthUser, id?: number) {
+export function buildingIds(actor: AuthUser, id?: number) {
   if (id && actor.buildingIds && !actor.buildingIds.includes(id)) throw new ForbiddenException(ErrorCode.OUT_OF_SCOPE);
   return id ? [id] : actor.buildingIds;
 }

@@ -78,3 +78,10 @@
 - Folder icon: the dark front now covers the whole folder (paper only shows when it opens on hover).
 - Checks: backend `npm run lint` 0 errors (4 old warnings), `npm run test` 2986/2986; frontend `npm run build` pass, `tests/p6` 22/22. Browser with the real key: a 1,035-character reply, then "Phòng nào trong số đó rẻ nhất?" → answered (room 101, card shown), no error.
 - Not covered: a bot reply over 2000 characters would still block follow-ups (the prompt asks for ≤ 120 words, so unlikely).
+
+## 29/11/2026 · CP-1 staff assistant backend (CHAT-20..26, BE-CHAT-20..25)
+
+- Why the bubble only talked about rooms on staff pages: it always called `/public/chat` (D-49 prompt + 4 public tools).
+- Owner: BOSS (whole chain) + MANAGER (own buildings); aggregated data only, no personal data to Claude; read-only; 60/h per account, 6 calls, 25 s, Haiku 5.5; no storage, no audit; BOSS "today's work" = whole chain; limit message with a link to /ql/bao-cao (CP-2). Plan: `plans/CHAT-STAFF/PLAN.md` (planner).
+- Built: `POST /api/v1/staff/chat`; `ChatbotService.ask()` shared; `staff-chat.{controller,service,prompt,tools}.ts`; tools revenue_report, occupancy_report, today_work, list_rooms, list_invoices with allow-list projections (instead of the plan's deny-list); `DashboardService.get(user, query, wholeChain)`; exports DashboardService, ReportsService, InvoiceQueriesService, `buildingIds`; 3 MB body for the staff route too.
+- Checks: backend `npm run lint` 0 errors (4 old warnings); `npm run test` 157 files / 3097 tests pass (new: staff-chat.service.spec 10, staff-chat.http.spec 3, dashboard.chain.spec 3). Real-model walk not done yet (backend not running; planned with CP-2).

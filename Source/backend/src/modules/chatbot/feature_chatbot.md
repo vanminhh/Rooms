@@ -20,6 +20,13 @@ Owner decisions (26/11/2026): Claude Haiku 5.5, public visitors only, handoff = 
 | [x] | BE-CHAT-12 | Image on the last visitor message; prompt line; `clientAbortSignal` + `AbortSignal.any`, no warn on client abort | service cases |
 | [x] | BE-CHAT-13 | Tests: 3 service + 15 http cases | `npm run test` 2985/2985 |
 | [x] | BE-CHAT-14 | A-29 fix: visitor message 1–500, bot reply in history 1–2000 (owner choice a) | http case; `npm run test` 2986/2986 |
+| [x] | BE-CHAT-20 | Spec: staff assistant CHAT-20..26 (owner 29/11/2026) | `docs/spec/21-chatbot.md` |
+| [x] | BE-CHAT-21 | `ChatbotService.ask()` shared by both bots (public behaviour unchanged) | old chatbot tests green |
+| [x] | BE-CHAT-22 | `POST /staff/chat` (BOSS, MANAGER), limiter 60/h per user, 6 calls, 25 s; 3 MB body route | `staff-chat.http.spec.ts` |
+| [x] | BE-CHAT-23 | 5 read-only tools on Reports/Dashboard/Rooms/InvoiceQueries services with the caller account; `DashboardService.get(..., wholeChain)` for BOSS | `staff-chat.service.spec.ts`, `dashboard.chain.spec.ts` |
+| [x] | BE-CHAT-24 | Allow-list projections: no names, phones, emails, titles or notes leave the BE (CHAT-23) | PII test over all 5 tools |
+| [x] | BE-CHAT-25 | Vietnamese staff prompt, read-only, staff page links | prompt test |
+| [ ] | BE-CHAT-26 | Manual walk with the real key as BOSS and MANAGER | owner walk (with CP-2) |
 
 ## Issues log
 

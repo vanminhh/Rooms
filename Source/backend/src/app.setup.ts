@@ -21,11 +21,11 @@ export function configureApp(app: INestApplication): void {
     return req.path === '/api/v1' || req.path.startsWith('/api/v1/') ? next() : next(new NotFoundException());
   }
   );
-  // CHAT-11: only the chat route takes a 3 MB JSON body (one image); it runs before Nest's 100 kB parser,
+  // CHAT-11, CHAT-20: only the two chat routes take a 3 MB JSON body (one image); it runs before Nest's 100 kB parser,
   // which then skips the already-parsed body. Every other route keeps 100 kB. The wrapper must not be named
   // 'jsonParser': Nest skips registering its own JSON parser when a middleware of that name is mounted.
   const chatJson = json({ limit: '3mb' });
-  app.use('/api/v1/public/chat', function chatJsonParser(req: Request, res: Response, next: NextFunction) {
+  app.use(['/api/v1/public/chat', '/api/v1/staff/chat'], function chatJsonParser(req: Request, res: Response, next: NextFunction) {
     chatJson(req, res, next);
   });
   app.use(cookieParser());

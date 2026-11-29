@@ -20,3 +20,17 @@ A chat bubble on every application page answers questions about finding a room f
 | **CHAT-12** | Stop (owner 27/11/2026): while the bot is answering, the send button becomes a stop button; stopping cancels the request, puts the question (and image) back in the input, adds nothing to the history and shows no error. The BE cancels the model call when the visitor disconnects and does not log it as a failure. |
 
 Error code added: `CHAT_UNAVAILABLE` 503 (see [01-architecture.md](01-architecture.md#error-codes)).
+
+## Staff assistant (owner 29/11/2026)
+
+The same chat bubble becomes a read-only assistant for signed-in staff. Visitors, guests and tenants keep the public bot (CHAT-01..12).
+
+| ID | Rule |
+|---|---|
+| **CHAT-20** | `POST /api/v1/staff/chat`, JWT, roles BOSS and MANAGER only (others → `FORBIDDEN`, no token → `UNAUTHORIZED`). Body and answer as CHAT-01 (`roomId` is ignored), image as CHAT-11, stop as CHAT-12. Never cached. |
+| **CHAT-21** | Limits: 60 requests per user account per hour → `TOO_MANY_REQUESTS`; at most 6 model calls and 25 s per answer, then `CHAT_UNAVAILABLE`; Claude Haiku 5.5. The FE shows "Trợ lý đã hết lượt trong giờ này. Bạn thử lại sau hoặc xem trang Báo cáo." with a link to `/ql/bao-cao`. |
+| **CHAT-22** | Scope (SCOPE-02): every tool runs the existing staff service with the caller's account. BOSS sees the whole chain; MANAGER only the buildings they manage. Asking about another building gives "no data in your scope", never its figures. |
+| **CHAT-23** | No personal data leaves the BE: tools return only codes (building, room, contract, invoice), counts, dates and amounts. Names, phones, emails, ID numbers, addresses and free text written by tenants or guests (request titles, notes) are never sent to Claude. |
+| **CHAT-24** | Tools (read-only): revenue report (RPT), occupancy (rooms, occupied, vacant), today's work (the NOTI-06 dashboard groups; for BOSS the whole chain, not only buildings without a manager), rooms list with status, invoices list (status, overdue, period). The bot answers in Vietnamese only (LOC-01 staff app), uses only tool figures, money as integer đồng. |
+| **CHAT-25** | Read-only: the bot never creates, changes, approves or sends anything. For an action it gives the staff page link (`/ql/hoa-don`, `/ql/hop-dong`, `/ql/chi-so`, `/ql/lich-hen`, `/ql/yeu-cau`, `/ql/phong`, `/ql/bao-cao`, …). |
+| **CHAT-26** | As CHAT-07: nothing about the conversation is stored, no audit row, message text never logged. |

@@ -11,7 +11,7 @@ import { ANTHROPIC_CLIENT } from './anthropic.provider.js';
 import { chatSystem } from './chat-prompt.js';
 import { chatTools } from './chat-tools.js';
 import type { ChatRequestDto } from './dto/chat.dto.js';
-import type { BetaMessageParam } from '@anthropic-ai/sdk/resources/beta/messages/messages.js';
+import type { BetaMessageParam, BetaTextBlockParam } from '@anthropic-ai/sdk/resources/beta/messages/messages.js';
 
 export const CHAT_MODEL = 'claude-haiku-5-5'; // D-49, CHAT-02
 export const CHAT_RATE_MAX = 20; // A-29, CHAT-03
@@ -24,7 +24,7 @@ const CHAT_MAX_TOKENS = 2048;
 const unavailable = () => new ServiceUnavailableException(ErrorCode.CHAT_UNAVAILABLE);
 
 // CHAT-11: the image goes with the last visitor message only; earlier turns stay text.
-function modelMessages(dto: ChatRequestDto): BetaMessageParam[] {
+export function modelMessages(dto: ChatRequestDto): BetaMessageParam[] {
   const last = dto.messages.length - 1;
   return dto.messages.map((m, i) => (i === last && dto.image
     ? {
@@ -60,6 +60,26 @@ export class ChatbotService {
     // isBlocked + record run without an await in between, so parallel requests cannot both pass the 20th slot.
     if (this.limiter.isBlocked(ip)) throw new HttpException(ErrorCode.TOO_MANY_REQUESTS, HttpStatus.TOO_MANY_REQUESTS);
     this.limiter.record(ip);
+    return this.ask({
+      system: chatSystem(formatDateVn(todayHanoi()), dto.roomId),
+      tools: chatTools(this.rooms, this.buildings, lang),
+      messages: modelMessages(dto),
+      maxIterations: CHAT_MAX_ITERATIONS,
+      timeoutMs: CHAT_TIMEOUT_MS,
+      signal: clientSignal,
+    });
+  }
+
+  // Shared by the public bot and the staff assistant (CHAT-20): one model call loop, timeout, stop and error mapping.
+  async ask(params: {
+    system: BetaTextBlockParam[];
+    tools: ReturnType<typeof chatTools>;
+    messages: BetaMessageParam[];
+    maxIterations: number;
+    timeoutMs: number;
+    signal?: AbortSignal;
+  }): Promise<{ reply: string }> {
+    const { signal: clientSignal } = params;
     if (!this.client) throw unavailable();
 
     let message: BetaMessage;
@@ -69,12 +89,12 @@ export class ChatbotService {
           model: CHAT_MODEL,
           max_tokens: CHAT_MAX_TOKENS,
           output_config: { effort: 'low' },
-          system: chatSystem(formatDateVn(todayHanoi()), dto.roomId),
-          tools: chatTools(this.rooms, this.buildings, lang),
-          messages: modelMessages(dto),
-          max_iterations: CHAT_MAX_ITERATIONS,
+          system: params.system,
+          tools: params.tools,
+          messages: params.messages,
+          max_iterations: params.maxIterations,
         },
-        { signal: clientSignal ? AbortSignal.any([AbortSignal.timeout(CHAT_TIMEOUT_MS), clientSignal]) : AbortSignal.timeout(CHAT_TIMEOUT_MS) },
+        { signal: clientSignal ? AbortSignal.any([AbortSignal.timeout(params.timeoutMs), clientSignal]) : AbortSignal.timeout(params.timeoutMs) },
       );
     } catch (error) {
       // CHAT-12: the visitor stopped or left; nobody reads this answer, so it is not logged as a failure.

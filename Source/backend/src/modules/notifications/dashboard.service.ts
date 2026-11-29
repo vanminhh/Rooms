@@ -89,25 +89,27 @@ function bySlot<T extends { id: number; visitAt?: Date | null; visitDate: Date |
 export class DashboardService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async get(user: AuthUser, query: DashboardQueryDto): Promise<DashboardView> {
+  // CHAT-24: the staff assistant asks with wholeChain so BOSS sees every building, not only those without a manager (SCOPE-04).
+  async get(user: AuthUser, query: DashboardQueryDto, wholeChain = false): Promise<DashboardView> {
+    const bossOnly = wholeChain ? {} : WITHOUT_ACTIVE_MANAGER;
     if (user.role !== 'BOSS' && user.role !== 'MANAGER') throw new ForbiddenException(ErrorCode.FORBIDDEN);
     if (query.buildingId !== undefined && user.buildingIds !== null && !user.buildingIds.includes(query.buildingId)) {
       throw new ForbiddenException(ErrorCode.OUT_OF_SCOPE);
     }
     const overlaps = viewingOverlapIds(await viewingHolds(this.prisma, undefined, undefined, await viewingBossId(this.prisma)));
     return {
-      newViewings: await this.newViewings(user, query.buildingId, overlaps),
-      overlappingViewings: await this.overlappingViewings(user, query.buildingId, overlaps),
-      depositCancelledViewings: await this.depositCancelledViewings(user, query.buildingId),
-      unpaidDeposits: await this.unpaidDeposits(user, query.buildingId),
+      newViewings: await this.newViewings(user, query.buildingId, overlaps, bossOnly),
+      overlappingViewings: await this.overlappingViewings(user, query.buildingId, overlaps, bossOnly),
+      depositCancelledViewings: await this.depositCancelledViewings(user, query.buildingId, bossOnly),
+      unpaidDeposits: await this.unpaidDeposits(user, query.buildingId, bossOnly),
       pendingPrices: user.buildingIds === null ? await this.pendingPrices() : null,
-      ...await this.moneyGroups(this.responsible(user, query.buildingId)),
-      ...await this.requestGroups(user, query.buildingId),
+      ...await this.moneyGroups(this.responsible(user, query.buildingId, bossOnly)),
+      ...await this.requestGroups(user, query.buildingId, bossOnly),
     };
   }
 
-  private async requestGroups(actor: AuthUser, buildingId?: number) {
-    const contract = this.responsible(actor, buildingId);
+  private async requestGroups(actor: AuthUser, buildingId: number | undefined, bossOnly: Prisma.BuildingWhereInput) {
+    const contract = this.responsible(actor, buildingId, bossOnly);
     const select = { id: true, type: true, title: true, contractId: true } as const;
     const orderBy = [{ createdAt: 'desc' }, { id: 'desc' }] as const;
     const group = async (where: Prisma.RequestWhereInput): Promise<RequestGroup> => {
@@ -126,9 +128,9 @@ export class DashboardService {
   }
 
   // Same responsibility as unpaid deposits: the building's current active manager, Boss for buildings without one (SCOPE-04).
-  private responsible(user: AuthUser, buildingId: number | undefined): Prisma.ContractWhereInput {
+  private responsible(user: AuthUser, buildingId: number | undefined, bossOnly: Prisma.BuildingWhereInput): Prisma.ContractWhereInput {
     return user.role === 'BOSS'
-      ? { building: { id: buildingId, ...WITHOUT_ACTIVE_MANAGER } }
+      ? { building: { id: buildingId, ...bossOnly } }
       : { ...scopeWhere(user), building: { id: buildingId, isActive: true, managerId: user.id, manager: { isActive: true } } };
   }
 
@@ -182,10 +184,10 @@ export class DashboardService {
   }
 
   // VIEW-07 (Q-P6-2 = A): every NEW viewing counts, whatever its visit date.
-  private async newViewings(user: AuthUser, buildingId: number | undefined, overlaps: Set<number>): Promise<DashboardView['newViewings']> {
+  private async newViewings(user: AuthUser, buildingId: number | undefined, overlaps: Set<number>, bossOnly: Prisma.BuildingWhereInput): Promise<DashboardView['newViewings']> {
     const room: Prisma.RoomWhereInput =
       user.buildingIds === null
-        ? { building: { id: buildingId, ...WITHOUT_ACTIVE_MANAGER } }
+        ? { building: { id: buildingId, ...bossOnly } }
         : { buildingId: buildingId ?? { in: user.buildingIds } };
 
     // shortcut: loads the id, date and slot of every NEW viewing in scope to pick the first 5 by slot start in JS; fine for a few thousand rows, upgrade to raw ORDER BY CASE if slower.
@@ -200,10 +202,10 @@ export class DashboardService {
     return { count: rows.length, items: items.map((row) => toView(row, overlaps.has(row.id))) };
   }
 
-  private async overlappingViewings(user: AuthUser, buildingId: number | undefined, overlaps: Set<number>): Promise<DashboardView['overlappingViewings']> {
+  private async overlappingViewings(user: AuthUser, buildingId: number | undefined, overlaps: Set<number>, bossOnly: Prisma.BuildingWhereInput): Promise<DashboardView['overlappingViewings']> {
     if (overlaps.size === 0) return { count: 0, items: [] };
     const room: Prisma.RoomWhereInput = user.buildingIds === null
-      ? { building: { id: buildingId, ...WITHOUT_ACTIVE_MANAGER } }
+      ? { building: { id: buildingId, ...bossOnly } }
       : { buildingId: buildingId ?? { in: user.buildingIds } };
     const rows = await this.prisma.viewing.findMany({ where: { id: { in: [...overlaps] }, room }, include: VIEWING_INCLUDE });
     rows.sort(bySlot);
@@ -211,9 +213,9 @@ export class DashboardService {
   }
 
   // VIEW-06 / D-39: keep the task with the current responsible person until the call is recorded.
-  private async depositCancelledViewings(user: AuthUser, buildingId: number | undefined): Promise<DashboardView['depositCancelledViewings']> {
+  private async depositCancelledViewings(user: AuthUser, buildingId: number | undefined, bossOnly: Prisma.BuildingWhereInput): Promise<DashboardView['depositCancelledViewings']> {
     const room: Prisma.RoomWhereInput = user.role === 'BOSS'
-      ? { building: { id: buildingId, ...WITHOUT_ACTIVE_MANAGER } }
+      ? { building: { id: buildingId, ...bossOnly } }
       : { ...scopeWhere(user), building: { id: buildingId, isActive: true, managerId: user.id, manager: { isActive: true } } };
     const where: Prisma.ViewingWhereInput = {
       status: 'CANCELLED', depositCancelledByContractId: { not: null }, calledAt: null, room,
@@ -228,9 +230,9 @@ export class DashboardService {
   }
 
   // NOTI-06: one current responsible person owns each unpaid deposit task, irrespective of due date.
-  private async unpaidDeposits(user: AuthUser, buildingId: number | undefined): Promise<DashboardView['unpaidDeposits']> {
+  private async unpaidDeposits(user: AuthUser, buildingId: number | undefined, bossOnly: Prisma.BuildingWhereInput): Promise<DashboardView['unpaidDeposits']> {
     const contract: Prisma.ContractWhereInput = user.role === 'BOSS'
-      ? { building: { id: buildingId, ...WITHOUT_ACTIVE_MANAGER } }
+      ? { building: { id: buildingId, ...bossOnly } }
       : { ...scopeWhere(user), building: { id: buildingId, isActive: true, managerId: user.id, manager: { isActive: true } } };
     const where: Prisma.InvoiceWhereInput = { type: 'DEPOSIT', status: 'UNPAID', contract };
     return this.prisma.$transaction(async tx => {
