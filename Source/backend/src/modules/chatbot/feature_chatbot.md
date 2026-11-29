@@ -26,7 +26,7 @@ Owner decisions (26/11/2026): Claude Haiku 5.5, public visitors only, handoff = 
 | [x] | BE-CHAT-23 | 5 read-only tools on Reports/Dashboard/Rooms/InvoiceQueries services with the caller account; `DashboardService.get(..., wholeChain)` for BOSS | `staff-chat.service.spec.ts`, `dashboard.chain.spec.ts` |
 | [x] | BE-CHAT-24 | Allow-list projections: no names, phones, emails, titles or notes leave the BE (CHAT-23) | PII test over all 5 tools |
 | [x] | BE-CHAT-25 | Vietnamese staff prompt, read-only, staff page links | prompt test |
-| [ ] | BE-CHAT-26 | Manual walk with the real key as BOSS and MANAGER | owner walk (with CP-2) |
+| [x] | BE-CHAT-26 | Manual walk with the real key as BOSS and MANAGER | done 29/11/2026 (see PROGRESS) |
 
 ## Issues log
 

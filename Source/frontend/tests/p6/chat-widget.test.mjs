@@ -441,3 +441,68 @@ test('CHAT-12: stopping a tapped suggestion puts it into the empty box', async (
     assert.equal(alertText(app), '')
   } finally { globalThis.fetch = real; await app.stop() }
 })
+
+// ---------- CHAT-20..25 staff assistant (FE-CHAT-20..23) ----------
+const staffCalls = calls => calls.filter(c => String(c.url).startsWith('/api/v1/staff/chat'))
+const bossUser = { role: 'BOSS', id: 1, buildings: [] }
+async function bootStaff(path, staffHandler, user = bossUser) {
+  return boot(path, undefined, undefined, [{ prefix: '/staff/chat', method: 'POST', handler: staffHandler }], PublicLayout, user)
+}
+
+test('CHAT-25: staff page links /ql/... become links (no trailing dot, not /qlx); room links still work', () => {
+  assert.deepEqual(splitRoomLinks('Xem /ql/hoa-don/9.'), [{ text: 'Xem ' }, { text: '/ql/hoa-don/9', href: '/ql/hoa-don/9' }, { text: '.' }])
+  assert.deepEqual(splitRoomLinks('Mở /ql hoặc /ql/bao-cao'), [{ text: 'Mở ' }, { text: '/ql', href: '/ql' }, { text: ' hoặc ' }, { text: '/ql/bao-cao', href: '/ql/bao-cao' }])
+  assert.deepEqual(splitRoomLinks('/qlx và a/ql'), [{ text: '/qlx và a' }, { text: '/ql', href: '/ql' }])
+})
+
+test('CHAT-20, CHAT-25: Boss gets the staff intro and suggestions; a tapped one goes to /staff/chat without roomId; links work, no room cards', async () => {
+  storage()
+  const app = await bootStaff('/phong/12', () => ok({ reply: 'Hóa đơn TT9 quá hạn, xem /ql/hoa-don/9. Phòng /phong/12 còn trống.' }))
+  try {
+    dispatch(app.container, toggle(app), 'click')
+    await until(() => input(app), 'open')
+    assert.ok(logText(app).includes('Tôi đọc số liệu trong phạm vi của bạn'))
+    assert.deepEqual(suggestionButtons(app), ['Doanh thu tháng này?', 'Hôm nay có việc gì?', 'Phòng nào còn trống?', 'Hóa đơn nào quá hạn?'])
+    dispatch(app.container, find(app.container, el => el.tagName === 'BUTTON' && el.textContent === 'Hóa đơn nào quá hạn?')[0], 'click')
+    await until(() => logText(app).includes('TT9'), 'reply')
+    assert.equal(chatCalls(app.calls).length, 0, 'never the public bot')
+    assert.deepEqual(JSON.parse(staffCalls(app.calls)[0].body), { messages: [{ role: 'user', content: 'Hóa đơn nào quá hạn?' }] })
+    assert.equal(find(app.container, el => el.tagName === 'A' && el.attributes.href === '/ql/hoa-don/9').length, 1)
+    assert.equal(find(app.container, el => el.tagName === 'A' && el.attributes.class === 'chat-widget-room').length, 0)
+    assert.ok(!app.calls.some(c => /\/public\/rooms\/12/.test(String(c.url))), 'no room card lookup')
+  } finally { await app.stop() }
+})
+
+test('CHAT-21: a manager out of questions sees the staff limit text with the Reports link and no building phone', async () => {
+  storage()
+  const app = await bootStaff('/ql', () => fail(429, 'TOO_MANY_REQUESTS', 'x'), { role: 'MANAGER', id: 2, buildings: [] })
+  try {
+    await openAndAsk(app, 'Doanh thu?')
+    await until(() => alertText(app).includes('Trợ lý đã hết lượt trong giờ này'), 'limit text')
+    assert.equal(find(app.container, el => el.tagName === 'A' && el.attributes.href === '/ql/bao-cao').length, 1)
+    assert.ok(!alertText(app).includes('Số điện thoại'))
+  } finally { await app.stop() }
+})
+
+test('CHAT-20, LOC-01: the staff assistant stays Vietnamese even when English was chosen on the public pages', async () => {
+  storage()
+  store.set('rooms.lang', 'en')
+  const app = await bootStaff('/ql', () => ok({ reply: 'ok' }))
+  try {
+    await until(() => find(app.container, el => el.tagName === 'BUTTON' && el.textContent === 'Hỏi trợ lý').length === 1, 'Vietnamese bubble')
+    dispatch(app.container, find(app.container, el => el.tagName === 'BUTTON' && el.textContent === 'Hỏi trợ lý')[0], 'click')
+    await until(() => logText(app).includes('Tôi đọc số liệu'), 'Vietnamese intro')
+  } finally { await app.stop(); store.delete('rooms.lang') }
+})
+
+test('CHAT-20: tenants keep the public room-advice bot (public intro, /public/chat)', async () => {
+  storage()
+  const app = await bootStaff('/phong', () => ok({ reply: 'never' }), { role: 'TENANT', id: 3, buildings: [] })
+  try {
+    await openAndAsk(app, 'Phòng nào rẻ?')
+    await until(() => logText(app).includes('3.000.000'), 'public reply')
+    assert.equal(staffCalls(app.calls).length, 0)
+    assert.equal(chatCalls(app.calls).length, 1)
+    assert.ok(logText(app).includes('Bạn muốn tìm phòng ở khu vực nào'))
+  } finally { await app.stop() }
+})

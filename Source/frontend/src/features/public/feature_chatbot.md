@@ -17,6 +17,10 @@ Before you start: root `CLAUDE.md`, `Source/frontend/CLAUDE.md`, `docs/LESSONS.m
 | [x] | FE-CHAT-11 | i18n: placeholder, attach, remove image, image alt, stop, 3 image errors | build + ex3-i18n scan |
 | [x] | FE-CHAT-12 | CHAT-09 icon head (□/❐, ×); pill composer with Uiverse folder attach (credited, kit colours, reduced motion), round send / red stop; image preview + history image | `tests/p6` 22/22; browser 1280 + 375 px |
 | [x] | FE-CHAT-13 | CHAT-11/12 tests (image once, wrong type/size, remove, stop keeps question+image, stopped suggestion back in box) | 22/22 |
+| [x] | FE-CHAT-20 | `sendChat(..., staff)` → `/staff/chat` without roomId; `AppChatLayout` picks staff for BOSS/MANAGER, inside `I18nProvider locale="vi"` (LOC-01) | `tests/p6` CHAT-20 cases |
+| [x] | FE-CHAT-21 | Staff intro + 4 suggestions; 429 → staff limit text with /ql/bao-cao link, no phone | `tests/p6` CHAT-21 case |
+| [x] | FE-CHAT-22 | `/ql/...` links clickable; no room cards for staff | `tests/p6` CHAT-25 cases |
+| [x] | FE-CHAT-23 | Tests (6 new) + real walk as Boss in the browser | `tests/p6` 28/28 |
 
 ## Issues log
 

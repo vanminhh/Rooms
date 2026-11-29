@@ -42,13 +42,14 @@ export function isAbortError(error: unknown): boolean {
 }
 
 // History goes as text only; the image (if any) belongs to the last question (CHAT-11).
-export function sendChat(messages: ChatMessage[], roomId?: number, image?: ChatImage, signal?: AbortSignal): Promise<{ reply: string }> {
+// CHAT-20: signed-in Boss and managers talk to the staff assistant, which ignores roomId.
+export function sendChat(messages: ChatMessage[], roomId?: number, image?: ChatImage, signal?: AbortSignal, staff = false): Promise<{ reply: string }> {
   const body = {
     messages: messages.map(({ role, content }) => ({ role, content })),
-    ...(roomId === undefined ? {} : { roomId }),
+    ...(roomId === undefined || staff ? {} : { roomId }),
     ...(image ? { image } : {}),
   }
-  return apiRequest<{ reply: string }>('/public/chat', { method: 'POST', body, signal })
+  return apiRequest<{ reply: string }>(staff ? '/staff/chat' : '/public/chat', { method: 'POST', body, signal })
 }
 
 // '/phong/12' -> 12, so the bot knows which room page the visitor is on (CHAT-01).
@@ -65,9 +66,11 @@ export function chatErrorKey(error: unknown): 'chat.busy' | 'chat.limit' | 'chat
   return 'chat.failed'
 }
 
-// Room links in a reply ("/phong/12") become clickable; everything else stays plain text.
+// Room links ("/phong/12") and staff page links ("/ql/hoa-don/9", CHAT-25) in a reply become clickable; the rest stays text.
+const LINK = /(\/phong\/\d+|\/ql(?:\/[a-z0-9-]+)*(?![\w/-]))/
+const WHOLE_LINK = new RegExp(`^${LINK.source}$`)
 export function splitRoomLinks(text: string): { text: string; href?: string }[] {
-  return text.split(/(\/phong\/\d+)/).filter(Boolean).map(part => (/^\/phong\/\d+$/.test(part) ? { text: part, href: part } : { text: part }))
+  return text.split(LINK).filter(Boolean).map(part => (WHOLE_LINK.test(part) ? { text: part, href: part } : { text: part }))
 }
 
 // CHAT-10: the distinct rooms a reply links to, in order, at most 3 (one card each).

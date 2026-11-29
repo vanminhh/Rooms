@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router'
 import { usePublicContact } from '../features/auth/usePublicContact'
 import { ChatWidget } from '../features/public/ChatWidget'
 import { roomIdOfPath } from '../features/public/chat'
+import { I18nProvider } from '../shared/i18n'
 import { useAuth } from './auth-context'
 import { ChatHostContext } from './chat-host'
 
@@ -11,10 +12,14 @@ export function AppChatLayout() {
   const { user } = useAuth()
   const contact = usePublicContact()
   const [dialogHost, setDialogHost] = useState<HTMLDivElement | null>(null)
+  const staff = user?.role === 'BOSS' || user?.role === 'MANAGER'
   return <ChatHostContext.Provider value={setDialogHost}>
     <Outlet />
     <div className="rooms-theme app-chat">
-      <ChatWidget host={dialogHost} key={user?.id ?? 'visitor'} roomId={roomIdOfPath(pathname)} fallbackPhone={contact.data?.phone} />
+      {/* CHAT-20: Boss and managers get the staff assistant, Vietnamese only like the staff app (LOC-01). */}
+      {staff
+        ? <I18nProvider locale="vi"><ChatWidget host={dialogHost} key={user.id} staff /></I18nProvider>
+        : <ChatWidget host={dialogHost} key={user?.id ?? 'visitor'} roomId={roomIdOfPath(pathname)} fallbackPhone={contact.data?.phone} />}
     </div>
   </ChatHostContext.Provider>
 }

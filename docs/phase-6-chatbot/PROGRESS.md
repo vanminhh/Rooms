@@ -85,3 +85,10 @@
 - Owner: BOSS (whole chain) + MANAGER (own buildings); aggregated data only, no personal data to Claude; read-only; 60/h per account, 6 calls, 25 s, Haiku 5.5; no storage, no audit; BOSS "today's work" = whole chain; limit message with a link to /ql/bao-cao (CP-2). Plan: `plans/CHAT-STAFF/PLAN.md` (planner).
 - Built: `POST /api/v1/staff/chat`; `ChatbotService.ask()` shared; `staff-chat.{controller,service,prompt,tools}.ts`; tools revenue_report, occupancy_report, today_work, list_rooms, list_invoices with allow-list projections (instead of the plan's deny-list); `DashboardService.get(user, query, wholeChain)`; exports DashboardService, ReportsService, InvoiceQueriesService, `buildingIds`; 3 MB body for the staff route too.
 - Checks: backend `npm run lint` 0 errors (4 old warnings); `npm run test` 157 files / 3097 tests pass (new: staff-chat.service.spec 10, staff-chat.http.spec 3, dashboard.chain.spec 3). Real-model walk not done yet (backend not running; planned with CP-2).
+
+## 29/11/2026 · CP-2 staff assistant frontend (FE-CHAT-20..23) + real walk (BE-CHAT-26)
+
+- One bubble: signed-in BOSS/MANAGER → `POST /staff/chat` (no roomId), staff intro and suggestions, `/ql/...` links, no room cards, limit text with /ql/bao-cao; Vietnamese only via `I18nProvider locale="vi"`. Visitors, guests and tenants keep the public bot.
+- Checks (`Source/frontend`): `npm run lint` pass; `npm run build` pass; `tests/p6/chat-widget.test.mjs` 28/28; `npm run test:components` 1120/1120.
+- Real key, dev seed accounts: Boss "Doanh thu tháng này và hôm nay có việc gì?" → chain revenue 46.569.000 đ + today's viewings/missed periods by room and contract code, no names; manager1 → own 2 buildings (occupancy, revenue); manager2 asking about Tòa Cầu Giấy → "không nằm trong phạm vi bạn phụ trách"; guest → 403. Browser as Boss on /ql: staff intro, 4 suggestions, "Hôm nay có việc gì?" answered with /ql/lich-hen and /ql/hop-dong links.
+- Reviewer not run for CP-2 (UI wiring only; CP-1 auth/PII part was DUYỆT).
