@@ -12,6 +12,7 @@ import { ChatbotService, modelMessages } from './chatbot.service.js';
 import type { ChatRequestDto } from './dto/chat.dto.js';
 import { staffChatSystem } from './staff-chat-prompt.js';
 import { staffChatTools } from './staff-chat-tools.js';
+import { GUIDE_AREAS, pageGuideTool } from './page-guides.js';
 
 // CHAT-21 (owner 29/11/2026): 60 questions per account per hour, at most 6 model calls and 25 s per answer.
 export const STAFF_CHAT_RATE_MAX = 60;
@@ -42,7 +43,7 @@ export class StaffChatService {
     const { reports, dashboard, rooms, invoices, contracts } = this;
     return this.chat.ask({
       system: staffChatSystem(formatDateVn(todayHanoi()), user.role, dto.page),
-      tools: staffChatTools(user, { reports, dashboard, rooms, invoices, contracts }),
+      tools: [...staffChatTools(user, { reports, dashboard, rooms, invoices, contracts }), pageGuideTool(user.role === 'BOSS' ? GUIDE_AREAS.boss : GUIDE_AREAS.manager)],
       messages: modelMessages(dto),
       maxIterations: STAFF_CHAT_MAX_ITERATIONS,
       timeoutMs: STAFF_CHAT_TIMEOUT_MS,

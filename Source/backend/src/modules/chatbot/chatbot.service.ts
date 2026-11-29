@@ -10,6 +10,7 @@ import { PublicRoomsService } from '../rooms/public-rooms.service.js';
 import { ANTHROPIC_CLIENT } from './anthropic.provider.js';
 import { chatSystem } from './chat-prompt.js';
 import { chatTools } from './chat-tools.js';
+import { GUIDE_AREAS, pageGuideTool } from './page-guides.js';
 import type { ChatRequestDto } from './dto/chat.dto.js';
 import type { BetaMessageParam, BetaTextBlockParam } from '@anthropic-ai/sdk/resources/beta/messages/messages.js';
 
@@ -62,7 +63,7 @@ export class ChatbotService {
     this.limiter.record(ip);
     return this.ask({
       system: chatSystem(formatDateVn(todayHanoi()), dto.roomId, dto.page),
-      tools: chatTools(this.rooms, this.buildings, lang),
+      tools: [...chatTools(this.rooms, this.buildings, lang), pageGuideTool(GUIDE_AREAS.public)],
       messages: modelMessages(dto),
       maxIterations: CHAT_MAX_ITERATIONS,
       timeoutMs: CHAT_TIMEOUT_MS,
@@ -73,7 +74,7 @@ export class ChatbotService {
   // Shared by the public bot and the staff assistant (CHAT-20): one model call loop, timeout, stop and error mapping.
   async ask(params: {
     system: BetaTextBlockParam[];
-    tools: ReturnType<typeof chatTools>;
+    tools: (ReturnType<typeof chatTools>[number] | ReturnType<typeof pageGuideTool>)[];
     messages: BetaMessageParam[];
     maxIterations: number;
     timeoutMs: number;

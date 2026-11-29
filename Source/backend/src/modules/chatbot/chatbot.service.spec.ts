@@ -70,7 +70,7 @@ describe('ChatbotService (CHAT-01..07)', () => {
     expect(params.max_iterations).toBe(CHAT_MAX_ITERATIONS);
     expect(CHAT_MAX_ITERATIONS).toBe(4); // owner 26/11/2026: 4 calls / 15 s
     expect(options.signal).toBeInstanceOf(AbortSignal);
-    expect((params.tools as { name: string }[]).map((t) => t.name)).toEqual([...CHAT_TOOL_NAMES]);
+    expect((params.tools as { name: string }[]).map((t) => t.name)).toEqual([...CHAT_TOOL_NAMES, 'page_guide']);
     expect(params.messages).toEqual(dto.messages);
   });
 

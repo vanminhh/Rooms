@@ -97,7 +97,7 @@ describe('TenantChatService (CHAT-30..37)', () => {
     const [params, options] = toolRunner.mock.calls[0] as unknown as [{ model: string; max_iterations: number; tools: { name: string }[]; system: { text: string }[] }, { signal: AbortSignal }];
     expect(params.model).toBe('claude-haiku-5-5');
     expect(params.max_iterations).toBe(6);
-    expect(params.tools.map(t => t.name)).toEqual([...TENANT_TOOL_NAMES, ...CHAT_TOOL_NAMES]);
+    expect(params.tools.map(t => t.name)).toEqual([...TENANT_TOOL_NAMES, ...CHAT_TOOL_NAMES, 'page_guide']);
     expect(params.system[0].text).toBe(TENANT_CHAT_INSTRUCTIONS);
     expect(params.system[1].text).toContain('The tenant is on the page /thue/hoa-don/7.');
     expect(params.system[1].text).toContain('room id 101');

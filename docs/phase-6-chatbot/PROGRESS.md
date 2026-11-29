@@ -114,3 +114,10 @@
 - Checks (`Source/frontend`): `npm run lint` pass; `npm run build` pass; `tests/p6/chat-widget.test.mjs` 32/32 (the old "tenants keep the public bot" case now checks guests, per CHAT-30); `npm run test:components` 1124/1124. English intro not testable in the node harness (no language provider); keys checked by ex3-i18n.
 - Real walk blocked: the dev tenant 0900000004 must change its password first → `PASSWORD_CHANGE_REQUIRED` (A-T1), confirmed against the running backend.
 - Real walk (owner allowed changing the dev tenant password; new value noted in `prisma/seed.ts`, re-seed resets it): "Tôi còn nợ hóa đơn nào? Hợp đồng của tôi đến khi nào?" → no unpaid invoice (TT10 deposit 2.100.000 đ paid), contracts HD000054 (to 20/02/2027) and HD000001 (to 14/03/2027), HD000055 cancelled; English question → English answer (no consumption data yet in dev); "hóa đơn số 1 và tên người ở cùng phòng" → invoice 1 is not theirs, no names given.
+
+## 30/11/2026 · Page guides (CHAT-40, CHAT-41, BE-CHAT-40)
+
+- Owner: all pages; I write the guides from the spec and the owner reviews the wording; Vietnamese only (the bot translates for English questions).
+- Built: `chatbot/page-guides.ts` (42 guides: entry, home, public, auth, guest, tenant, staff, Boss) and a read-only `page_guide(path)` tool in the public bot (public + guest pages), tenant assistant (tenant + guest + public) and staff assistant (manager: staff; Boss: staff + Boss pages); one prompt line per bot. No FE change.
+- Checks: backend lint 0 errors (4 old warnings); `npm run test` 160 files / 3118 pass.
+- Real key: visitor on /phong/2 "Đặt lịch xem phòng thế nào?" → booking steps; tenant on /thue/hoa-don/10 "Làm sao trả tiền hóa đơn này?" → VietQR steps (wording "TT{mã}" then changed to "ví dụ TT10"); manager on /ql/hoa-don/10 → manual payment steps; manager "Làm sao duyệt giá?" → Boss-only page, use /ql/don-gia.

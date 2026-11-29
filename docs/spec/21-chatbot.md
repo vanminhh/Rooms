@@ -50,3 +50,10 @@ The same bubble becomes a read-only assistant for signed-in tenants. Guests keep
 | **CHAT-35** | Read-only: for an action the bot gives the tenant page (`/thue`, `/thue/hoa-don`, `/thue/hoa-don/<id>` to pay with VietQR, `/thue/hop-dong`, `/thue/yeu-cau`, `/thue/thong-bao`, `/thue/tai-khoan`) or `/phong` for rooms. |
 | **CHAT-36** | As CHAT-07: nothing stored, no audit row, message text never logged. |
 | **CHAT-37** | Page context as CHAT-27: `/thue/hoa-don/<id>`, `/thue/hop-dong/<id>`, `/thue/yeu-cau/<id>` mean that record of the tenant. |
+
+## Page guides (owner 30/11/2026)
+
+| ID | Rule |
+|---|---|
+| **CHAT-40** | How-to questions ("làm thế nào", "bấm ở đâu") are answered only from the page guides in `Source/backend/src/modules/chatbot/page-guides.ts`: a few short Vietnamese steps per page, written from 30-frontend and reviewed by the owner. One read-only tool `page_guide(path)` returns the guide of a page (ids allowed, query ignored) or the list of pages with a guide. English questions get an English answer translated by the bot (owner: Vietnamese source only). |
+| **CHAT-41** | Each assistant reads only its own areas: public bot = public + guest pages; tenant assistant = tenant + guest + public pages; manager = staff pages; Boss = staff + Boss-only pages. |

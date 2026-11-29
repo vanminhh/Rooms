@@ -102,7 +102,7 @@ describe('StaffChatService (CHAT-20..26)', () => {
     expect(params.max_iterations).toBe(6);
     expect(STAFF_CHAT_MAX_ITERATIONS).toBe(6);
     expect(STAFF_CHAT_TIMEOUT_MS).toBe(25_000);
-    expect(params.tools.map(t => t.name)).toEqual([...STAFF_TOOL_NAMES]);
+    expect(params.tools.map(t => t.name)).toEqual([...STAFF_TOOL_NAMES, 'page_guide']);
     expect(params.system[0].text).toBe(STAFF_CHAT_INSTRUCTIONS);
     expect(params.system[1].text).toContain('quản lý: chỉ thấy các tòa mình phụ trách');
     expect(options.signal).toBeInstanceOf(AbortSignal);

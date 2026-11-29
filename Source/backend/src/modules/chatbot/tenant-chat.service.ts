@@ -15,6 +15,7 @@ import { ChatbotService, modelMessages } from './chatbot.service.js';
 import type { ChatRequestDto } from './dto/chat.dto.js';
 import { tenantChatSystem } from './tenant-chat-prompt.js';
 import { tenantChatTools } from './tenant-chat-tools.js';
+import { GUIDE_AREAS, pageGuideTool } from './page-guides.js';
 
 // CHAT-31 (owner 30/11/2026): 30 questions per tenant account per hour, at most 6 model calls and 25 s per answer.
 export const TENANT_CHAT_RATE_MAX = 30;
@@ -47,7 +48,7 @@ export class TenantChatService {
     return this.chat.ask({
       system: tenantChatSystem(formatDateVn(todayHanoi()), dto.roomId, dto.page),
       // CHAT-34: the public room tools stay in the same assistant.
-      tools: [...tenantChatTools(user, { db, invoices, contracts, requests }), ...chatTools(this.rooms, this.buildings, lang)],
+      tools: [...tenantChatTools(user, { db, invoices, contracts, requests }), ...chatTools(this.rooms, this.buildings, lang), pageGuideTool(GUIDE_AREAS.tenant)],
       messages: modelMessages(dto),
       maxIterations: TENANT_CHAT_MAX_ITERATIONS,
       timeoutMs: TENANT_CHAT_TIMEOUT_MS,

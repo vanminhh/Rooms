@@ -34,6 +34,7 @@ Owner decisions (26/11/2026): Claude Haiku 5.5, public visitors only, handoff = 
 | [x] | BE-CHAT-33 | `POST /me/chat` (TENANT), 30/h per account, 6 calls, 25 s, public room tools kept, 3 MB route | `tenant-chat.http.spec.ts` |
 | [x] | BE-CHAT-34 | Tests: 9 unit + 4 HTTP | chatbot 90/90; full suite 3113/3113 before the review fix |
 | [x] | BE-CHAT-35 | Manual walk as a tenant with the real key | done 30/11/2026 (see PROGRESS) |
+| [x] | BE-CHAT-40 | Page guides `page-guides.ts` (all pages of 30-frontend, Vietnamese, owner to review the wording) + `page_guide` tool in the 3 assistants, areas per assistant (CHAT-40/41) | `page-guides.spec.ts` 4 cases; chatbot 94/94; real walk |
 
 ## Issues log
 
