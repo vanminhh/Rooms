@@ -40,6 +40,7 @@ stateDiagram-v2
   - The account is always found by the signer's phone. When the contract comes from a viewing that has an owner account (VIEW-05), the form shows that account's name and phone. If the staff member confirms that the signer is a different person, the viewing keeps its original owner (owner 17/11/2026).
 - **CON-08** Create the `DEPOSIT` invoice: one line `DEPOSIT` = deposit, `issue_date` = today, `due_date` = max(today, startDate) [ASSUMPTION A-02], status UNPAID. Skip when deposit = 0 or when this is a renewal (deposit carried).
 - **CON-09** Response returns the temporary password **once** (only when a new password was set) so the manager can hand it over. It is never stored in clear or logged.
+- **CON-23** Signer lookup on the create form (owner 30/11/2026): above the signer fields a search box finds an existing account by part of its phone, email or name (trimmed, at least 3 characters, case-insensitive, literal) and suggests at most 10. Both the Boss and managers see every GUEST and TENANT account, not only those of their buildings (an owner-accepted exception to SCOPE-02); staff accounts and deleted accounts (AUTH-22, ACC-06) never appear; a locked account appears with "đang bị khóa". Each suggestion shows only name, phone, email, role and whether it is locked. Picking one fills Họ và tên, Số điện thoại and Email, which stay editable; date of birth and CCCD are typed. Typing by hand still works. Creating the contract keeps CON-07 unchanged (account found by the signer phone, the guest confirmation dialog). Looking writes no audit. The viewing prefill (VIEW-05) is unchanged.
 
 ## Move-in
 
@@ -87,6 +88,7 @@ stateDiagram-v2
 |---|---|---|
 | GET | `/contracts?buildingId&status&q` | staff list; `q` matches name, phone, room code; tenant list uses `/me/contracts` |
 | GET | `/contracts/end-date?startDate&termMonths` | staff read-only D-41 preview for the create form; same validation/calculation as create, no-store, no contract write |
+| GET | `/contracts/signer-lookup?q` | staff (Boss, manager): up to 10 GUEST/TENANT accounts `{ id, fullName, phone, email, role, isActive }` matching `q` (CON-23); fewer than 3 characters → empty list; no-store, no audit |
 | POST | `/contracts` | CON-01..05 |
 | GET | `/contracts/:id` | includes occupants, vehicles, services, deposit invoice summary and read-only `progress:{elapsedDays,totalDays,percent}`; complete elapsed calendar days from start, inclusive end, clamped 0..100; same display field on own tenant detail, never used for billing |
 | GET | `/contracts/:id/print` · `/me/contracts/:id/print` | filled template for the print page (CON-22, D-36; replaces `/pdf`) |
@@ -110,6 +112,7 @@ stateDiagram-v2
 - [ ] Same phone renting a second room reuses the account and its password.
 - [ ] A manager's phone used as signer → `PHONE_TAKEN`.
 - [ ] A guest with a verified email signs after the staff member confirms the account is theirs: the same account becomes TENANT, keeps its password and its viewings, and no temporary password is returned (CON-07, D-26).
+- [ ] On the create form, typing 3+ characters of a phone, email or name suggests matching guest and tenant accounts (any building, never staff or deleted, locked ones labelled); picking one fills name, phone and email, which can still be edited (CON-23).
 - [ ] Cancelling that guest's HOLD contract leaves the account active with its viewings; cancelling the contract of an account created for it and never activated deactivates it (CON-12).
 - [ ] A never-verified self-registered account with the signer's phone gives no access to the contract: its password is unusable after the contract is created; when staff do not confirm an existing guest account the contract is refused with `PHONE_TAKEN` (CON-07).
 - [x] Cancel after deposit paid with 1.000.000 kept from 2.500.000 → settlement net 1.500.000, room public again.
