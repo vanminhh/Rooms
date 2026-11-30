@@ -59,3 +59,9 @@ export class UpdateAccountDto {
   @IsBoolean({ message: 'Trạng thái tài khoản không hợp lệ' })
   isActive?: boolean;
 }
+
+// ACC-10: an audit row id (BigInt, sent as a string by GET /audit-logs).
+export class AccountHistoryParamsDto extends AccountIdParamsDto {
+  @Matches(/^[1-9][0-9]{0,18}$/, { message: 'Mã lịch sử không hợp lệ' })
+  logId!: string;
+}

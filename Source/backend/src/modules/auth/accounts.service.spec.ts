@@ -21,7 +21,7 @@ function setup(rows: object[] = [], total = rows.length, detail: object | null =
       findUnique: vi.fn(async () => detail),
     },
   };
-  return { prisma, service: new AccountsService(prisma as any) };
+  return { prisma, service: new AccountsService(prisma as any, {} as any, {} as any) };
 }
 
 describe('ACC-01: Boss only', () => {

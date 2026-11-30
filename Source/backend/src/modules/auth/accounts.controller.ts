@@ -1,8 +1,8 @@
-import { Body, Controller, Get, Ip, Param, Patch, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Ip, Param, Patch, Post, Query } from '@nestjs/common';
 import { CurrentUser, type AuthUser, Roles } from '../../common/guards/auth.decorators.js';
 import type { Paginated } from '../../common/pagination.js';
 import { AccountsService, type AccountDetailView, type AccountRow } from './accounts.service.js';
-import { AccountIdParamsDto, AccountsQueryDto, UpdateAccountDto } from './dto/accounts.dto.js';
+import { AccountHistoryParamsDto, AccountIdParamsDto, AccountsQueryDto, UpdateAccountDto } from './dto/accounts.dto.js';
 
 // ACC-01 (D-52): Boss only. Looking writes no audit (ACC-09).
 @Controller('accounts')
@@ -31,5 +31,36 @@ export class AccountsController {
     @Ip() ip: string,
   ): Promise<AccountDetailView> {
     return this.accounts.update(user, params.id, dto, ip);
+  }
+
+  // ACC-06: the page asks the phone to be typed again before it calls this.
+  @Roles('BOSS')
+  @HttpCode(200)
+  @Post(':id/delete')
+  async remove(@CurrentUser() user: AuthUser, @Param() params: AccountIdParamsDto, @Ip() ip: string): Promise<null> {
+    await this.accounts.remove(user, params.id, ip);
+    return null;
+  }
+
+  // ACC-07
+  @Roles('BOSS')
+  @HttpCode(200)
+  @Post(':id/reset-password')
+  resetPassword(@CurrentUser() user: AuthUser, @Param() params: AccountIdParamsDto, @Ip() ip: string): Promise<{ temporaryPassword: string }> {
+    return this.accounts.resetPassword(user, params.id, ip);
+  }
+
+  // ACC-10
+  @Roles('BOSS')
+  @Delete(':id/history/:logId')
+  async deleteHistoryEntry(@CurrentUser() user: AuthUser, @Param() params: AccountHistoryParamsDto): Promise<null> {
+    await this.accounts.deleteHistoryEntry(user, params.id, params.logId);
+    return null;
+  }
+
+  @Roles('BOSS')
+  @Delete(':id/history')
+  clearHistory(@CurrentUser() user: AuthUser, @Param() params: AccountIdParamsDto): Promise<{ count: number }> {
+    return this.accounts.clearHistory(user, params.id);
   }
 }

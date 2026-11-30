@@ -13,13 +13,11 @@ import {
 } from '@nestjs/common';
 import { Prisma, Role, type User } from '@prisma/client';
 import {
-  DELETED_ACCOUNT_PASSWORD_HASH,
   GOOGLE_ONLY_PASSWORD_HASH,
   hashPassword,
   isUnusablePasswordHash,
   verifyPassword,
 } from '../../common/crypto/password.js';
-import { anonymisedPhone, DELETED_ACCOUNT_NAME, DELETED_ACCOUNT_VIEWING_NOTE } from '../../common/deleted-account.js';
 import { randomToken, sha256Hex } from '../../common/crypto/token.js';
 import { isUniqueOn } from '../../common/errors/db-errors.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
@@ -44,6 +42,7 @@ import {
   type UpdateMeDto,
   type VerifyEmailDto,
 } from './dto/auth.dto.js';
+import { eraseAccount } from './account-erasure.js';
 import { GoogleService } from './google.service.js';
 import { OtpService } from './otp.service.js';
 import { RateLimiter } from './rate-limiter.js';
@@ -333,21 +332,7 @@ export class AuthService {
       }
       // Safety net: check_contract_tenant already keeps contracts off guests.
       if (await tx.contract.count({ where: { tenantId: user.id } }) > 0) throw new ConflictException(ErrorCode.CONFLICT_STATE);
-      const now = new Date();
-      const { count } = await tx.viewing.updateMany({
-        where: { userId: user.id, status: { in: ['NEW', 'CONFIRMED'] } },
-        data: { status: 'CANCELLED', handledById: null, outcomeNote: DELETED_ACCOUNT_VIEWING_NOTE },
-      });
-      await tx.user.update({
-        where: { id: user.id },
-        data: {
-          fullName: DELETED_ACCOUNT_NAME, phone: anonymisedPhone(user.id), email: null, emailVerifiedAt: null,
-          googleSub: null, googleEmail: null, contactPhone: null, zaloUrl: null, facebookUrl: null,
-          passwordHash: DELETED_ACCOUNT_PASSWORD_HASH, mustChangePassword: false, isActive: false,
-        },
-      });
-      await tx.session.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: now } });
-      await tx.passwordResetToken.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: now } });
+      const count = await eraseAccount(tx, user.id, new Date());
       // AUD-01: no name, phone or email, or the personal data would live on in the log.
       await this.audit.log(user.id, 'user.delete_self', 'user', user.id, undefined, { viewingsCancelled: count }, ip, tx);
     });

@@ -11,8 +11,10 @@ import type { ContractStatus, Prisma, Role } from '@prisma/client';
 import {
   DELETED_ACCOUNT_PASSWORD_HASH,
   GOOGLE_ONLY_PASSWORD_HASH,
+  hashPassword,
   PENDING_TENANT_PASSWORD_HASH,
 } from '../../common/crypto/password.js';
+import { randomToken } from '../../common/crypto/token.js';
 import { isUniqueOn } from '../../common/errors/db-errors.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import { mailLocale } from '../../common/i18n/locale.js';
@@ -22,6 +24,7 @@ import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { lockViewingMapping } from '../../common/viewings/viewing-lock.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { AccountsQueryDto, UpdateAccountDto } from './dto/accounts.dto.js';
+import { eraseAccount } from './account-erasure.js';
 import { OtpService } from './otp.service.js';
 
 // ACC-02: the five columns the owner asked for; the row number (STT) is the page's.
@@ -150,11 +153,7 @@ export class AccountsService {
         if (dto.phone !== undefined) await this.otp.lock(tx, `phone:${dto.phone}`);
         if (email) await this.otp.lock(tx, `email:${email}`);
         if (dto.isActive !== undefined) await lockViewingMapping(tx, true); // a manager's buildings fall back to the Boss
-        await tx.$queryRaw`SELECT id FROM users WHERE id = ${id} FOR UPDATE`;
-        const current = await tx.user.findUnique({ where: { id } });
-        if (!current) throw new NotFoundException(ErrorCode.NOT_FOUND);
-        if (current.role === 'BOSS') throw new ForbiddenException(ErrorCode.FORBIDDEN);
-        if (isDeletedAccount(current)) throw new ConflictException(ErrorCode.CONFLICT_STATE);
+        const current = await this.lockedAccount(tx, id);
 
         const data: Prisma.UserUpdateInput = {};
         const before: Record<string, string | null> = {};
@@ -203,6 +202,67 @@ export class AccountsService {
     if (target) void this.otp.send(target.email, undefined, target.lang).catch((e: unknown) =>
       this.logger.warn(`Verification code not sent after an account edit (${e instanceof HttpException ? JSON.stringify(e.getResponse()) : 'error'})`));
     return this.detail(actor, id);
+  }
+
+  // ACC-06: the effect of AUTH-22, decided by the Boss. Refused for the Boss, an account with a contract, a manager still
+  // assigned to a building and an account already deleted.
+  async remove(actor: AuthUser, id: number, ip?: string): Promise<void> {
+    assertBoss(actor);
+    await this.prisma.$transaction(async tx => {
+      const current = await this.lockedAccount(tx, id);
+      const [contracts, buildings] = await Promise.all([
+        tx.contract.count({ where: { tenantId: id } }),
+        tx.building.count({ where: { managerId: id } }),
+      ]);
+      if (contracts > 0 || buildings > 0) throw new ConflictException(ErrorCode.CONFLICT_STATE);
+      const viewingsCancelled = await eraseAccount(tx, id, new Date());
+      // AUD-01: no name, phone or email.
+      await this.audit.log(actor.id, 'user.delete_by_boss', 'user', id, undefined, { role: current.role, viewingsCancelled }, ip, tx);
+    });
+  }
+
+  // ACC-07: a temporary password shown once; the user must change it (AUTH-05).
+  async resetPassword(actor: AuthUser, id: number, ip?: string): Promise<{ temporaryPassword: string }> {
+    assertBoss(actor);
+    const temporaryPassword = randomToken();
+    const passwordHash = await hashPassword(temporaryPassword);
+    await this.prisma.$transaction(async tx => {
+      const current = await this.lockedAccount(tx, id);
+      // A-23: a pending tenant gets its password at its first contract; D-51: a Google account never has one.
+      if (current.passwordHash === PENDING_TENANT_PASSWORD_HASH || current.passwordHash === GOOGLE_ONLY_PASSWORD_HASH) {
+        throw new ConflictException(ErrorCode.CONFLICT_STATE);
+      }
+      const now = new Date();
+      await tx.user.update({ where: { id }, data: { passwordHash, mustChangePassword: true } });
+      await tx.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: now } });
+      await tx.passwordResetToken.updateMany({ where: { userId: id, usedAt: null }, data: { usedAt: now } });
+      await this.audit.log(actor.id, 'user.reset_password_by_staff', 'user', id, undefined, { via: 'accounts' }, ip, tx);
+    });
+    return { temporaryPassword };
+  }
+
+  // ACC-10 (owner 30/11/2026): permanent, and the deletion itself is not logged.
+  async deleteHistoryEntry(actor: AuthUser, id: number, logId: string): Promise<void> {
+    assertBoss(actor);
+    const { count } = await this.prisma.auditLog.deleteMany({ where: { id: BigInt(logId), entity: 'user', entityId: id } });
+    if (count === 0) throw new NotFoundException(ErrorCode.NOT_FOUND);
+  }
+
+  async clearHistory(actor: AuthUser, id: number): Promise<{ count: number }> {
+    assertBoss(actor);
+    if (!(await this.prisma.user.findUnique({ where: { id }, select: { id: true } }))) throw new NotFoundException(ErrorCode.NOT_FOUND);
+    const { count } = await this.prisma.auditLog.deleteMany({ where: { entity: 'user', entityId: id } });
+    return { count };
+  }
+
+  // Row lock, then the checks every change shares (ACC-04..ACC-07, ACC-09).
+  private async lockedAccount(tx: Prisma.TransactionClient, id: number) {
+    await tx.$queryRaw`SELECT id FROM users WHERE id = ${id} FOR UPDATE`;
+    const current = await tx.user.findUnique({ where: { id } });
+    if (!current) throw new NotFoundException(ErrorCode.NOT_FOUND);
+    if (current.role === 'BOSS') throw new ForbiddenException(ErrorCode.FORBIDDEN);
+    if (isDeletedAccount(current)) throw new ConflictException(ErrorCode.CONFLICT_STATE);
+    return current;
   }
 }
 
