@@ -83,7 +83,7 @@ export function LoginPage() {
       <header className="auth-login-heading">
         <span aria-hidden="true" />
         <h1 id="login-title">{title}</h1>
-        <p>{t('auth.welcome')}</p>
+        <p>{t('auth.welcome')} <span className="rooms-brand-text">ROOMS</span>.</p>
       </header>
 
       <div className="auth-column">

@@ -34,7 +34,7 @@
 .room-catalog .public-room-card { display: flex; height: 100%; gap: 0; overflow: hidden; padding: 0; }
 .room-catalog .public-room-card:focus-visible { outline-offset: 2px; }
 .room-catalog :is(.public-room-image, .public-room-media) { aspect-ratio: 1.47; border: 0; border-bottom: 1px solid var(--rooms-line); }
-.catalog-heart { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--rooms-ink); background: var(--rooms-paper); border: 1px solid var(--rooms-line); border-radius: 50%; }
+.catalog-heart { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--rooms-text); background: var(--rooms-paper); border: 1px solid var(--rooms-line); border-radius: 50%; }
 .catalog-card-body { min-width: 0; flex: 1; display: flex; flex-direction: column; padding: 14px; gap: 4px; }
 .rooms-theme[data-functional] .room-catalog .catalog-card-body h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 44px; font-size: 1rem; font-weight: 500; line-height: 22px; }
 .room-catalog .catalog-card-body .catalog-price { font-size: 1.125rem; line-height: 26px; color: var(--rooms-text); font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -79,6 +79,6 @@
 
 /* The catalog reuses the sage room card with a compact price and facts row. */
 .room-catalog .catalog-card-body .catalog-price,
-.room-catalog .catalog-price small { color: #0f2b26; }
-.room-catalog .catalog-address, .catalog-facts { color: #f7f5ef; }
+.room-catalog .catalog-price small { color: var(--rooms-text); }
+.room-catalog .catalog-address, .catalog-facts { color: var(--rooms-text); }
 .catalog-card-footer > span:last-child { color: #f7f5ef; background: #e8412c; padding: 6px 12px; border-radius: var(--rooms-radius-button); text-decoration: none; }

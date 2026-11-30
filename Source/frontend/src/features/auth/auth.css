@@ -87,7 +87,7 @@
 
 .rooms-theme .auth-login-visual-copy .rooms-eyebrow {
   margin-top: 24px;
-  color: color-mix(in srgb, var(--rooms-gold) 72%, white);
+  color: var(--rooms-paper);
 }
 
 .rooms-theme .auth-login-promise {
@@ -96,7 +96,7 @@
 }
 
 .rooms-theme .auth-login-promise em {
-  color: color-mix(in srgb, var(--rooms-gold) 62%, white);
+  color: var(--rooms-paper);
   font-weight: 500;
 }
 

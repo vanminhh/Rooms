@@ -331,7 +331,7 @@ export const en: Record<keyof typeof vi, string> = {
   'rooms.list.count.other': '{count} matching rooms',
   'auth.intro': "About ROOMS",
   'auth.login': "Sign in",
-  'auth.welcome': "Welcome back to ROOMS.",
+  'auth.welcome': "Welcome back to",
   'auth.portal.tenantTitle': "Tenant sign in",
   'auth.portal.staffTitle': "Staff sign in",
   'auth.google.or': "or",

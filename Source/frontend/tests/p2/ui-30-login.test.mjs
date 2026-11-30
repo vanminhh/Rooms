@@ -31,7 +31,7 @@ test('UI-30 · AUTH-10/UI-02: approved image copy and account actions are presen
     'Chưa có tài khoản? <Link to={signUpHref}>Đăng ký</Link>',
     'Liên hệ quản lý',
     'Xem phòng trống',
-  ]) assert.ok(page.includes(needle), `missing ${needle}`)
+  ]) assert.ok(page.replace('<span className="rooms-brand-text">ROOMS</span>', 'ROOMS').includes(needle), `missing ${needle}`)
   assert.ok(!page.includes('Liên hệ quản lý <span'), 'management link must not contain a decorative arrow')
   assert.ok(!page.includes('Xem phòng trống <span'), 'rooms link must not contain a decorative arrow')
 })

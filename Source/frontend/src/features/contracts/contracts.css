@@ -28,7 +28,7 @@
   body:has(.contracts-print) .layout-building-select,
   .rooms-theme .contracts-print-toolbar { display: none !important; }
   body:has(.contracts-print) main { width: 100%; max-width: none; margin: 0; padding: 0; }
-  .rooms-theme .contracts-print-paper { border: none; box-shadow: none; margin: 0; padding: 0; color: var(--rooms-ink); background: var(--rooms-paper); }
+  .rooms-theme .contracts-print-paper { border: none; box-shadow: none; margin: 0; padding: 0; color: var(--rooms-text); background: var(--rooms-paper); }
 }
 @media (max-width: 560px) {
   .rooms-theme .contracts-form-grid { grid-template-columns: 1fr; }

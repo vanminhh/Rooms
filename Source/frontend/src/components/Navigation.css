@@ -195,18 +195,18 @@
 .rooms-footer nav {
   font-size: 11px;
   line-height: 1.7;
-  color: #d8dfd8;
+  color: var(--rooms-paper);
 }
 
 .rooms-footer-brand {
-  color: var(--rooms-paper) !important;
+  color: var(--rooms-brand-text);
   font: 500 28px/1 'Taviraj', Georgia, serif !important;
   letter-spacing: .08em;
 }
 
 .rooms-footer-wordmark {
   margin-top: 7px !important;
-  color: #c9ae7d !important;
+  color: var(--rooms-paper) !important;
   font-size: 10px !important;
   font-weight: 600 !important;
   letter-spacing: .16em;
@@ -240,7 +240,7 @@
   margin-top: 8px;
   padding-top: 22px;
   border-top: 1px solid #ffffff26;
-  color: #bdc9c0;
+  color: var(--rooms-paper);
   font-size: 11px;
 }
 
@@ -268,7 +268,7 @@
 
   .rooms-footer a:hover {
     border-color: var(--rooms-gold);
-    color: #fff;
+    color: var(--rooms-paper);
   }
 
   .rooms-header-cta:hover {
@@ -439,7 +439,7 @@
 
 .rooms-language-switch button[aria-pressed="true"] {
   background: var(--rooms-ink);
-  color: var(--rooms-paper);
+  color: var(--rooms-text);
 }
 
 .rooms-language-switch button:focus-visible {
@@ -493,3 +493,16 @@
   .public-header .rooms-nav-group-toggle { justify-content: flex-start; }
   .public-header .rooms-nav-group-list { min-width: 0; margin-top: 4px; padding: 4px; }
 }
+
+.rooms-theme .rooms-footer .rooms-footer-brand { color: var(--rooms-brand-text); }
+
+/* Keep the original navigation palette independent of page typography. */
+.rooms-theme :is(.rooms-header, .workspace-header) {
+  --rooms-text: #9caf88;
+  --rooms-muted: #9caf88;
+  --rooms-accent-text: #9caf88;
+  --rooms-gold-text: #9caf88;
+  color: var(--rooms-text);
+}
+.rooms-theme .rooms-header.public-header { color: #0f2b26; }
+.rooms-theme :is(.rooms-header, .workspace-header) .rooms-language-switch button[aria-pressed="true"] { color: var(--rooms-paper); }

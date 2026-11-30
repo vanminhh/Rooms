@@ -38,7 +38,7 @@
   line-height: 1.25;
   cursor: pointer;
 }
-.rooms-theme .public-date-shortcuts button[aria-pressed="true"] { border-color: var(--rooms-ink); background: var(--rooms-ink); color: var(--rooms-paper); }
+.rooms-theme .public-date-shortcuts button[aria-pressed="true"] { border-color: var(--rooms-ink); background: var(--rooms-ink); color: var(--rooms-text); }
 .rooms-theme .public-date-shortcuts button:focus-visible { outline: 2px solid var(--rooms-ink); outline-offset: 2px; }
 .rooms-theme .public-booking-section .rooms-field { margin-top: 2px; }
 .rooms-theme .public-booking-section .rooms-field > label { font-size: 11px; }
@@ -50,16 +50,16 @@
 .rooms-theme .public-booking-card .public-slot { position: relative; display: grid; min-width: 0; }
 .rooms-theme .public-booking-card .public-slot input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .rooms-theme .public-booking-card .public-slot span { display: grid; place-items: center; min-height: 50px; padding: 8px 5px; border: 1px solid var(--rooms-line); border-radius: 9px; background: var(--rooms-cream); color: var(--rooms-text); font-size: 10px; font-weight: 700; line-height: 1.35; text-align: center; cursor: pointer; }
-.rooms-theme .public-booking-card .public-slot input:checked + span { border-color: var(--rooms-ink); background: var(--rooms-ink); color: var(--rooms-paper); }
+.rooms-theme .public-booking-card .public-slot input:checked + span { border-color: var(--rooms-ink); background: var(--rooms-ink); color: var(--rooms-text); }
 .rooms-theme .public-booking-card .public-slot input:focus-visible + span { outline: 2px solid var(--rooms-ink); outline-offset: 2px; }
 .rooms-theme .public-booking-card .public-slot input:disabled + span { border-style: dashed; background: var(--rooms-sand); color: var(--rooms-muted); cursor: not-allowed; opacity: .7; }
-.rooms-theme .public-booking-card .public-slot small { position: absolute; right: 4px; bottom: 3px; left: 4px; color: var(--rooms-error); font-size: 8px; font-weight: 700; text-align: center; pointer-events: none; }
+.rooms-theme .public-booking-card .public-slot small { position: absolute; right: 4px; bottom: 3px; left: 4px; color: var(--rooms-error-text, var(--rooms-error)); font-size: 8px; font-weight: 700; text-align: center; pointer-events: none; }
 .rooms-theme .public-booking-fields { display: grid; gap: 14px; }
 .rooms-theme .public-booking-card .rooms-button { width: 100%; min-height: 50px; white-space: normal; line-height: 1.35; }
 
 .rooms-theme .public-booking-promises { display: grid; gap: 9px; margin: 0 24px; padding: 18px 0; border-top: 1px solid var(--rooms-line); }
 .rooms-theme .public-booking-promises p { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; margin: 0; color: var(--rooms-muted); font-size: 11px; font-weight: 550; line-height: 1.55; }
-.rooms-theme .public-booking-promises span { color: #147a64; font-weight: 800; }
+.rooms-theme .public-booking-promises span { color: var(--rooms-text); font-weight: 800; }
 .rooms-theme .public-booking-card .public-contact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0 24px 24px; border: 0; }
 .rooms-theme .public-booking-card .public-contact h3 { grid-column: 1 / -1; margin-bottom: 2px; font: 600 12px/1.4 Manrope, sans-serif; }
 .rooms-theme .public-booking-card .public-contact p { margin: 0; }
@@ -68,9 +68,9 @@
 .rooms-theme .public-viewing-success { justify-items: start; }
 .rooms-theme .public-viewing-success p { margin: 0; line-height: 1.6; }
 
-.rooms-theme .public-booking-jump { position: fixed; z-index: 20; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 18px; border-radius: var(--rooms-radius-card); background: var(--rooms-ink); color: var(--rooms-paper); box-shadow: 0 14px 34px #0f2b2633; }
+.rooms-theme .public-booking-jump { position: fixed; z-index: 20; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 18px; border-radius: var(--rooms-radius-card); background: var(--rooms-ink); color: var(--rooms-text); box-shadow: 0 14px 34px #0f2b2633; }
 .rooms-theme .public-booking-jump[hidden] { display: none; }
-.rooms-theme .public-booking-jump p { display: grid; gap: 3px; min-width: 0; margin: 0; color: #fcf8eecc; font-size: 11px; font-weight: 500; }
+.rooms-theme .public-booking-jump p { display: grid; gap: 3px; min-width: 0; margin: 0; color: var(--rooms-text); font-size: 11px; font-weight: 500; }
 .rooms-theme .public-booking-jump strong { color: var(--rooms-paper); font: 500 19px/1.1 'Taviraj', Georgia, serif; }
 .rooms-theme .public-booking-jump button { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--rooms-radius-button); background: var(--rooms-paper); color: var(--rooms-text); font-size: 13px; font-weight: 600; }
 @media (min-width: 980px) {
@@ -105,7 +105,7 @@
 .rooms-theme .viewing-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin-top: 12px; }
 .rooms-theme .viewing-calendar-grid .rooms-button { width: 100%; min-width: 0; min-height: 44px; padding: 0; border-radius: 8px; font-size: 13px; }
 .rooms-theme .viewing-weekday { font-size: 11px; text-align: center; padding-block: 6px; }
-.rooms-theme .viewing-calendar [aria-pressed="true"], .rooms-theme .viewing-hours [aria-pressed="true"] { background: var(--rooms-ink); color: var(--rooms-paper); }
+.rooms-theme .viewing-calendar [aria-pressed="true"], .rooms-theme .viewing-hours [aria-pressed="true"] { background: var(--rooms-ink); color: var(--rooms-text); }
 .rooms-theme .viewing-calendar button:disabled, .rooms-theme .viewing-hours button:disabled { opacity: .38; cursor: not-allowed; }
 .rooms-theme .viewing-calendar-legend { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: 11px; margin-block: 12px; }
 .rooms-theme .viewing-calendar-legend span { display: flex; align-items: center; gap: 4px; }

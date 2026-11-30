@@ -329,7 +329,7 @@ export const vi = {
   'rooms.list.count.other': '{count} phòng phù hợp',
   'auth.intro': "Giới thiệu ROOMS",
   'auth.login': "Đăng nhập",
-  'auth.welcome': "Chào mừng bạn trở lại ROOMS.",
+  'auth.welcome': "Chào mừng bạn trở lại",
   'auth.portal.tenantTitle': "Đăng nhập người thuê",
   'auth.portal.staffTitle': "Đăng nhập quản lý",
   'auth.google.or': "hoặc",

@@ -29,7 +29,7 @@
   font-size: 10px;
   font-variant-numeric: tabular-nums;
 }
-.rooms-filter-chip[aria-pressed='true'] { border-color: var(--rooms-ink); background: var(--rooms-ink); color: var(--rooms-paper); }
+.rooms-filter-chip[aria-pressed='true'] { border-color: var(--rooms-ink); background: var(--rooms-ink); color: var(--rooms-text); }
 .rooms-filter-chip[aria-pressed='true'] .rooms-filter-chip-count { background: #ffffff20; }
 .rooms-filter-chip:disabled { opacity: .45; cursor: not-allowed; }
 .rooms-filter-chip:active:not(:disabled):not(:focus-visible) { scale: .97; }
@@ -67,11 +67,11 @@
 /* UI-12: trạng thái gọn hơn theo mockup Stitch, vẫn giữ bốn tone KIT-06. */
 .rooms-status { min-height: 27px; border: 1px solid transparent; padding: 5px 11px; letter-spacing: .02em; }
 .rooms-status > span { width: 6px; height: 6px; box-shadow: 0 0 0 3px currentColor; opacity: .82; }
-.rooms-status--available { border-color: #afc9aa; background: #e7f0e4; color: #24432e; }
-.rooms-status--occupied { border-color: #b7c8d1; background: #e7edf0; color: #29434f; }
-.rooms-status--reserved { border-color: #dac18f; background: #f7ecd4; color: #624817; }
-.rooms-status--overdue { border-color: #dba3a3; background: #fbeaea; color: #912828; }
-.rooms-status--maintenance { border-color: #c9c0b9; background: #eee9e5; color: #514944; }
+.rooms-status--available { border-color: #afc9aa; background: #e7f0e4; color: var(--rooms-text); }
+.rooms-status--occupied { border-color: #b7c8d1; background: #e7edf0; color: var(--rooms-text); }
+.rooms-status--reserved { border-color: #dac18f; background: #f7ecd4; color: var(--rooms-text); }
+.rooms-status--overdue { border-color: #dba3a3; background: #fbeaea; color: var(--rooms-text); }
+.rooms-status--maintenance { border-color: #c9c0b9; background: #eee9e5; color: var(--rooms-text); }
 
 @media (hover: hover) and (pointer: fine) {
   .rooms-filter-chip:hover:not(:disabled):not([aria-pressed='true']) { border-color: var(--rooms-ink); background: #153d3608; }

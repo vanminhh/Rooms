@@ -57,7 +57,7 @@ test('UI-11/KIT-05: navigation has 360px-safe stacking and reduced-motion treatm
 test('UI-11/KIT-09: header hover stays readable on sand and white hover is footer-only', () => {
   assert.match(css, /\.rooms-nav a:hover\s*\{[^}]*color:\s*var\(--rooms-gold-text\)/)
   assert.match(css, /\.rooms-nav \.rooms-account-link:hover\s*\{[^}]*background:\s*#153d3608[^}]*color:\s*var\(--rooms-ink\)/)
-  assert.match(css, /\.rooms-footer a:hover\s*\{[^}]*color:\s*#fff/)
+  assert.match(css, /\.rooms-footer a:hover\s*\{[^}]*color:\s*var\(--rooms-paper\)/)
   assert.doesNotMatch(css, /\.rooms-nav a:hover\s*,\s*\.rooms-footer a:hover/)
 })
 
