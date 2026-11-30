@@ -182,3 +182,8 @@
 - Chrome checked the built app with local API fixtures. The building selector at `/khu-vuc` had a 0 px ring after a mouse click and a 2 px deep green ring after Shift+Tab. The login field passed mouse, touch, typing, invalid-border and forced-colors checks. Guest, tenant, manager and Boss account buttons passed click and Tab checks.
 - Frontend lint and production build passed. The full frontend suite passed 1131/1131 and the focused form and public page tests passed 37/37.
 - Manual check: open `/khu-vuc`, click **Chọn tòa**, choose a building and use Tab or Shift+Tab to return to the selector.
+
+## 30/11/2026 — Public header type (KIT-16, UI-11)
+
+- Unified public navigation links and buttons at Inter 16/24 px, weight 600. Check the five labels at /phong and /timphong on desktop and in the compact menu.
+- Lint and build passed. Full frontend run 1130/1131. The pricing approvals file passed all 36 tests when rerun separately.

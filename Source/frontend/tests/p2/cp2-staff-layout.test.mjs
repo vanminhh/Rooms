@@ -15,6 +15,17 @@ import { draftFirst } from '../draft-root.mjs'
 // draft-root.mjs instead of a literal relative path (none of these files are touched by this draft).
 const read = path => readFileSync(draftFirst(path.replace(/^(\.\.\/)+/, '')), 'utf8')
 
+test('UI-13/KIT-09: staff navigation and its search dialog use the screen text palette', () => {
+  const navigation = read('../../src/components/Navigation.css')
+  const layout = read('../../src/layouts/layouts.css')
+  const workspaceRules = [...(navigation + layout).matchAll(/([^{}]*\.workspace-header[^{}]*)\{([^{}]*)\}/g)]
+  for (const [, , declarations] of workspaceRules) {
+    assert.doesNotMatch(declarations, /--rooms-(?:text|muted|accent-text|gold-text):\s*#9caf88/i)
+  }
+  assert.match(layout, /\.workspace-nav a\[aria-current\]\s*\{[^}]*background: var\(--rooms-text\); color: var\(--rooms-paper\)/)
+  assert.match(layout, /\.workspace-search-dialog\s*\{[^}]*color: var\(--rooms-text\); background: var\(--rooms-paper\)/)
+})
+
 function compile(path, requireModule) {
   const code = ts.transpileModule(read(path), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },

@@ -188,3 +188,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Patch individual translation entries on Windows. Passing an entire locale dictionary as a command argument can exceed the process command-line limit (LOC-01).
 - Use an explicit `{ capture: true }` options object when adding and removing capture listeners. Node’s EventTarget kept the listener after removal with the boolean shorthand in the UI-08 input-mode test.
 - For computed focus indicators, check both outline style and width. Chrome can return a nonzero computed width for a button whose outline style is `none` (UI-08).
+- Check the staff search dialog alongside the sidebar when changing header colors. The dialog inherits its text and backdrop tokens from the workspace header even when it opens in the browser's top layer (UI-13, KIT-09).
