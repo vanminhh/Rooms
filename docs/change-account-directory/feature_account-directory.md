@@ -1,0 +1,34 @@
+# Feature: Boss account management (D-52, ACC-01..ACC-09)
+
+## Before you start
+
+- `CLAUDE.md`, `Source/backend/CLAUDE.md`, `Source/frontend/CLAUDE.md`, `docs/LESSONS.md`
+- `docs/spec/00-overview.md` (D-52, A-33, G-04, D-51), `docs/spec/10-auth.md` (ACC-01..ACC-09, AUTH-02, AUTH-05, AUTH-08, AUTH-22, AUTH-T3), `docs/spec/20-reports-audit-settings.md` (AUD-01), `docs/spec/30-frontend.md` (`/ql/tai-khoan-nguoi-dung`, `/ql/tai-khoan`)
+- Plan: [PLAN.md](PLAN.md) — §5.1 and §5.3 hold the owner's answers and win over older lines of the plan
+
+## Tasks
+
+- [x] **BE-AD-01** ⏸ CP-1 · Spec: ACC-01..ACC-09 in `10-auth.md` (rules, 5 API rows, 6 acceptance lines), D-52 and A-33 in `00-overview.md`, AUD-01 in `20-reports-audit-settings.md`, page rows in `30-frontend.md`.
+  Done when: `git diff --stat` touches only `docs/`.
+- [ ] **BE-AD-02** `GET /accounts` + `GET /accounts/:id` (ACC-01..ACC-03), Boss only.
+  Done when: every ACC-01..03 row of PLAN §6 passes; detail keys tested exactly; no migration.
+- [ ] **BE-AD-03** ⏸ CP-2 · lint, test, build, check-constraints (count unchanged).
+- [ ] **BE-AD-04** `PATCH /accounts/:id` (ACC-04 edit, ACC-05 lock/unlock), audit `user.update` / `user.lock` / `user.unlock`.
+  Done when: ACC-04/05 rows pass, including a taken phone/email, a GUEST that became a TENANT under the lock, and the code mailed to a changed email.
+- [ ] **BE-AD-05** ⏸ CP-3 · lint, test, build.
+- [ ] **BE-AD-06** `POST /accounts/:id/delete` (ACC-06), `POST /accounts/:id/reset-password` (ACC-07), audit `user.delete_by_boss` / `user.reset_password_by_staff`; one shared helper masks the personal values of the account's earlier audit rows on delete, used by ACC-06 and by AUTH-22 `deleteMe` (A-33).
+- [ ] **BE-AD-07** ⏸ CP-4 · lint, test, build; ask before the e2e on the dev DB (rollback), then `test/accounts-admin.e2e-spec.ts`.
+- [ ] **FE-AD-01** API client, route `/ql/tai-khoan-nguoi-dung` (Boss only), menu item "Tài khoản" in "Quản trị", own-account item renamed "Tài khoản của tôi", table + detail with "Lịch sử thay đổi" from `GET /audit-logs?entity=user&entityId=…`.
+- [ ] **FE-AD-02** Edit form, lock/unlock, reset password (temporary password shown once), delete (type the phone again), vi + en keys.
+- [ ] **FE-AD-03** ⏸ CP-5/6 · FE lint, build, test:components.
+- [ ] **QA-AD-01** Reviewer (authorization, data deletion, passwords).
+- [ ] **QA-AD-02** ⏸ CP-7 · Manual walk.
+
+## Questions for the owner
+
+Answered 30/11/2026 in two rounds (PLAN.md §5.1, §5.3): Boss only; table STT/SĐT/Email/Đã xác minh/Họ tên + detail; search phone/email/name, deleted hidden by default; no audit when only looking; menu "Quản trị" → "Tài khoản", the old item becomes "Tài khoản của tôi"; edit name/phone/email (copies in contracts and viewings unchanged; a changed email gets a code); lock/unlock + delete (AUTH-22 effect); temporary-password reset, refused for Google-only accounts; the Boss cannot create accounts; the Boss account is view only. A-33 decided at the owner's request ("có lịch sử, làm cách tối ưu nhất"): `user.update` keeps old → new values, the detail shows the history from AUD-04, and deleting an account masks its personal values in earlier audit rows.
+
+## Issues log
+
+- 30/11/2026 · CP-1 · spec written; planner noted the staff app has English (LOC-01, `shared/i18n/staff.ts`), so new staff text needs vi + en keys.
+- 30/11/2026 · CP-1 · owner asked for history ("có lịch sử, làm cách tối ưu nhất"): chosen old → new values in `user.update`, history read through the existing AUD-04 API (index `audit_logs(entity, entity_id)` already exists, no new endpoint), masking on delete (A-33).
