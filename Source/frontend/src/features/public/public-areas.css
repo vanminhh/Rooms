@@ -21,7 +21,8 @@
 .area-card-copy h3 { font-size: clamp(20px, 2vw, 28px); }
 .area-card-open { margin-top: auto; border: 0; border-top: 1px solid var(--rooms-line); padding: 10px 0 0; display: flex; justify-content: space-between; background: transparent; color: var(--rooms-ink); font-weight: 650; }
 .area-card-open::after { content: ''; position: absolute; inset: 0; }
-.area-card:focus-within { outline: 3px solid var(--rooms-gold); }
+.area-card:has(.area-card-open:focus-visible) { outline: var(--rooms-focus-ring); }
+.area-card .area-card-open:focus-visible { outline: none; }
 .rooms-dialog:has(.area-detail) { width: min(840px, calc(100% - 24px)); }
 .area-detail { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: 20px; }
 .area-gallery { position: relative; overflow: hidden; min-height: 230px; margin: 0; border-radius: var(--rooms-radius-card); }

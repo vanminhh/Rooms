@@ -175,3 +175,10 @@
 - Updated the map, directory, styles and translations. The directory still uses public room and building data for its district filters, details and gallery.
 - Frontend lint and production build passed. The full frontend suite passed 1130/1130, including the three focused directory tests. All three complete embed URLs were found in the production bundle.
 - Manual check pending: open `/khu-vuc` and select each building. The supplied Đống Đa pin is labelled “RoseShop - Nguyễn Hằng CS2” and the Hoàng Mai pin is labelled “3 Đ. Giáp Bát”. The local browser connection was unavailable for visual verification of live Google imagery.
+
+## 30/11/2026 — Focus indicators across layouts (UI-08, KIT-05)
+
+- The app and component preview track pointer and keyboard interactions. The kit and layout styles use a shared focus ring. Clicking or tapping suppresses the outer ring in normal colors. Keyboard navigation displays a contrasting 2 px outline, including on the dark footer.
+- Chrome checked the built app with local API fixtures. The building selector at `/khu-vuc` had a 0 px ring after a mouse click and a 2 px deep green ring after Shift+Tab. The login field passed mouse, touch, typing, invalid-border and forced-colors checks. Guest, tenant, manager and Boss account buttons passed click and Tab checks.
+- Frontend lint and production build passed. The full frontend suite passed 1131/1131 and the focused form and public page tests passed 37/37.
+- Manual check: open `/khu-vuc`, click **Chọn tòa**, choose a building and use Tab or Shift+Tab to return to the selector.

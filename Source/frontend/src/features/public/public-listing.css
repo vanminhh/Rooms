@@ -16,7 +16,7 @@
 .catalog-advanced { min-width: 0; }
 .catalog-advanced summary { cursor: pointer; width: fit-content; min-height: 44px; padding: 11px 4px 11px 0; font-weight: 600; }
 .catalog-advanced summary:focus-visible, .catalog-district:focus-visible, .catalog-heart:focus-visible {
-  outline: 3px solid var(--rooms-gold-text); outline-offset: 2px;
+  outline: var(--rooms-focus-ring); outline-offset: 2px;
 }
 .catalog-advanced-fields { grid-template-columns: repeat(3, minmax(0,1fr)); padding: 12px 0; border-block: 1px solid var(--rooms-line); }
 .catalog-advanced-fields .public-filter-group { display: flex; flex-wrap: wrap; align-items: start; gap: 4px 16px; grid-column: 1 / -1; }

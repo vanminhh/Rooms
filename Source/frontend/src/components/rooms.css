@@ -6,6 +6,7 @@
   --rooms-gold: #aa7d45;
   --rooms-accent-text: #43301b;
   --rooms-text: #0f2b26; /* text only; --rooms-ink stays for backgrounds and borders */
+  --rooms-focus-ring: var(--rooms-focus-width, 2px) solid var(--rooms-text);
   --rooms-gold-text: #775830; /* text only; --rooms-gold stays for lines and accents */
   --rooms-line: #ddd5c0;
   --rooms-error: #9b2c1f; /* form error text and invalid-field border; 6.8:1 on --rooms-sand */
@@ -25,7 +26,10 @@
 .rooms-theme :is(button, select, input) { font: inherit; }
 .rooms-theme button { cursor: pointer; touch-action: manipulation; }
 .rooms-theme a { color: inherit; text-decoration: none; }
-.rooms-theme :is(a, button, select, input, path[role='button']):focus-visible { outline: 3px solid var(--rooms-gold); outline-offset: 5px; }
+@media (forced-colors: none) {
+  :root[data-pointer-focus] { --rooms-focus-width: 0px; }
+}
+.rooms-theme :focus-visible { outline: var(--rooms-focus-ring); outline-offset: 2px; }
 .rooms-theme img { display: block; max-width: 100%; }
 .rooms-theme :is(h1, h2, h3, p, dt, figcaption, a, button) { overflow-wrap: anywhere; }
 .rooms-theme ::selection { background: #d6c6a6; color: #153d36; }
@@ -51,7 +55,6 @@
 .rooms-field-input:has(+ .rooms-field-toggle) { padding-right: 64px; }
 .rooms-field-input[aria-invalid='true'] { border-color: var(--rooms-error); }
 .rooms-field-input:disabled { opacity: .5; cursor: not-allowed; }
-.rooms-theme input.rooms-field-input:focus-visible { outline-offset: 2px; }
 .rooms-field-toggle { position: absolute; top: 1px; right: 1px; bottom: 1px; min-width: 56px; padding: 0 12px; border: 0; background: transparent; color: var(--rooms-text); }
 .rooms-field-control .rooms-field-toggle { font-size: 13px; font-weight: 600; }
 .rooms-field-toggle:disabled { opacity: .5; cursor: not-allowed; }

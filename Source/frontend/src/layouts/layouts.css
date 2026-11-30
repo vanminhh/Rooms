@@ -170,7 +170,7 @@
 }
 .layout-staff .layout-building-select select.rooms-field-input { padding-inline-start: 38px; }
 .layout-staff .staff-picker select:enabled { cursor: pointer; }
-.layout-staff .staff-picker select:focus-visible { outline: 2px solid var(--rooms-ink); outline-offset: 2px; }
+.layout-staff .staff-picker select:focus-visible { outline: var(--rooms-focus-ring); outline-offset: 2px; }
 @supports (appearance: base-select) {
   .layout-staff .staff-picker select.rooms-field-input,
   .staff-picker select::picker(select) { appearance: base-select; }

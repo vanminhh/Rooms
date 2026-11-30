@@ -110,7 +110,7 @@
 
 .rooms-nav-group-toggle:focus-visible,
 .rooms-nav-group-list a:focus-visible {
-  outline: 2px solid var(--rooms-gold);
+  outline: var(--rooms-focus-ring);
   outline-offset: 2px;
 }
 
@@ -442,7 +442,7 @@
 }
 
 .rooms-language-switch button:focus-visible {
-  outline: 2px solid var(--rooms-gold);
+  outline: var(--rooms-focus-ring);
   outline-offset: 2px;
 }
 
@@ -480,7 +480,7 @@
 .public-header .rooms-nav-group-toggle:hover { color: #e8412c; }
 .public-header [data-header-choice="language"] .rooms-nav-group-toggle:hover { color: #0f2b26; }
 .rooms-theme .rooms-footer nav { color: #f7f5ef; }
-.rooms-theme .rooms-footer { background: #0f2b26; color: #f7f5ef; }
+.rooms-theme .rooms-footer { --rooms-focus-ring: var(--rooms-focus-width, 2px) solid #f7f5ef; background: #0f2b26; color: #f7f5ef; }
 .rooms-theme .rooms-footer :is(h2, p, a, .rooms-footer-contact, .rooms-footer-bottom) { color: #f7f5ef; }
 .rooms-theme .rooms-footer { --footer-rule: #ffffff40; position: relative; }
 .rooms-theme .rooms-footer-bottom { border-top-color: var(--footer-rule); }

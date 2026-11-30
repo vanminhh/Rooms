@@ -186,3 +186,5 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Footer tests should check the number of responsive columns and visible localized labels instead of fixed column ratios or retired descriptions (UI-11).
 - Set the starting locale explicitly when testing a language toggle: clearing browser storage still leaves the in-memory locale from the preceding test (LOC-03).
 - Patch individual translation entries on Windows. Passing an entire locale dictionary as a command argument can exceed the process command-line limit (LOC-01).
+- Use an explicit `{ capture: true }` options object when adding and removing capture listeners. Node’s EventTarget kept the listener after removal with the boolean shorthand in the UI-08 input-mode test.
+- For computed focus indicators, check both outline style and width. Chrome can return a nonzero computed width for a button whose outline style is `none` (UI-08).

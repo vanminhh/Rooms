@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import ts from 'typescript'
-import { draftFirst } from './draft-root.mjs'
+import { draftFirst, loadModule } from './draft-root.mjs'
 
 // Mirrored from the main copy (PLAN.md CP-6, the P2-8a lesson): `read` now resolves draft-first / main-fallback
 // via draft-root.mjs instead of a literal relative path, so it works the same before and after apply-draft.mjs.
@@ -328,19 +328,19 @@ const css = read('../src/components/rooms.css')
 const token = name => css.match(new RegExp(`--rooms-${name}:\\s*(#[0-9a-fA-F]{6})`))[1]
 
 test('KIT-09: WCAG contrast of the new error color, input border and focus ring', () => {
-  const error = token('error'), ink = token('ink'), gold = token('gold')
+  const error = token('error'), ink = token('ink'), focus = token('text')
   const sand = token('sand'), paper = token('paper'), cream = '#efe8d4'
   assert.equal(sand, '#f8f2e6')
   assert.equal(paper, '#fcf8ee')
   assert.equal(error, '#9b2c1f')
   const ratios = {
     'error/sand': contrast(error, sand), 'error/paper': contrast(error, paper), 'error/cream': contrast(error, cream),
-    'ink/sand': contrast(ink, sand), 'ink/paper': contrast(ink, paper), 'gold/sand': contrast(gold, sand),
+    'ink/sand': contrast(ink, sand), 'ink/paper': contrast(ink, paper), 'focus/sand': contrast(focus, sand),
   }
   console.log('contrast', Object.fromEntries(Object.entries(ratios).map(([key, value]) => [key, value.toFixed(2)])))
   assert.ok(ratios['error/sand'] >= 4.5 && ratios['error/paper'] >= 4.5 && ratios['error/cream'] >= 4.5, 'error text >= 4.5')
   assert.ok(ratios['ink/sand'] >= 3 && ratios['ink/paper'] >= 3, 'input border >= 3')
-  assert.ok(ratios['gold/sand'] >= 3, 'focus ring >= 3')
+  assert.ok(ratios['focus/sand'] >= 3, 'focus ring >= 3')
 })
 
 test('KIT-09: contrast helper reproduces known WCAG values (black/white 21, same color 1)', () => {
@@ -358,13 +358,38 @@ test('KIT-01: form styles live under the kit tokens: error token inside .rooms-t
   assert.doesNotMatch(css, /\.rooms-form-error\s*\{[^}]*border-left/)
 })
 
-test('UI-08: keyboard focus ring covers inputs (3px gold, offset <= 3px) and the checkbox', () => {
-  const shared = css.match(/^\.rooms-theme :is\(([^)]*)\):focus-visible \{([^}]*)\}/m)
-  assert.ok(shared, 'shared focus-visible rule exists')
-  assert.match(shared[1], /\binput\b/)
-  assert.match(shared[2], /outline:\s*3px solid var\(--rooms-gold\)/)
-  const offset = css.match(/input\.rooms-field-input:focus-visible \{\s*outline-offset:\s*(\d+)px/)
-  assert.ok(offset && Number(offset[1]) <= 3, 'input outline-offset <= 3px')
+test('UI-08/KIT-05: the kit uses a 2px keyboard ring and suppresses it for pointers in normal colors', () => {
+  assert.match(css, /\.rooms-theme :focus-visible \{ outline: var\(--rooms-focus-ring\); outline-offset: 2px;/)
+  assert.match(css, /--rooms-focus-ring: var\(--rooms-focus-width, 2px\) solid var\(--rooms-text\)/)
+  assert.match(css, /@media \(forced-colors: none\)\s*\{\s*:root\[data-pointer-focus\]\s*\{\s*--rooms-focus-width: 0px;/)
+})
+
+test('UI-08/KIT-05: click and touch suppress the ring, typing keeps it quiet and keyboard navigation restores it', () => {
+  const { trackFocusInput } = loadModule(draftFirst('src/shared/focus-input.ts'))
+  const doc = new EventTarget()
+  const attrs = new Set()
+  doc.documentElement = { setAttribute: name => attrs.add(name), removeAttribute: name => attrs.delete(name) }
+  const pointerFocus = () => attrs.has('data-pointer-focus')
+  const send = (type, properties) => doc.dispatchEvent(Object.assign(new Event(type), properties))
+  const stop = trackFocusInput(doc)
+  assert.equal(pointerFocus(), false)
+  for (const pointerType of ['mouse', 'touch', 'pen']) {
+    send('pointerdown', { pointerType })
+    assert.equal(pointerFocus(), true)
+    send('keydown', { key: 'a' })
+    assert.equal(pointerFocus(), true)
+    send('keydown', { key: 'Tab', shiftKey: true })
+    assert.equal(pointerFocus(), false)
+  }
+  send('pointerdown', { pointerType: 'mouse' })
+  send('keydown', { key: 'ArrowDown' })
+  assert.equal(pointerFocus(), false)
+  send('pointerdown', { pointerType: 'mouse' })
+  send('keyup', { key: 'Tab' })
+  assert.equal(pointerFocus(), false)
+  stop()
+  send('pointerdown', { pointerType: 'mouse' })
+  assert.equal(pointerFocus(), false)
 })
 
 test('UI-07: 360px layout rules, input 50px tall and 16px on phones, toggle and checkbox hit areas >= 44px', () => {

@@ -3,7 +3,7 @@
 .rooms-theme .public-building-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; color: var(--rooms-muted); font-size: 12px; font-weight: 500; }
 .rooms-theme .public-building-breadcrumb a { color: var(--rooms-accent-text); }
 .rooms-theme .public-building-breadcrumb a:focus-visible,
-.rooms-theme .public-building-all-rooms:focus-visible { outline: 2px solid var(--rooms-ink); outline-offset: 3px; }
+.rooms-theme .public-building-all-rooms:focus-visible { outline: var(--rooms-focus-ring); outline-offset: 3px; }
 .rooms-theme .public-building-hero { display: grid; gap: 24px; min-width: 0; padding: clamp(24px, 5vw, 52px); border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-card); background: var(--rooms-paper); box-shadow: 0 22px 52px #153d3612; }
 .rooms-theme .public-building-intro { min-width: 0; }
 .rooms-theme .public-building-intro .rooms-section-heading h2 { max-width: 720px; font-size: clamp(38px, 6vw, 64px); letter-spacing: -.03em; }

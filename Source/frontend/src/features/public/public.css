@@ -2,7 +2,7 @@
 .rooms-theme .public-state { display: grid; gap: 12px; justify-items: start; }
 .rooms-theme .public-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; min-width: 0; }
 .rooms-theme .public-room-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; height: 100%; padding: 16px; border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-card); background: var(--rooms-paper); color: var(--rooms-text); text-decoration: none; }
-.rooms-theme .public-room-card:focus-visible { outline: 2px solid var(--rooms-ink); outline-offset: 2px; }
+.rooms-theme .public-room-card:focus-visible { outline: var(--rooms-focus-ring); outline-offset: 2px; }
 .rooms-theme .public-room-card h3 { margin: 0; font-size: 26px; overflow-wrap: anywhere; }
 .rooms-theme .public-room-card p { margin: 0; font-size: 13px; font-weight: 500; color: var(--rooms-muted); overflow-wrap: anywhere; }
 .rooms-theme .public-room-image { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
@@ -44,7 +44,7 @@
 .rooms-theme .public-section-link a { color: var(--rooms-accent-text); }
 .rooms-theme .public-districts { display: grid; min-width: 0; }
 .rooms-theme .public-district { display: grid; gap: 8px; padding: 24px 0; border-top: 1px solid var(--rooms-line); color: var(--rooms-text); text-decoration: none; }
-.rooms-theme .public-district:focus-visible { outline: 2px solid var(--rooms-ink); outline-offset: 2px; }
+.rooms-theme .public-district:focus-visible { outline: var(--rooms-focus-ring); outline-offset: 2px; }
 .rooms-theme .public-district h3 { margin: 0; font-size: 30px; overflow-wrap: anywhere; }
 .rooms-theme .public-district .rooms-eyebrow { color: var(--rooms-muted); }
 

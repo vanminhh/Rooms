@@ -277,8 +277,8 @@
   background: var(--rooms-paper);
 }
 
-.chat-widget-pill:focus-within {
-  outline: 2px solid var(--rooms-ink);
+.chat-widget-pill:has(input:focus-visible) {
+  outline: var(--rooms-focus-ring);
   outline-offset: 2px;
 }
 

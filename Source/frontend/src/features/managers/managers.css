@@ -3,7 +3,7 @@
 .rooms-theme .managers-form { display: grid; gap: 16px; width: 100%; max-width: 640px; margin-bottom: 32px; }
 .rooms-theme .managers-form-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .rooms-theme .managers-issued { display: grid; gap: 12px; justify-items: start; max-width: 640px; margin-bottom: 32px; padding: 20px; border-left: 4px solid var(--rooms-ink); background: var(--rooms-paper); color: var(--rooms-text); }
-.rooms-theme .managers-issued:focus-visible { outline: 2px solid var(--rooms-gold); outline-offset: 4px; }
+.rooms-theme .managers-issued:focus-visible { outline: var(--rooms-focus-ring); outline-offset: 4px; }
 .rooms-theme .managers-issued p { margin: 0; overflow-wrap: anywhere; }
 .rooms-theme .managers-password { font-size: 22px; font-weight: 600; letter-spacing: 0.04em; user-select: all; }
 .rooms-theme .managers-state { display: grid; gap: 12px; justify-items: start; }

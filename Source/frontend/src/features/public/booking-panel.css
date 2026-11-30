@@ -39,7 +39,7 @@
   cursor: pointer;
 }
 .rooms-theme .public-date-shortcuts button[aria-pressed="true"] { border-color: var(--rooms-ink); background: var(--rooms-ink); color: var(--rooms-text); }
-.rooms-theme .public-date-shortcuts button:focus-visible { outline: 2px solid var(--rooms-ink); outline-offset: 2px; }
+.rooms-theme .public-date-shortcuts button:focus-visible { outline: var(--rooms-focus-ring); outline-offset: 2px; }
 .rooms-theme .public-booking-section .rooms-field { margin-top: 2px; }
 .rooms-theme .public-booking-section .rooms-field > label { font-size: 11px; }
 .rooms-theme .public-booking-section input[type="date"] { min-height: 43px; }
@@ -51,7 +51,7 @@
 .rooms-theme .public-booking-card .public-slot input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .rooms-theme .public-booking-card .public-slot span { display: grid; place-items: center; min-height: 50px; padding: 8px 5px; border: 1px solid var(--rooms-line); border-radius: 9px; background: var(--rooms-cream); color: var(--rooms-text); font-size: 10px; font-weight: 700; line-height: 1.35; text-align: center; cursor: pointer; }
 .rooms-theme .public-booking-card .public-slot input:checked + span { border-color: var(--rooms-ink); background: var(--rooms-ink); color: var(--rooms-text); }
-.rooms-theme .public-booking-card .public-slot input:focus-visible + span { outline: 2px solid var(--rooms-ink); outline-offset: 2px; }
+.rooms-theme .public-booking-card .public-slot input:focus-visible + span { outline: var(--rooms-focus-ring); outline-offset: 2px; }
 .rooms-theme .public-booking-card .public-slot input:disabled + span { border-style: dashed; background: var(--rooms-sand); color: var(--rooms-muted); cursor: not-allowed; opacity: .7; }
 .rooms-theme .public-booking-card .public-slot small { position: absolute; right: 4px; bottom: 3px; left: 4px; color: var(--rooms-error-text, var(--rooms-error)); font-size: 8px; font-weight: 700; text-align: center; pointer-events: none; }
 .rooms-theme .public-booking-fields { display: grid; gap: 14px; }

@@ -3,4 +3,4 @@
 .social-link svg { width: 27px; height: 27px; }
 .social-zalo::after { content: 'Zalo'; font: 700 15px/1 Inter, sans-serif; }
 .rooms-theme .social-link:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
-.social-link:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.social-link:focus-visible { outline: var(--rooms-focus-ring); outline-offset: 3px; }

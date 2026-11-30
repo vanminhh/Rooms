@@ -4,7 +4,11 @@ import { RouterProvider, createBrowserRouter } from 'react-router'
 import { AppProviders } from './app/AppProviders'
 import { routes } from './app/routes'
 import { AppChatLayout } from './app/AppChatLayout'
+import { trackFocusInput } from './shared/focus-input'
 import './layouts/functional.css'
+
+const stopTrackingFocus = trackFocusInput(document)
+import.meta.hot?.dispose(stopTrackingFocus)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

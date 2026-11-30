@@ -78,6 +78,8 @@ Cả 3 app · hero theo Stitch · loại phòng/giường/WC/hướng để Đ�
   Xong khi: 3 lệnh xanh; mỗi thành phần có mẫu và (nếu có logic) test.
   Bạn kiểm tay: mục mới trong `/components.html`, cả bàn phím.
 
+- [?] **UI-08 / KIT-05** · Đã kiểm tra trên Chrome: bấm hoặc chạm để chọn tòa, nhập liệu và dùng nút tài khoản. Tab và Shift+Tab hiện viền 2 px. Chờ chủ dự án kiểm tay.
+
 - [?] **UI-13** Rà màn quản lý và người thuê sau UI-10..12: `/ql`, `/ql/toa-nha`, `/ql/toa-nha/:id`, `/ql/phong` (lưới tầng), `/ql/don-gia`, `/ql/duyet-gia`, `/ql/lich-hen`, `/ql/nhan-su`, `/ql/tai-khoan`, `/thue`, `/thue/tai-khoan`, desktop và 360 px. Sửa chỗ vỡ bố cục (chữ tràn, bảng tràn, nút xuống dòng). Không đổi chức năng.
   Đã làm thẳng vào file chính (nhánh `tquynh`, commit `ab287b9`, merge `ff78ce5`), không qua bản nháp; chờ chủ dự án kiểm tay. Review 10/11/2026: build, lint sạch.
   Xong khi: AI ghi bảng "màn · desktop · 360 px · đã sửa gì" vào `REVIEW.md`; 3 lệnh xanh.
