@@ -189,3 +189,18 @@ describe('G-04 (D-51): the 00 range is kept for deleted accounts', () => {
     expect(fake.db.user).toHaveLength(6);
   });
 });
+
+describe('A-33: deleting one\'s own account masks its earlier history', () => {
+  it('A-33 / AUTH-22: the guest\'s old audit rows keep action and field names; phone, email and name become "(đã xóa)"', async () => {
+    fake.auditLog.load([
+      { id: 31n, actorId: 1, action: 'user.update', entity: 'user', entityId: IDS.users.guest, before: { phone: GUEST_PHONE, email: GUEST_EMAIL }, after: { phone: '0911111111', email: 'moi@example.com' }, createdAt: new Date('2026-11-01T00:00:00Z') },
+      { id: 32n, actorId: IDS.users.guest, action: 'user.unlink_google', entity: 'user', entityId: IDS.users.guest, before: { googleEmail: 'khach@gmail.com' }, after: null, createdAt: new Date('2026-11-02T00:00:00Z') },
+      { id: 33n, actorId: 1, action: 'user.update', entity: 'user', entityId: IDS.users.tenant, before: { phone: '0900000004' }, after: { phone: '0922222222' }, createdAt: new Date('2026-11-03T00:00:00Z') },
+    ]);
+    expect((await del(await tokenOf('guest'), GUEST_PHONE)).status).toBe(200);
+    const row = (id: bigint) => fake.db.auditLog.find(a => a.id === id)!;
+    expect(row(31n)).toMatchObject({ action: 'user.update', before: { phone: '(đã xóa)', email: '(đã xóa)' }, after: { phone: '(đã xóa)', email: '(đã xóa)' } });
+    expect(row(32n)).toMatchObject({ action: 'user.unlink_google', before: { googleEmail: '(đã xóa)' }, after: null });
+    expect(row(33n)).toMatchObject({ before: { phone: '0900000004' }, after: { phone: '0922222222' } }); // another account
+  });
+});
