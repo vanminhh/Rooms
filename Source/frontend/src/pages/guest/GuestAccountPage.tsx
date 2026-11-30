@@ -16,7 +16,7 @@ export function GuestAccountPage() {
   const { user } = useAuth()
   return <div className="auth-account-page">
     <SectionHeading>{t('account.title')}</SectionHeading>
-    <div className="auth-account-stack">
+    <div className="auth-account-grid">
       <ElevatedCard className="auth-account-card">
         <header className="auth-account-card-heading">
           <h3 id="account-info-title">{t('account.info')}</h3>

@@ -47,7 +47,7 @@ export function PublicLayout() {
   ]
 
   return <div className="rooms-theme" data-functional={pathname === '/timphong' || pathname === '/khu-vuc' ? undefined : ''} onClick={event => handleInternalLinkClick(event, navigate)}>
-    <div className="layout-public" inert={showEntry}>
+    <div className="layout-public layout-site" inert={showEntry}>
     <RoomsHeader
       homeHref="/timphong"
       currentPath={pathname}

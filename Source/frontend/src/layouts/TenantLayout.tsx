@@ -12,7 +12,7 @@ export function TenantLayout() {
   const { signOut, signingOut } = useSignOut()
   const { lang, setLang, t } = useI18n()
 
-  return <div className="rooms-theme" data-functional={pathname.endsWith('/in') ? undefined : ''} onClick={event => handleInternalLinkClick(event, navigate)}>
+  return <div className="rooms-theme layout-site" data-functional={pathname.endsWith('/in') ? undefined : ''} onClick={event => handleInternalLinkClick(event, navigate)}>
     <RoomsHeader
       homeHref="/thue"
       currentPath={pathname}

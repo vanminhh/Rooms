@@ -20,6 +20,18 @@ const navigation = read('src/components/Navigation.tsx')
 const css = read('src/components/Navigation.css')
 const publicLayout = read('src/layouts/PublicLayout.tsx')
 
+test('UI-07/UI-13/KIT-16: guest and tenant headers and content share the public gutter at every screen width', () => {
+  const layouts = read('src/layouts/layouts.css')
+  const functional = read('src/layouts/functional.css')
+  for (const shell of [publicLayout, read('src/layouts/TenantLayout.tsx'), read('src/layouts/GuestLayout.tsx')]) {
+    assert.match(shell, /className="[^"]*\blayout-site\b[^"]*"/)
+  }
+  assert.match(layouts, /--page-gutter:\s*clamp\(24px, 3\.5vw, 64px\)/)
+  assert.match(layouts, /@media screen and \(max-width: 700px\)\s*\{\s*\.layout-site\s*\{\s*--page-gutter:\s*16px/)
+  assert.match(layouts, /\.layout-site > :is\(\.rooms-header, \.layout-main\)\s*\{\s*padding-inline:\s*var\(--page-gutter\)/)
+  assert.doesNotMatch(layouts + functional, /(?:\.layout-main|\.workspace-tools)\s*\{[^}]*\b(?:max-width:\s*\d+px|width:\s*min\(100%,\s*\d+px\))/)
+})
+
 test('UI-11/KIT-10: header renders the approved ROOMS / APARTMENTS HANOI wordmark', () => {
   assert.match(navigation, />ROOMS</)
   assert.match(navigation, />APARTMENTS HANOI</)

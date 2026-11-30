@@ -173,7 +173,7 @@
 }
 
 .rooms-footer-shell {
-  --footer-gutter: var(--public-gutter, clamp(16px, 3.5vw, 64px));
+  --footer-gutter: var(--page-gutter, clamp(16px, 3.5vw, 64px));
   font: 400 16px/1.55 Inter, Arial, sans-serif;
 }
 .rooms-footer-faq {
@@ -496,8 +496,8 @@
   .public-header .rooms-header-panel:has(.rooms-language-actions) { flex-wrap: wrap; row-gap: 0; }
 }
 @media (1120px < width <= 1320px) {
-  .rooms-theme .public-header:has(.rooms-language-actions) { padding-inline: 16px; gap: 16px; }
-  .public-header .rooms-header-panel:has(.rooms-language-actions) { column-gap: 8px; }
+  .rooms-theme .public-header:has(.rooms-language-actions) { gap: 12px; }
+  .public-header .rooms-header-panel:has(.rooms-language-actions) { column-gap: 6px; }
 }
 @media (max-width: 1120px) {
   .rooms-theme .public-header { min-height: 76px; gap: 16px; }

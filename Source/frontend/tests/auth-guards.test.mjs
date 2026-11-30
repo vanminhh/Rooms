@@ -358,7 +358,7 @@ test('Q3-A, Q2-A, FE-P3-01: TenantLayout has the tenant menu including announcem
   const calls = []
   const { exports, fakes } = loadLayout('../src/layouts/TenantLayout.tsx', { signOutState: { signOut: () => calls.push('out'), signingOut: false } })
   const root = exports.TenantLayout()
-  assert.equal(root.props.className, 'rooms-theme')
+  assert.ok(root.props.className.split(/\s+/).includes('rooms-theme'))
   const header = headerOf(root, fakes)
   assert.equal(header.props.homeHref, '/thue')
   assert.equal(header.props.logoSrc, '/images/rooms-logo.webp')

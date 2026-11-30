@@ -131,7 +131,7 @@ test('FE-P3-01/LOC-01: both staff roles see contract and plate lookup links in E
 test('FE-P3-01/LOC-01/UI-12: tenant contract menu changes immediately between Vietnamese and English', () => {
   const app = loadLayout('TenantLayout', 'TENANT')
   const first = app.render()
-  assert.equal(first.props.className, 'rooms-theme')
+  assert.ok(first.props.className.split(/\s+/).includes('rooms-theme'))
   assert.deepEqual(app.header(first).props.links.find(link => link.href === '/thue/hop-dong'), { label: 'Hợp đồng', href: '/thue/hop-dong' })
   const switcher = find(app.header(first).props.action, node => node.type === app.kit.LanguageSwitch)
   switcher.props.onChange('en')

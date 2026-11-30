@@ -97,6 +97,7 @@ Cả 3 app · hero theo Stitch · loại phòng/giường/WC/hướng để Đ�
 - [?] **UI-11 / KIT-10 · Footer Hỏi đáp**. Đã áp dụng mẫu B cho các trang công khai với ba câu hỏi, ba địa chỉ tòa và logo màu ngà trên nền xanh. Đã kiểm tra hai ngôn ngữ ở sáu chiều rộng 360–1920 px. Chờ chủ dự án kiểm tay tại `/timphong#dat-lich`.
 
 - [?] **UI-13 / KIT-16 / LOC-01 · Trang khách và người thuê**. Đã đồng nhất đầu trang với `/timphong` và sửa nút tìm phòng khi danh sách lịch hẹn trống. Đã kiểm tra hai ngôn ngữ trên Chrome, chờ chủ dự án kiểm tay.
+- [?] **UI-07 / UI-13 / KIT-16 · Lề trang sau đăng nhập**. Logo và nội dung cổng khách, người thuê dùng chung lề với `/timphong`. Thanh công cụ và nội dung quản lý dùng hết phần rộng bên cạnh cột menu. Đã kiểm tra 51 đường dẫn ở 360 và 1920 px. Chờ chủ dự án kiểm tay ở `/thue/hoa-don` và `/thue/tai-khoan`.
 
 - [?] **UI-13 / KIT-09 · Nền menu bên trái**. Cột menu dưới logo và menu thu gọn dùng màu xanh của tab Nhân sự. Đã kiểm tra trên Chrome với hai quyền nhân viên. Chờ chủ dự án kiểm tay.
 

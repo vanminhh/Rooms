@@ -253,3 +253,11 @@
 - Chrome verified the Vietnamese and English footer at 360, 390, 768, 1024, 1440 and 1920 px. The checks covered keyboard operation, district filters, the protected invoice link and clearance for floating controls.
 - Frontend lint and production build passed. The final frontend suite passed all 1149 tests with zero failures and zero skips.
 - Manual check: visit `/timphong#dat-lich`, expand the second and third questions, then switch languages and use the addresses and contact links.
+
+## 30/11/2026 - Signed-in page margins (UI-07, UI-13, KIT-16)
+
+- The guest and tenant shells now use the same outer margins as the public header and page content. Previously the main area stopped at 1200 px, the header had a separate inset and the body retained its default margin.
+- The guest and tenant account pages use the existing responsive account grid. The staff toolbar and main area fill the available width beside the sidebar. Contract printing removes the workspace padding.
+- Chrome checked 51 routes at 360 and 1920 px with fixture accounts and local API responses, including tenant invoice details, both contract print layouts and the sign-in page for a protected tenant URL. At 1920 px the tenant logo and invoice list have matching 64 px gutters, and at 360 px both have 16 px. Additional checks across the compact-menu threshold covered both languages and scrollbars on the longer account page.
+- Frontend lint and production build passed. All 1150 frontend tests passed, with zero failures and zero skips, including the added regression for the shared page margins.
+- Manual check: open `/thue/hoa-don` while signed in as a tenant, compare the logo with the invoice list at desktop and phone widths, then check `/thue/tai-khoan`, `/toi` and `/ql/nhan-su` with their respective roles.

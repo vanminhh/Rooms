@@ -80,10 +80,6 @@
   .rooms-theme[data-functional] :is(.workspace-nav a,.workspace-tabs a,.rooms-header-panel a) {
     font-family: var(--ui-family); font-size: .875rem; letter-spacing: normal;
   }
-  .rooms-theme[data-functional]:not(.layout-staff) > .layout-main {
-    width: min(100%, 1200px);
-    padding-inline: 24px;
-  }
 }
 @media screen and (max-width: 700px) {
   .rooms-theme[data-functional] { --ui-page: 1.25rem; --ui-page-line: 1.75rem; --ui-section-gap: 16px; --ui-dialog-padding: 16px; }
@@ -91,5 +87,4 @@
   .rooms-theme[data-functional] .layout-main :is(textarea,select,input:is([type="text"],[type="email"],[type="tel"],[type="number"],[type="date"],[type="month"])) {
     font-size: 1rem; line-height: 1.5rem;
   }
-  .rooms-theme[data-functional]:not(.layout-staff) > .layout-main { padding-inline: 16px; }
 }
