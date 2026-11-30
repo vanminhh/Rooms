@@ -90,7 +90,7 @@ export function RoomsHeader({ links, currentPath, supplementalLinks = [], accoun
     <div className="workspace-tools" onClick={closeMenu}>{workspace.search}{action}</div>
   </header>
 
-  return <header ref={header} className={links.some(item => isGroup(item) && item.choice) ? "rooms-header public-header" : "rooms-header"} onKeyDown={event => {
+  return <header ref={header} className="rooms-header public-header" onKeyDown={event => {
     if (event.key === 'Escape' && openGroup !== null) {
       header.current?.querySelector<HTMLButtonElement>(`[data-group="${CSS.escape(openGroup)}"]`)?.focus()
       setOpenGroup(null)

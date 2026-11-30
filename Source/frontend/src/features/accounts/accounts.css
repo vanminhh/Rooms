@@ -32,3 +32,11 @@
 .rooms-theme .accounts-password { font-size: 22px; font-weight: 600; letter-spacing: 0.04em; user-select: all; }
 .rooms-theme .accounts-form { display: grid; gap: 16px; }
 .rooms-theme .accounts-hint { margin: 0; font-size: 14px; color: var(--rooms-text); }
+.rooms-theme .accounts-bulk { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.rooms-theme .accounts-table .rooms-checkbox span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rooms-theme .accounts-table th:first-child,
+.rooms-theme .accounts-table td:first-child { width: 1%; }
+.rooms-theme .accounts-bulk-list { max-height: 40vh; overflow: auto; margin: 8px 0 0; padding-inline-start: 18px; }
+.rooms-theme .accounts-result { display: grid; gap: 8px; justify-items: start; margin-bottom: 16px; padding: 16px; border-left: 4px solid var(--rooms-ink); background: var(--rooms-paper); color: var(--rooms-text); }
+.rooms-theme .accounts-result p,
+.rooms-theme .accounts-result ul { margin: 0; overflow-wrap: anywhere; }

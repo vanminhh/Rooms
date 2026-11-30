@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import test, { after } from 'node:test'
 import {
-  buttonByText, byName, dispatch, fail, fakeFetch, fill, find, loadModule, draftFirst, mount, ok, until,
+  buttonByText, byName, check, dispatch, fail, fakeFetch, fill, find, isDisabled, loadModule, draftFirst, mount, ok, until,
 } from '../p2/public-dom.mjs'
 
 // D-52, ACC-01..ACC-10 (owner 30/11/2026). Expected values come from docs/spec/10-auth.md (ACC-*), 30-frontend.md
@@ -63,9 +63,9 @@ test('ACC-02: the table has STT, SĐT, Email, Đã xác minh, Họ tên; STT cou
   const app = await mountPage()
   await until(() => find(app.container, n => n.tagName === 'TBODY').length === 1, 'table')
   const heads = find(app.container, n => n.tagName === 'TH').map(n => n.textContent.trim())
-  assert.deepEqual(heads.slice(0, 5), ['STT', 'SĐT', 'Email', 'Đã xác minh', 'Họ tên'])
+  assert.deepEqual(heads.slice(1, 6), ['STT', 'SĐT', 'Email', 'Đã xác minh', 'Họ tên'])
   const cells = find(app.container, n => n.tagName === 'TR' && find(n, m => m.tagName === 'TD').length > 0)
-    .map(tr => find(tr, m => m.tagName === 'TD').slice(0, 5).map(td => td.textContent.trim()))
+    .map(tr => find(tr, m => m.tagName === 'TD').slice(1, 6).map(td => td.textContent.trim()))
   assert.deepEqual(cells, [
     ['1', '0900000041', 'k41@example.com', 'Đã xác minh', 'Khách 41'],
     ['2', '0900000042', '—', 'Chưa xác minh', 'Khách 42'],
@@ -207,10 +207,67 @@ test('LOC-01: the page and detail speak English for the Boss who chose it', asyn
   fakeFetch(rules())
   const app = await mountPage({ lang: 'en' })
   await until(() => find(app.container, n => n.tagName === 'TH').length > 0, 'table')
-  assert.deepEqual(find(app.container, n => n.tagName === 'TH').slice(0, 5).map(n => n.textContent.trim()), ['No.', 'Phone', 'Email', 'Verified', 'Full name'])
+  assert.deepEqual(find(app.container, n => n.tagName === 'TH').slice(1, 6).map(n => n.textContent.trim()), ['No.', 'Phone', 'Email', 'Verified', 'Full name'])
   dispatch(app.container, find(app.container, n => n.tagName === 'BUTTON' && n.attributes['aria-label'] === 'View details Khách 37')[0], 'click')
   await until(() => text(app.container).includes('Change history'), 'english detail')
   for (const words of ['Sign-in method', 'Delete account', 'Reset password', 'Lock account']) assert.ok(text(app.container).includes(words), words)
   assert.equal(staffText('Tài khoản của tôi', 'en'), 'My account')
+  await app.stop()
+})
+
+const box = (app, label) => find(app.container, n => n.tagName === 'INPUT' && n.type === 'checkbox' && n.parentNode?.textContent?.trim() === label)[0]
+const bulkButton = app => find(app.container, n => n.tagName === 'BUTTON' && n.textContent.includes('tài khoản đã chọn'))[0]
+
+test('ACC-11: nothing ticked -> the bulk button is off; "Chọn tất cả" ticks the rows of this page only', async () => {
+  const fetches = fakeFetch(rules())
+  const app = await mountPage()
+  await until(() => box(app, 'Chọn tất cả'), 'select all box')
+  assert.equal(isDisabled(bulkButton(app)), true)
+  check(app.container, box(app, 'Chọn tất cả'), !box(app, 'Chọn tất cả').checked)
+  await until(() => bulkButton(app).textContent.includes('Xóa 2 tài khoản đã chọn'), 'two ticked')
+  assert.equal(box(app, 'Chọn Khách 37').checked, true)
+  assert.equal(box(app, 'Chọn Khách 38').checked, true)
+  check(app.container, box(app, 'Chọn Khách 38'), !box(app, 'Chọn Khách 38').checked)
+  await until(() => bulkButton(app).textContent.includes('Xóa 1 tài khoản đã chọn'), 'one ticked')
+  assert.equal(fetches.filter(c => c.method !== 'GET').length, 0)
+  await app.stop()
+})
+
+test('ACC-11: one confirmation lists the ticked accounts; allowed ones are deleted in turn, refused ones skipped with their reason', async () => {
+  const fetches = fakeFetch(rules([
+    { prefix: '/accounts/37/delete', method: 'POST', handler: () => ok(null) },
+    { prefix: '/accounts/38/delete', method: 'POST', handler: () => fail(409, 'CONFLICT_STATE', 'Thao tác không hợp lệ ở trạng thái hiện tại') },
+  ]))
+  const app = await mountPage()
+  await until(() => box(app, 'Chọn tất cả'), 'select all box')
+  check(app.container, box(app, 'Chọn tất cả'), !box(app, 'Chọn tất cả').checked)
+  await until(() => !isDisabled(bulkButton(app)), 'button on')
+  dispatch(app.container, bulkButton(app), 'click')
+  await until(() => dialogs(app).length === 1, 'confirm')
+  const dialog = dialogs(app)[0]
+  assert.ok(text(dialog).includes('Xóa vĩnh viễn 2 tài khoản?'))
+  assert.ok(text(dialog).includes('Khách 37 · 0900000037'))
+  assert.ok(text(dialog).includes('Khách 38 · 0900000038'))
+  assert.equal(byName(app.container, 'confirmPhone'), undefined) // no typing (owner 30/11/2026)
+  assert.equal(fetches.filter(c => c.method === 'POST').length, 0)
+  dispatch(app.container, find(dialog, n => n.tagName === 'BUTTON' && n.textContent.trim() === 'Xóa vĩnh viễn')[0], 'click')
+  await until(() => text(app.container).includes('Đã xóa 1 tài khoản, bỏ qua 1:'), 'result')
+  assert.ok(text(app.container).includes('Khách 38 · 0900000038: Thao tác không hợp lệ ở trạng thái hiện tại'))
+  assert.deepEqual(fetches.filter(c => c.method === 'POST').map(c => c.url), ['/api/v1/accounts/37/delete', '/api/v1/accounts/38/delete'])
+  assert.equal(isDisabled(bulkButton(app)), true) // the ticks are cleared
+  await app.stop()
+})
+
+test('ACC-11: cancelling the confirmation deletes nothing', async () => {
+  const fetches = fakeFetch(rules())
+  const app = await mountPage()
+  await until(() => box(app, 'Chọn Khách 37'), 'row box')
+  check(app.container, box(app, 'Chọn Khách 37'), !box(app, 'Chọn Khách 37').checked)
+  await until(() => !isDisabled(bulkButton(app)), 'button on')
+  dispatch(app.container, bulkButton(app), 'click')
+  await until(() => dialogs(app).length === 1, 'confirm')
+  dispatch(app.container, find(dialogs(app)[0], n => n.tagName === 'BUTTON' && n.textContent.trim() === 'Hủy')[0], 'click')
+  await until(() => dialogs(app).length === 0, 'closed')
+  assert.equal(fetches.filter(c => c.method === 'POST').length, 0)
   await app.stop()
 })

@@ -210,19 +210,27 @@ test('LOC-03, UI-12, FE-EX-09: public header changes without losing typed login 
   }
 })
 
-test('LOC-03, FE-EX-09: guest and tenant headers have a switch', async () => {
+test('LOC-03, KIT-16: guest and tenant headers show the current language and switch it in one click', async () => {
   const { MemoryRouter } = createRequire(import.meta.url)('react-router')
   const { AuthContext } = mod('app/auth-context.ts')
   const { I18nProvider } = mod('shared/i18n/index.ts')
   const { GuestLayout } = mod('layouts/GuestLayout.tsx')
   const { TenantLayout } = mod('layouts/TenantLayout.tsx')
-  const session = { status: 'ready', user: guest, logout: async () => {} }
-  for (const Layout of [GuestLayout, TenantLayout]) {
+  for (const [Layout, role] of [[GuestLayout, 'GUEST'], [TenantLayout, 'TENANT']]) {
+    store.set('rooms.lang', 'vi')
+    const session = { status: 'ready', user: { ...guest, role }, logout: async () => {} }
     const app = await mount(React.createElement(I18nProvider, null,
       React.createElement(AuthContext.Provider, { value: session },
         React.createElement(MemoryRouter, null, React.createElement(Layout)))))
-    try { assert.equal(find(app.container, n => n.attributes.role === 'group').length, 1) }
-    finally { await app.stop() }
+    try {
+      const controls = () => find(app.container, n => n.tagName === 'BUTTON' && ['Tiếng Việt', 'English'].includes(n.textContent))
+      assert.deepEqual(controls().map(n => n.textContent), ['Tiếng Việt'])
+      dispatch(app.container, controls()[0], 'click')
+      await until(() => controls()[0]?.textContent === 'English', 'English header')
+      assert.equal(controls().length, 1)
+      dispatch(app.container, controls()[0], 'click')
+      await until(() => controls()[0]?.textContent === 'Tiếng Việt', 'Vietnamese header')
+    } finally { await app.stop() }
   }
 })
 

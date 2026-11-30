@@ -190,3 +190,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - For computed focus indicators, check both outline style and width. Chrome can return a nonzero computed width for a button whose outline style is `none` (UI-08).
 - Check the staff search dialog alongside the sidebar when changing header colors. The dialog inherits its text and backdrop tokens from the workspace header even when it opens in the browser's top layer (UI-13, KIT-09).
 - Re-query controls while waiting for sign-in in React DOM tests. The auth provider remounts its children when the session scope changes, so a button captured before sign-in can remain detached (AUTH-15, LOC-01).
+- Check the tenant menu in English just above its compact breakpoint. Its longer labels can overlap the logo at desktop spacing (KIT-16, LOC-01).

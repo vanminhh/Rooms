@@ -1,4 +1,4 @@
-import { Outlet, useNavigate } from 'react-router'
+import { Outlet, useLocation, useNavigate } from 'react-router'
 import '../components'
 import { LanguageSwitch, RoomsButton, RoomsHeader } from '../components'
 import { useSignOut } from '../features/auth/useSignOut'
@@ -10,12 +10,14 @@ import './layouts.css'
 // Same header as TenantLayout, which this app already uses for its mobile-first area.
 export function GuestLayout() {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const { signOut, signingOut } = useSignOut()
   const { lang, setLang, t } = useI18n()
 
   return <div className="rooms-theme" data-functional="" onClick={event => handleInternalLinkClick(event, navigate)}>
     <RoomsHeader
       homeHref="/toi"
+      currentPath={pathname}
       logoSrc="/images/rooms-logo.webp"
       links={[
         { label: t('nav.appointments'), href: '/toi' },
@@ -23,7 +25,7 @@ export function GuestLayout() {
         { label: t('nav.findRoom'), href: '/phong' },
       ]}
       action={<div className="rooms-language-actions">
-        <LanguageSwitch value={lang} onChange={setLang} viLabel={t('nav.vietnamese')} enLabel={t('nav.english')} groupLabel={t('nav.language')} />
+        <LanguageSwitch value={lang} toggle onChange={setLang} viLabel={t('nav.vietnamese')} enLabel={t('nav.english')} groupLabel={t('nav.language')} />
         <RoomsButton variant="outline" type="button" disabled={signingOut} onClick={() => void signOut()}>{t('nav.signOut')}</RoomsButton>
       </div>}
       homeLabel={t('nav.homeLabel')}

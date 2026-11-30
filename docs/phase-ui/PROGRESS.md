@@ -222,3 +222,11 @@
 - Added a small Rooms arch and key favicon to both frontend entry points.
 - Frontend lint and production build passed; all 1133 frontend tests passed with two concurrent workers and no skips. Both built HTML pages reference the SVG, which was rendered at 16 px for inspection.
 - Browser preview could not connect to the local development server in this environment. Manual check: open the site after deployment and inspect its browser tab; refresh if the old icon is cached.
+
+## 30/11/2026 - Guest and tenant headers (UI-13, KIT-16, LOC-01)
+
+- Guest and tenant routes now use the same header styling as `/timphong` for the wordmark, link colors, typography and compact menu. Both portals show a single language button and retain their role-specific links and sign-out action.
+- The guest appointments page has a page heading and groups the empty message with its room search link. The search and retry actions fit their labels.
+- Chrome compared the local production build of `/timphong` with guest appointments, guest account and tenant invoices at 360, 1120, 1121, 1241 and 1400 px. Both languages passed. The Vietnamese room search action measured 106 × 44 px. Desktop menu links cleared the logo and the header fitted the viewport.
+- Frontend lint and production build passed. All 1146 frontend tests passed, including the guest and tenant language test in both directions.
+- Manual check: compare `/timphong` with `/toi` and `/thue/hoa-don` using the appropriate accounts. Switch languages and open the compact menu.

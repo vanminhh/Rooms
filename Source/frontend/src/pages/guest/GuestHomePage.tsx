@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { ElevatedCard, FormError, RoomsButton, SectionHeading, Spinner, StatusBadge } from '../../components'
+import { ElevatedCard, FormError, RoomsButton, Spinner, StatusBadge } from '../../components'
 import { useAuth } from '../../app/auth-context'
 import { useI18n } from '../../shared/i18n'
 import { listOwnViewings } from '../../features/viewings/api'
@@ -17,13 +17,16 @@ function OwnViewings({ userId }: { userId: number }) {
   const [page, setPage] = useState(1)
   const query = useQuery({ queryKey: ['own-viewings', userId, 'list', page], queryFn: () => listOwnViewings(page) })
   return <div className="viewings-days">
-    <SectionHeading>{t('guest.title')}</SectionHeading>
-    {query.isPending ? <Spinner block label={t('common.loading')} /> : query.isError ? <>
+    <h1>{t('guest.title')}</h1>
+    {query.isPending ? <Spinner block label={t('common.loading')} /> : query.isError ? <div className="viewings-state">
       <FormError>{query.error.message}</FormError><RoomsButton onClick={() => void query.refetch()}>{t('common.retry')}</RoomsButton>
-    </> : !query.data.data.length ? <><p>{t('guest.empty')}</p><Link className="rooms-button rooms-button--primary" to="/phong">{t('nav.findRoom')}</Link></>
+    </div> : !query.data.data.length ? <div className="viewings-state">
+      <p>{t('guest.empty')}</p>
+      <Link className="rooms-button rooms-button--primary" to="/phong">{t('nav.findRoom')}</Link>
+    </div>
       : <>{[true, false].map(upcoming => {
         const rows = query.data.data.filter(v => isUpcoming(v) === upcoming)
-        return rows.length ? <section key={String(upcoming)}><h3>{t(upcoming ? 'viewing.upcoming' : 'viewing.history')}</h3>
+        return rows.length ? <section key={String(upcoming)}><h2>{t(upcoming ? 'viewing.upcoming' : 'viewing.history')}</h2>
           <div className="viewings-cards">{rows.map(v => <ElevatedCard key={v.id} className="viewings-card">
             <Link to={`/toi/lich-hen/${v.id}`}>{t('viewing.room', { code: v.roomCode })} · {v.buildingName}</Link>
             <p>{viewingTime(v, lang)}</p><StatusBadge tone={isUpcoming(v) ? 'reserved' : 'maintenance'}>{t(`viewing.status.${v.status}`)}</StatusBadge>

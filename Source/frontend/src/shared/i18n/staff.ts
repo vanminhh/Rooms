@@ -4,6 +4,15 @@ import type { Lang } from './core'
 // Source-language keys only describe application copy. Building names and user-entered values pass through separately.
 const english: Readonly<Record<string, string>> = {
   // D-52 account management (ACC-01..ACC-10)
+  "Chọn tất cả": "Select all",
+  "Chọn": "Select",
+  "Xóa tài khoản đã chọn": "Delete selected accounts",
+  "tài khoản đã chọn": "selected accounts",
+  "tài khoản?": "accounts?",
+  "tài khoản": "accounts",
+  "bỏ qua": "skipped",
+  "Đang xóa": "Deleting",
+  "Các tài khoản này bị khóa vĩnh viễn và ẩn danh. Tài khoản có hợp đồng, quản lý còn tòa, Boss hoặc đã xóa sẽ được bỏ qua. Không thể hoàn tác.": "These accounts are locked forever and anonymised. Accounts with a contract, managers with a building, the Boss and deleted accounts are skipped. This cannot be undone.",
   "Tài khoản của tôi": "My account",
   "Tìm theo số điện thoại, email hoặc tên": "Search by phone, email or name",
   "Tất cả vai trò": "All roles",
