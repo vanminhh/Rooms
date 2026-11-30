@@ -180,3 +180,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - In Git Bash, a bare `cat > file` with no heredoc waits on stdin and hangs the command until the timeout [tooling, 30/11/2026].
 - Capture the lightbox trigger element when opening so focus restoration uses the same element when the dialog closes (UI-23).
 - On Windows, run the frontend build separately from the full suite and limit Node test concurrency when worker creation exhausts memory (KIT-05).
+- Wait for the routed contact link to mount before capturing its footer in the async public layout test (AUTH-10).

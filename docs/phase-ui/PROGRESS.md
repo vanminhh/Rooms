@@ -136,3 +136,9 @@
 - Matched the supplied screenshot proportions with a 56 px lower inset and 48 px between actions. The assistant keeps its height as the arrow appears. The mobile room booking bar uses an 84 px inset plus the device safe area.
 - Manual check: scroll /timphong and a mobile room detail page. Check both actions and reopen chat.
 - Lint and production build passed. Reran affected test files with bounded concurrency after the initial resource failure. Only the previously recorded public footer contact timeout remained.
+
+## 30/11/2026 — Public contact and footer (UI-21, AUTH-10)
+
+- The homepage contact section shares the dark footer background, with a short divider, hotline and public email. Social channels appear together in the footer copyright row. Other public routes provide the email link in the footer.
+- Manual check: open /timphong#dat-lich on desktop and mobile, check the telephone and email links, and scroll to the social links below. On /phong, find the email in the footer.
+- Frontend lint and production build passed. Full component suite passed 1127/1127. The updated public contact integration test and homepage checks also passed separately.
