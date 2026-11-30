@@ -210,3 +210,8 @@
 - Chrome verified the Boss personnel page and the manager buildings page at 1400 and 360 px. The desktop navigation extended from the header divider to the bottom of the viewport. The compact menu opened and closed with the same navigation colors.
 - Frontend lint and production build passed. All 1133 frontend tests passed with no skips, including the 19 staff layout tests.
 - Manual check: open `/ql/nhan-su` as Boss and compare the navigation background with the active personnel tab. On a narrow screen, open the menu to check the same color.
+
+## 30/11/2026 - Staff header logo divider (UI-13)
+
+- Removed the desktop logo rail's end border. Chrome verified that the logo and toolbar meet on the same ivory surface at 1400 px for Boss and manager, and checked the compact menu at 360 px.
+- Manual check: open `/ql` on desktop and inspect the space between the wordmark and the search button.

@@ -91,7 +91,7 @@ Cả 3 app · hero theo Stitch · loại phòng/giường/WC/hướng để Đ�
 
 - [?] **UI-13 · Căn đường kẻ đầu trang quản lý**. Logo và thanh công cụ dùng chung đường kẻ ngang. Đã kiểm tra trang Nhân sự khi cuộn và tại điểm chuyển sang menu di động. Chờ chủ dự án kiểm tay.
 
-- [~] **UI-13 · Bỏ đường kẻ dọc cạnh logo**. Nối liền nền giữa logo và ô tìm kiếm trên thanh đầu trang quản lý.
+- [?] **UI-13 · Bỏ đường kẻ dọc cạnh logo**. Nền giữa logo và ô tìm kiếm đã liền mạch. Đã kiểm tra trên Chrome, chờ chủ dự án kiểm tay.
 
 - [?] **UI-13 / KIT-09 · Nền menu bên trái**. Cột menu dưới logo và menu thu gọn dùng màu xanh của tab Nhân sự. Đã kiểm tra trên Chrome với hai quyền nhân viên. Chờ chủ dự án kiểm tay.
 
