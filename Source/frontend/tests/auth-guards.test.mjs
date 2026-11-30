@@ -254,6 +254,8 @@ function loadLayout(file, { auth = { status: 'ready', user: null }, contact = {}
     'react': { useState: initial => [typeof initial === 'function' ? initial() : initial, () => {}] },
     'react-router': { Outlet: fakes.Outlet, useLocation: () => ({ pathname: '/' }), useNavigate: () => to => navigations.push(to) },
     '../features/public/EntryScreen': { EntryScreen: () => null },
+    '@tanstack/react-query': { useQuery: () => ({ data: [] }) },
+    '../features/public/api': { publicQueryKeys: { locations: ['locations'] } },
     '../features/public/entry-choice': { readEntryChoice: () => null, saveEntryChoice() {} },
     '../features/public/ChatWidget': { ChatWidget: () => null }, // CHAT-01, tested in tests/p6
     '../features/public/chat': { roomIdOfPath: () => undefined },
@@ -287,17 +289,17 @@ const headerOf = (root, fakes) => find(root, n => n.type === fakes.RoomsHeader)
 test('FE-LOGIN-10/D-5: PublicLayout menu is empty while loading, "Tìm phòng"+"Đăng nhập" when signed out or after a startup error', () => {
   for (const status of ['ready', 'error']) {
     const { exports, fakes } = loadLayout('../src/layouts/PublicLayout.tsx', { auth: { status, user: null } })
-    assert.deepEqual(headerOf(exports.PublicLayout(), fakes).props.links, [{ label: 'Tìm phòng', href: '/phong' }, { label: 'Đăng nhập', href: '/dang-nhap' }], status)
+    assert.deepEqual(headerOf(exports.PublicLayout(), fakes).props.links.filter(item => !item.choice), [ { label: 'Đăng nhập', href: '/dang-nhap' }], status)
   }
   const loading = loadLayout('../src/layouts/PublicLayout.tsx', { auth: { status: 'loading', user: null } })
-  assert.deepEqual(headerOf(loading.exports.PublicLayout(), loading.fakes).props.links, [])
+  assert.deepEqual(headerOf(loading.exports.PublicLayout(), loading.fakes).props.links.filter(item => !item.choice), [])
 })
 
 test('AUTH-06/D-5: PublicLayout shows "Tìm phòng" then "Trang của tôi" pointing at the role home', () => {
   const expected = { TENANT: '/thue', MANAGER: '/ql', BOSS: '/ql' }
   for (const [role, href] of Object.entries(expected)) {
     const { exports, fakes } = loadLayout('../src/layouts/PublicLayout.tsx', { auth: { status: 'ready', user: { role } } })
-    assert.deepEqual(headerOf(exports.PublicLayout(), fakes).props.links, [{ label: 'Tìm phòng', href: '/phong' }, { label: 'Trang của tôi', href }], role)
+    assert.deepEqual(headerOf(exports.PublicLayout(), fakes).props.links.filter(item => !item.choice), [ { label: 'Trang của tôi', href }], role)
   }
 })
 

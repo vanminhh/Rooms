@@ -36,13 +36,9 @@ test('UI-11/UI-08: compact menu exposes expanded state, controlled panel and Esc
 })
 
 test('UI-11/UI-01: public header maps every approved item and separates the account action', () => {
-  for (const expected of [
-    /t\('nav.findRoom'\)[^\n]*\/phong/,
-    /t\('nav.area'\)[^\n]*\/timphong#khu-vuc/,
-    /t\('nav.contact'\)[^\n]*\/timphong#lien-he/,
-    /t\('nav.bookViewing'\)\}<\/a>/,
-    /accountHref=/,
-  ]) assert.match(publicLayout, expected)
+  for (const group of ['entry', 'area', 'language', 'contact']) assert.ok(publicLayout.includes("choice: '" + group + "'"))
+  assert.match(publicLayout, /t\('nav.bookViewing'\), href: '\/phong'/)
+  assert.match(publicLayout, /accountHref=/)
 })
 
 test('UI-11/AUTH-10: footer is four columns and contact remains API-backed without a sample phone', () => {
@@ -66,7 +62,7 @@ test('UI-11/KIT-09: header hover stays readable on sand and white hover is foote
 })
 
 test('KIT-15/UI-08: nav groups open on click (not hover), expose expanded state, close on Escape/outside/link and mark the current group', () => {
-  assert.match(navigation, /export type RoomsLinkGroup = \{ label: string; links: RoomsLink\[\] \}/)
+  assert.match(navigation, /export type RoomsLinkGroup = \{ label: string; links: RoomsLink\[\]; choice\?/)
   assert.match(navigation, /className="rooms-nav-group-toggle"[^\n]*aria-expanded=\{open\} aria-controls=\{listId\} onClick=\{onToggle\}/)
   assert.match(navigation, /hidden=\{!open\}/)
   assert.match(navigation, /event\.key === 'Escape' && openGroup !== null/)

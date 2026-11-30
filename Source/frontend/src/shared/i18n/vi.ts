@@ -59,6 +59,8 @@ export const vi = {
   'entry.title': 'Bạn muốn làm gì?',
   'entry.chooseAgain': 'Chọn lại',
   'entry.findRoom': 'Tìm phòng',
+  'nav.tenantEntry': 'Người thuê',
+  'nav.staffEntry': 'Quản lý tòa',
   'entry.tenant': 'Tôi đang thuê',
   'entry.staff': 'Quản lý tòa nhà',
   'common.retry': 'Thử lại',

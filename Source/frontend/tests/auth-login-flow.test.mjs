@@ -524,6 +524,7 @@ test('Q6-A/A17: when startup fails (refresh 500) the login form is still usable 
 const callsTo = (app, method, path) => app.api.calls.filter(c => c.method === method && c.url === `/api/v1${path}`)
 const buttonByText = (app, label) => find(app.container, n => n.tagName === 'BUTTON' && n.textContent.trim() === label)[0]
 const hasTheme = app => (app.container.childNodes[0]?.attributes.class ?? '').split(' ').includes('rooms-theme')
+const accountLinks = app => navLinks(app).filter(([label]) => ['Đăng nhập', 'Đăng ký', 'Trang của tôi'].includes(label))
 const navLinks = app => find(find(app.container, n => n.tagName === 'NAV' && n.attributes['aria-label'] === 'Điều hướng chính')[0] ?? app.container, n => n.tagName === 'A').map(a => [a.textContent.trim(), a.attributes.href])
 const spinner = app => find(app.container, n => n.attributes.role === 'status' && n.textContent.trim() === 'Đang tải').length > 0
 const settle = async (app, expectedPath, what) => { await until(() => app.path() === expectedPath, what); await wait(150); assert.equal(app.path(), expectedPath, `${what}; history ${JSON.stringify(app.history)}`) }
@@ -556,8 +557,8 @@ test('AUTH-T2: while booting a guarded route shows only the spinner "Đang tải
 
 test('AUTH-T2/AUTH-06: refresh 401 means signed out with status ready: no error block, no /auth/me call, public page works, guarded route goes to /dang-nhap?next=', async () => {
   const app = await mount('/timphong')
-  await until(() => navLinks(app).length > 0, 'header after boot')
-  assert.deepEqual(navLinks(app).filter(([, href]) => href !== '/timphong'), [['Tìm phòng', '/phong'], ['Đăng nhập', '/dang-nhap']])
+  await until(() => accountLinks(app).length > 0, 'header after boot')
+  assert.deepEqual(accountLinks(app), [['Đăng nhập', '/dang-nhap']])
   assert.ok(app.text().includes('Một nơi ở vừa vặn giữa phố.'), app.text())
   assert.equal(find(app.container, n => n.attributes.role === 'alert').length, 0)
   assert.equal(callsTo(app, 'GET', '/auth/me').length, 0, `me is not called after a 401 refresh; calls ${JSON.stringify(app.api.calls.map(c => [c.method, c.url, c.headers.Authorization]))}`)
@@ -693,13 +694,13 @@ test('Q4-A/UI-20: "/timphong" (UI-11, owner 29/11/2026) shows the approved hero 
   await app.stop()
 })
 
-test('FE-LOGIN-10/D-5: PublicLayout header has "Tìm phòng" -> /phong before the account link ("Đăng nhập" when signed out; "Trang của tôi" -> /thue for tenant or /ql for manager/boss); nothing while loading', async () => {
+test('FE-LOGIN-10/D-5: PublicLayout header shows the account link after session resolution ("Đăng nhập" when signed out; "Trang của tôi" -> /thue for tenant or /ql for manager/boss); nothing while loading', async () => {
   for (const [session, expected] of [[undefined, ['Đăng nhập', '/dang-nhap']], ['tenant', ['Trang của tôi', '/thue']], ['manager', ['Trang của tôi', '/ql']], ['boss', ['Trang của tôi', '/ql']]]) {
     const app = await mount('/', { session, delay: 40 })
     await wait(10)
-    assert.deepEqual(navLinks(app).filter(([, href]) => href !== '/timphong'), [], 'no menu item while loading')
-    await until(() => navLinks(app).some(([label]) => label !== ''), `menu for ${session ?? 'none'}`)
-    assert.deepEqual(navLinks(app).filter(([, href]) => href !== '/timphong'), [['Tìm phòng', '/phong'], expected], session ?? 'none')
+    assert.deepEqual(accountLinks(app), [], 'no menu item while loading')
+    await until(() => accountLinks(app).length > 0, `menu for ${session ?? 'none'}`)
+    assert.deepEqual(accountLinks(app), [expected], session ?? 'none')
     assert.ok(hasTheme(app))
     await app.stop()
   }
@@ -716,12 +717,12 @@ test('FE-LOGIN-10/A2: clicking a header link changes the route without reloading
   await app.stop()
 })
 
-test('D-5: clicking "Tìm phòng" in the header changes the route to /phong without reloading the app (no new refresh)', async () => {
+test('D-5: clicking "Tìm phòng" in the header changes the route to /timphong without reloading the app (no new refresh)', async () => {
   const app = await mount('/', { session: 'manager' })
   await until(() => navLinks(app).some(([label]) => label === 'Tìm phòng'), 'header')
   const link = find(app.container, n => n.tagName === 'A' && n.textContent === 'Tìm phòng')[0]
   app.dispatch(link, 'click')
-  await settle(app, '/phong', '"Tìm phòng" click')
+  await settle(app, '/timphong', '"Tìm phòng" click')
   assert.equal(callsTo(app, 'POST', '/auth/refresh').length, 1, 'no refresh after the click')
   await app.stop()
 })

@@ -26,7 +26,7 @@ const storage = (initial) => {
   globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }
 }
 const dialogs = app => find(app.container, n => n.attributes.role === 'dialog')
-const button = (app, label) => find(app.container, n => n.tagName === 'BUTTON' && n.textContent === label)[0]
+const button = (app, label) => find(dialogs(app)[0] ?? app.container, n => n.tagName === 'BUTTON' && n.textContent === label)[0]
 const anchors = (app, label) => find(app.container, n => n.tagName === 'A' && n.textContent.trim() === label)
 const Where = () => h('p', { 'data-path': true }, useLocation().pathname)
 

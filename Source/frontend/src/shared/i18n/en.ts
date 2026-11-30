@@ -61,6 +61,8 @@ export const en: Record<keyof typeof vi, string> = {
   'entry.title': 'What would you like to do?',
   'entry.chooseAgain': 'Choose again',
   'entry.findRoom': 'Find a room',
+  'nav.tenantEntry': 'Tenant',
+  'nav.staffEntry': 'Building manager',
   'entry.tenant': 'I am a tenant',
   'entry.staff': 'Building management',
   'common.retry': 'Try again',

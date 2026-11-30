@@ -202,7 +202,7 @@ test('A-29: after 20 messages (10 questions) the form is replaced by the end-of-
   try {
     for (let i = 1; i <= 10; i++) {
       await openAndAsk(app, `Câu ${i}`)
-      await until(() => find(app.container, n => n.tagName === 'LI').length === 1 + 2 * i && input(app)?.value !== `Câu ${i}`, `answer ${i}`)
+      await until(() => find(panel(app), n => n.tagName === 'LI').length === 1 + 2 * i && input(app)?.value !== `Câu ${i}`, `answer ${i}`)
     }
     await until(() => panel(app).textContent.includes('Cuộc trò chuyện đã đủ 20 tin nhắn'), 'full note')
     assert.equal(input(app), undefined)

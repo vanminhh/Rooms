@@ -76,3 +76,9 @@
   .room-catalog :is(.public-room-image, .public-room-media) { aspect-ratio: 1.76; }
   .catalog-titlebar .rooms-button { padding-inline: 10px; }
 }
+
+/* The catalog reuses the sage room card with a compact price and facts row. */
+.room-catalog .catalog-card-body .catalog-price,
+.room-catalog .catalog-price small { color: #0f2b26; }
+.room-catalog .catalog-address, .catalog-facts { color: #f7f5ef; }
+.catalog-card-footer > span:last-child { color: #f7f5ef; background: #e8412c; padding: 6px 12px; border-radius: var(--rooms-radius-button); text-decoration: none; }

@@ -18,7 +18,7 @@ function storage() {
   globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }
 }
 const dialogs = app => find(app.container, n => n.attributes.role === 'dialog')
-const button = (app, label) => find(app.container, n => n.tagName === 'BUTTON' && n.textContent === label)[0]
+const button = (app, label) => find(dialogs(app)[0] ?? app.container, n => n.tagName === 'BUTTON' && n.textContent === label)[0]
 function Page() { return h('p', { 'data-path': true }, useLocation().pathname) }
 async function boot(path = '/') {
   fakeFetch([{ prefix: '/public/contact', handler: () => ok(null) }])
@@ -32,7 +32,7 @@ async function boot(path = '/') {
 
 const path = app => find(app.container, n => n.attributes['data-path'])[0]?.textContent
 
-test('UI-11 (owner 29/11/2026): / is always the entry screen, "Tìm phòng" goes to /timphong, Choose again returns to /', async () => {
+test('UI-11 (owner 29/11/2026): / is always the entry screen, "Tìm phòng" goes to /timphong, header offers direct entry choices', async () => {
   storage()
   let app = await boot()
   try {
@@ -40,8 +40,7 @@ test('UI-11 (owner 29/11/2026): / is always the entry screen, "Tìm phòng" goes
     dispatch(app.container, button(app, 'Tìm phòng'), 'click')
     await until(() => dialogs(app).length === 0 && path(app) === '/timphong', 'find-room page')
     assert.equal(store.get('rooms.entryChoice'), '/')
-    dispatch(app.container, button(app, 'Chọn lại'), 'click')
-    await until(() => dialogs(app).length === 1 && path(app) === '/', 'reopen on /')
+    assert.equal(button(app, 'Chọn lại'), undefined)
   } finally { await app.stop() }
   app = await boot()
   try {
@@ -54,14 +53,15 @@ test('UI-11 (owner 29/11/2026): / is always the entry screen, "Tìm phòng" goes
 })
 
 for (const path of ['/phong/12', '/dang-nhap', '/quen-mat-khau?token=example']) {
-  test(`UI-11: direct ${path} never opens the entry overlay; explicit Choose again goes home`, async () => {
+  test(`UI-11: direct ${path} never opens the entry overlay; manager entry is remembered`, async () => {
     storage()
     const app = await boot(path)
     try {
       assert.equal(dialogs(app).length, 0)
-      dispatch(app.container, button(app, 'Chọn lại'), 'click')
-      await until(() => dialogs(app).length === 1, 'home choices')
-      assert.equal(find(app.container, n => n.attributes['data-path'])[0].textContent, '/')
+      const entry = find(app.container, n => n.attributes['data-header-choice'] === 'entry')[0]
+      const manager = find(entry, n => n.tagName === 'A' && n.attributes.href === '/ql')[0]
+      dispatch(app.container, manager, 'click')
+      await until(() => store.get('rooms.entryChoice') === '/ql', 'remember manager')
     } finally { await app.stop() }
   })
 }

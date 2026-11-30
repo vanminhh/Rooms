@@ -256,3 +256,5 @@
   .layout-staff .workspace-header, .layout-staff .workspace-intro, .layout-staff .workspace-tabs, .layout-staff .workspace-skip { display: none; }
 }
 
+
+.rooms-theme .layout-main:has(> .public-contact-cta:last-child) { padding-bottom: 0; }

@@ -454,3 +454,42 @@
   flex-wrap: wrap;
   gap: 10px;
 }
+
+
+.rooms-theme .public-header {
+  min-height: 88px; gap: 32px; background: #f7f5ef; border-bottom-color: #9caf88; color: #0f2b26;
+}
+.public-header .rooms-brand-wordmark strong { font-size: 22px; color: #0f2b26; }
+.public-header .rooms-brand-wordmark small { font-size: 10px; color: #0f2b26; }
+.public-header :is(.rooms-nav a, .rooms-nav-group-toggle, .rooms-menu-toggle, [data-choice-option]) {
+  min-height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent; color: #0f2b26;
+  font: 600 18px/1.5 'Manrope', sans-serif;
+}
+.rooms-theme .public-header .rooms-nav .rooms-account-link.rooms-button--primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: max-content;
+  padding: 8px 16px; border-radius: 8px; background: #0f2b26; color: #f7f5ef; font-weight: 700;
+}
+.public-header .rooms-account-icon { width: 20px; height: 20px; flex: 0 0 20px; }
+.public-header .rooms-choice-chevron { width: 16px; height: 16px; flex: 0 0 16px; }
+.public-header [aria-expanded="true"] > .rooms-choice-chevron { transform: rotate(180deg); }
+.public-header .rooms-nav-group-list { padding: 8px; border: 1px solid #9caf88; border-radius: 0; background: #f7f5ef; box-shadow: none; }
+.public-header .rooms-nav-group-list [data-choice-option] {
+  display: flex; align-items: center; justify-content: flex-start; width: 100%; padding: 8px 12px; text-align: left;
+}
+.public-header .rooms-nav-group-list a.rooms-header-cta { color: #e8412c !important; }
+.public-header .rooms-nav-group-list [data-choice-option]:hover { background: #9caf88; color: #0f2b26; }
+.public-header .rooms-nav-group-toggle:hover { color: #e8412c; }
+.public-header [data-header-choice="language"] .rooms-nav-group-toggle:hover { color: #0f2b26; }
+.rooms-theme .rooms-footer nav { color: #f7f5ef; }
+.rooms-theme .rooms-footer { background: #0f2b26; color: #f7f5ef; }
+.rooms-theme .rooms-footer :is(h2, p, a, .rooms-footer-contact, .rooms-footer-bottom) { color: #f7f5ef; }
+.rooms-theme .rooms-footer-bottom { border-top-color: #f7f5ef; }
+@media (min-width: 1121px) {
+  .public-header .rooms-header-panel { justify-content: flex-end; gap: 24px; }
+}
+@media (max-width: 1120px) {
+  .rooms-theme .public-header { min-height: 76px; gap: 16px; }
+  .public-header .rooms-header-panel.is-open { grid-template-columns: 1fr; }
+  .public-header .rooms-nav-group-toggle { justify-content: flex-start; }
+  .public-header .rooms-nav-group-list { min-width: 0; margin-top: 4px; padding: 4px; }
+}

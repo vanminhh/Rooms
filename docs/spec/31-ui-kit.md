@@ -39,3 +39,5 @@ Since 08/11/2026 (owner, KIT-11) the shapes follow the Stitch mockups (`Artifact
 - Gallery photos include Đà Nẵng and Sài Gòn rooms as demo images; the product is Hà Nội only.
 - The logo mark is cropped from a 113 kB raster logo: slightly soft at header size, and on a first load the preloader may show before it arrives. A dedicated small SVG mark would fix both.
 - Review history: `Artifacts/reviews/2026-10-25-rooms-components-review.md`, `Artifacts/reviews/2026-10-25-rooms-emil-polish.md`, `Source/frontend/artifact_FE/approved/2026-10-26-header-logo-warm/REVIEW.md`.
+
+**KIT-09 / UI-11, owner decision B (30/11/2026).** The screen UI uses ivory #F7F5EF, sage #9CAF88, tomato #E8412C and deep green #0F2B26. The owner approved the exact reference colors including sage text on ivory and ivory labels on tomato. These pairs are exceptions to the previous body-text contrast target. Preserve the original chat palette and imagery. The public header groups the three entry choices, districts, viewing link and languages. Registration uses deep green.

@@ -299,3 +299,18 @@ body:has(.rooms-edit-dialog[open]) { overflow: hidden; }
 .rooms-uploader-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .rooms-uploader-actions .rooms-button { flex: 1 1 auto; min-height: 44px; padding: 8px 14px; justify-content: center; font-size: 12px; }
 
+
+.rooms-theme:where(:not(.app-chat)) {
+  --rooms-sand: #f7f5ef;
+  --rooms-paper: #f7f5ef;
+  --rooms-ink: #9caf88;
+  --rooms-text: #9caf88;
+  --rooms-muted: #9caf88;
+  --rooms-gold: #e8412c;
+  --rooms-accent-text: #9caf88;
+  --rooms-gold-text: #9caf88;
+  --rooms-line: #9caf88;
+  accent-color: var(--rooms-gold);
+}
+.rooms-theme:not(.app-chat) .rooms-button--primary:where(:not(.app-chat *)) { background-color: var(--rooms-gold); color: var(--rooms-paper); }
+.rooms-theme:not(.app-chat) ::selection { background: #e8412c; color: #f7f5ef; }

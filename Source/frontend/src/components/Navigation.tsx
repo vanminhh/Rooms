@@ -2,9 +2,9 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import './Navigation.css'
 
-export type RoomsLink = { label: string; href: string }
+export type RoomsLink = { label: string; href: string; onSelect?: () => void; action?: boolean }
 /** A header item that opens its links on click (KIT-15). */
-export type RoomsLinkGroup = { label: string; links: RoomsLink[] }
+export type RoomsLinkGroup = { label: string; links: RoomsLink[]; choice?: 'entry' | 'area' | 'contact' | 'language' }
 export type RoomsNavItem = RoomsLink | RoomsLinkGroup
 
 const isGroup = (item: RoomsNavItem): item is RoomsLinkGroup => 'links' in item
@@ -89,7 +89,7 @@ export function RoomsHeader({ links, currentPath, supplementalLinks = [], accoun
     <div className="workspace-tools" onClick={closeMenu}>{workspace.search}{action}</div>
   </header>
 
-  return <header ref={header} className="rooms-header" onKeyDown={event => {
+  return <header ref={header} className={links.some(item => isGroup(item) && item.choice) ? "rooms-header public-header" : "rooms-header"} onKeyDown={event => {
     if (event.key === 'Escape' && openGroup !== null) {
       header.current?.querySelector<HTMLButtonElement>(`[data-group="${CSS.escape(openGroup)}"]`)?.focus()
       setOpenGroup(null)
@@ -107,8 +107,8 @@ export function RoomsHeader({ links, currentPath, supplementalLinks = [], accoun
         {links.map(item => isGroup(item)
           ? <RoomsNavGroup key={`group-${item.label}`} group={item} currentPath={currentPath} open={openGroup === item.label}
             onToggle={() => setOpenGroup(value => value === item.label ? null : item.label)} onNavigate={closeMenu} />
-          : <a className={item.href === accountHref ? 'rooms-account-link' : undefined} key={`${item.label}-${item.href}`} href={item.href}
-            aria-current={matchesPath(item.href, currentPath) ? 'page' : undefined} onClick={closeMenu}>{item.label}</a>)}
+          : <a className={item.href === '/dang-ky' ? 'rooms-account-link rooms-button rooms-button--primary' : item.href === accountHref ? 'rooms-account-link' : undefined} key={`${item.label}-${item.href}`} href={item.href}
+            aria-current={matchesPath(item.href, currentPath) ? 'page' : undefined} onClick={closeMenu}>{item.href === '/dang-ky' && <svg className="rooms-account-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="7" r="4" /><path d="M2 21v-2a7 7 0 0 1 14 0v2M20 7v6m-3-3h6" /></svg>}{item.label}</a>)}
       </nav>
       {supplementalLinks.length > 0 && <nav className="rooms-nav rooms-nav--supplemental" aria-label={exploreLabel}>
         {supplementalLinks.map(link => <a key={`${link.label}-${link.href}`} href={link.href} onClick={closeMenu}>{link.label}</a>)}
@@ -123,13 +123,13 @@ function RoomsNavGroup({ group, currentPath, open, onToggle, onNavigate }: {
 }) {
   const listId = useId()
   const current = group.links.some(link => matchesPath(link.href, currentPath))
-  return <div className={current ? 'rooms-nav-group is-current' : 'rooms-nav-group'}>
+  return <div data-header-choice={group.choice} className={current ? 'rooms-nav-group is-current' : 'rooms-nav-group'}>
     <button type="button" className="rooms-nav-group-toggle" data-group={group.label} aria-expanded={open} aria-controls={listId} onClick={onToggle}>
-      {group.label}<span aria-hidden="true">{open ? '−' : '+'}</span>
+      {group.label}{group.choice ? <svg className="rooms-choice-chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 6l5 5 5-5" /></svg> : <span aria-hidden="true">{open ? '−' : '+'}</span>}
     </button>
     <ul id={listId} className="rooms-nav-group-list" hidden={!open}>
       {group.links.map(link => <li key={`${link.label}-${link.href}`}>
-        <a href={link.href} aria-current={matchesPath(link.href, currentPath) ? 'page' : undefined} onClick={onNavigate}>{link.label}</a>
+        {link.action ? <button type="button" data-choice-option="" onClick={() => { link.onSelect?.(); onNavigate() }}>{link.label}</button> : <a data-choice-option="" className={group.choice === 'contact' ? 'rooms-header-cta' : undefined} href={link.href} aria-current={matchesPath(link.href, currentPath) ? 'page' : undefined} onClick={() => { link.onSelect?.(); onNavigate() }}>{link.label}</a>}
       </li>)}
     </ul>
   </div>

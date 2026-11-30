@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import '../components'
-import { LanguageSwitch, RoomsButton, RoomsFooter, RoomsHeader } from '../components'
+import { useQuery } from '@tanstack/react-query'
+import { listPublicLocations, publicQueryKeys } from '../features/public/api'
+import type { RoomsNavItem } from '../components/Navigation'
+import type { EntryChoice } from '../features/public/entry-choice'
+import { RoomsFooter, RoomsHeader } from '../components'
 import { EntryScreen } from '../features/public/EntryScreen'
 import { readEntryChoice, saveEntryChoice } from '../features/public/entry-choice'
 import { useAuth } from '../app/auth-context'
@@ -27,20 +31,34 @@ export function PublicLayout() {
     : choice === '/'
       ? { label: t('auth.register'), href: '/dang-ky' }
       : { label: t('nav.login'), href: '/dang-nhap' }
-  const links = status === 'loading' ? [] : [{ label: t('nav.findRoom'), href: '/phong' }, account]
+  const locations = useQuery({ queryKey: [...publicQueryKeys.locations, lang], queryFn: listPublicLocations, enabled: !showEntry })
+  function remember(picked: EntryChoice) {
+    saveEntryChoice(picked)
+    setChoice(picked)
+  }
+  const links: RoomsNavItem[] = [
+    { choice: 'entry', label: t('nav.findRoom'), links: [
+      { label: t('nav.findRoom'), href: '/timphong', onSelect: () => remember('/') },
+      { label: t('nav.tenantEntry'), href: '/thue', onSelect: () => remember('/thue') },
+      { label: t('nav.staffEntry'), href: '/ql', onSelect: () => remember('/ql') },
+    ] },
+    { choice: 'area', label: t('nav.area'), links: locations.data?.length
+      ? locations.data.map(({ district }) => ({ label: district, href: '/phong?' + new URLSearchParams({ district }) }))
+      : [{ label: t('footer.viewAreas'), href: '/timphong#khu-vuc' }] },
+    { choice: 'contact', label: t('nav.contact'), links: [{ label: t('nav.bookViewing'), href: '/phong' }] },
+    { choice: 'language', label: t(lang === 'vi' ? 'nav.vietnamese' : 'nav.english'), links: [
+      { label: t('nav.vietnamese'), href: '', action: true, onSelect: () => setLang('vi') },
+      { label: t('nav.english'), href: '', action: true, onSelect: () => setLang('en') },
+    ] },
+    ...(status === 'loading' ? [] : [account]),
+  ]
 
   return <div className="rooms-theme" data-functional={pathname === '/timphong' ? undefined : ''} onClick={event => handleInternalLinkClick(event, navigate)}>
     <div inert={showEntry}>
     <RoomsHeader
       homeHref="/timphong"
       links={links}
-      supplementalLinks={[{ label: t('nav.area'), href: '/timphong#khu-vuc' }, { label: t('nav.contact'), href: '/timphong#lien-he' }]}
       accountHref={status === 'loading' ? undefined : account.href}
-      action={<div className="rooms-language-actions">
-        <RoomsButton variant="outline" onClick={() => navigate('/')}>{t('entry.chooseAgain')}</RoomsButton>
-        <LanguageSwitch value={lang} onChange={setLang} viLabel={t('nav.vietnamese')} enLabel={t('nav.english')} groupLabel={t('nav.language')} />
-        <a className="rooms-header-cta" href="/phong">{t('nav.bookViewing')}</a>
-      </div>}
       logoSrc="/images/rooms-logo.webp"
       homeLabel={t('nav.homeLabel')}
       closeLabel={t('nav.close')}
@@ -55,9 +73,6 @@ export function PublicLayout() {
       areaTitle={t('footer.areaTitle')} areaDescription={t('footer.areaDescription')}
       contactTitle={t('footer.contactTitle')} contactEmpty={t('footer.contactEmpty')} bottomLocation={t('footer.location')} />
     </div>
-    {showEntry && <EntryScreen videoSrc="/videos/rooms-entry.mp4" onChoose={picked => {
-      saveEntryChoice(picked)
-      setChoice(picked)
-    }} />}
+    {showEntry && <EntryScreen videoSrc="/videos/rooms-entry.mp4" onChoose={remember} />}
   </div>
 }

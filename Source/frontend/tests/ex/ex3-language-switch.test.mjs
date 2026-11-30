@@ -172,6 +172,7 @@ test('LOC-03, UI-12, FE-EX-09: public header changes without losing typed login 
   store.clear()
   const api = mod('shared/api.ts')
   api.setAccessToken(null)
+  api.setLanguage('vi')
   const calls = fakeFetch([
     { prefix: '/auth/refresh', handler: () => fail(401, 'UNAUTHENTICATED', 'Chưa đăng nhập') },
     { prefix: '/public/contact', handler: () => ok(null) },
@@ -190,7 +191,11 @@ test('LOC-03, UI-12, FE-EX-09: public header changes without losing typed login 
     await until(() => byName(app.container, 'phone'), 'login form')
     const phone = byName(app.container, 'phone')
     fill(app.container, phone, '0912345678')
-    const english = find(app.container, n => n.tagName === 'BUTTON' && n.textContent === 'English')[0]
+    const group = find(app.container, n => n.attributes['data-header-choice'] === 'language')[0]
+    const toggle = find(group, n => n.attributes['aria-expanded'] !== undefined)[0]
+    dispatch(app.container, toggle, 'click')
+    await until(() => toggle.attributes['aria-expanded'] === 'true', 'language options open')
+    const english = find(group, n => n.tagName === 'BUTTON' && n.attributes['data-choice-option'] !== undefined && n.textContent === 'English')[0]
     assert.ok(english, 'language switch in header')
     dispatch(app.container, english, 'click')
     await until(() => find(app.container, n => n.tagName === 'A' && n.textContent === 'Find a room').length > 0, 'English header')
