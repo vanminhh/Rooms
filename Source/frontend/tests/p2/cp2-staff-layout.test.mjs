@@ -106,7 +106,7 @@ function loadStaffLayout(user) {
 }
 
 // KIT-15 (owner 27/11/2026): the 18 Boss links are grouped by task; a manager loses only the Boss-only ones.
-const BOSS_ONLY = ['Nhân sự', 'Duyệt giá', 'Giao dịch ngân hàng', 'Nhật ký', 'Cài đặt']
+const BOSS_ONLY = ['Nhân sự', 'Tài khoản', 'Duyệt giá', 'Giao dịch ngân hàng', 'Nhật ký', 'Cài đặt'] // + D-52
 const BOSS_MENU = [
   { label: 'Tổng quan', href: '/ql' },
   { label: 'Nhà & phòng', links: [
@@ -130,21 +130,22 @@ const BOSS_MENU = [
   { label: 'Quản trị', links: [
     { label: 'Báo cáo', href: '/ql/bao-cao' },
     { label: 'Nhân sự', href: '/ql/nhan-su' },
+    { label: 'Tài khoản', href: '/ql/tai-khoan-nguoi-dung' }, // D-52
     { label: 'Nhật ký', href: '/ql/nhat-ky' },
     { label: 'Cài đặt', href: '/ql/cai-dat' },
   ] },
-  { label: 'Tài khoản', href: '/ql/tai-khoan' },
+  { label: 'Tài khoản của tôi', href: '/ql/tai-khoan' }, // D-52
 ]
 const MANAGER_MENU = BOSS_MENU.map(item => item.links ? { ...item, links: item.links.filter(link => !BOSS_ONLY.includes(link.label)) } : item)
 const flat = menu => menu.flatMap(item => item.links ?? [item])
 
-test('FE-P2-02/FE-P3-01/FE-P4-01/KIT-15: the Boss navigation model holds 18 links across overview, 4 groups and account', () => {
+test('FE-P2-02/FE-P3-01/FE-P4-01/KIT-15: the Boss navigation model holds 19 links across overview, 4 groups and account', () => {
   assert.deepEqual(loadStaffLayout({ role: 'BOSS', buildings: [] }), BOSS_MENU)
   assert.equal(BOSS_MENU.length, 6)
-  assert.equal(flat(BOSS_MENU).length, 18)
+  assert.equal(flat(BOSS_MENU).length, 19)
 })
 
-test('FE-P2-02/FE-P3-01/FE-P4-01/KIT-15: a manager sees the same groups minus the 5 Boss-only links (13 links)', () => {
+test('FE-P2-02/FE-P3-01/FE-P4-01/KIT-15: a manager sees the same groups minus the 6 Boss-only links (13 links)', () => {
   assert.deepEqual(loadStaffLayout({ role: 'MANAGER', buildings: [] }), MANAGER_MENU)
   assert.equal(flat(MANAGER_MENU).length, 13)
   assert.ok(!flat(MANAGER_MENU).some(item => BOSS_ONLY.includes(item.label)))

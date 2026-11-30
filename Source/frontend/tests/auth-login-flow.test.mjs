@@ -753,7 +753,7 @@ test('UI-13/KIT-15: staff rail opens the four sections and renders only the tabs
       const admin = () => find(app.container, n => n.tagName === 'NAV' && n.attributes['aria-label'] === 'Chức năng Quản trị')[0]
       await until(admin, 'admin section tabs')
       const tabs = find(admin(), n => n.tagName === 'A')
-      assert.deepEqual(tabs.map(n => n.textContent), session.startsWith('boss') ? ['Báo cáo', 'Nhân sự', 'Nhật ký', 'Cài đặt'] : ['Báo cáo'])
+      assert.deepEqual(tabs.map(n => n.textContent), session.startsWith('boss') ? ['Báo cáo', 'Nhân sự', 'Tài khoản', 'Nhật ký', 'Cài đặt'] : ['Báo cáo'])
       assert.equal(tabs[0].attributes['aria-current'], 'page')
       const quickNav = find(app.container, n => n.tagName === 'DIALOG')[0]
       quickNav.showModal = () => { quickNav.open = true }

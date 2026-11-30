@@ -54,11 +54,12 @@ export function StaffLayout() {
       { label: tr('Báo cáo'), href: '/ql/bao-cao' },
       ...(isBoss ? [
         { label: tr('Nhân sự'), href: '/ql/nhan-su' },
+        { label: tr('Tài khoản'), href: '/ql/tai-khoan-nguoi-dung' }, // D-52, ACC-01
         { label: tr('Nhật ký'), href: '/ql/nhat-ky' },
         { label: tr('Cài đặt'), href: '/ql/cai-dat' },
       ] : []),
     ] },
-    { label: tr('Tài khoản'), href: '/ql/tai-khoan' },
+    { label: tr('Tài khoản của tôi'), href: '/ql/tai-khoan' },
   ]
   const pageRoot = pathname.split('/').slice(0, 3).join('/').replace(/\/$/, '')
   const section = links.find((item): item is RoomsLinkGroup => 'links' in item && item.links.some(link => link.href === pageRoot))
@@ -80,7 +81,7 @@ export function StaffLayout() {
       closeLabel={t('nav.close')} mainNavLabel={t('nav.main')}
       workspace={{ icons: sectionIcons, search: <StaffQuickNav links={links} /> }}
       action={<><LanguageSwitch value={lang} toggle onChange={setLang} viLabel={t('nav.vietnamese')} enLabel={t('nav.english')} groupLabel={t('nav.language')} /><NotificationBell />
-        <a className="workspace-account" href="/ql/tai-khoan" aria-label={tr("Tài khoản")} aria-current={pageRoot === '/ql/tai-khoan' ? 'page' : undefined}>
+        <a className="workspace-account" href="/ql/tai-khoan" aria-label={tr("Tài khoản của tôi")} aria-current={pageRoot === '/ql/tai-khoan' ? 'page' : undefined}>
           <span className="workspace-avatar" aria-hidden="true">{avatar}</span>
           <span className="workspace-person">{user?.fullName}<small>{isBoss ? 'Boss' : tr('Quản lý')}</small></span>
         </a>

@@ -34,6 +34,7 @@ import { StaffAccountPage } from '../pages/staff/StaffAccountPage'
 import { BuildingsPage } from '../pages/staff/BuildingsPage'
 import { BuildingDetailPage } from '../pages/staff/BuildingDetailPage'
 import { ManagersPage } from '../pages/staff/ManagersPage'
+import { AccountsPage } from '../pages/staff/AccountsPage'
 import { RoomsPage } from '../pages/staff/RoomsPage'
 import { PricesPage } from '../pages/staff/PricesPage'
 import { ApprovalsPage } from '../pages/staff/ApprovalsPage'
@@ -125,6 +126,7 @@ export const routes: RouteObject[] = [
           { path: 'nhat-ky', element: <AuditPage /> },
           { path: 'cai-dat', element: <SettingsPage /> },
           { path: 'nhan-su', element: <ManagersPage /> },
+          { path: 'tai-khoan-nguoi-dung', element: <AccountsPage /> }, // D-52, ACC-01
           { path: 'duyet-gia', element: <ApprovalsPage /> },
           { path: 'giao-dich', element: <BankTransactionsPage /> },
         ] },

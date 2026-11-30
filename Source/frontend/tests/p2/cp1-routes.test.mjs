@@ -73,6 +73,7 @@ function compileRoutes() {
     '../pages/staff/BuildingsPage': stub('BuildingsPage'),
     '../pages/staff/BuildingDetailPage': stub('BuildingDetailPage'),
     '../pages/staff/ManagersPage': stub('ManagersPage'),
+    '../pages/staff/AccountsPage': stub('AccountsPage'), // D-52
     '../pages/staff/RoomsPage': stub('RoomsPage'),
     '../pages/staff/PricesPage': stub('PricesPage'),
     '../pages/staff/ApprovalsPage': stub('ApprovalsPage'),
@@ -202,7 +203,7 @@ test('FE-P5-01: direct URLs are reachable only by the intended roles', () => {
   for (const [area, group, paths, allowed] of [
     [tenant, tenant.children[0], ['thong-bao', 'yeu-cau', 'yeu-cau/:id'], ['TENANT']],
     [staff, staff.children[0], ['thong-bao', 'yeu-cau', 'bao-cao'], ['MANAGER', 'BOSS']],
-    [staff, boss, ['nhat-ky', 'cai-dat'], ['BOSS']],
+    [staff, boss, ['nhat-ky', 'cai-dat', 'tai-khoan-nguoi-dung'], ['BOSS']], // + ACC-01
   ]) {
     for (const path of paths) {
       assert.ok(group.children.some(r => r.path === path), path)

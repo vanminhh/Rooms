@@ -1,0 +1,34 @@
+/* D-52: the Boss's account page; kit tokens only (KIT-07). */
+.rooms-theme .accounts-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; align-items: end; margin-bottom: 24px; }
+.rooms-theme .accounts-filters > .rooms-field:first-child { grid-column: 1 / -1; }
+.rooms-theme .accounts-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.rooms-theme .accounts-state { display: grid; gap: 12px; justify-items: start; }
+.rooms-theme .accounts-table-wrap { overflow-x: auto; border: 1px solid var(--rooms-line); background: var(--rooms-paper); }
+.rooms-theme .accounts-table { width: 100%; border-collapse: collapse; color: var(--rooms-text); font-size: 14px; }
+.rooms-theme .accounts-table th,
+.rooms-theme .accounts-table td { padding: 10px 14px; border-bottom: 1px solid var(--rooms-line); text-align: start; vertical-align: middle; overflow-wrap: anywhere; }
+.rooms-theme .accounts-table th { font-weight: 600; white-space: nowrap; }
+.rooms-theme .accounts-table td:first-child { width: 1%; white-space: nowrap; }
+.rooms-theme .accounts-table tr[aria-current='true'] td { background: var(--rooms-sand); font-weight: 600; }
+.rooms-theme .accounts-pager { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 16px; }
+.rooms-theme .accounts-detail { display: grid; gap: 20px; margin-top: 32px; padding: 20px; border: 1px solid var(--rooms-line); background: var(--rooms-paper); scroll-margin-top: 96px; }
+.rooms-theme .accounts-detail-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.rooms-theme .accounts-detail-head h2,
+.rooms-theme .accounts-detail-head h3 { margin: 0; color: var(--rooms-text); overflow-wrap: anywhere; }
+.rooms-theme .accounts-detail-head h2 span { font-weight: 400; }
+.rooms-theme .accounts-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 24px; margin: 0; }
+.rooms-theme .accounts-facts div { min-width: 0; }
+.rooms-theme .accounts-facts dt { font-size: 13px; color: var(--rooms-muted); }
+.rooms-theme .accounts-facts dd { margin: 2px 0 0; color: var(--rooms-text); overflow-wrap: anywhere; }
+.rooms-theme .accounts-history { display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid var(--rooms-line); }
+.rooms-theme .accounts-history-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.rooms-theme .accounts-history-list > li { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--rooms-line); }
+.rooms-theme .accounts-history-list > li > div { min-width: 0; flex: 1 1 240px; }
+.rooms-theme .accounts-history-title { margin: 0; color: var(--rooms-text); overflow-wrap: anywhere; }
+.rooms-theme .accounts-history-changes { margin: 6px 0 0; padding-inline-start: 18px; color: var(--rooms-text); font-size: 14px; overflow-wrap: anywhere; }
+.rooms-theme .accounts-issued { display: grid; gap: 12px; justify-items: start; padding: 20px; border-left: 4px solid var(--rooms-ink); background: var(--rooms-paper); color: var(--rooms-text); }
+.rooms-theme .accounts-issued:focus-visible { outline: var(--rooms-focus-ring); outline-offset: 4px; }
+.rooms-theme .accounts-issued p { margin: 0; overflow-wrap: anywhere; }
+.rooms-theme .accounts-password { font-size: 22px; font-weight: 600; letter-spacing: 0.04em; user-select: all; }
+.rooms-theme .accounts-form { display: grid; gap: 16px; }
+.rooms-theme .accounts-hint { margin: 0; font-size: 14px; color: var(--rooms-text); }

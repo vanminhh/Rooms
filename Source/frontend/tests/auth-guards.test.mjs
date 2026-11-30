@@ -394,10 +394,10 @@ const staffMenu = boss => [
   ] },
   { label: 'Quản trị', links: [
     { label: 'Báo cáo', href: '/ql/bao-cao' },
-    ...(boss ? [{ label: 'Nhân sự', href: '/ql/nhan-su' }] : []),
+    ...(boss ? [{ label: 'Nhân sự', href: '/ql/nhan-su' }, { label: 'Tài khoản', href: '/ql/tai-khoan-nguoi-dung' }] : []), // D-52
     ...(boss ? [{ label: 'Nhật ký', href: '/ql/nhat-ky' }, { label: 'Cài đặt', href: '/ql/cai-dat' }] : []),
   ] },
-  { label: 'Tài khoản', href: '/ql/tai-khoan' },
+  { label: 'Tài khoản của tôi', href: '/ql/tai-khoan' }, // D-52
 ]
 
 // FE-P3-01: contracts and vehicle lookup bring the Boss menu to 10 items; a manager gets the same menu minus
@@ -424,7 +424,7 @@ test('Q2-A, FE-P3-01, KIT-15: StaffLayout grouped menu follows role (manager: no
   assert.ok(find(find(root, n => n.type === 'main'), n => n.type === fakes.Outlet))
 })
 
-test('Q2-A, FE-P3-01, FE-P4-01, KIT-15: a Boss gets all 18 links in the 4 groups, including Nhân sự, Duyệt giá and Giao dịch ngân hàng', () => {
+test('Q2-A, FE-P3-01, FE-P4-01, KIT-15: a Boss gets all 19 links in the 4 groups, including Nhân sự, Duyệt giá and Giao dịch ngân hàng', () => {
   const { exports, fakes } = loadLayout('../src/layouts/StaffLayout.tsx', { auth: { status: 'ready', user: { role: 'BOSS', buildings: [] } } })
   const header = headerOf(exports.StaffLayout(), fakes)
   assert.deepEqual(header.props.links, staffMenu(true))
@@ -610,6 +610,7 @@ test('AUTH-06 / T3 / FE-P2-01: routes wire guards and layouts (tenant area TENAN
     '../pages/staff/BuildingsPage': stub('BuildingsPage'),
     '../pages/staff/BuildingDetailPage': stub('BuildingDetailPage'),
     '../pages/staff/ManagersPage': stub('ManagersPage'),
+    '../pages/staff/AccountsPage': stub('AccountsPage'), // D-52
     '../pages/staff/RoomsPage': stub('RoomsPage'),
     '../pages/staff/PricesPage': stub('PricesPage'),
     '../pages/staff/ApprovalsPage': stub('ApprovalsPage'),
@@ -697,6 +698,7 @@ test('AUTH-06 / T3 / FE-P2-01: routes wire guards and layouts (tenant area TENAN
   assert.deepEqual(bossGroup.element.props.allow, ['BOSS'])
   const byBossPath = Object.fromEntries(bossGroup.children.map(r => [r.path, r.element.type]))
   assert.equal(byBossPath['nhan-su'], mods['../pages/staff/ManagersPage'].ManagersPage)
+  assert.equal(byBossPath['tai-khoan-nguoi-dung'], mods['../pages/staff/AccountsPage'].AccountsPage) // ACC-01
   assert.equal(byBossPath['duyet-gia'], mods['../pages/staff/ApprovalsPage'].ApprovalsPage)
   // CP-6: the two account pages live inside their own role area and layout (AUTH-06, AUTH-09)
   const tenantAccount = tenantArea.children[0].children.find(r => r.path === 'tai-khoan')
