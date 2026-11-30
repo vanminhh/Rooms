@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min, NotContains } from 'class-validator';
+import { IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, NotContains, ValidateIf } from 'class-validator';
+import { ACCOUNT_PHONE_RE } from '../../../common/deleted-account.js';
 import { PaginationQuery } from '../../../common/pagination.js';
 
 // ACC-01..ACC-03 (D-52): the Boss's account list.
@@ -35,4 +36,26 @@ export class AccountIdParamsDto {
   @Min(1, { message: 'Mã tài khoản không hợp lệ' })
   @Max(2147483647, { message: 'Mã tài khoản không hợp lệ' })
   id!: number;
+}
+
+// ACC-04, ACC-05. undefined = leave as is; `email: null` clears it (not for a GUEST, checked in the service).
+export class UpdateAccountDto {
+  @ValidateIf((_object, value) => value !== undefined) // null is refused, not ignored
+  @IsString({ message: 'Vui lòng nhập họ và tên' })
+  @Matches(/\S/, { message: 'Vui lòng nhập họ và tên' })
+  @MaxLength(100, { message: 'Họ và tên tối đa 100 ký tự' })
+  fullName?: string;
+
+  @ValidateIf((_object, value) => value !== undefined) // null is refused, not ignored
+  @Matches(ACCOUNT_PHONE_RE, { message: 'Số điện thoại không hợp lệ' })
+  phone?: string;
+
+  @ValidateIf((_object, value) => value !== undefined && value !== null)
+  @IsEmail({}, { message: 'Email không hợp lệ' })
+  @MaxLength(255, { message: 'Email không hợp lệ' })
+  email?: string | null;
+
+  @ValidateIf((_object, value) => value !== undefined) // null is refused, not ignored
+  @IsBoolean({ message: 'Trạng thái tài khoản không hợp lệ' })
+  isActive?: boolean;
 }

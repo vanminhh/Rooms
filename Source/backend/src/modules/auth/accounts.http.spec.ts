@@ -9,7 +9,9 @@ import { MustChangePasswordGuard } from '../../common/guards/must-change-passwor
 import { RolesGuard } from '../../common/guards/roles.guard.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { AccountsController } from './accounts.controller.js';
+import { AuditService } from '../audit/audit.service.js';
 import { AccountsService } from './accounts.service.js';
+import { OtpService } from './otp.service.js';
 import { TokenService } from './token.service.js';
 
 // D-52, ACC-01..ACC-03 over HTTP. Only the database is faked; Nest routing, DTO validation, guards, the error filter and
@@ -44,6 +46,7 @@ describe('ACC-01..ACC-03 accounts HTTP', () => {
       imports: [JwtModule.register({})],
       controllers: [AccountsController],
       providers: [AccountsService, TokenService, { provide: PrismaService, useValue: db },
+        { provide: AuditService, useValue: { log: vi.fn() } }, { provide: OtpService, useValue: { lock: vi.fn(), send: vi.fn() } },
         { provide: APP_GUARD, useClass: JwtAuthGuard }, { provide: APP_GUARD, useClass: MustChangePasswordGuard }, { provide: APP_GUARD, useClass: RolesGuard }],
     }).compile();
     app = moduleRef.createNestApplication(); configureApp(app); await app.init(); tokens = moduleRef.get(TokenService);
@@ -53,6 +56,8 @@ describe('ACC-01..ACC-03 accounts HTTP', () => {
 
   const bearer = async (id: number, role: 'BOSS' | 'MANAGER' | 'TENANT') => `Bearer ${await tokens.signAccessToken({ id, role } as never)}`;
   const get = (path: string) => request(app.getHttpServer()).get('/api/v1/accounts' + path);
+  const patch = async (body: unknown, role: 'BOSS' | 'MANAGER' = 'BOSS') =>
+    request(app.getHttpServer()).patch('/api/v1/accounts/37').set('Authorization', await bearer(role === 'BOSS' ? 1 : 2, role)).send(body as object);
 
   it('ACC-01: no token -> 401; a manager and a tenant -> 403 FORBIDDEN, the list is never read', async () => {
     expect((await get('')).status).toBe(401);
@@ -103,5 +108,28 @@ describe('ACC-01..ACC-03 accounts HTTP', () => {
     expect(res.body.error.code).toBe('VALIDATION_FAILED');
     expect(res.body.error.fields).toHaveProperty(field);
     expect(db.user.findMany).not.toHaveBeenCalled();
+  });
+
+  it('ACC-01: a manager cannot PATCH an account (403)', async () => {
+    const res = await patch({ isActive: false }, 'MANAGER');
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+  });
+
+  it.each([
+    [{ phone: '0012345678' }, 'phone'],
+    [{ phone: null }, 'phone'],
+    [{ fullName: '   ' }, 'fullName'],
+    [{ fullName: null }, 'fullName'],
+    [{ email: 'not-an-email' }, 'email'],
+    [{ isActive: 'false' }, 'isActive'],
+    [{ isActive: null }, 'isActive'],
+    [{ role: 'BOSS' }, 'role'],
+    [{ passwordHash: 'x' }, 'passwordHash'],
+  ])('ACC-04 / G-04 / ACC-08: PATCH %j -> VALIDATION_FAILED on fields.%s', async (body, field) => {
+    const res = await patch(body);
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    expect(res.body.error.fields).toHaveProperty(field);
   });
 });

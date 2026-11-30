@@ -1,15 +1,28 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  HttpException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import type { ContractStatus, Prisma, Role } from '@prisma/client';
 import {
   DELETED_ACCOUNT_PASSWORD_HASH,
   GOOGLE_ONLY_PASSWORD_HASH,
   PENDING_TENANT_PASSWORD_HASH,
 } from '../../common/crypto/password.js';
+import { isUniqueOn } from '../../common/errors/db-errors.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
+import { mailLocale } from '../../common/i18n/locale.js';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { pageParams, paginated, type Paginated } from '../../common/pagination.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
-import type { AccountsQueryDto } from './dto/accounts.dto.js';
+import { lockViewingMapping } from '../../common/viewings/viewing-lock.js';
+import { AuditService } from '../audit/audit.service.js';
+import type { AccountsQueryDto, UpdateAccountDto } from './dto/accounts.dto.js';
+import { OtpService } from './otp.service.js';
 
 // ACC-02: the five columns the owner asked for; the row number (STT) is the page's.
 export interface AccountRow {
@@ -90,7 +103,13 @@ export const toAccountRow = (u: Prisma.UserGetPayload<{ select: typeof ROW_SELEC
 
 @Injectable()
 export class AccountsService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(AccountsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly otp: OtpService,
+  ) {}
 
   async list(user: AuthUser, query: AccountsQueryDto): Promise<Paginated<AccountRow>> {
     assertBoss(user);
@@ -118,6 +137,72 @@ export class AccountsService {
     const row = await this.prisma.user.findUnique({ where: { id }, include: DETAIL_INCLUDE });
     if (!row) throw new NotFoundException(ErrorCode.NOT_FOUND);
     return toDetail(row);
+  }
+
+  // ACC-04 edit, ACC-05 lock / unlock; ACC-09 audit and re-check under the row lock.
+  async update(actor: AuthUser, id: number, dto: UpdateAccountDto, ip?: string): Promise<AccountDetailView> {
+    assertBoss(actor);
+    const email = dto.email === undefined ? undefined : dto.email === null ? null : dto.email.trim().toLowerCase();
+    let codeTo: { email: string; lang: ReturnType<typeof mailLocale> } | null = null;
+    try {
+      await this.prisma.$transaction(async tx => {
+        // Same order as register() and the manager deactivation: phone, email, viewing mapping, then the row.
+        if (dto.phone !== undefined) await this.otp.lock(tx, `phone:${dto.phone}`);
+        if (email) await this.otp.lock(tx, `email:${email}`);
+        if (dto.isActive !== undefined) await lockViewingMapping(tx, true); // a manager's buildings fall back to the Boss
+        await tx.$queryRaw`SELECT id FROM users WHERE id = ${id} FOR UPDATE`;
+        const current = await tx.user.findUnique({ where: { id } });
+        if (!current) throw new NotFoundException(ErrorCode.NOT_FOUND);
+        if (current.role === 'BOSS') throw new ForbiddenException(ErrorCode.FORBIDDEN);
+        if (isDeletedAccount(current)) throw new ConflictException(ErrorCode.CONFLICT_STATE);
+
+        const data: Prisma.UserUpdateInput = {};
+        const before: Record<string, string | null> = {};
+        const after: Record<string, string | null> = {};
+        const change = (field: 'fullName' | 'phone' | 'email', value: string | null | undefined) => {
+          if (value === undefined || value === current[field]) return;
+          data[field] = value as never;
+          before[field] = current[field];
+          after[field] = value;
+        };
+        change('fullName', dto.fullName?.trim());
+        change('phone', dto.phone);
+        if (email === null && current.role === 'GUEST' && current.email !== null) {
+          // AUTH-11: a guest signs in and recovers its password through its email.
+          throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { email: 'Tài khoản khách phải có email' } });
+        }
+        change('email', email);
+        if ('email' in after) {
+          data.emailVerifiedAt = null;
+          // A-35: only a guest has a page to enter the code (AUTH-12, /xac-minh-email).
+          if (after.email && current.role === 'GUEST') codeTo = { email: after.email, lang: mailLocale(current) };
+        }
+        if (Object.keys(after).length > 0) {
+          await tx.user.update({ where: { id }, data });
+          await this.audit.log(actor.id, 'user.update', 'user', id, before, after, ip, tx);
+        }
+
+        if (dto.isActive !== undefined && dto.isActive !== current.isActive) {
+          await tx.user.update({ where: { id }, data: { isActive: dto.isActive } });
+          if (!dto.isActive) {
+            const now = new Date();
+            await tx.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: now } });
+            await tx.passwordResetToken.updateMany({ where: { userId: id, usedAt: null }, data: { usedAt: now } });
+          }
+          await this.audit.log(actor.id, dto.isActive ? 'user.unlock' : 'user.lock', 'user', id,
+            { isActive: current.isActive }, { isActive: dto.isActive }, ip, tx);
+        }
+      });
+    } catch (e) {
+      if (isUniqueOn(e, 'phone')) throw new ConflictException({ code: ErrorCode.PHONE_TAKEN, fields: { phone: 'Số điện thoại đã có tài khoản khác' } });
+      if (isUniqueOn(e, 'email')) throw new ConflictException({ code: ErrorCode.EMAIL_TAKEN, fields: { email: 'Email đã được dùng cho tài khoản khác' } });
+      throw e;
+    }
+    const target = codeTo as { email: string; lang: ReturnType<typeof mailLocale> } | null;
+    // ACC-04: the edit stands even if the mail fails; no IP limit, the Boss is not the one asking for codes.
+    if (target) void this.otp.send(target.email, undefined, target.lang).catch((e: unknown) =>
+      this.logger.warn(`Verification code not sent after an account edit (${e instanceof HttpException ? JSON.stringify(e.getResponse()) : 'error'})`));
+    return this.detail(actor, id);
   }
 }
 

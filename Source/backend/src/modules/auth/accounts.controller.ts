@@ -1,8 +1,8 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Body, Controller, Get, Ip, Param, Patch, Query } from '@nestjs/common';
 import { CurrentUser, type AuthUser, Roles } from '../../common/guards/auth.decorators.js';
 import type { Paginated } from '../../common/pagination.js';
 import { AccountsService, type AccountDetailView, type AccountRow } from './accounts.service.js';
-import { AccountIdParamsDto, AccountsQueryDto } from './dto/accounts.dto.js';
+import { AccountIdParamsDto, AccountsQueryDto, UpdateAccountDto } from './dto/accounts.dto.js';
 
 // ACC-01 (D-52): Boss only. Looking writes no audit (ACC-09).
 @Controller('accounts')
@@ -19,5 +19,17 @@ export class AccountsController {
   @Get(':id')
   detail(@CurrentUser() user: AuthUser, @Param() params: AccountIdParamsDto): Promise<AccountDetailView> {
     return this.accounts.detail(user, params.id);
+  }
+
+  // ACC-04 edit name / phone / email, ACC-05 lock / unlock.
+  @Roles('BOSS')
+  @Patch(':id')
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param() params: AccountIdParamsDto,
+    @Body() dto: UpdateAccountDto,
+    @Ip() ip: string,
+  ): Promise<AccountDetailView> {
+    return this.accounts.update(user, params.id, dto, ip);
   }
 }
