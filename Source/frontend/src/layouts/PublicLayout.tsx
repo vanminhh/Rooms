@@ -46,7 +46,7 @@ export function PublicLayout() {
       ? locations.data.map(({ district }) => ({ label: district, href: '/phong?' + new URLSearchParams({ district }) }))
       : [{ label: t('footer.viewAreas'), href: '/timphong#khu-vuc' }] },
     { label: t('nav.contact'), href: '#lien-he' },
-    { label: t(lang === 'vi' ? 'nav.english' : 'nav.vietnamese'), href: '', action: true, onSelect: () => setLang(lang === 'vi' ? 'en' : 'vi') },
+    { label: t(lang === 'vi' ? 'nav.vietnamese' : 'nav.english'), href: '', action: true, onSelect: () => setLang(lang === 'vi' ? 'en' : 'vi') },
     ...(status === 'loading' ? [] : [account]),
   ]
 

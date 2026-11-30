@@ -192,15 +192,16 @@ test('LOC-03, UI-12, FE-EX-09: public header changes without losing typed login 
     await until(() => byName(app.container, 'phone'), 'login form')
     const phone = byName(app.container, 'phone')
     fill(app.container, phone, '0912345678')
-    const english = find(app.container, n => n.tagName === 'BUTTON' && n.textContent === 'English')[0]
-    assert.ok(english, 'language switch in header')
-    dispatch(app.container, english, 'click')
+    const vietnamese = find(app.container, n => n.tagName === 'BUTTON' && n.textContent === 'Tiếng Việt')[0]
+    assert.ok(vietnamese, 'header shows current Vietnamese language')
+    dispatch(app.container, vietnamese, 'click')
     await until(() => find(app.container, n => n.tagName === 'A' && n.textContent === 'Find a room').length > 0, 'English header')
     assert.equal(byName(app.container, 'phone'), phone)
     assert.equal(phone.value, '0912345678')
     assert.equal(store.get('rooms.lang'), 'en')
-    const vietnamese = find(app.container, n => n.tagName === 'BUTTON' && n.textContent === 'Tiếng Việt')[0]
-    dispatch(app.container, vietnamese, 'click')
+    const english = find(app.container, n => n.tagName === 'BUTTON' && n.textContent === 'English')[0]
+    assert.ok(english, 'header shows current English language')
+    dispatch(app.container, english, 'click')
     await until(() => store.get('rooms.lang') === 'vi', 'Vietnamese restored in one click')
     assert.equal(calls.filter(c => c.method === 'PATCH').length, 0)
   } finally {

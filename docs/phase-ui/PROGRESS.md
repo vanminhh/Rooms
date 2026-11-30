@@ -154,3 +154,9 @@
 - Contact links directly to the current page footer. The language button displays the destination language and toggles in one click. Listed all three building addresses from the project seed and aligned the upper separator with the lower footer rule.
 - Manual check: visit /timphong, use Contact, compare both rules and the three addresses, then switch to English and back. On /dang-nhap, a typed phone number should survive both switches.
 - Lint and production build passed. Four checks in the full run still expected old navigation, address markup or an implicit initial locale. After updating the expectations, the three affected files passed 58/58. The footer address test also passed.
+
+## 30/11/2026 — Current language on the public header (UI-11, LOC-03)
+
+- The button shows the active language. Click Tiếng Việt to switch to English, or English to switch back to Vietnamese.
+- Updated PublicLayout.tsx and ex3-language-switch.test.mjs. Lint and production build passed. Frontend component suite passed 1127/1127.
+- Manual check: on /timphong, click the language button twice and check both the page and its label after each click.
