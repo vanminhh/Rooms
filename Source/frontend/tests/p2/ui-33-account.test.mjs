@@ -15,7 +15,7 @@ const forms = read('src/features/auth/ProfileForm.tsx')
 const css = read('src/features/auth/account.css')
 
 test('UI-33 · AUTH-09: tenant page = email card then password card, no public contact', () => {
-  for (const needle of ['<SectionHeading>Tài khoản</SectionHeading>', 'Thông tin tài khoản', 'Cập nhật địa chỉ email để nhận thông báo từ ROOMS.', '<EmailForm />', 'Đổi mật khẩu', 'Cập nhật mật khẩu để bảo vệ tài khoản của bạn.'])
+  for (const needle of ['<h1>Tài khoản</h1>', 'Thông tin tài khoản', 'Cập nhật địa chỉ email để nhận thông báo từ ROOMS.', '<EmailForm />', 'Đổi mật khẩu', 'Cập nhật mật khẩu để bảo vệ tài khoản của bạn.'])
     assert.ok(tenant.includes(needle), `tenant page is missing ${needle}`)
   assert.ok(tenant.indexOf('<EmailForm />') < tenant.indexOf('<ChangePasswordForm'), 'email card first (mockup 06)')
   assert.ok(!tenant.includes('PublicContactForm'))

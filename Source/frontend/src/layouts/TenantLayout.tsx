@@ -5,6 +5,7 @@ import { useSignOut } from '../features/auth/useSignOut'
 import { useI18n } from '../shared/i18n'
 import { handleInternalLinkClick } from './internal-links'
 import './layouts.css'
+import './tenant.css'
 
 export function TenantLayout() {
   const navigate = useNavigate()
@@ -12,10 +13,10 @@ export function TenantLayout() {
   const { signOut, signingOut } = useSignOut()
   const { lang, setLang, t } = useI18n()
 
-  return <div className="rooms-theme layout-site" data-functional={pathname.endsWith('/in') ? undefined : ''} onClick={event => handleInternalLinkClick(event, navigate)}>
+  return <div className="rooms-theme layout-site layout-tenant" data-functional={pathname.endsWith('/in') ? undefined : ''} onClick={event => handleInternalLinkClick(event, navigate)}>
     <RoomsHeader
       homeHref="/thue"
-      currentPath={pathname}
+      currentPath={pathname.startsWith('/toi/lich-hen/') ? '/toi' : pathname.replace(/\/$/, '')}
       logoSrc="/images/rooms-logo.webp"
       links={[
         { label: t('nav.overview'), href: '/thue' },

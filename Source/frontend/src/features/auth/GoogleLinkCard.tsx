@@ -32,7 +32,7 @@ export function GoogleLinkCard() {
     }
   }
 
-  return <ElevatedCard className="auth-account-card">
+  return <ElevatedCard className="auth-account-card tenant-panel">
     <header className="auth-account-card-heading">
       <h3 id="account-google-title">{t('account.google.title')}</h3>
       <p>{user.googleLinked ? t('account.google.linked') : t('account.google.notLinked')}</p>

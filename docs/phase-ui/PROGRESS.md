@@ -1,5 +1,13 @@
 # Phase UI · Tiến độ
 
+## 01/12/2026 · Bảy mục người thuê (UI-02/03/07, KIT-16, LOC-01)
+
+- Tổng quan đặt hợp đồng và hóa đơn cần trả ở đầu trang. Thông báo chưa đọc và yêu cầu đang mở là hai thẻ dẫn đến danh sách tương ứng. Điện nước hiển thị theo hợp đồng đang chọn. Trang phân biệt hợp đồng hiện tại và hợp đồng lịch sử khi đổi phòng.
+- Danh sách và chi tiết Hợp đồng, Hóa đơn ưu tiên tên tòa/phòng, trạng thái, tiền và ngày. Mục Thông báo phân biệt dòng chưa đọc. Mục Yêu cầu tách nút báo sự cố, bộ lọc, tiến trình và phản hồi của quản lý. Tài khoản nhóm thông tin cá nhân, email, mật khẩu và Google. Lịch hẹn làm nổi bật tòa, phòng, thời gian và trạng thái. Người thuê mở lịch ở `/toi` hoặc vào thẳng chi tiết vẫn thấy menu cổng thuê.
+- Tệp giao diện chính nằm trong `src/pages/tenant/`, `src/pages/guest/GuestHomePage.tsx`, `GuestViewingPage.tsx`, `src/layouts/{TenantLayout,GuestLayout}.tsx` và `src/layouts/tenant.css`. Thẻ dùng chung cập nhật trong `features/{contracts,invoices,requests,auth}/`. Các nhãn mới có tiếng Việt và tiếng Anh.
+- Chủ dự án tự kiểm thử. Có thể kiểm tay bằng tài khoản người thuê ở `/thue`, chuyển lần lượt qua bảy mục, mở một hợp đồng, một hóa đơn và một lịch hẹn. Kiểm tra mục đang chọn, thao tác chính và bố cục ở màn hình điện thoại.
+- Frontend lint đạt. Build hoàn tất trong 25,82 giây, 1.374 module, có cảnh báo kích thước bundle trên 500 kB. `git diff --check` đạt. Chưa kiểm tra trực quan với tài khoản người thuê.
+
 ## 28/11/2026 · Popup chỉnh sửa trong khu quản lý (UI-13, KIT-05, KIT-07)
 
 - Nút Sửa trên phòng, tòa, dịch vụ của tòa, người ở, xe và dịch vụ hợp đồng mở cùng một kiểu hộp thoại. Tiêu đề sửa phòng có cả tên tòa trong chế độ xem nhiều tòa. Boss sửa toàn bộ thông tin tòa, Quản lý sửa tiện ích và mô tả theo BLD-02. Đăng ký xe dùng chung biểu mẫu với sửa xe nên cũng mở trong popup.

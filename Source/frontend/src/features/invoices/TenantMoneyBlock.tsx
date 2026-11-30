@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { ElevatedCard, FormError, Spinner } from '../../components'
+import { ElevatedCard, FormError, RoomsButton, Spinner } from '../../components'
 import { formatDate } from '../../shared/formatters'
 import { useI18n } from '../../shared/i18n'
 import { getMyContract } from '../contracts/api'
@@ -15,12 +15,13 @@ export function TenantMoneyBlock({ contractId, scope }: { contractId: number; sc
   const invoices = useQuery({ queryKey: ['my-invoices', 'list', scope], queryFn: listMyInvoices })
   const contract = useQuery({ queryKey: ['my-contracts', 'detail', scope, contractId], queryFn: () => getMyContract(contractId) })
   const toPay = invoices.data?.data.filter(invoice => invoice.status === 'UNPAID') ?? []
-  return <ElevatedCard className="invoices-card"><h2>{t('tenantInvoices.toPay')}</h2>
+  return <ElevatedCard className="tenant-panel tenant-overview-money">
+    <div className="tenant-panel-head"><h2>{t('tenantInvoices.toPay')}</h2>
+      <Link className="tenant-link" to="/thue/hoa-don">{t('tenantInvoices.viewAll')}</Link></div>
     {contract.data?.nextBillingDate && <p>{t('tenantInvoices.nextBilling', { date: formatDate(contract.data.nextBillingDate) })}</p>}
     {invoices.isPending && <Spinner label={t('tenantInvoices.loading')} />}
-    {invoices.isError && <FormError>{invoices.error.message}</FormError>}
-    {invoices.isSuccess && (toPay.length === 0 ? <p>{t('tenantInvoices.nothingToPay')}</p>
+    {invoices.isError && <><FormError>{invoices.error.message}</FormError><RoomsButton variant="outline" onClick={() => void invoices.refetch()}>{t('contracts.retry')}</RoomsButton></>}
+    {invoices.isSuccess && (toPay.length === 0 ? <p className="tenant-payment-clear"><span aria-hidden="true">✓</span>{t('tenantInvoices.nothingToPay')}</p>
       : <div className="invoices-list">{toPay.map(invoice => <TenantInvoiceRow key={invoice.id} invoice={invoice} />)}</div>)}
-    <Link to="/thue/hoa-don">{t('tenantInvoices.viewAll')}</Link>
   </ElevatedCard>
 }

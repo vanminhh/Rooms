@@ -7,6 +7,7 @@ import { useI18n } from '../../shared/i18n'
 import { listOwnViewings } from '../../features/viewings/api'
 import { isUpcoming, viewingTime } from '../../features/viewings/time'
 import '../../features/viewings/viewings.css'
+import '../tenant/tenant-profile-viewings.css'
 
 export function GuestHomePage() {
   const { user } = useAuth()
@@ -16,20 +17,24 @@ function OwnViewings({ userId }: { userId: number }) {
   const { t, lang } = useI18n()
   const [page, setPage] = useState(1)
   const query = useQuery({ queryKey: ['own-viewings', userId, 'list', page], queryFn: () => listOwnViewings(page) })
-  return <div className="viewings-days">
-    <h1>{t('guest.title')}</h1>
-    {query.isPending ? <Spinner block label={t('common.loading')} /> : query.isError ? <div className="viewings-state">
+  return <div className="viewings-days tenant-page own-viewings">
+    <header className="tenant-page-head"><h1>{t('guest.title')}</h1></header>
+    {query.isPending ? <Spinner block label={t('common.loading')} /> : query.isError ? <ElevatedCard className="tenant-panel viewings-state">
       <FormError>{query.error.message}</FormError><RoomsButton onClick={() => void query.refetch()}>{t('common.retry')}</RoomsButton>
-    </div> : !query.data.data.length ? <div className="viewings-state">
+    </ElevatedCard> : !query.data.data.length ? <ElevatedCard className="viewings-state tenant-empty">
       <p>{t('guest.empty')}</p>
       <Link className="rooms-button rooms-button--primary" to="/phong">{t('nav.findRoom')}</Link>
-    </div>
+    </ElevatedCard>
       : <>{[true, false].map(upcoming => {
         const rows = query.data.data.filter(v => isUpcoming(v) === upcoming)
-        return rows.length ? <section key={String(upcoming)}><h2>{t(upcoming ? 'viewing.upcoming' : 'viewing.history')}</h2>
-          <div className="viewings-cards">{rows.map(v => <ElevatedCard key={v.id} className="viewings-card">
-            <Link to={`/toi/lich-hen/${v.id}`}>{t('viewing.room', { code: v.roomCode })} · {v.buildingName}</Link>
-            <p>{viewingTime(v, lang)}</p><StatusBadge tone={isUpcoming(v) ? 'reserved' : 'maintenance'}>{t(`viewing.status.${v.status}`)}</StatusBadge>
+        return rows.length ? <section key={String(upcoming)} className="own-viewings-group"><h2>{t(upcoming ? 'viewing.upcoming' : 'viewing.history')}</h2>
+          <div className="viewings-cards">{rows.map(v => <ElevatedCard key={v.id} className="viewings-card tenant-panel own-viewings-card">
+            <div className="tenant-panel-head viewings-card-head">
+              <h3><Link className="tenant-link" to={`/toi/lich-hen/${v.id}`}>{t('viewing.room', { code: v.roomCode })} · {v.buildingName}</Link></h3>
+              <StatusBadge tone={isUpcoming(v) ? 'reserved' : 'maintenance'}>{t(`viewing.status.${v.status}`)}</StatusBadge>
+            </div>
+            <p>{v.buildingAddress}</p>
+            <div className="own-viewing-time"><span>{t('viewing.day')}</span><strong>{viewingTime(v, lang)}</strong></div>
           </ElevatedCard>)}</div></section> : null
       })}</>}
     {query.data && query.data.meta.total > 20 && <nav className="viewings-actions" aria-label={t('guest.title')}>

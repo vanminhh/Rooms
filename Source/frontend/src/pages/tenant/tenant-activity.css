@@ -1,0 +1,98 @@
+/* Tenant inbox and requests share the portal panels and use full-width, keyboard-accessible rows. */
+.layout-tenant .tenant-activity-title,
+.layout-tenant .tenant-activity-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.layout-tenant .tenant-activity-list,
+.layout-tenant .tenant-request-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.layout-tenant .tenant-activity-list > li + li { border-top: 1px solid var(--rooms-line); }
+
+.layout-tenant .tenant-request-row,
+.layout-tenant .tenant-inbox .notifications-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  min-height: 64px;
+  padding: 14px 16px;
+  color: var(--rooms-text);
+  text-decoration: none;
+  border-radius: var(--rooms-radius-input);
+  overflow-wrap: anywhere;
+}
+
+.layout-tenant .tenant-request-row > span:first-child,
+.layout-tenant .tenant-notice-copy { display: grid; min-width: 0; gap: 4px; }
+.layout-tenant .tenant-request-row strong,
+.layout-tenant .tenant-notice-copy strong { font-size: 1rem; }
+.layout-tenant .tenant-activity-meta,
+.layout-tenant .tenant-request-row small,
+.layout-tenant .tenant-request-timeline time { font-size: .8125rem; font-weight: 500; color: var(--rooms-muted); }
+.layout-tenant .tenant-request-row .rooms-status { flex-shrink: 0; }
+.layout-tenant .tenant-inbox .notifications-item {
+  background: color-mix(in srgb, var(--rooms-line) 17%, var(--rooms-paper));
+  border-inline-start: 3px solid var(--rooms-text);
+  margin-block: 4px;
+}
+.layout-tenant .tenant-inbox .notifications-item--read { background: transparent; border-color: transparent; opacity: 1; }
+.layout-tenant .tenant-inbox .notifications-item--read .notifications-title { font-weight: 500; }
+.layout-tenant .tenant-notice-meta { flex-shrink: 0; display: grid; justify-items: end; gap: 5px; }
+.layout-tenant .tenant-notice-copy .notifications-body,
+.layout-tenant .tenant-request-description,
+.layout-tenant .tenant-request-response p { white-space: pre-line; max-width: 80ch; }
+.layout-tenant .tenant-activity-list :is(.tenant-request-row,.notifications-item):hover {
+  background: color-mix(in srgb, var(--rooms-line) 24%, var(--rooms-paper));
+}
+.layout-tenant .tenant-activity-list :is(.tenant-request-row,.notifications-item):hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.layout-tenant .tenant-activity-pager { justify-content: flex-end; margin-top: 16px; }
+.layout-tenant .tenant-activity-error { display: grid; justify-items: start; gap: 12px; }
+.layout-tenant .tenant-requests .tenant-panel-head .rooms-field { width: min(100%, 16rem); }
+.layout-tenant .tenant-requests .tenant-empty :is(.tenant-link,.rooms-button) { width: fit-content; }
+
+.layout-tenant .tenant-request-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  align-items: start;
+  gap: var(--ui-section-gap, 24px);
+}
+.layout-tenant .tenant-request-summary,
+.layout-tenant .tenant-request-review,
+.layout-tenant .tenant-request-review form,
+.layout-tenant .tenant-new-incident { display: grid; gap: 16px; min-width: 0; }
+.layout-tenant .tenant-request-summary > .rooms-button,
+.layout-tenant .tenant-request-review form > .rooms-button,
+.layout-tenant .tenant-request-fields > .rooms-button { justify-self: start; }
+.layout-tenant .tenant-request-summary .tenant-activity-meta { margin: 0 0 4px; }
+.layout-tenant .tenant-request-summary .contracts-actions { margin: 0; }
+.layout-tenant .tenant-request-response { border-inline-start: 3px solid var(--rooms-line); padding-inline-start: 12px; }
+.layout-tenant .tenant-request-review { border-top: 1px solid var(--rooms-line); padding-top: 16px; }
+.layout-tenant .tenant-new-incident > .rooms-field,
+.layout-tenant .tenant-request-review form { max-width: 36rem; }
+.layout-tenant .tenant-new-incident .contracts-form { margin: 0; }
+.layout-tenant .tenant-request-photos { display: flex; flex-wrap: wrap; gap: 8px; }
+.layout-tenant .tenant-request-photos img { max-width: 100%; height: auto; align-self: start; border-radius: var(--rooms-radius-input); }
+.layout-tenant .tenant-request-timeline { margin: 16px 0 0 5px; }
+.layout-tenant .tenant-request-timeline li { position: relative; display: grid; gap: 3px; padding: 0 0 16px 18px; border-inline-start: 1px solid var(--rooms-line); }
+.layout-tenant .tenant-request-timeline li:last-child { padding-bottom: 0; border-color: transparent; }
+.layout-tenant .tenant-request-timeline li::before {
+  position: absolute; content: ''; top: .35rem; inset-inline-start: -5px;
+  width: 9px; height: 9px; border-radius: 50%; background: var(--rooms-line);
+}
+.layout-tenant .tenant-request-timeline li:last-child::before { background: var(--rooms-text); }
+
+@media (max-width: 760px) {
+  .layout-tenant .tenant-request-detail { grid-template-columns: minmax(0, 1fr); }
+  .layout-tenant .tenant-activity-pager { justify-content: flex-start; }
+  .layout-tenant .tenant-request-row,
+  .layout-tenant .tenant-inbox .notifications-item { flex-wrap: wrap; align-items: flex-start; padding: 12px; }
+  .layout-tenant .tenant-notice-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+}

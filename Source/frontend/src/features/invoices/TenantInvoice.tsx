@@ -20,16 +20,17 @@ function useLineLabel() {
 export function TenantInvoiceRow({ invoice }: { invoice: InvoiceSummary }) {
   const { t } = useI18n()
   const status = useInvoiceStatus()(invoice)
-  return <ElevatedCard className="invoices-card">
+  return <ElevatedCard className="invoices-card tenant-panel tenant-invoice-record" data-status={invoice.status}>
     <div className="invoices-card-head">
-      <h3><Link to={`/thue/hoa-don/${invoice.id}`}>{invoice.code}</Link> · {t(`tenantInvoices.type.${invoice.type}` as DictKey)}</h3>
+      <div><span className="tenant-record-code">{t(`tenantInvoices.type.${invoice.type}` as DictKey)}</span>
+        <h3><Link className="tenant-record-link" to={`/thue/hoa-don/${invoice.id}`}>{invoice.code}</Link></h3></div>
       <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
     </div>
-    <dl className="invoices-facts">
+    <dl className="invoices-facts tenant-record-facts">
+      <div className="tenant-record-total"><dt>{t('tenantInvoices.total')}</dt><dd>{formatMoney(invoice.total)}</dd></div>
       <div><dt>{t('tenantInvoices.room')}</dt><dd>{invoice.contract.room.code} · {invoice.contract.building.name}</dd></div>
       {invoice.periodStart && invoice.periodEnd && <div><dt>{t('tenantInvoices.period')}</dt><dd>{formatDate(invoice.periodStart)}–{formatDate(invoice.periodEnd)}</dd></div>}
       <div><dt>{t('tenantInvoices.dueDate')}</dt><dd>{invoice.dueDate ? formatDate(invoice.dueDate) : '—'}</dd></div>
-      <div><dt>{t('tenantInvoices.total')}</dt><dd>{formatMoney(invoice.total)}</dd></div>
     </dl>
   </ElevatedCard>
 }
@@ -40,23 +41,27 @@ export function TenantInvoiceDetail({ invoice }: { invoice: InvoiceDetail }) {
   const status = useInvoiceStatus()(invoice)
   const lineLabel = useLineLabel()
   const at = (iso: string) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
-  return <div className="invoices-detail">
-    <ElevatedCard className="invoices-card">
-      <div className="invoices-card-head"><h2>{invoice.code} · {t(`tenantInvoices.type.${invoice.type}` as DictKey)}</h2><StatusBadge tone={status.tone}>{status.label}</StatusBadge></div>
-      <dl className="invoices-facts">
+  return <div className="invoices-detail tenant-invoice-detail">
+    <ElevatedCard className="invoices-card tenant-panel tenant-invoice-summary">
+      <div className="invoices-card-head"><div><span className="tenant-record-code">{t(`tenantInvoices.type.${invoice.type}` as DictKey)}</span>
+        <h2>{invoice.code}</h2></div><StatusBadge tone={status.tone}>{status.label}</StatusBadge></div>
+      <dl className="invoices-facts tenant-record-facts">
+        <div className="tenant-record-total"><dt>{t('tenantInvoices.total')}</dt><dd>{formatMoney(invoice.total)}</dd></div>
         <div><dt>{t('tenantInvoices.room')}</dt><dd>{invoice.contract.room.code} · {invoice.contract.building.name}</dd></div>
         {invoice.periodStart && invoice.periodEnd && <div><dt>{t('tenantInvoices.period')}</dt><dd>{formatDate(invoice.periodStart)}–{formatDate(invoice.periodEnd)}</dd></div>}
         <div><dt>{t('tenantInvoices.dueDate')}</dt><dd>{invoice.dueDate ? formatDate(invoice.dueDate) : '—'}</dd></div>
       </dl>
       {invoice.payment && <p>{t('tenantInvoices.paidOn', { amount: formatMoney(invoice.payment.amount), time: at(invoice.payment.paidAt) })}</p>}
     </ElevatedCard>
-    {invoice.status === 'UNPAID' && invoice.vietqr && <ElevatedCard className="invoices-card"><h2>{t('tenantInvoices.pay')}</h2>
+    {invoice.status === 'UNPAID' && invoice.vietqr && <ElevatedCard className="invoices-card tenant-panel tenant-invoice-payment"><h2>{t('tenantInvoices.pay')}</h2>
       {invoice.qrImageUrl && <img className="invoices-qr" src={invoice.qrImageUrl} alt={t('tenantInvoices.qrAlt', { code: invoice.code })} />}
-      <p>{t('contracts.bankAccount')}: {invoice.vietqr.accountNo} · {invoice.vietqr.accountName}</p>
-      <p>{t('contracts.amount')}: <strong>{formatMoney(invoice.total)}</strong></p>
-      <p>{t('contracts.transferContent')}: <strong>{invoice.vietqr.content}</strong></p><CopyButton value={invoice.vietqr.content} />
+      <dl className="tenant-transfer-facts">
+        <div><dt>{t('contracts.bankAccount')}</dt><dd>{invoice.vietqr.accountNo} · {invoice.vietqr.accountName}</dd></div>
+        <div><dt>{t('contracts.amount')}</dt><dd>{formatMoney(invoice.total)}</dd></div>
+        <div><dt>{t('contracts.transferContent')}</dt><dd>{invoice.vietqr.content}</dd></div>
+      </dl><CopyButton value={invoice.vietqr.content} />
     </ElevatedCard>}
-    <ElevatedCard className="invoices-card"><h2>{t('tenantInvoices.lines')}</h2>
+    <ElevatedCard className="invoices-card tenant-panel tenant-invoice-lines"><h2>{t('tenantInvoices.lines')}</h2>
       <div className="invoices-table-wrap"><table className="invoices-lines">
         <thead><tr><th>{t('tenantInvoices.item')}</th><th className="invoices-num">{t('tenantInvoices.quantity')}</th><th className="invoices-num">{t('tenantInvoices.unitPrice')}</th><th className="invoices-num">{t('tenantInvoices.amount')}</th></tr></thead>
         <tbody>{invoice.lines.map((line, index) => <tr key={index}><td>{lineLabel(line)}</td><td className="invoices-num">{line.quantity}</td>
@@ -64,7 +69,7 @@ export function TenantInvoiceDetail({ invoice }: { invoice: InvoiceDetail }) {
         <tfoot><tr><th colSpan={3}>{t('tenantInvoices.grandTotal')}</th><th className="invoices-num">{formatMoney(invoice.total)}</th></tr></tfoot>
       </table></div>
     </ElevatedCard>
-    {invoice.meterReadings.length > 0 && <ElevatedCard className="invoices-card"><h2>{t('tenantInvoices.readings')}</h2>
+    {invoice.meterReadings.length > 0 && <ElevatedCard className="invoices-card tenant-panel tenant-invoice-readings"><h2>{t('tenantInvoices.readings')}</h2>
       <dl className="invoices-facts">{invoice.meterReadings.map(reading => <div key={reading.id}>
         <dt>{t(`tenantInvoices.${reading.kind}` as DictKey)} · {formatDate(reading.readOn)}</dt>
         <dd>{reading.value}{reading.isMeterReplaced && t('tenantInvoices.meterReplaced', { value: reading.oldMeterFinal ?? '—' })}</dd>

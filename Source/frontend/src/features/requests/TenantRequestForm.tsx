@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router'
-import { FormError, RoomsButton } from '../../components'
+import { FormError, RoomsButton, TextField } from '../../components'
 import { useAuth, authScopeKey } from '../../app/auth-context'
 import { apiRequest } from '../../shared/api'
 import { useI18n } from '../../shared/i18n'
 import { getMyContract } from '../contracts/api'
+import { SelectField, TextAreaField } from '../buildings/fields'
 import type { VehicleType } from '../contracts/types'
 import { ROOM_IMAGE_MAX_BYTES, ROOM_IMAGE_TYPES, uploadToCloudinary, type SignedUpload } from '../rooms/upload'
 import { useMyRequests, type TenantRequest } from './tenant-api'
@@ -25,7 +26,8 @@ export function RequestActions({ contractId, invoiceId }: { contractId: number; 
        ['MOVE_OUT', 'RENEW'].includes(type) && ['MOVE_OUT', 'RENEW'].includes(row.type)))
   }
   return <section>
-    <div className="contracts-actions">{actions.map(type => <RoomsButton key={type} disabled={!query.isSuccess || pending(type)} onClick={() => setOpened(opened === type ? undefined : type)}>{t(`req.${type}`)}</RoomsButton>)}</div>
+    <div className="contracts-actions">{actions.map(type => <RoomsButton key={type} variant={opened === type ? 'sand' : 'outline'}
+      aria-expanded={opened === type && !pending(type)} disabled={!query.isSuccess || pending(type)} onClick={() => setOpened(opened === type ? undefined : type)}>{t(`req.${type}`)}</RoomsButton>)}</div>
     {actions.some(pending) && <p>{t('req.pending')}</p>}
     {query.isError && <><FormError>{query.error.message}</FormError><RoomsButton onClick={() => void query.refetch()}>{t('contracts.retry')}</RoomsButton></>}
     {opened && !pending(opened) && <TenantRequestForm key={opened} type={opened} contractId={contractId} invoiceId={invoiceId} />}
@@ -76,26 +78,26 @@ export function TenantRequestForm({ type, contractId, invoiceId }: { type: Kind;
   }
   return <form className="contracts-form" onSubmit={submit}><fieldset disabled={mutation.isPending} className="contracts-fieldset tenant-request-fields">
     <legend>{t(`req.${type}`)}</legend>
-    {type === 'INCIDENT' && <label>{t('req.title')}<input name="title" required maxLength={150} pattern=".*\S.*" /></label>}
-    {type === 'VEHICLE_CHANGE' && <label>{t(`req.${type}`)}<select value={mode} onChange={e => setVehicleMode(e.target.value)}><option value="add">{t('req.add')}</option><option value="remove">{t('req.remove')}</option></select></label>}
-    {change && mode === 'remove' && <select name="item" required aria-label={t('req.remove')} defaultValue=""><option value="">{t('req.choose')}</option>
-      {member ? contract.data?.occupants.filter(v => !v.moveOutDate && !v.isSigner).map(v => <option key={v.id} value={v.id}>{v.fullName}</option>) : contract.data?.vehicles.filter(v => v.isActive).map(v => <option key={v.id} value={v.id}>{v.plate}</option>)}</select>}
-    {member && <Link to={'/thue/hop-dong/' + contractId + '#them-nguoi-o'}>{t('contracts.addOccupant')}</Link>}
+    {type === 'INCIDENT' && <TextField label={t('req.title')} name="title" required maxLength={150} pattern=".*\S.*" />}
+    {type === 'VEHICLE_CHANGE' && <SelectField label={t(`req.${type}`)} value={mode} onChange={e => setVehicleMode(e.target.value)}><option value="add">{t('req.add')}</option><option value="remove">{t('req.remove')}</option></SelectField>}
+    {change && mode === 'remove' && <SelectField label={t('req.remove')} name="item" required defaultValue=""><option value="">{t('req.choose')}</option>
+      {member ? contract.data?.occupants.filter(v => !v.moveOutDate && !v.isSigner).map(v => <option key={v.id} value={v.id}>{v.fullName}</option>) : contract.data?.vehicles.filter(v => v.isActive).map(v => <option key={v.id} value={v.id}>{v.plate}</option>)}</SelectField>}
+    {member && <Link className="tenant-link" to={'/thue/hop-dong/' + contractId + '#them-nguoi-o'}>{t('contracts.addOccupant')}</Link>}
     {type === 'VEHICLE_CHANGE' && mode === 'add' && <>
-      <label>{t('req.plate')}<input name="plate" required /></label>
-      <label>{t('req.vehicle')}<select name="vehicle">{vehicles.map(v => <option key={v} value={v}>{t(`contracts.vehicle.${v}`)}</option>)}</select></label>
-      <label>{t('req.service')}<select name="service" required defaultValue=""><option value="">{t('req.choose')}</option>{contract.data?.parkingServices?.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}</select></label>
+      <TextField label={t('req.plate')} name="plate" required />
+      <SelectField label={t('req.vehicle')} name="vehicle">{vehicles.map(v => <option key={v} value={v}>{t(`contracts.vehicle.${v}`)}</option>)}</SelectField>
+      <SelectField label={t('req.service')} name="service" required defaultValue=""><option value="">{t('req.choose')}</option>{contract.data?.parkingServices?.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}</SelectField>
     </>}
-    {(type === 'MOVE_OUT' || member || change && mode === 'remove') && <label>{t(type === 'MOVE_OUT' ? 'req.end' : 'req.date')}<input name="date" type="date" required /></label>}
-    {type === 'RENEW' && <label>{t('req.months')}<input name="months" type="number" step="1" min="3" required /></label>}
+    {(type === 'MOVE_OUT' || member || change && mode === 'remove') && <TextField label={t(type === 'MOVE_OUT' ? 'req.end' : 'req.date')} name="date" type="date" required />}
+    {type === 'RENEW' && <TextField label={t('req.months')} name="months" type="number" step="1" min="3" required />}
     {type === 'PAYMENT_ISSUE' && <>
-      <label>{t('req.amount')}<input type="number" min="1" step="1" name="amount" required /></label>
-      <label>{t('req.time')}<input type="datetime-local" name="time" required /></label></>}
-    <label>{t('req.description')}<textarea name="description" /></label>
-    {withPhotos && <label>{t('req.photos')}<input name="photos" type="file" multiple accept={ROOM_IMAGE_TYPES.join(',')} required={type === 'PAYMENT_ISSUE'} onChange={e => {
+      <TextField label={t('req.amount')} type="number" min="1" step="1" name="amount" required />
+      <TextField label={t('req.time')} type="datetime-local" name="time" required /></>}
+    <TextAreaField label={t('req.description')} name="description" rows={3} />
+    {withPhotos && <TextField label={t('req.photos')} name="photos" type="file" multiple accept={ROOM_IMAGE_TYPES.join(',')} required={type === 'PAYMENT_ISSUE'} onChange={e => {
       const files = Array.from(e.target.files ?? [])
       setPhotoError(files.length > 5 ? 'req.limit' : files.some(f => !ROOM_IMAGE_TYPES.includes(f.type) || f.size > ROOM_IMAGE_MAX_BYTES) ? 'req.file' : '')
-    }} /></label>}
+    }} />}
     {photoError && <FormError>{t(photoError)}</FormError>}
     {contract.isError && change && <FormError>{contract.error.message}</FormError>}
     {mutation.isError && <FormError>{mutation.error.message}</FormError>}

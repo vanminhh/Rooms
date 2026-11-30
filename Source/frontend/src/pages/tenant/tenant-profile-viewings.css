@@ -1,0 +1,60 @@
+.layout-tenant .tenant-profile .auth-account-card { align-content: start; }
+.layout-tenant .tenant-profile .auth-account-card > form { max-width: none; }
+.layout-tenant .tenant-profile .auth-account-card-heading > :is(h2, h3) { margin: 0; }
+.layout-tenant .tenant-profile .auth-account-card-heading p { margin-top: 6px; }
+.layout-tenant .tenant-profile-identity {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 16px;
+  border-radius: var(--rooms-radius-input);
+  background: color-mix(in srgb, var(--rooms-ink) 21%, var(--rooms-paper));
+}
+.layout-tenant .tenant-profile-identity dt,
+.rooms-theme .own-viewings .own-viewing-time span { font-size: .8125rem; }
+.layout-tenant .tenant-profile-identity dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.layout-tenant .tenant-profile .auth-recovery-form .rooms-field,
+.layout-tenant .tenant-profile .auth-recovery-form-message { min-height: 0; }
+.layout-tenant .tenant-profile .auth-recovery-form-message:empty { display: none; }
+.layout-tenant .tenant-profile :is(.auth-account-submit, .auth-recovery-submit) { width: fit-content; max-width: 100%; }
+
+/* /toi is the shared appointment list for both tenant and guest accounts. */
+.rooms-theme .own-viewings-group { display: grid; gap: 12px; }
+.rooms-theme .own-viewings .viewings-cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 23rem), 1fr));
+}
+.rooms-theme .own-viewings .own-viewings-card,
+.rooms-theme .own-viewings .own-viewing-contact {
+  align-content: start;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.rooms-theme .own-viewings :is(.viewings-card-head h3, .viewings-card-head h2) { margin: 0; }
+.rooms-theme .own-viewings .viewings-card-head .tenant-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rooms-theme .own-viewing-time {
+  display: grid;
+  gap: 4px;
+  border-top: 1px solid var(--rooms-line);
+  padding-top: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.rooms-theme .own-viewings .own-viewing-heading {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.rooms-theme .own-viewing-detail { display: grid; gap: 16px; align-items: start; }
+.rooms-theme .own-viewing-contact > .rooms-button { justify-self: start; }
+.rooms-theme .own-viewing-contact .viewing-contacts a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+@media (min-width: 961px) {
+  .layout-tenant .tenant-profile-password { grid-row: 1 / span 2; grid-column: 2; }
+  .rooms-theme .own-viewing-detail { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}

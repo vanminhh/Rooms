@@ -4,7 +4,6 @@ import { Link } from 'react-router'
 import { ElevatedCard, FormError, RoomsButton, Spinner } from '../../components'
 import { useI18n } from '../../shared/i18n'
 import { ApiError } from '../../shared/api'
-import { formatDate } from '../../shared/formatters'
 import { getMyContract, getMyContractScan } from './api'
 import { ContractSummaryCard } from './ContractSummaryCard'
 import { ContractInformation } from './ContractInformation'
@@ -20,18 +19,19 @@ export function TenantContractView({ id, scope, overview = false }: { id: number
     <RoomsButton type="button" onClick={() => void query.refetch()}>{t('contracts.retry')}</RoomsButton></>
   const contract = query.data
   const open = contract.status === 'HOLD' || contract.status === 'ACTIVE'
-  return <div className="contracts-list">
-    <ContractSummaryCard contract={contract} detailHref={overview ? `/thue/hop-dong/${id}` : undefined} />
-    {contract.status === 'HOLD' && <p>{t('contracts.moveInDate')}: <strong>{formatDate(contract.startDate)}</strong></p>}
-    {!open && <p>{t('contracts.readOnlyHistory')}</p>}
+  return <div className={overview ? 'contracts-list tenant-contract-overview' : 'contracts-list tenant-contract-detail'}>
+    <div className="tenant-record-identity">
+      <ContractSummaryCard contract={contract} tenant detailHref={overview ? `/thue/hop-dong/${id}` : undefined} />
+      {!open && <p className="tenant-record-note">{t('contracts.readOnlyHistory')}</p>}
+    </div>
     <DepositCard invoice={contract.depositInvoice} />
     {!overview && <>
-      <div className="contracts-actions"><Link to={`/thue/hop-dong/${id}/in`}>{t('contracts.print')}</Link>
+      <div className="contracts-actions tenant-document-actions"><Link className="rooms-button rooms-button--outline" to={`/thue/hop-dong/${id}/in`}>{t('contracts.print')}</Link>
         {contract.signedAt && <DocumentAccess label={t('contracts.scan')} load={async () => [{ label: contract.code, document: await getMyContractScan(id) }]} />}
       </div>
       {contract.status === 'ACTIVE' && <RequestActions contractId={id} />}
-      <ContractInformation contract={contract} tenant />
-      {open && <ElevatedCard className="contracts-card"><h2 id="them-nguoi-o">{t('contracts.addOccupant')}</h2><OccupantForm contractId={id} tenant /></ElevatedCard>}
+      <div className="tenant-record-sections"><ContractInformation contract={contract} tenant /></div>
+      {open && <ElevatedCard className="contracts-card tenant-panel tenant-occupant-form"><h2 id="them-nguoi-o">{t('contracts.addOccupant')}</h2><OccupantForm contractId={id} tenant /></ElevatedCard>}
     </>}
   </div>
 }

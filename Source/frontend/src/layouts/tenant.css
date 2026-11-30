@@ -1,0 +1,129 @@
+@media screen {
+  .layout-tenant[data-functional] {
+    --tenant-wash: color-mix(in srgb, var(--rooms-ink) 18%, var(--rooms-paper));
+    --tenant-rule: color-mix(in srgb, var(--rooms-ink) 56%, var(--rooms-paper));
+  }
+  .layout-tenant .rooms-nav a[aria-current] {
+    box-shadow: inset 0 -3px var(--rooms-text);
+    font-weight: 700;
+  }
+  .layout-tenant .tenant-page {
+    display: grid;
+    gap: var(--ui-section-gap);
+    min-width: 0;
+  }
+  .layout-tenant .tenant-page-head,
+  .layout-tenant .tenant-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    min-width: 0;
+  }
+  .layout-tenant .tenant-page-head {
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--tenant-rule);
+  }
+  .layout-tenant .tenant-page-head > div > p { margin-top: 4px; }
+  .layout-tenant .tenant-page-head > .rooms-field { width: min(100%, 340px); }
+  .layout-tenant .tenant-page-head .rooms-section-heading { margin: 0; }
+  .layout-tenant .tenant-panel,
+  .layout-tenant .tenant-metric {
+    padding: clamp(16px, 1.5vw, 24px);
+    border: 1px solid var(--tenant-rule);
+    border-radius: var(--rooms-radius-card);
+    background: var(--rooms-paper);
+    box-shadow: none;
+    min-width: 0;
+  }
+  .layout-tenant .tenant-panel {
+    display: grid;
+    align-content: start;
+    gap: 14px;
+  }
+  .layout-tenant .tenant-panel > .rooms-button,
+  .layout-tenant .tenant-empty > :is(.rooms-button, .tenant-link) { justify-self: start; }
+  .layout-tenant .tenant-empty { align-content: start; gap: 12px; }
+  .layout-tenant .tenant-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    align-items: start;
+    gap: var(--ui-group-gap);
+  }
+  .layout-tenant .tenant-link {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 44px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    font-weight: 600;
+  }
+  .layout-tenant .tenant-overview-grid { display: grid; align-content: start; gap: 16px 24px; }
+  .layout-tenant .tenant-overview-contract { display: grid; align-content: start; min-width: 0; gap: 8px; }
+  .layout-tenant .tenant-overview-contract .tenant-contract-summary {
+    padding: clamp(20px, 2vw, 32px);
+    border-color: var(--rooms-ink);
+    border-top: 4px solid var(--rooms-text);
+    background: var(--tenant-wash);
+  }
+  .layout-tenant[data-functional] .tenant-overview-contract h3.tenant-contract-location {
+    font-size: 1.125rem;
+    line-height: 1.625rem;
+  }
+  .layout-tenant .tenant-overview-money { align-self: start; border-top: 3px solid var(--rooms-ink); }
+  .layout-tenant .tenant-payment-clear {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 14px;
+    background: var(--tenant-wash);
+    border-radius: var(--rooms-radius-input);
+  }
+  .tenant-payment-clear > span {
+    display: grid;
+    flex: 0 0 24px;
+    height: 24px;
+    place-items: center;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-weight: 700;
+  }
+  .layout-tenant .tenant-activity-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 12px;
+  }
+  .layout-tenant .tenant-metric { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; }
+  .tenant-metric > span { font-weight: 600; }
+  .tenant-metric > strong { grid-column: 1; font: 700 1.75rem/1.15 var(--ui-family); font-variant-numeric: tabular-nums; }
+  .tenant-metric::after {
+    content: '';
+    grid-area: 1 / 2;
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 1.5px 1.5px 0 0;
+    transform: rotate(45deg);
+  }
+  .tenant-metric:hover, .tenant-metric:focus-visible { background: var(--tenant-wash); }
+  .tenant-usage { grid-column: 1 / -1; }
+  .tenant-usage .report-chart { min-width: 0; }
+  .tenant-usage-empty { padding-block-start: 12px; border-top: 1px solid var(--tenant-rule); }
+}
+@media screen and (min-width: 961px) {
+  .tenant-overview-grid.has-contract {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+  }
+  .has-contract > .tenant-overview-contract { grid-area: 1 / 1 / 3 / 2; }
+  .has-contract > .tenant-overview-money { grid-area: 1 / 2; }
+  .has-contract > .tenant-activity-metrics { grid-area: 2 / 2; }
+}
+@media screen and (max-width: 700px) {
+  .layout-tenant .tenant-page-head { align-items: start; }
+  .layout-tenant .tenant-page-head > .rooms-field { width: 100%; }
+  .layout-tenant .tenant-overview-grid { gap: 16px; }
+}

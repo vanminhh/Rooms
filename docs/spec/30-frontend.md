@@ -47,6 +47,8 @@ The public, guest and tenant layouts have the language switch "Tiếng Việt / 
 
 ### Tenant (6)
 
+Tenant screens use the staff portal's hierarchy for headings, status badges, lists and actions (UI-02, UI-03, UI-07, KIT-16). On the overview, the selected room and outstanding invoices appear first, followed by inbox and request counts and the room's utility usage. Tenant accounts keep their tenant navigation when following the shared viewing links at `/toi` and `/toi/lich-hen/:id`.
+
 | Route | Page | Spec |
 |---|---|---|
 | `/thue` | Tổng quan: before move-in → deposit invoice with VietQR and content `TT{id}` (copy button) + move-in date; after → contract summary. From Phase 4: invoice to pay, next billing date; from Phase 5: unread notifications, open requests, 6-period electric/water bar chart. Room switcher when the tenant has several contracts | D-35, BIL-10 |

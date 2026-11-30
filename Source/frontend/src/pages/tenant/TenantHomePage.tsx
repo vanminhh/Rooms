@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { useI18n } from '../../shared/i18n'
-import { ElevatedCard, FormError, RoomsButton, SectionHeading, Spinner } from '../../components'
+import { ElevatedCard, FormError, RoomsButton, Spinner } from '../../components'
 import { useAuth, authScopeKey } from '../../app/auth-context'
 import { SelectField } from '../../features/buildings/fields'
 import { listMyContracts } from '../../features/contracts/api'
@@ -22,22 +22,27 @@ function TenantOverview({ scope, name, enabled }: { scope: string; name?: string
   const [selected, setSelected] = useState(0)
   const query = useQuery({ queryKey: ['my-contracts', 'overview', scope], queryFn: () => allPages(page => listMyContracts(page, 100)), enabled })
   const current = query.data?.filter(contract => contract.status === 'HOLD' || contract.status === 'ACTIVE') ?? []
-  const id = query.data?.some(contract => contract.id === selected) ? selected : current[0]?.id ?? query.data?.[0]?.id
-  return <>
-    <SectionHeading>{t('tenant.overview')}</SectionHeading>
-    {enabled && <TenantOperationsOverview scope={scope} contractId={id} />}
-    {name && <p>{t('tenant.greeting', { name })}</p>}
-    {query.isPending && enabled && <Spinner block label={t('contracts.loading')} />}
-    {query.isError && <><FormError>{query.error.message}</FormError><RoomsButton onClick={() => void query.refetch()}>{t('contracts.retry')}</RoomsButton></>}
-    {query.isSuccess && query.data.length === 0 && <ElevatedCard><p>{t('contracts.none')}</p></ElevatedCard>}
-    {query.isSuccess && query.data.length > 0 && <>
-      <h3>{t(current.length ? 'contracts.current' : 'contracts.history')}</h3>
-      {query.data.length > 1 && <SelectField label={t('contracts.chooseRoom')} value={id} onChange={event => setSelected(Number(event.target.value))}>
+  const contract = query.data?.find(item => item.id === selected) ?? current[0] ?? query.data?.[0]
+  return <div className="tenant-page tenant-overview">
+    <header className="tenant-page-head">
+      <div><h1>{t('tenant.overview')}</h1>{name && <p>{t('tenant.greeting', { name })}</p>}</div>
+      {query.data && query.data.length > 1 && <SelectField label={t('contracts.chooseRoom')} value={contract?.id} onChange={event => setSelected(Number(event.target.value))}>
         {query.data.map(contract => <option key={contract.id} value={contract.id}>{contract.building.name} · {contract.room.code} · {t(`contract.status.${contract.status}`)}</option>)}
       </SelectField>}
-      {id && <TenantContractView key={id} id={id} scope={scope} overview />}
-      {id && <TenantMoneyBlock key={`money-${id}`} contractId={id} scope={scope} />}
-      <Link to="/thue/hop-dong">{t('contracts.back')}</Link>
-    </>}
-  </>
+    </header>
+    {query.isPending && enabled && <Spinner block label={t('contracts.loading')} />}
+    {query.isError && <div className="tenant-panel"><FormError>{query.error.message}</FormError><RoomsButton onClick={() => void query.refetch()}>{t('contracts.retry')}</RoomsButton></div>}
+    {query.isSuccess && !contract && <ElevatedCard className="tenant-panel tenant-empty">
+      <p>{t('contracts.none')}</p><Link to="/phong" className="rooms-button rooms-button--outline">{t('nav.findRoom')}</Link>
+    </ElevatedCard>}
+    {enabled && <div className={contract ? 'tenant-overview-grid has-contract' : 'tenant-overview-grid'}>
+      {contract && <section className="tenant-overview-contract">
+        <div className="tenant-panel-head"><h2>{t(contract.status === 'ACTIVE' || contract.status === 'HOLD' ? 'contracts.current' : 'contracts.history')}</h2>
+          <Link className="tenant-link" to="/thue/hop-dong">{t('contracts.back')}</Link></div>
+        <TenantContractView key={contract.id} id={contract.id} scope={scope} overview />
+      </section>}
+      {contract && <TenantMoneyBlock key={`money-${contract.id}`} contractId={contract.id} scope={scope} />}
+      <TenantOperationsOverview scope={scope} contractId={contract?.id} />
+    </div>}
+  </div>
 }

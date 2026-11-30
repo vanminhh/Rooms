@@ -1,6 +1,16 @@
 import { vi } from './vi'
 
 export const en: Record<keyof typeof vi, string> = {
+  'tenant.usage': 'Utility usage by billing period',
+  'tenant.unread': 'Unread notifications',
+  'tenant.openRequests': 'Open requests',
+  'req.filterType': 'Request type',
+  'req.history': 'Submitted requests',
+  'req.emptyHistory': 'You haven’t submitted any requests.',
+  'req.emptyHint': 'Report an incident here, or open your contract to request a renewal or move-out.',
+  'inbox.emptyHint': 'Notices from management and updates about your contract, invoices and requests will appear here.',
+  'req.review': 'Repair review',
+  'req.decision': 'Management response',
   'areas.title': 'Building locations',
   'areas.lead': 'Choose a building to see it on the map. Explore photos and available rooms in the list below.',
   'areas.loading': 'Loading buildings…',

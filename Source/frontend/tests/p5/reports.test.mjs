@@ -32,7 +32,7 @@ test('tenant consumption draws two periods with different units and a missing wa
     await until(() => find(app.container, n => n.tagName === 'SVG').length >= 2, 'two consumption charts', 15000)
     assert.ok(app.container.textContent.includes('Electricity used (kWh)'))
     assert.ok(app.container.textContent.includes('Water used (m³)'))
-    assert.ok(app.container.textContent.includes('Open requests: 0'))
+    assert.ok(find(app.container, n => n.getAttribute('href') === '/thue/yeu-cau' && n.getAttribute('aria-label') === 'Open requests: 0').length)
   } finally { await app.stop() }
 })
 

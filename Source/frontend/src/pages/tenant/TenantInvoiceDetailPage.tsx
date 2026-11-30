@@ -2,11 +2,12 @@ import { RequestActions } from '../../features/requests/TenantRequestForm'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { authScopeKey, useAuth } from '../../app/auth-context'
-import { FormError, RoomsButton, SectionHeading, Spinner } from '../../components'
+import { FormError, RoomsButton, Spinner } from '../../components'
 import { getMyInvoice } from '../../features/invoices/api'
 import { TenantInvoiceDetail } from '../../features/invoices/TenantInvoice'
 import { useI18n } from '../../shared/i18n'
 import '../../features/invoices/invoices.css'
+import './tenant-records.css'
 
 function Detail({ id, scope }: { id: number; scope: string }) {
   const { t } = useI18n()
@@ -24,9 +25,11 @@ export function TenantInvoiceDetailPage() {
   const { user } = useAuth()
   const { id } = useParams()
   const scope = authScopeKey(user)
-  return <>
-    <SectionHeading>{t('tenantInvoices.detailTitle')}</SectionHeading>
-    <Link to="/thue/hoa-don">{t('tenantInvoices.back')}</Link>
+  return <section className="tenant-page tenant-records">
+    <header className="tenant-page-head">
+      <h1>{t('tenantInvoices.detailTitle')}</h1>
+      <Link className="tenant-link" to="/thue/hoa-don"><span aria-hidden="true">←</span> {t('tenantInvoices.back')}</Link>
+    </header>
     {Number.isInteger(Number(id)) && Number(id) >= 1 ? <Detail key={`${scope}:${id}`} id={Number(id)} scope={scope} /> : <FormError>{t('tenantInvoices.notFound')}</FormError>}
-  </>
+  </section>
 }
