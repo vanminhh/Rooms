@@ -23,6 +23,22 @@
   padding: 32px 20px 64px;
 }
 
+body:has(.layout-public) { margin: 0; }
+.layout-public { --public-gutter: clamp(24px, 3.5vw, 64px); }
+.layout-public > :is(.rooms-header, .rooms-footer),
+.rooms-theme .layout-public > .layout-main { padding-inline: var(--public-gutter); }
+.rooms-theme .layout-public > .layout-main { width: 100%; }
+
+@media (max-width: 700px) {
+  .layout-public { --public-gutter: 16px; }
+}
+
+@media (min-width: 1000px) {
+  .layout-public > .rooms-footer { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .layout-public .rooms-footer-contact { justify-self: end; }
+  .layout-public .rooms-footer-bottom { padding-inline-end: 0; }
+}
+
 /* Full width on 360px, capped on desktop; long building names wrap instead of widening the frame (UI-07). */
 .rooms-theme .layout-building-select {
   max-width: 420px;

@@ -88,6 +88,7 @@
 }
 @media (min-width: 900px) {
   .rooms-theme .public-hero { grid-template-columns: minmax(0, 1.08fr) minmax(360px, .92fr); }
+  .rooms-theme .public-hero-image { max-height: 640px; }
   .rooms-theme .public-search { margin-inline: 0; }
 }
 @media (max-width: 520px) {

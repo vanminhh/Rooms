@@ -35,7 +35,7 @@
 
 .rooms-theme .auth-login-page {
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(380px, .92fr);
+  grid-template-columns: minmax(0, 1fr) minmax(380px, min(46%, 620px));
   gap: clamp(18px, 2.5vw, 32px);
   min-width: 0;
 }

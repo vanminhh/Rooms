@@ -47,3 +47,5 @@ Since 08/11/2026 (owner, KIT-11) the shapes follow the Stitch mockups (`Artifact
 On desktop the staff wordmark and toolbar share one continuous ivory surface and one bottom divider across the viewport. The divider stays aligned when the page scrolls and when the toolbar grows taller.
 
 **KIT-16 / LOC-01 (30/11/2026).** Guest and tenant pages use the same header colors, wordmark, navigation type and compact menu layout as `/timphong`. Each portal shows its own links and sign-out action. The language button displays the current language and switches on click. On the guest appointments page, the empty-state room search action fits its label.
+
+**KIT-16 / UI-11 / UI-21 (30/11/2026).** Public pages use a fluid outer margin. The header logo, content grids, viewing invitation and footer share a left edge. The desktop navigation, viewing action and social links align to the right margin. Use 16 px on screens up to 700 px wide and 3.5 vw bounded between 24 and 64 px on larger screens. Keep long text and sign-in fields at readable widths inside this layout.

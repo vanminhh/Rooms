@@ -237,3 +237,11 @@
 - Chrome followed both links on the local production build with simulated API refusals. The existing-account link measured 47 px high on desktop (1400 px, English) and phone (360 px, Vietnamese). The general login opened without a portal, a return parameter or the previous error.
 - Frontend lint and production build passed. All 1149 frontend tests passed with no skips after the UI-30 test was updated to check the new login error component.
 - Manual check: click the prompt at `/dang-ky`, then try an existing guest account at each restricted login and follow the link in the message.
+
+## 30/11/2026 - Public page margins (UI-11, UI-21, KIT-16)
+
+- The public header, main content and footer share responsive horizontal margins. The viewing invitation aligns its text with the logo and its desktop action with the navigation. Featured room and district cards use three columns on wide screens, including when only one result is available.
+- On a 1920 px Chrome viewport, the logo and footer moved from 308 px to 64 px from the left edge. The viewing invitation moved from 461 px to 64 px. On a 360 px viewport, all three start at 16 px.
+- Chrome checked both languages at seven widths (360–1920 px) with fixture data. The desktop booking action and last social icon reached the expected right margin. The catalog, area directory, building detail, room detail, sign-in and sign-up pages passed the same margin and overflow checks at both endpoints.
+- Frontend lint and production build passed. All 1149 frontend tests passed with no skips.
+- Manual check: open `/timphong#dat-lich` in a wide desktop window and compare both sides of the invitation with the header and footer. On a phone, check the stacked action and compact menu. Compare the same outer margins on `/phong`, `/khu-vuc` and `/dang-nhap`.

@@ -1,5 +1,4 @@
 .area-directory-page { margin: 0 auto; padding: 0 0 32px; font-family: Inter, Arial, sans-serif; }
-.rooms-theme .layout-main:has(> .area-directory-page) { width: min(100%, 1320px); }
 .area-intro { margin-bottom: 22px; }
 .rooms-theme .area-intro h1 { font: 500 clamp(36px, 4.6vw, 64px)/1.12 var(--rooms-font-display, 'Taviraj', Georgia, serif); letter-spacing: -.035em; }
 .area-intro > p, .area-card-copy > p { color: var(--rooms-muted); }
