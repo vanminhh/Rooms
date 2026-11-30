@@ -11,7 +11,7 @@ import { readEntryChoice, saveEntryChoice } from '../features/public/entry-choic
 import { useAuth } from '../app/auth-context'
 import { homeOf } from '../app/guards'
 import { ContactInfo } from '../features/auth/ContactInfo'
-import { usePublicContact } from '../features/auth/usePublicContact'
+import { publicContactEmail, usePublicContact } from '../features/auth/usePublicContact'
 import { useI18n } from '../shared/i18n'
 import { handleInternalLinkClick } from './internal-links'
 import './layouts.css'
@@ -70,6 +70,7 @@ export function PublicLayout() {
     <RoomsFooter id="lien-he" description={t('footer.description')} phone={contact.data?.phone} contact={[contact.data?.zaloUrl, contact.data?.facebookUrl, contact.data?.instagramUrl, contact.data?.tiktokUrl].some(url => url?.startsWith('https://')) ? <ContactInfo contact={contact.data ?? null} socialOnly /> : null}
       links={[{ label: t('footer.viewRooms'), href: '/phong' }]} areaLinks={[{ label: t('footer.viewAreas'), href: '/timphong#khu-vuc' }]}
       findTitle={t('footer.support')} findDescription={t('footer.findDescription')}
+      email={pathname === '/timphong' ? undefined : publicContactEmail}
       areaTitle={t('footer.areaTitle')} areaDescription={t('footer.areaDescription')}
       contactTitle={t('footer.connect')} contactEmpty={t('footer.contactEmpty')} bottomLocation={t('footer.location')} />
     </div>

@@ -27,6 +27,8 @@
   position: relative;
   display: inline-flex;
 }
+.entry-chat-host .chat-widget-toggle { --rooms-ink: #153d36; }
+.public-entry .entry-chat-host .chat-widget-toggle .rooms-button { background-color: var(--rooms-ink); }
 @media (prefers-reduced-motion: no-preference) {
   .chat-widget-toggle:has([aria-expanded="false"])::before,
   .chat-widget-toggle:has([aria-expanded="false"])::after {

@@ -782,23 +782,30 @@ test('FE-LOGIN-11: /thue titled "Tổng quan" and /ql titled "Việc hôm nay", 
   }
 })
 
-test('Q3-A, AUTH-10: PublicLayout footer has the description and Boss contact (one GET /public/contact); contact error or null keeps the footer without a contact block; /thue and /ql have no footer', async () => {
-  const full = await mount('/')
-  await until(() => full.text().includes('Điện thoại: 0900000001'), 'contact')
-  const footer = find(full.container, n => n.tagName === 'FOOTER')
-  assert.equal(footer.length, 1)
-  assert.ok(footer[0].textContent.includes('Chung cư mini cho thuê tại Hà Nội.'))
-  // "Xem các khu vực" (→ /#khu-vuc) added to the "Khu vực" column after the UI review of 10/11/2026.
-  assert.deepEqual(find(footer[0], n => n.tagName === 'A').map(a => a.textContent), ['Xem phòng trống', 'Xem các khu vực', 'Zalo'])
-  assert.equal(callsTo(full, 'GET', '/public/contact').length, 1)
-  await full.stop()
+test('Q3-A, AUTH-10: public home offers email and phone, social links appear only in the footer', async () => {
+  const full = await mount('/timphong')
+  const links = (root, href) => find(root, n => n.tagName === 'A' && n.attributes.href === href)
+  try {
+    await until(() => links(full.container, 'tel:0900000001').length, 'contact loaded')
+    const footer = find(full.container, n => n.tagName === 'FOOTER')[0]
+    await until(() => links(footer, 'tel:0900000001').length, 'footer phone')
+    assert.ok(footer.textContent.includes('Chung cư mini cho thuê tại Hà Nội.'))
+    assert.equal(links(footer, '/phong').length, 1)
+    assert.equal(links(footer, '/timphong#khu-vuc').length, 1)
+    assert.equal(links(footer, 'https://zalo.me/0900000001').length, 1)
+    assert.equal(links(full.container, 'https://zalo.me/0900000001').length, 1)
+    assert.equal(links(full.container, 'mailto:Roomsviet@gmail.com').length, 1)
+    assert.equal(callsTo(full, 'GET', '/public/contact').length, 1)
+  } finally { await full.stop() }
   for (const contact of ['error', null]) {
-    const app = await mount('/', { contact })
-    await wait(150)
-    assert.equal(find(app.container, n => n.tagName === 'FOOTER').length, 1)
-    assert.ok(!app.text().includes('Điện thoại:'))
-    assert.ok(app.text().includes('Chung cư mini cho thuê tại Hà Nội.'))
-    await app.stop()
+    const app = await mount('/timphong', { contact })
+    try {
+      await until(() => callsTo(app, 'GET', '/public/contact').length, 'contact request')
+      const footer = find(app.container, n => n.tagName === 'FOOTER')[0]
+      assert.ok(footer)
+      assert.equal(links(app.container, 'mailto:Roomsviet@gmail.com').length, 1)
+      assert.equal(links(footer, 'tel:0900000001').length, 0)
+    } finally { await app.stop() }
   }
 })
 
