@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 import { Link } from 'react-router'
 import { RoomsButton } from '../../components'
 import { BookingJumpBar } from '../../features/public/BookingJumpBar'
@@ -87,8 +87,7 @@ export function RoomDetailView({ room, statusBadge, estimatePanel, rateTable, co
       <span aria-current="page">{t('room.name', { code: room.code })}</span>
     </nav>
 
-    <div className="public-room-overview">
-      <RoomGallery room={room} />
+    <RoomGallery key={room.id} room={room}>
       <header className="public-detail-header">
         <div className="public-detail-title">
           <div className="public-detail-kicker">
@@ -107,7 +106,7 @@ export function RoomDetailView({ room, statusBadge, estimatePanel, rateTable, co
           <span id="public-share-message" className="public-share-message" aria-live="polite">{shareMessage && t(shareMessage)}</span>
         </div>
       </header>
-    </div>
+    </RoomGallery>
 
     <dl className="public-detail-facts" aria-label={t('room.detail.facts')}>
       <div><dt>{t('room.area')}</dt><dd>{room.areaM2.toLocaleString('vi-VN')} m²</dd></div>
@@ -152,35 +151,35 @@ export function RoomDetailView({ room, statusBadge, estimatePanel, rateTable, co
   </article>
 }
 
-function RoomGallery({ room }: { room: RoomDetailViewData }) {
+function RoomGallery({ room, children }: { room: RoomDetailViewData; children: ReactNode }) {
   const { t } = useI18n()
-  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [isOpen, setOpen] = useState(false)
+  const activeIndex = Math.max(0, room.images.findIndex(image => image.id === selectedId))
+  const active = room.images[activeIndex]
   const opener = useRef<HTMLButtonElement | null>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
   const previousButton = useRef<HTMLButtonElement>(null)
   const nextButton = useRef<HTMLButtonElement>(null)
-  const isOpen = activeIndex !== null
-  const images = room.images.slice(0, 5)
 
   useEffect(() => {
     if (!isOpen) return
+    const trigger = opener.current
     closeButton.current?.focus()
-    return () => opener.current?.focus()
+    return () => trigger?.focus()
   }, [isOpen])
 
-  function openImage(index: number, event: MouseEvent<HTMLButtonElement>) {
-    opener.current = event.currentTarget
-    setActiveIndex(index)
-  }
-
   function closeImage() {
-    setActiveIndex(null)
+    setOpen(false)
   }
 
   const hasMany = room.images.length > 1
 
   function step(delta: number) {
-    setActiveIndex(index => index === null ? null : (index + delta + room.images.length) % room.images.length)
+    setSelectedId(current => {
+      const index = Math.max(0, room.images.findIndex(image => image.id === current))
+      return room.images[(index + delta + room.images.length) % room.images.length].id
+    })
   }
 
   function handleDialogKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -207,23 +206,26 @@ function RoomGallery({ room }: { room: RoomDetailViewData }) {
     }
   }
 
-  if (room.images.length === 0) {
-    return <div className="public-gallery public-gallery--empty" role="img" aria-label={t('room.gallery.emptyAlt', { code: room.code })}>{t('room.noPhoto')}</div>
-  }
-
-  return <>
-    <div className={`public-gallery public-gallery--${Math.min(room.images.length, 5)}`} aria-label={t('room.gallery.label', { code: room.code })}>
-      {images.map((image, index) => <button key={image.id} type="button" className="public-gallery-item" onClick={event => openImage(index, event)} aria-label={t('room.gallery.view', { index: index + 1, code: room.code })}>
-        <img className="public-room-image" src={image.url} alt={t('room.gallery.photoAlt', { code: room.code, building: room.building.name, index: index + 1, total: room.images.length })} />
-        {index === 4 && room.images.length > 5 && <span className="public-gallery-more">{t('room.gallery.more', { count: room.images.length - 5 })}</span>}
-      </button>)}
+  return <div className="public-room-overview">
+    {active ? <button ref={opener} type="button" className="public-gallery-item" aria-haspopup="dialog" onClick={() => setOpen(true)}
+      aria-label={t('room.gallery.view', { index: activeIndex + 1, code: room.code })}>
+      <img className="public-room-image" src={active.url} alt={t('room.gallery.photoAlt', { code: room.code, building: room.building.name, index: activeIndex + 1, total: room.images.length })} />
+    </button> : <div className="public-gallery--empty" role="img" aria-label={t('room.gallery.emptyAlt', { code: room.code })}>{t('room.noPhoto')}</div>}
+    <div className="public-room-summary">
+      {children}
+      {hasMany && <div className="public-room-thumbnails" role="group" aria-label={t('room.gallery.label', { code: room.code })}>
+        {room.images.map((image, index) => <button key={image.id} type="button" aria-pressed={index === activeIndex}
+          aria-label={t('room.gallery.view', { index: index + 1, code: room.code })} onClick={() => setSelectedId(image.id)}>
+          <img src={image.url} alt="" loading="lazy" />
+        </button>)}
+      </div>}
     </div>
-    {activeIndex !== null && <div className="public-lightbox" role="dialog" aria-modal="true" aria-label={t('room.gallery.large', { code: room.code })} onKeyDown={handleDialogKeyDown}>
+    {isOpen && active && <div className="public-lightbox" role="dialog" aria-modal="true" aria-label={t('room.gallery.large', { code: room.code })} onKeyDown={handleDialogKeyDown}>
       <button ref={closeButton} type="button" className="public-lightbox-close" onClick={closeImage} aria-label={t('room.gallery.close')}>×</button>
       {hasMany && <button ref={previousButton} type="button" className="public-lightbox-nav public-lightbox-nav--prev" onClick={() => step(-1)} aria-label={t('room.gallery.previous')}>‹</button>}
-      <img src={room.images[activeIndex].url} alt={t('room.gallery.largeAlt', { code: room.code, index: activeIndex + 1, total: room.images.length })} />
+      <img src={active.url} alt={t('room.gallery.largeAlt', { code: room.code, index: activeIndex + 1, total: room.images.length })} />
       {hasMany && <button ref={nextButton} type="button" className="public-lightbox-nav public-lightbox-nav--next" onClick={() => step(1)} aria-label={t('room.gallery.next')}>›</button>}
       <p>{activeIndex + 1} / {room.images.length}</p>
     </div>}
-  </>
+  </div>
 }

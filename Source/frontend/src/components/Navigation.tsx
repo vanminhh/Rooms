@@ -135,11 +135,11 @@ function RoomsNavGroup({ group, currentPath, open, onToggle, onNavigate }: {
   </div>
 }
 
-export function RoomsFooter({ description, contact, links = [], areaLinks = [], id,
+export function RoomsFooter({ description, contact, phone, links = [], areaLinks = [], id,
   findTitle = 'Tìm phòng', findDescription = 'Xem phòng đang trống và chọn lịch hẹn phù hợp.', // i18n-allow: Vietnamese kit defaults preserve existing callers.
   areaTitle = 'Khu vực', areaDescription = 'Khám phá các tòa nhà tại Hà Nội theo khu vực.', // i18n-allow: Vietnamese kit defaults preserve existing callers.
   contactTitle = 'Liên hệ', contactEmpty = 'Thông tin đang được cập nhật.', bottomLocation = 'Hà Nội · Việt Nam', // i18n-allow: Vietnamese kit defaults preserve existing callers.
-}: { description: string; contact: ReactNode; links?: RoomsLink[]; areaLinks?: RoomsLink[]; id?: string;
+}: { description: string; contact: ReactNode; phone?: string | null; links?: RoomsLink[]; areaLinks?: RoomsLink[]; id?: string;
   findTitle?: string; findDescription?: string; areaTitle?: string; areaDescription?: string;
   contactTitle?: string; contactEmpty?: string; bottomLocation?: string }) {
   return <footer className="rooms-footer" id={id}>
@@ -147,21 +147,19 @@ export function RoomsFooter({ description, contact, links = [], areaLinks = [], 
       <p className="rooms-footer-brand" id="rooms-footer-brand">ROOMS</p>
       <p className="rooms-footer-wordmark">APARTMENTS HANOI</p>
       <p>{description}</p>
-    </section>
-    <section>
-      <h2>{findTitle}</h2>
-      <p>{findDescription}</p>
+      <p>{bottomLocation}</p>
       {links.length > 0 && <nav aria-label={findTitle}>{links.map(link => <a key={`${link.label}-${link.href}`} href={link.href}>{link.label}</a>)}</nav>}
     </section>
     <section>
-      <h2>{areaTitle}</h2>
-      <p>{areaDescription}</p>
-      {areaLinks.length > 0 && <nav aria-label={areaTitle}>{areaLinks.map(link => <a key={`${link.label}-${link.href}`} href={link.href}>{link.label}</a>)}</nav>}
+      <h2>{findTitle}</h2>
+      {phone && <a className="rooms-footer-phone" href={`tel:${phone}`}>{phone}</a>}
+      <p>{findDescription}</p>
+      {areaLinks.length > 0 && <nav aria-label={areaTitle} title={areaDescription}>{areaLinks.map(link => <a key={`${link.label}-${link.href}`} href={link.href}>{link.label}</a>)}</nav>}
     </section>
     <section className="rooms-footer-contact">
       <h2>{contactTitle}</h2>
       {contact || <p>{contactEmpty}</p>}
     </section>
-    <div className="rooms-footer-bottom"><span>{bottomLocation}</span><span>© ROOMS Apartments Hanoi</span></div>
+    <div className="rooms-footer-bottom"><span>© ROOMS Apartments Hanoi</span></div>
   </footer>
 }

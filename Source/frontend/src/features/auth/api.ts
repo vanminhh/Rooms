@@ -27,6 +27,7 @@ export interface Me {
 }
 
 export interface PublicContact {
+  instagramUrl?: string | null
   phone: string | null
   zaloUrl: string | null
   facebookUrl: string | null

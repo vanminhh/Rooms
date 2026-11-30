@@ -34,15 +34,16 @@ const { ContactInfo } = compile('../src/features/auth/ContactInfo.tsx', {
 const links = root => elements(root).filter(n => n.type === 'a')
 
 test('AUTH-10: ContactInfo shows phone as plain text and Zalo / Facebook as links that open a new tab safely', () => {
-  const root = ContactInfo({ contact: { phone: '0900000001', zaloUrl: 'https://zalo.me/0900000001', facebookUrl: 'https://facebook.com/boss' } })
+  const root = ContactInfo({ contact: { phone: '0900000001', zaloUrl: 'https://zalo.me/0900000001', facebookUrl: 'https://facebook.com/boss', instagramUrl: 'https://www.instagram.com/example/' } })
   const [phone] = elements(root).filter(n => n.type === 'p')
   assert.equal(textOf(phone), 'Điện thoại: 0900000001')
-  const [zalo, facebook] = links(root)
+  const [facebook, zalo, instagram] = links(root)
+  assert.equal(instagram.props.href, 'https://www.instagram.com/example/')
   assert.equal(textOf(zalo), 'Zalo')
   assert.equal(zalo.props.href, 'https://zalo.me/0900000001')
   assert.equal(textOf(facebook), 'Facebook')
   assert.equal(facebook.props.href, 'https://facebook.com/boss')
-  for (const a of [zalo, facebook]) {
+  for (const a of [zalo, facebook, instagram]) {
     assert.equal(a.props.target, '_blank')
     assert.equal(a.props.rel, 'noopener noreferrer')
   }

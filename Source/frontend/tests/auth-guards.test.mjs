@@ -315,13 +315,15 @@ test('KIT-01/KIT-10: PublicLayout root is .rooms-theme, header uses the logo and
 })
 
 test('UI-11/Q3-A: PublicLayout footer carries the Hà Nội description, room link and Boss contact', () => {
-  const data = { phone: '0900000001', zaloUrl: null, facebookUrl: null }
+  const data = { phone: '0900000001', zaloUrl: null, facebookUrl: null, instagramUrl: 'https://www.instagram.com/example/' }
   const { exports, fakes } = loadLayout('../src/layouts/PublicLayout.tsx', { contact: { data } })
   const footer = find(exports.PublicLayout(), n => n.type === fakes.RoomsFooter)
   assert.equal(footer.props.description, 'Chung cư mini cho thuê tại Hà Nội.')
   assert.deepEqual(footer.props.links, [{ label: 'Xem phòng trống', href: '/phong' }])
   // UI review 10/11/2026: the "Khu vực" column links to the district section of the home page.
   assert.deepEqual(footer.props.areaLinks, [{ label: 'Xem các khu vực', href: '/timphong#khu-vuc' }])
+  assert.equal(footer.props.phone, data.phone)
+  assert.equal(footer.props.contact.props.socialOnly, true)
   assert.equal(footer.props.contact.type, fakes.ContactInfo)
   assert.equal(footer.props.contact.props.contact, data)
 })
@@ -331,7 +333,7 @@ test('A11: PublicLayout footer still renders when the contact fails to load (no 
     const { exports, fakes } = loadLayout('../src/layouts/PublicLayout.tsx', { contact })
     const footer = find(exports.PublicLayout(), n => n.type === fakes.RoomsFooter)
     assert.ok(footer)
-    assert.equal(footer.props.contact.props.contact, null)
+    assert.equal(footer.props.contact, null)
   }
 })
 

@@ -79,5 +79,6 @@ test('UI-11: no kit text below 9 px; eyebrows, search labels and the footer bott
   const kit = read('src/components/rooms.css')
   assert.match(kit, /\.rooms-eyebrow \{ display: block; font-size: 11px;/)
   assert.match(kit, /\.rooms-search label \{[^}]*font-size: 11px;/)
-  assert.match(read('src/components/Navigation.css'), /\.rooms-footer-bottom \{[^}]*font-size: 11px;/)
+  const footerSize = read('src/components/Navigation.css').match(/\.rooms-footer-bottom \{[^}]*font-size: (\d+(?:\.\d+)?)px;/)
+  assert.ok(footerSize && Number(footerSize[1]) >= 11, 'footer bottom text must be at least 11 px')
 })

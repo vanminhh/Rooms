@@ -45,7 +45,7 @@ export function PublicLayout() {
     { choice: 'area', label: t('nav.area'), links: locations.data?.length
       ? locations.data.map(({ district }) => ({ label: district, href: '/phong?' + new URLSearchParams({ district }) }))
       : [{ label: t('footer.viewAreas'), href: '/timphong#khu-vuc' }] },
-    { choice: 'contact', label: t('nav.contact'), links: [{ label: t('nav.bookViewing'), href: '/phong' }] },
+    { choice: 'contact', label: t('nav.contact'), links: [{ label: t('nav.bookViewing'), href: '/phong' }, { label: t('footer.connect'), href: '#lien-he' }] },
     { choice: 'language', label: t(lang === 'vi' ? 'nav.vietnamese' : 'nav.english'), links: [
       { label: t('nav.vietnamese'), href: '', action: true, onSelect: () => setLang('vi') },
       { label: t('nav.english'), href: '', action: true, onSelect: () => setLang('en') },
@@ -67,11 +67,11 @@ export function PublicLayout() {
       exploreLabel={t('nav.explore')}
     />
     <main className="layout-main"><Outlet /></main>
-    <RoomsFooter id="lien-he" description={t('footer.description')} contact={<ContactInfo contact={contact.data ?? null} />}
+    <RoomsFooter id="lien-he" description={t('footer.description')} phone={contact.data?.phone} contact={[contact.data?.zaloUrl, contact.data?.facebookUrl, contact.data?.instagramUrl].some(url => url?.startsWith('https://')) ? <ContactInfo contact={contact.data ?? null} socialOnly /> : null}
       links={[{ label: t('footer.viewRooms'), href: '/phong' }]} areaLinks={[{ label: t('footer.viewAreas'), href: '/timphong#khu-vuc' }]}
-      findTitle={t('footer.findTitle')} findDescription={t('footer.findDescription')}
+      findTitle={t('footer.support')} findDescription={t('footer.findDescription')}
       areaTitle={t('footer.areaTitle')} areaDescription={t('footer.areaDescription')}
-      contactTitle={t('footer.contactTitle')} contactEmpty={t('footer.contactEmpty')} bottomLocation={t('footer.location')} />
+      contactTitle={t('footer.connect')} contactEmpty={t('footer.contactEmpty')} bottomLocation={t('footer.location')} />
     </div>
     {showEntry && <EntryScreen videoSrc="/videos/rooms-entry.mp4" onChoose={remember} />}
   </div>

@@ -111,3 +111,10 @@
 ## 30/11/2026 · Entry screen on its own URL (UI-11, D-43)
 - Owner request: removed "Khách đã có tài khoản? Đăng nhập" from the entry screen; `/` is always the entry screen and "Tìm phòng" opens the home page at `/timphong`, so Back returns to the choices. Logo, breadcrumb "Trang chủ", 404 link, "Khu vực" and "Liên hệ" lead to `/timphong` (owner choices 30/11/2026). Spec 30-frontend UI-11 and 00-overview D-43 updated.
 - Frontend ESLint and build passed; full component suite 1121 passed, 0 failed. Browser check on localhost: / shows the choices without the guest line, Tìm phòng → /timphong, Back → / with the choices.
+
+## 30/11/2026 · Select photos on the room detail page (UI-23, ROOM-07)
+
+- The first photo in the room's ordered gallery is the main image. With multiple photos, the strip below Share lets visitors switch the main image in place. On small screens the strip scrolls horizontally. The main image opens the existing keyboard-accessible lightbox at the selected photo.
+- Verified the staff Room images action already supports uploading and ordering up to ten photos. Uploads use the existing backend signature, browser-to-Cloudinary transfer and room attachment request.
+- Manual check: open a room with at least two photos, select its last thumbnail, open the main photo, then close it with Escape.
+- Frontend lint and production build passed. Full frontend component suite passed 1125/1125. Corrected the existing footer test to check its documented minimum (11 px) with the current 14 px footer.

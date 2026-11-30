@@ -159,7 +159,7 @@ export function PublicHomePage() {
         <div className="public-contact-lines" aria-live="polite">
           {contact.isPending && <span role="status">{t('home.contact.loading')}</span>}
           {contact.isError && <span role="alert">{t('home.contact.error')} <button type="button" onClick={() => void contact.refetch()}>{t('common.retry')}</button></span>}
-          {contact.isSuccess && !phone && !zalo && !facebook && <span>{t('home.contact.empty')}</span>}
+          {contact.isSuccess && !phone && !zalo && !facebook && !contact.data?.instagramUrl?.startsWith('https://') && <span>{t('home.contact.empty')}</span>}
           {phone && <a href={`tel:${phone}`}>{t('home.contact.call', { phone })}</a>}
           <SocialLinks contact={contact.data} />
         </div>

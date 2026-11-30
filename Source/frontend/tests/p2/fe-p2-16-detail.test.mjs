@@ -153,18 +153,19 @@ test('FE-P2-16 #4 (ROOM-07, UI-08): images: [] shows "Chưa có ảnh", no room 
 // ======================================================================================
 // #5
 // ======================================================================================
-test('FE-P2-16 #5 (UI-08): images with 3 entries render 3 <img> in sortOrder, each with a non-empty alt containing the room code', async () => {
+test('FE-P2-16 #5 (UI-08): the first image is the cover and each photo has a named selector in sort order', async () => {
   const room = roomDetail({
     images: [{ id: 1, url: '/a.jpg', sortOrder: 0 }, { id: 2, url: '/b.jpg', sortOrder: 1 }, { id: 3, url: '/c.jpg', sortOrder: 2 }],
   })
   const app = await mountRoom('/phong/10', [roomRule(10, ok(room))])
-  await until(() => imagesOf(app.container).length === 3, 'images loaded')
-  const imgs = imagesOf(app.container)
-  assert.deepEqual(imgs.map(i => i.getAttribute('src')), ['/a.jpg', '/b.jpg', '/c.jpg'])
-  imgs.forEach(img => {
-    assert.ok(img.getAttribute('alt'), 'alt must be non-empty')
-    assert.ok(img.getAttribute('alt').includes('B203'))
-  })
+  await until(() => imagesOf(app.container).length === 1, 'cover loaded')
+  const [cover] = imagesOf(app.container)
+  assert.equal(cover.getAttribute('src'), '/a.jpg')
+  assert.match(cover.getAttribute('alt'), /B203/)
+  const strip = find(app.container, n => n.attributes.class === 'public-room-thumbnails')[0]
+  const selectors = find(strip, n => n.tagName === 'BUTTON')
+  assert.deepEqual(selectors.map(n => n.getAttribute('aria-label')), [1, 2, 3].map(i => `Xem ảnh ${i} của phòng B203`))
+  assert.deepEqual(find(strip, n => n.tagName === 'IMG').map(n => n.getAttribute('src')), ['/a.jpg', '/b.jpg', '/c.jpg'])
   await app.stop()
 })
 

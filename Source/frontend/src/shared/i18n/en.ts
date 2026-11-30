@@ -108,6 +108,8 @@ export const en: Record<keyof typeof vi, string> = {
   'footer.findDescription': 'Browse available rooms and choose a convenient viewing time.',
   'footer.areaTitle': 'Areas',
   'footer.areaDescription': 'Explore apartment buildings across Hanoi by area.',
+  'footer.connect': 'Connect',
+  'footer.support': 'Viewing enquiries',
   'footer.contactTitle': 'Contact',
   'footer.contactEmpty': 'Contact details are being updated.',
   'footer.location': 'Hanoi · Vietnam',

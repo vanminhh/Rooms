@@ -106,6 +106,8 @@ export const vi = {
   'footer.findDescription': 'Xem phòng đang trống và chọn lịch hẹn phù hợp.',
   'footer.areaTitle': 'Khu vực',
   'footer.areaDescription': 'Khám phá các tòa nhà tại Hà Nội theo khu vực.',
+  'footer.connect': 'Kết nối',
+  'footer.support': 'Hỗ trợ xem phòng',
   'footer.contactTitle': 'Liên hệ',
   'footer.contactEmpty': 'Thông tin đang được cập nhật.',
   'footer.location': 'Hà Nội · Việt Nam',

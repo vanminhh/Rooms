@@ -71,10 +71,17 @@ test('UI-23 · ROOM-07: gallery renders 0, 1, 3 and 7-image variants', async () 
   for (const count of [0, 1, 3, 7]) {
     const images = Array.from({ length: count }, (_, index) => ({ id: index + 1, url: `/room-${index + 1}.webp`, sortOrder: index }))
     const app = await renderRoom(baseRoom({ images }))
-    const thumbnails = buttonsByLabel(app.container, 'Xem ảnh')
-    assert.equal(thumbnails.length, Math.min(count, 5), `thumbnail count for ${count}`)
+    const thumbnails = buttonsByLabel(app.container, 'Xem ảnh').filter(n => n.hasAttribute('aria-pressed'))
+    assert.equal(thumbnails.length, count > 1 ? count : 0)
     assert.equal(app.container.textContent.includes('Chưa có ảnh'), count === 0)
-    if (count === 7) assert.ok(app.container.textContent.includes('+2 ảnh'))
+    const photo = () => find(app.container, n => n.getAttribute('class') === 'public-room-image')[0]
+    if (count) assert.equal(photo().getAttribute('src'), images[0].url)
+    if (count > 1) {
+      dispatch(app.container, thumbnails.at(-1), 'click')
+      await until(() => photo().getAttribute('src') === images.at(-1).url, 'thumbnail replaces main image')
+      assert.equal(thumbnails.at(-1).getAttribute('aria-pressed'), 'true')
+      assert.equal(dialogOf(app.container), undefined)
+    }
     await app.stop()
   }
 })
