@@ -94,6 +94,7 @@ Cả 3 app · hero theo Stitch · loại phòng/giường/WC/hướng để Đ�
 - [?] **UI-13 · Bỏ đường kẻ dọc cạnh logo**. Nền giữa logo và ô tìm kiếm đã liền mạch. Đã kiểm tra trên Chrome, chờ chủ dự án kiểm tay.
 
 - [?] **UI-11 / UI-21 · Lề ngang trang công khai**. Logo, lưới nội dung, khối đặt lịch và chân trang dùng chung lề. Đã kiểm tra trên Chrome ở 7 chiều rộng từ 360 đến 1920 px, tiếng Việt và tiếng Anh. Chờ chủ dự án kiểm tay.
+- [?] **UI-11 / KIT-10 · Footer Hỏi đáp**. Đã áp dụng mẫu B cho các trang công khai với ba câu hỏi, ba địa chỉ tòa và logo màu ngà trên nền xanh. Đã kiểm tra hai ngôn ngữ ở sáu chiều rộng 360–1920 px. Chờ chủ dự án kiểm tay tại `/timphong#dat-lich`.
 
 - [?] **UI-13 / KIT-16 / LOC-01 · Trang khách và người thuê**. Đã đồng nhất đầu trang với `/timphong` và sửa nút tìm phòng khi danh sách lịch hẹn trống. Đã kiểm tra hai ngôn ngữ trên Chrome, chờ chủ dự án kiểm tay.
 

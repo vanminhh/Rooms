@@ -325,7 +325,7 @@ test('D-4: all required home-page strings are present and no leftover placeholde
     'Chọn phòng phù hợp và đặt lịch xem trực tiếp.', 'Tìm phòng trống', 'Phòng vừa cập nhật',
     'Những phòng trống có giá vừa được duyệt gần đây.', 'Phòng nổi bật', 'Xem tất cả phòng trống',
     'Khu vực có phòng trống', 'Chọn khu vực phù hợp', '5 phòng trống',
-    'Vì sao chọn ROOMS?', 'Tìm và xem phòng trong 3 bước', 'Chọn phòng phù hợp với bạn',
+    'Vì sao chọn ROOMS?', 'Tìm và xem phòng trong 3 bước',
   ]
   for (const needle of required) assert.ok(text.includes(needle), `missing "${needle}"`)
   assert.equal(find(app.container, n => n.tagName === 'IMG' && n.getAttribute('src') === '/images/hero-building.webp').length, 1)

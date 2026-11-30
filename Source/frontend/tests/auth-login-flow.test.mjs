@@ -795,7 +795,10 @@ test('Q3-A, AUTH-10: public home offers email and phone, social links appear onl
       '2 Tây Sơn, Quang Trung, Đống Đa, Hà Nội',
       '3 Giải Phóng, Giáp Bát, Hoàng Mai, Hà Nội',
     ])
-    assert.equal(links(footer, '/phong').length, 1)
+    const questions = find(footer, n => n.tagName === 'DETAILS')
+    assert.equal(questions.length, 3)
+    assert.deepEqual(questions.map(item => find(item, n => n.tagName === 'A')[0].attributes.href), ['/phong', '/toi', '/thue/hoa-don'])
+    assert.equal(links(footer, '/phong').length, 2, 'Both the invitation and the booking answer open the catalog')
     assert.equal(links(footer, '/khu-vuc').length, 1)
     assert.equal(links(footer, 'https://zalo.me/0900000001').length, 1)
     assert.equal(links(full.container, 'https://zalo.me/0900000001').length, 1)

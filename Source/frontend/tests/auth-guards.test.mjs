@@ -254,6 +254,7 @@ function loadLayout(file, { auth = { status: 'ready', user: null }, contact = {}
     'react': { useState: initial => [typeof initial === 'function' ? initial() : initial, () => {}] },
     'react-router': { Outlet: fakes.Outlet, useLocation: () => ({ pathname: '/' }), useNavigate: () => to => navigations.push(to) },
     '../features/public/EntryScreen': { EntryScreen: () => null },
+    '../features/public/building-locations': loadModule(draftFirst('src/features/public/building-locations.ts')),
     '@tanstack/react-query': { useQuery: () => ({ data: [] }) },
     '../features/public/api': { publicQueryKeys: { locations: ['locations'] } },
     '../features/public/entry-choice': { readEntryChoice: () => null, saveEntryChoice() {} },
@@ -319,9 +320,12 @@ test('UI-11/Q3-A: PublicLayout footer carries the Hà Nội description, room li
   const { exports, fakes } = loadLayout('../src/layouts/PublicLayout.tsx', { contact: { data } })
   const footer = find(exports.PublicLayout(), n => n.type === fakes.RoomsFooter)
   assert.equal(footer.props.description, 'Chung cư mini cho thuê tại Hà Nội.')
-  assert.deepEqual(footer.props.links, [{ label: 'Xem phòng trống', href: '/phong' }])
+  assert.deepEqual(footer.props.links.map(link => link.href), ['/toi', '/thue', '/dang-nhap'])
+  assert.equal(footer.props.faq.action.href, '/phong')
+  assert.deepEqual(footer.props.faq.items.map(item => item.link.href), ['/phong', '/toi', '/thue/hoa-don'])
   // UI-11: the shared footer and header open the public area directory.
-  assert.deepEqual(footer.props.areaLinks, [{ label: 'Xem các khu vực', href: '/khu-vuc' }])
+  assert.deepEqual(footer.props.areaLinks, [{ label: 'Bản đồ các tòa', href: '/khu-vuc' }])
+  assert.deepEqual(footer.props.bottomLocation.map(link => new URL(link.href, 'https://www.rooms.id.vn').searchParams.get('district')), ['Cầu Giấy', 'Đống Đa', 'Hoàng Mai'])
   assert.equal(footer.props.phone, data.phone)
   assert.equal(footer.props.contact.props.socialOnly, true)
   assert.equal(footer.props.contact.type, fakes.ContactInfo)

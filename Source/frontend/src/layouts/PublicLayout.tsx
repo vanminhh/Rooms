@@ -5,6 +5,7 @@ import type { RoomsNavItem } from '../components/Navigation'
 import type { EntryChoice } from '../features/public/entry-choice'
 import { RoomsFooter, RoomsHeader } from '../components'
 import { EntryScreen } from '../features/public/EntryScreen'
+import { publicBuildingLocations } from '../features/public/building-locations'
 import { readEntryChoice, saveEntryChoice } from '../features/public/entry-choice'
 import { useAuth } from '../app/auth-context'
 import { homeOf } from '../app/guards'
@@ -61,13 +62,33 @@ export function PublicLayout() {
     />
     <main className="layout-main"><Outlet /></main>
     <RoomsFooter id="lien-he" description={t('footer.description')} phone={contact.data?.phone} contact={[contact.data?.zaloUrl, contact.data?.facebookUrl, contact.data?.instagramUrl, contact.data?.tiktokUrl].some(url => url?.startsWith('https://')) ? <ContactInfo contact={contact.data ?? null} socialOnly /> : null}
-      links={[{ label: t('footer.viewRooms'), href: '/phong' }]} areaLinks={[{ label: t('footer.viewAreas'), href: '/khu-vuc' }]}
-      findTitle={t('footer.support')} findDescription={t('footer.findDescription')}
+      faq={{
+        eyebrow: t('footer.support'), title: t('footer.faq.title'),
+        action: { label: t('home.findVacant'), href: '/phong' },
+        items: [
+          { question: t('footer.faq.book'), answer: t('footer.faq.bookAnswer'), link: { label: t('footer.faq.chooseRoom'), href: '/phong' } },
+          { question: t('footer.faq.change'), answer: t('footer.faq.changeAnswer'), link: { label: t('footer.appointments'), href: '/toi' } },
+          { question: t('footer.faq.invoice'), answer: t('footer.faq.invoiceAnswer'), link: { label: t('footer.faq.openInvoices'), href: '/thue/hoa-don' } },
+        ],
+      }}
+      findTitle={t('footer.quickLinks')}
+      links={[
+        { label: t('footer.appointments'), href: '/toi' },
+        { label: t('footer.tenantPortal'), href: '/thue' },
+        ...(status === 'loading' ? [] : [user
+          ? { label: t('nav.account'), href: homeOf(user.role) + '/tai-khoan' }
+          : { label: t('footer.signIn'), href: '/dang-nhap' }]),
+      ]}
+      areaTitle={t('footer.addresses')}
+      bottomLocation={publicBuildingLocations.map(building => ({
+        label: t(building.addressKey), href: '/phong?' + new URLSearchParams({ district: building.name }),
+      }))}
+      areaLinks={[{ label: t('footer.mapLink'), href: '/khu-vuc' }]}
+      homeLink={{ label: t('footer.backToSearch'), href: '/timphong#tim-phong' }}
       email={publicContactEmail}
       contactStatus={contact.isPending ? <span role="status">{t('home.contact.loading')}</span>
         : contact.isError ? <span role="alert">{t('home.contact.error')} <button type="button" onClick={() => void contact.refetch()}>{t('common.retry')}</button></span> : undefined}
-      areaTitle={t('footer.areaTitle')} areaDescription={t('footer.areaDescription')}
-      contactTitle={t('footer.connect')} contactEmpty={t('footer.contactEmpty')} bottomLocation={[t('footer.location'), t('footer.dongDa'), t('footer.hoangMai')]} />
+      contactTitle={t('footer.support')} contactEmpty={t('footer.contactEmpty')} />
     </div>
     {showEntry && <EntryScreen videoSrc="/videos/rooms-entry.mp4" onChoose={remember} />}
   </div>

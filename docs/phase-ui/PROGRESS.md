@@ -245,3 +245,11 @@
 - Chrome checked both languages at seven widths (360–1920 px) with fixture data. The desktop booking action and last social icon reached the expected right margin. The catalog, area directory, building detail, room detail, sign-in and sign-up pages passed the same margin and overflow checks at both endpoints.
 - Frontend lint and production build passed. All 1149 frontend tests passed with no skips.
 - Manual check: open `/timphong#dat-lich` in a wide desktop window and compare both sides of the invitation with the header and footer. On a phone, check the stacked action and compact menu. Compare the same outer margins on `/phong`, `/khu-vuc` and `/dang-nhap`.
+
+## 30/11/2026 - Public FAQ footer (UI-11, UI-21, KIT-10, LOC-01)
+
+- Three expandable answers guide visitors to room selection, their viewing appointments and tenant invoices. The first answer starts open. The footer uses the map's three published locations and links each address to the matching district in the room catalog.
+- The ivory wordmark and arched window stand out against the dark-green footer. The public contact link goes directly to the support details on desktop and mobile.
+- Chrome verified the Vietnamese and English footer at 360, 390, 768, 1024, 1440 and 1920 px. The checks covered keyboard operation, district filters, the protected invoice link and clearance for floating controls.
+- Frontend lint and production build passed. The final frontend suite passed all 1149 tests with zero failures and zero skips.
+- Manual check: visit `/timphong#dat-lich`, expand the second and third questions, then switch languages and use the addresses and contact links.

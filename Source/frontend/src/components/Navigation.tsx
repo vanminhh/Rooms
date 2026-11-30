@@ -137,39 +137,87 @@ function RoomsNavGroup({ group, currentPath, open, onToggle, onNavigate }: {
   </div>
 }
 
-export function RoomsFooter({ description, contact, phone, email, contactStatus, links = [], areaLinks = [], id,
-  findTitle = 'Tìm phòng', findDescription = 'Xem phòng đang trống và chọn lịch hẹn phù hợp.', // i18n-allow: Vietnamese kit defaults preserve existing callers.
-  areaTitle = 'Khu vực', areaDescription = 'Khám phá các tòa nhà tại Hà Nội theo khu vực.', // i18n-allow: Vietnamese kit defaults preserve existing callers.
-  contactTitle = 'Liên hệ', contactEmpty = 'Thông tin đang được cập nhật.', bottomLocation = 'Hà Nội · Việt Nam', // i18n-allow: Vietnamese kit defaults preserve existing callers.
-}: { description: string; contact: ReactNode; phone?: string | null; email?: string; contactStatus?: ReactNode; links?: RoomsLink[]; areaLinks?: RoomsLink[]; id?: string;
-  findTitle?: string; findDescription?: string; areaTitle?: string; areaDescription?: string;
-  contactTitle?: string; contactEmpty?: string; bottomLocation?: string | string[] }) {
-  return <footer className="rooms-footer" id={id}>
-    <section className="rooms-footer-intro" aria-labelledby="rooms-footer-brand">
-      <img className="rooms-footer-mark" src="/images/rooms-logo.webp" width="52" height="52" alt="" loading="lazy" />
-      <p className="rooms-footer-brand" id="rooms-footer-brand">ROOMS</p>
-      <p className="rooms-footer-wordmark">APARTMENTS HANOI</p>
-      <p>{description}</p>
-      {Array.isArray(bottomLocation)
-        ? <ul className="rooms-footer-addresses">{bottomLocation.map(address => <li key={address}>{address}</li>)}</ul>
-        : <p>{bottomLocation}</p>}
-    </section>
-    <section className="rooms-footer-help">
-      <h2>{findTitle}</h2>
-      {contactStatus}
-      {phone && <a className="rooms-footer-phone" href={`tel:${phone}`}>{phone}</a>}
-      {email && <a className="rooms-footer-email" href={`mailto:${email}`}>{email}</a>}
-    </section>
-    <section className="rooms-footer-contact">
-      <h2>{contactTitle}</h2>
-      {contact || <p>{contactEmpty}</p>}
-    </section>
-    <div className="rooms-footer-bottom">
-      <div className="rooms-footer-links">
-        {links.length > 0 && <nav aria-label={findTitle} title={findDescription}>{links.map(link => <a key={`${link.label}-${link.href}`} href={link.href}>{link.label}</a>)}</nav>}
-        {areaLinks.length > 0 && <nav aria-label={areaTitle} title={areaDescription}>{areaLinks.map(link => <a key={`${link.label}-${link.href}`} href={link.href}>{link.label}</a>)}</nav>}
+interface FooterFAQ {
+  title: string
+  eyebrow: string
+  action: RoomsLink
+  items: { question: string; answer: string; link: RoomsLink }[]
+}
+
+interface RoomsFooterProps {
+  description: string
+  contact: ReactNode
+  phone?: string | null
+  email?: string
+  contactStatus?: ReactNode
+  links?: RoomsLink[]
+  areaLinks?: RoomsLink[]
+  id?: string
+  findTitle?: string
+  findDescription?: string
+  areaTitle?: string
+  areaDescription?: string
+  contactTitle?: string
+  contactEmpty?: string
+  bottomLocation?: string | (RoomsLink | string)[]
+  homeLink?: RoomsLink
+  faq?: FooterFAQ
+}
+
+export function RoomsFooter({ description, contact, phone, email, contactStatus, links = [], areaLinks = [], id, faq, homeLink,
+  findTitle = 'Tìm phòng', findDescription, // i18n-allow: Vietnamese kit default.
+  areaTitle = 'Khu vực', areaDescription, // i18n-allow: Vietnamese kit default.
+  contactTitle = 'Liên hệ', contactEmpty = 'Thông tin đang được cập nhật.', bottomLocation = 'Hà Nội · Việt Nam', // i18n-allow: Vietnamese kit defaults.
+}: RoomsFooterProps) {
+  return <footer className="rooms-footer-shell">
+    {faq && <section id="dat-lich" className="rooms-footer-faq" aria-labelledby="rooms-footer-faq-title">
+      <div className="rooms-footer-faq-intro">
+        <p className="rooms-eyebrow">{faq.eyebrow}</p>
+        <h2 id="rooms-footer-faq-title">{faq.title}</h2>
+        <a className="rooms-button rooms-button--primary" href={faq.action.href}>{faq.action.label}<span aria-hidden="true">→</span></a>
       </div>
-      <span>© ROOMS Apartments Hanoi</span>
+      <div className="rooms-footer-questions">
+        {faq.items.map(({ question, answer, link }, index) => <details key={link.href} open={index === 0}>
+          <summary>{question}<span aria-hidden="true" /></summary>
+          <p>{answer}</p>
+          <a href={link.href}>{link.label}<span aria-hidden="true"> →</span></a>
+        </details>)}
+      </div>
+    </section>}
+    <div className="rooms-footer">
+      <section className="rooms-footer-intro" aria-labelledby="rooms-footer-brand">
+        <div className="rooms-footer-signature">
+          <span className="rooms-footer-seal" aria-hidden="true">
+            <span className="rooms-brand-mark"><img src="/images/rooms-logo.webp" alt="" loading="lazy" /></span>
+          </span>
+          <div><p className="rooms-footer-brand" id="rooms-footer-brand">ROOMS</p>
+            <p className="rooms-footer-wordmark">APARTMENTS HANOI</p></div>
+        </div>
+        <p>{description}</p>
+      </section>
+      <section>
+        <h2>{areaTitle}</h2>
+        {Array.isArray(bottomLocation)
+          ? <ul className="rooms-footer-addresses">{bottomLocation.map(address => typeof address === 'string'
+            ? <li key={address}>{address}</li> : <li key={address.href}><a href={address.href}>{address.label}</a></li>)}</ul>
+          : <p>{bottomLocation}</p>}
+        {areaLinks.length > 0 && <nav aria-label={areaTitle} title={areaDescription}>{areaLinks.map(link => <a key={link.href} href={link.href}>{link.label}</a>)}</nav>}
+      </section>
+      <section>
+        <h2>{findTitle}</h2>
+        <nav aria-label={findTitle} title={findDescription}>{links.map(link => <a key={link.href} href={link.href}>{link.label}</a>)}</nav>
+      </section>
+      <section className="rooms-footer-contact" id={id}>
+        <h2>{contactTitle}</h2>
+        {contactStatus}
+        {phone && <a className="rooms-footer-phone" href={`tel:${phone}`}>{phone}</a>}
+        {email && <a className="rooms-footer-email" href={`mailto:${email}`}>{email}</a>}
+        {contact || (!contactStatus && <p>{contactEmpty}</p>)}
+      </section>
+      <div className="rooms-footer-bottom">
+        <span>© ROOMS Apartments Hanoi</span>
+        {homeLink && <a href={homeLink.href}>{homeLink.label} <span aria-hidden="true">↑</span></a>}
+      </div>
     </div>
   </footer>
 }

@@ -194,3 +194,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Match the full room detail path in browser fixtures. A prefix match also intercepts the room's secondary requests and can leave them pending during a layout check (UI-21).
 - Give the general sign-in link in a portal error its own 44 px hit area. An inline link can wrap across two lines and leave its bounding-box center outside the clickable text (FE-LP-04).
 - `nest-cli.json` has `deleteOutDir: true`: running `npm run build` or a second `nest start --watch` in `Source/backend` wipes `dist` under the owner's own `start:dev`, which then dies with `Cannot find module dist/main` and the FE proxy gets ECONNREFUSED. Check port 3000 first and reuse the owner's backend, or warn before building [ACC-11 browser check, 30/11/2026].
+- Check that the public footer's rightmost links remain clickable beside the floating chat and back-to-top buttons at desktop widths (UI-11, KIT-05).

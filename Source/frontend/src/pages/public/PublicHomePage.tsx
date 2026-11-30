@@ -69,7 +69,7 @@ export function PublicHomePage() {
   const statValue = (value: number | undefined) => locations.isError ? '—' : value ?? '…'
   return <>
     {deleted && <p className="auth-notice auth-home-notice" role="status">{t('auth.delete.done')}</p>}
-    <section className="public-hero" aria-labelledby="public-home-title">
+    <section id="tim-phong" className="public-hero" aria-labelledby="public-home-title">
       <div className="public-hero-copy">
         <p className="rooms-eyebrow">{t('home.hero.eyebrow')}</p>
         <h1 id="public-home-title">{t('home.hero.leading')}<em>{t('home.hero.highlight')}</em>{t('home.hero.trailing')}</h1>
@@ -142,17 +142,6 @@ export function PublicHomePage() {
       <ol className="public-step-grid">
         {steps.map(step => <li key={step.number}><span>{step.number}</span><h3>{t(step.title)}</h3><p>{t(step.body)}</p></li>)}
       </ol>
-    </section>
-
-    <section id="dat-lich" className="public-contact-cta" aria-labelledby="public-contact-title">
-      <div>
-        <p className="rooms-eyebrow">{t('home.contact.eyebrow')}</p>
-        <h2 id="public-contact-title">{t('home.contact.title')}</h2>
-        <p>{t('home.contact.intro')}</p>
-      </div>
-      <div className="public-contact-action">
-        <Link to="/phong">{t('home.findVacant')} <span aria-hidden="true">→</span></Link>
-      </div>
     </section>
   </>
 }

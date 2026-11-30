@@ -18,9 +18,9 @@ test('UI-21/UI-02: phần dưới trang chủ dùng đủ câu chữ đã duyệ
   for (const text of [
     'Vì sao chọn ROOMS?', 'Tìm phòng, xem thông tin và đặt lịch trên cùng một nơi.',
     'Thông tin giá rõ ràng', 'Đặt lịch xem thuận tiện', 'Thông tin theo từng phòng', 'Liên hệ thuận tiện',
-    'Tìm và xem phòng trong 3 bước', 'Chọn phòng phù hợp với bạn',
+    'Tìm và xem phòng trong 3 bước', 'Trước khi bạn đến xem phòng',
   ]) assert.match(vi, new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
-  for (const key of ['home.reasons.title', 'home.reasons.intro', 'home.process.title', 'home.contact.title']) {
+  for (const key of ['home.reasons.title', 'home.reasons.intro', 'home.process.title']) {
     assert.match(page, new RegExp(`t\\('${key.replaceAll('.', '\\.')}\\'\\)`))
   }
   for (const forbidden of ['Không phí ẩn', '24/7', 'trong 15 phút', 'Xem 3D', 'Hợp đồng điện tử']) {
@@ -55,7 +55,7 @@ test('UI-21/BLD-04/UI-03: liên hệ lấy từ API và có đủ tải, lỗi, 
   assert.match(publicLayout, /email=\{publicContactEmail\}/)
   assert.doesNotMatch(page, /<SocialLinks|mailto:|tel:/)
   assert.match(page, /to="\/phong"/)
-  assert.match(page, /id="dat-lich"/)
+  assert.match(readSource('src/components/Navigation.tsx'), /<section id="dat-lich" className="rooms-footer-faq"/)
 })
 
 test('UI-40/UI-01: "Liên hệ" targets only the public footer, so the home page has no second id="lien-he"', () => {
@@ -69,6 +69,5 @@ test('UI-21/KIT-05: CSS đáp ứng 360 px, focus từ kit, hover theo khả nă
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/)
   assert.doesNotMatch(css, /100vh|user-scalable\s*=\s*no|maximum-scale\s*=\s*1/)
   assert.doesNotMatch(css, /calc\(50%\s*-\s*50vw\)|calc\(50%\s*-\s*50dvw\)/)
-  assert.match(css, /clip-path: inset\(0 -100vmax\)/)
 })
 

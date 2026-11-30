@@ -225,10 +225,13 @@ test('KIT-04, LOC-01, FE-EX-10: translated layouts supply every header label and
     }
   }
   const footer = source('layouts/PublicLayout.tsx')
-  for (const label of ['findTitle', 'findDescription', 'areaTitle', 'areaDescription', 'contactTitle', 'contactEmpty']) {
+  for (const label of ['findTitle', 'areaTitle', 'contactTitle', 'contactEmpty']) {
     assert.match(footer, new RegExp(`${label}=\\{t\\('footer\\.`), `PublicLayout needs ${label}`)
   }
-  assert.match(footer, /bottomLocation=\{\[t\('footer\.location'\), t\('footer\.dongDa'\), t\('footer\.hoangMai'\)\]/)
+  assert.match(footer, /label: t\(building.addressKey\)/)
+  for (const key of ['footer.faq.book', 'footer.faq.change', 'footer.faq.invoice']) {
+    assert.ok(footer.includes(`t('${key}')`))
+  }
   const staff = source('layouts/StaffLayout.tsx')
   assert.match(staff, /<LanguageSwitch value=\{lang\}/)
   assert.match(source('features/contracts/ContractPrintView.tsx'), /<pre lang="vi">/)
