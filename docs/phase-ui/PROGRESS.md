@@ -168,3 +168,10 @@
 - Frontend lint and production build passed. The full frontend run passed 1130/1130 and the final focused navigation, language, and directory run passed 24/24.
 - Chrome checked the built app with fixture API responses and a map-renderer fixture at desktop and 360 px. Checks covered header navigation, both pin behaviours, photo paging, directions, a failed map load and retry, and keeping an unaccented search when switching to English. This environment could not fetch the live map CDN.
 - Manual check with Internet and the local API: open `/timphong`, choose Khu vực, zoom the map, open a building and compare its address and room photographs with `/toa/:id`.
+
+## 30/11/2026 — Google Maps building selector (UI-11, BLD-05, LOC-01)
+
+- The selector on `/khu-vuc` opens one owner-supplied Google Maps embed at a time. Cầu Giấy is selected initially, followed by Đống Đa and Hoàng Mai. All three pins remain available when the public room directory is empty.
+- Updated the map, directory, styles and translations. The directory still uses public room and building data for its district filters, details and gallery.
+- Frontend lint and production build passed. The full frontend suite passed 1130/1130, including the three focused directory tests. All three complete embed URLs were found in the production bundle.
+- Manual check pending: open `/khu-vuc` and select each building. The supplied Đống Đa pin is labelled “RoseShop - Nguyễn Hằng CS2” and the Hoàng Mai pin is labelled “3 Đ. Giáp Bát”. The local browser connection was unavailable for visual verification of live Google imagery.

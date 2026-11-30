@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { draftFirst, loadModule, fakeFetch, ok, fail, queryOf } from './public-dom.mjs'
+import { createElement } from 'react'
+import { createRequire } from 'node:module'
+import { draftFirst, loadModule, fakeFetch, ok, fail, queryOf, mount, dispatch, until } from './public-dom.mjs'
 
-const { listAreaBuildings, matchAreaBuildings, areaPins } = loadModule(draftFirst('src/features/public/area-buildings.ts'))
+const require = createRequire(import.meta.url)
+const { QueryClient, QueryClientProvider } = require('@tanstack/react-query')
+const { MemoryRouter } = require('react-router')
+const { listAreaBuildings } = loadModule(draftFirst('src/features/public/area-buildings.ts'))
 const court = { id: 17, name: 'Tòa Mộc', code: 'CG02', address: '8 Xuân Thủy', district: 'Cầu Giấy', ward: 'Dịch Vọng Hậu' }
 const park = { id: 29, name: 'Tòa An', code: 'CG03', address: '14 Trần Thái Tông', district: 'Cầu Giấy', ward: 'Dịch Vọng' }
-const newArea = { id: 33, name: 'Tòa Mới', code: 'LB02', address: '18 Ngọc Lâm', district: 'Long Biên', ward: 'Ngọc Lâm' }
 
 test('UI-11/BLD-05/PUB-02: reads every public room page, deduplicates buildings by id and omits a newly private building', async () => {
   const calls = fakeFetch([
@@ -21,14 +25,57 @@ test('UI-11/BLD-05/PUB-02: reads every public room page, deduplicates buildings 
   assert.equal(calls.filter(call => call.url.endsWith('/buildings/17')).length, 1)
 })
 
-test('UI-11: address and area filters intersect, including Vietnamese without accents', () => {
-  assert.deepEqual(matchAreaBuildings([court, park], 'Cầu Giấy', 'thuy xuan'), [court])
-  assert.deepEqual(matchAreaBuildings([court, park], 'Đống Đa', 'thuy xuan'), [])
-  assert.deepEqual(matchAreaBuildings([court, park], '', 'dich vong'), [court, park])
+const places = [
+  ['Cầu Giấy', '0xd15bbad41df6bfab'],
+  ['Đống Đa', '0x93dfe6e732ce156e'],
+  ['Hoàng Mai', '0x74a16271b029dbca'],
+]
+
+test('UI-11/LOC-01: the selector opens the supplied Google Maps place for each building and keeps it when switching language', async () => {
+  const { AreaMap } = loadModule(draftFirst('src/features/public/AreaMap.tsx'))
+  const { I18nProvider } = loadModule(draftFirst('src/shared/i18n'))
+  const map = locale => createElement(I18nProvider, { locale }, createElement(AreaMap))
+  const app = await mount(map('vi'))
+  try {
+    const select = app.container.querySelector('select')
+    const label = app.container.querySelector('label')
+    assert.equal(label.getAttribute('for'), select.getAttribute('id'))
+    assert.equal(label.textContent, 'Chọn tòa')
+    assert.deepEqual(select.options.map(option => option.textContent), places.map(([name]) => name))
+    assert.equal(select.options.find(option => option.selected).textContent, 'Cầu Giấy')
+
+    for (const [name, placeId] of places) {
+      if (name !== 'Cầu Giấy') {
+        select.value = name
+        dispatch(app.container, select, 'change')
+      }
+      await until(() => app.container.querySelector('iframe')?.getAttribute('src')?.includes(placeId), name)
+      const [frame] = app.container.querySelectorAll('iframe')
+      assert.equal(app.container.querySelectorAll('iframe').length, 1)
+      const url = new URL(frame.getAttribute('src'))
+      assert.equal(url.origin + url.pathname, 'https://www.google.com/maps/embed')
+      assert.equal(frame.getAttribute('title'), 'Google Maps · ' + name)
+      assert.equal(frame.getAttribute('referrerpolicy'), 'strict-origin-when-cross-origin')
+      assert.ok(frame.hasAttribute('allowfullscreen'))
+    }
+
+    const lastFrame = app.container.querySelector('iframe')
+    await app.rerender(map('en'))
+    assert.equal(label.textContent, 'Choose a building')
+    assert.equal(app.container.querySelector('iframe'), lastFrame)
+  } finally { await app.stop() }
 })
 
-test('UI-11: neighbouring buildings share one district pin, unpositioned areas remain in the directory', () => {
-  assert.deepEqual(areaPins([court, park, newArea]), [{ district: 'Cầu Giấy', center: [105.79109, 21.02935] }])
-  assert.deepEqual(matchAreaBuildings([newArea], '', 'ngoc lam'), [newArea])
+test('UI-11/BLD-05: all three map locations remain available when the public room list is empty', async () => {
+  fakeFetch([{ prefix: '/public/rooms?', handler: () => ok([], { page: 1, limit: 100, total: 0 }) }])
+  const { PublicAreasPage } = loadModule(draftFirst('src/pages/public/PublicAreasPage.tsx'))
+  const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retry: false } } })
+  const app = await mount(createElement(QueryClientProvider, { client },
+    createElement(MemoryRouter, { initialEntries: ['/khu-vuc'] }, createElement(PublicAreasPage))))
+  try {
+    await until(() => app.container.textContent.includes('Hiện chưa có tòa có phòng cho thuê.'), 'empty directory')
+    assert.equal(app.container.querySelector('select').options.length, 3)
+    assert.equal(app.container.querySelectorAll('iframe').length, 1)
+    assert.equal(app.container.querySelector('input'), null)
+  } finally { await app.stop(); client.clear() }
 })
-

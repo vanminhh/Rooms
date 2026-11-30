@@ -2,18 +2,12 @@
 .rooms-theme .layout-main:has(> .area-directory-page) { width: min(100%, 1320px); }
 .area-intro { margin-bottom: 22px; }
 .rooms-theme .area-intro h1 { font: 500 clamp(36px, 4.6vw, 64px)/1.12 var(--rooms-font-display, 'Taviraj', Georgia, serif); letter-spacing: -.035em; }
-.area-intro > p, .area-map-caption, .area-card-copy > p { color: var(--rooms-muted); }
+.area-intro > p, .area-card-copy > p { color: var(--rooms-muted); }
 .area-intro > p { margin-top: 8px; }
-.area-atlas { position: relative; }
-.area-map { position: relative; height: clamp(340px, 34vw, 470px); overflow: hidden; border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-card); background: var(--rooms-paper); }
+.area-map-picker { width: min(100%, 300px); margin-bottom: 12px; }
+.area-map { height: clamp(340px, 34vw, 470px); overflow: hidden; border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-card); background: var(--rooms-paper); }
 .area-map iframe { display: block; width: 100%; height: 100%; border: 0; }
-.area-map-notice { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 8px; padding: 58px 20px 34px; text-align: center; background: var(--rooms-paper); }
-.area-attribution { position: absolute; bottom: 0; right: 0; max-width: 100%; padding: 2px 8px; background: var(--rooms-paper); font: 11px/1.5 sans-serif; }
-.area-attribution a, .area-address > a:last-child { text-decoration: underline; text-underline-offset: 3px; }
-.area-search { position: absolute; top: 14px; left: 14px; width: min(340px, calc(100% - 28px)); }
-.area-search .rooms-field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.area-search input { box-shadow: 0 2px 12px #153d3617; }
-.area-map-caption { margin-top: 7px !important; font-size: 12px; }
+.area-address > a:last-child { text-decoration: underline; text-underline-offset: 3px; }
 .area-list-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin: 30px 0 16px; }
 .area-list-bar h2 { display: flex; align-items: center; gap: 10px; font-size: clamp(26px, 2.8vw, 38px); }
 .area-list-bar h2 span { font: 600 13px/1.5 sans-serif; background: var(--rooms-paper); border: 1px solid var(--rooms-line); padding: 1px 7px; border-radius: 6px; }
