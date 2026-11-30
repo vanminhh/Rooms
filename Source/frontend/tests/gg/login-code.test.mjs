@@ -143,6 +143,22 @@ test('AUTH-21: a wrong code shows the API words under the code field and stays o
   await app.stop()
 })
 
+test('AUTH-16, AUTH-21: a verified code refused at the tenant entry offers plain login', async () => {
+  fakeFetch([
+    { prefix: '/auth/login-code/verify', handler: () => fail(403, 'WRONG_PORTAL', 'Wrong entry') },
+    { prefix: '/auth/login-code', handler: () => ok(null) },
+  ])
+  const app = await mountAt('/dang-nhap-ma?loi-vao=thue')
+  try {
+    await askCode(app)
+    fill(app.container, byName(app.container, 'code'), '123456')
+    submit(app)
+    await until(() => text(app.container).includes('Tài khoản này chưa phải là tài khoản người thuê.'), 'tenant notice')
+    assert.equal(link(app.container, 'Dùng trang đăng nhập chung').attributes.href, '/dang-nhap')
+    assert.equal(app.accepted.length, 0)
+  } finally { await app.stop() }
+})
+
 test('AUTH-21: the right code opens the session and goes to the safe next, or to the role home', async () => {
   for (const [url, role, target, portal] of [['/dang-nhap-ma?next=%2Fphong%2F4', 'GUEST', 'ROOM', undefined], ['/dang-nhap-ma?loi-vao=thue', 'TENANT', 'TENANT-HOME', 'TENANT']]) {
     const fetches = fakeFetch([

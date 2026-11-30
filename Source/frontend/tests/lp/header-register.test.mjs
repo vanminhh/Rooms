@@ -4,7 +4,7 @@ import test, { after } from 'node:test'
 import { mount, loadModule, draftFirst, find, dispatch, until, fakeFetch, ok } from '../p2/public-dom.mjs'
 
 // UI-11 (owner 21/11/2026): the corner button of the public header offers "Đăng ký" to a visitor who chose "Tìm phòng";
-// the sign-up page's "Đã có tài khoản? Đăng nhập" leads back to the entry screen ("Bạn muốn làm gì?").
+// the sign-up page's existing-account link opens plain login (owner 30/11/2026).
 // Outside edges faked: fetch, localStorage, the fake DOM. PublicLayout, RegisterPage, EntryScreen, react-router and the kit run unmodified.
 
 after(() => { setTimeout(() => process.exit(process.exitCode ?? 0), 200).unref() })
@@ -92,18 +92,15 @@ test('UI-11 (owner 29/11/2026): the entry screen has no "Khách đã có tài kh
   } finally { await app.stop() }
 })
 
-test('UI-11: "Đã có tài khoản? Đăng nhập" on the sign-up page leads back to the entry screen, and choosing closes it', async () => {
+test('UI-11: the entire existing-account prompt opens plain login from sign-up', async () => {
   storage('/')
   const app = await boot('/dang-ky')
   try {
     assert.equal(dialogs(app).length, 0)
-    const link = anchors(app, 'Đăng nhập').find(a => a.attributes.href === '/')
-    assert.ok(link, 'the link points to the entry screen, not to /dang-nhap')
-    assert.equal(anchors(app, 'Đăng nhập').some(a => a.attributes.href?.startsWith('/dang-nhap')), false)
+    const [link] = anchors(app, 'Đã có tài khoản? Đăng nhập')
+    assert.equal(link.attributes.href, '/dang-nhap')
     dispatch(app.container, link, 'click')
-    await until(() => dialogs(app).length === 1, 'entry screen opens')
-    assert.equal(find(app.container, n => n.attributes['data-path'])[0]?.textContent, '/')
-    dispatch(app.container, button(app, 'Tìm phòng'), 'click')
-    await until(() => dialogs(app).length === 0 && find(app.container, n => n.attributes['data-path'])[0]?.textContent === '/timphong', 'entry screen closes onto /timphong')
+    await until(() => find(app.container, n => n.attributes['data-path'])[0]?.textContent === '/dang-nhap', 'plain login opens')
+    assert.equal(dialogs(app).length, 0)
   } finally { await app.stop() }
 })

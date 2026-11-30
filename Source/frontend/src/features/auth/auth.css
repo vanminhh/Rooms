@@ -145,6 +145,17 @@
   min-height: 48px;
 }
 
+.rooms-form-error .auth-general-login {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  color: var(--rooms-text);
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
 .rooms-theme .auth-login-options {
   display: flex;
   flex-wrap: wrap;

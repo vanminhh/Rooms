@@ -41,6 +41,8 @@ Out: a separate login page per entry (owner: one shared page); any change to ref
 - [x] **QA-LP-01** ⏸ Reviewer on the uncommitted changes (full report in the checkpoint). Manual walk with the seed accounts (PLAN.md §6) in Vietnamese and English, at 360 px and desktop.
   Done when: every line of PLAN.md §6 checked with its result.
 
+- [x] **FE-LP-04** (30/11/2026, AUTH-16, UI-11). Make the existing-account link on sign-up prominent and open plain login. When a restricted entry rejects the account with `WRONG_PORTAL`, name the required role and offer plain login. Verified on desktop and phone in the local build. Owner review pending.
+
 ## Questions for the owner
 
 Answered 20/11/2026: block both ways; one shared login page; checked by the BE with no session. OQ-LP-1..3 (PLAN.md §7) answered 20/11/2026, all as proposed: a logged-in user who picks the other entry goes to their own home as in AUTH-06, with no message; the link "Dùng trang đăng nhập chung" stays; one shared error text. Nothing left open.

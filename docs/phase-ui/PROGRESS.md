@@ -230,3 +230,10 @@
 - Chrome compared the local production build of `/timphong` with guest appointments, guest account and tenant invoices at 360, 1120, 1121, 1241 and 1400 px. Both languages passed. The Vietnamese room search action measured 106 × 44 px. Desktop menu links cleared the logo and the header fitted the viewport.
 - Frontend lint and production build passed. All 1146 frontend tests passed, including the guest and tenant language test in both directions.
 - Manual check: compare `/timphong` with `/toi` and `/thue/hoa-don` using the appropriate accounts. Switch languages and open the compact menu.
+
+## 30/11/2026 - General sign-in links (FE-LP-04, AUTH-16, UI-11)
+
+- The entire existing-account prompt on sign-up links directly to `/dang-nhap`. A `WRONG_PORTAL` response at either restricted entry displays a localized explanation and the same plain login link. The tenant Google sign-in and email-code verification use the same feedback.
+- Chrome followed both links on the local production build with simulated API refusals. The existing-account link measured 47 px high on desktop (1400 px, English) and phone (360 px, Vietnamese). The general login opened without a portal, a return parameter or the previous error.
+- Frontend lint and production build passed. All 1149 frontend tests passed with no skips after the UI-30 test was updated to check the new login error component.
+- Manual check: click the prompt at `/dang-ky`, then try an existing guest account at each restricted login and follow the link in the message.

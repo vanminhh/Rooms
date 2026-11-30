@@ -136,6 +136,21 @@ test('AUTH-18: a new Google account goes to /hoan-tat-google with the sign-up ke
   await app.stop()
 })
 
+test('AUTH-16, AUTH-17: a Google credential refused at the tenant entry offers plain login', async () => {
+  fakeFetch([
+    { prefix: '/public/contact', handler: () => ok(null) },
+    { prefix: '/auth/google', handler: () => fail(403, 'WRONG_PORTAL', 'Wrong entry') },
+  ])
+  const app = await mountAt('/dang-nhap?loi-vao=thue')
+  try {
+    await until(() => gis.config, 'Google initialised')
+    gis.config.callback({ credential: 'id-token-guest' })
+    await until(() => alerts(app.container).some(msg => msg.includes('Tài khoản này chưa phải là tài khoản người thuê.')), 'tenant notice')
+    assert.equal(link(app.container, 'Dùng trang đăng nhập chung').attributes.href, '/dang-nhap')
+    assert.equal(app.accepted.length, 0)
+  } finally { await app.stop() }
+})
+
 test('AUTH-17: a Google error is shown in the form alert and the visitor stays', async () => {
   const message = 'Tài khoản quản lý không dùng đăng nhập Google. Hãy đăng nhập bằng số điện thoại và mật khẩu.'
   fakeFetch([

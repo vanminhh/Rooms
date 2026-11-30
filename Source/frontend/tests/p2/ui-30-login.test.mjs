@@ -16,7 +16,7 @@ test('UI-30 · AUTH-01..04: form keeps all required login and error/loading hook
     'label="Ghi nhớ đăng nhập"',
     'Quên mật khẩu?',
     'className="auth-login-form-message"',
-    '<FormError>{formError}</FormError>',
+    '<LoginFormError error={formError} portal={portal} />',
     "isSubmitting ? 'Đang đăng nhập' : 'Đăng nhập'",
   ]) assert.ok(page.includes(needle), `missing ${needle}`)
 })

@@ -4,11 +4,12 @@ import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { Checkbox, FormError, IllustrationLabel, PasswordField, RoomsButton, Spinner, TextField } from '../../components'
+import { Checkbox, IllustrationLabel, PasswordField, RoomsButton, Spinner, TextField } from '../../components'
 import { useAuth } from '../../app/auth-context'
 import { portalOf, postLoginPath, safeNext } from '../../app/guards'
 import { ContactInfo } from '../../features/auth/ContactInfo'
 import { GoogleLogin } from '../../features/auth/GoogleSignIn'
+import { LoginFormError, type LoginError } from '../../features/auth/LoginFormError'
 import { writePending } from '../../features/auth/pendingVerification'
 import { loginSchema } from '../../features/auth/schemas'
 import type { LoginValues } from '../../features/auth/schemas'
@@ -30,7 +31,7 @@ export function LoginPage() {
   const location = useLocation()
   const [params] = useSearchParams()
   const contact = usePublicContact()
-  const [formError, setFormError] = useState('')
+  const [formError, setFormError] = useState<LoginError>('')
   const schema = useMemo(() => loginSchema((key, params) => translate(key, params, lang)), [lang])
   const { register, trigger, handleSubmit, setError, getValues, formState: { errors, isSubmitting } } = useForm<LoginValues>({
     resolver: zodResolver(schema),
@@ -65,7 +66,8 @@ export function LoginPage() {
         navigate(next ? `/xac-minh-email?next=${encodeURIComponent(next)}` : '/xac-minh-email', { replace: true })
         return
       }
-      setFormError(applyApiError(error, setError, ['phone', 'password'], lang))
+      setFormError(error instanceof ApiError && error.code === 'WRONG_PORTAL' && portal
+        ? { deniedPortal: portal } : applyApiError(error, setError, ['phone', 'password'], lang))
     }
   }
 
@@ -114,7 +116,7 @@ export function LoginPage() {
             <Link to="/quen-mat-khau">{t('auth.forgotLink')}</Link>
           </div>
           <div className="auth-login-form-message" aria-live="polite">
-            <FormError>{formError}</FormError>
+            <LoginFormError error={formError} portal={portal} />
           </div>
           <RoomsButton className="auth-login-submit" type="submit" disabled={isSubmitting}>
             <span>{isSubmitting ? t('auth.signingIn') : t('auth.login')}</span>
@@ -123,7 +125,8 @@ export function LoginPage() {
         </form>
         {/* AUTH-21: never at the staff entry, no staff account logs in with a code. */}
         {portal !== 'STAFF' && <p className="auth-login-code-link"><Link to={codeHref} onClick={event => { event.preventDefault(); navigate(codeHref, { state: { phone: getValues('phone') } }) }}>{t('auth.loginCode.link')}</Link></p>}
-        <GoogleLogin text="signin_with" portal={portal} remember={() => getValues('remember')} onError={setFormError} />
+        <GoogleLogin text="signin_with" portal={portal} remember={() => getValues('remember')}
+          onError={(message, code) => setFormError(code === 'WRONG_PORTAL' && portal ? { deniedPortal: portal } : message)} />
 
         <div className="auth-login-account-note">
           {!portal && <p>{t('auth.noAccount')} <Link to={signUpHref}>{t('auth.register')}</Link></p>}

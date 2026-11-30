@@ -9,6 +9,7 @@ import { useAuth } from '../../app/auth-context'
 import { portalOf, postLoginPath, safeNext } from '../../app/guards'
 import { loginCodeRequest, loginCodeVerifyRequest } from '../../features/auth/api'
 import { AuthFrame } from '../../features/auth/AuthFrame'
+import { LoginFormError, type LoginError } from '../../features/auth/LoginFormError'
 import { secondsLeft } from '../../features/auth/pendingVerification'
 import { forgotSchema, loginCodeSchema } from '../../features/auth/schemas'
 import type { ForgotValues, LoginCodeValues } from '../../features/auth/schemas'
@@ -84,7 +85,7 @@ function CodeStep({ phone, portal, onBack }: { phone: string; portal: 'TENANT' |
   const { acceptSession } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const [formError, setFormError] = useState('')
+  const [formError, setFormError] = useState<LoginError>('')
   const [sending, setSending] = useState(false)
   const [sentAt, setSentAt] = useState(() => Date.now()) // mounted right after the code was asked for
   const [now, setNow] = useState(sentAt)
@@ -113,7 +114,8 @@ function CodeStep({ phone, portal, onBack }: { phone: string; portal: 'TENANT' |
         setError('code', { type: 'server', message: error.message })
         return
       }
-      setFormError(applyApiError(error, setError, ['code'], lang))
+      setFormError(error instanceof ApiError && error.code === 'WRONG_PORTAL' && portal
+        ? { deniedPortal: portal } : applyApiError(error, setError, ['code'], lang))
     }
   }
 
@@ -146,7 +148,7 @@ function CodeStep({ phone, portal, onBack }: { phone: string; portal: 'TENANT' |
       />
       <Checkbox label={t('auth.remember')} disabled={isSubmitting} {...register('remember')} />
       <div className="auth-login-form-message" aria-live="polite">
-        <FormError>{formError}</FormError>
+        <LoginFormError error={formError} portal={portal} />
       </div>
       <RoomsButton className="auth-login-submit" type="submit" disabled={isSubmitting}>
         <span>{isSubmitting ? t('auth.signingIn') : t('auth.loginCode.submit')}</span>

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import test, { after } from 'node:test'
 import {
-  alerts, byName, dispatch, fail, fakeFetch, fill, find, loadModule, draftFirst, mount, ok, until, wait,
+  alerts, byName, dispatch, fakeFetch, fill, find, loadModule, draftFirst, mount, ok, until,
 } from '../p2/public-dom.mjs'
 
 // Login by entry (owner 20/11/2026): AUTH-16, D-43, UI-11. Outside edges faked: fetch and the fake DOM; `login` of the auth context
@@ -130,15 +130,21 @@ test('AUTH-01, UI-11: the plain login page and an unknown entry still show "Đă
   }
 })
 
-test('AUTH-16: WRONG_PORTAL shows the API message in the form alert and the visitor stays on the login page', async () => {
-  const app = await mountLogin('/dang-nhap?loi-vao=thue', async () => { throw wrongPortal })
-  submit(app)
-  await until(() => alerts(app.container).includes(wrongPortal.message), 'WRONG_PORTAL message')
-  await wait(30)
-  assert.equal(find(app.container, n => n.attributes['data-where'] !== undefined).length, 0, 'no navigation away')
-  assert.ok(find(app.container, n => n.tagName === 'H1' && n.textContent === 'Đăng nhập người thuê').length === 1)
-  await app.stop()
-})
+for (const [entry, message] of [['thue', 'Tài khoản này chưa phải là tài khoản người thuê.'], ['quan-ly', 'Tài khoản này chưa có quyền quản lý tòa nhà.']]) {
+  test(`AUTH-16: WRONG_PORTAL at ${entry} explains the missing role and opens plain login`, async () => {
+    const app = await mountLogin(`/dang-nhap?loi-vao=${entry}&next=%2Fql`, async () => { throw wrongPortal })
+    try {
+      submit(app)
+      await until(() => alerts(app.container).some(alert => alert.includes(message)), 'entry-specific refusal')
+      const general = link(app.container, 'Dùng trang đăng nhập chung')
+      assert.equal(general.attributes.href, '/dang-nhap')
+      dispatch(app.container, general, 'click')
+      await until(() => find(app.container, n => n.tagName === 'H1' && n.textContent === 'Đăng nhập').length === 1, 'plain login')
+      assert.equal(alerts(app.container).length, 0)
+      assert.equal(app.sent.length, 1)
+    } finally { await app.stop() }
+  })
+}
 
 test('AUTH-16: the English page shows its own titles for both entries', async () => {
   const { I18nProvider, setStoredLang } = mod('shared/i18n/index.ts')

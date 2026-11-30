@@ -49,7 +49,7 @@ export function GoogleLogin({ text, portal, remember, onError }: {
   text: 'signin_with' | 'signup_with'
   portal?: 'TENANT' | 'STAFF'
   remember?: () => boolean
-  onError: (message: string) => void
+  onError: (message: string, code?: string) => void
 }) {
   const { t } = useI18n()
   const { acceptSession } = useAuth()
@@ -75,7 +75,7 @@ export function GoogleLogin({ text, portal, remember, onError }: {
     } catch (error) {
       // AUTH-17: EMAIL_TAKEN carries its advice in fields.email; there is no email field on this page to put it under.
       if (error instanceof ApiError && error.fields?.email) onError(error.fields.email)
-      else onError(error instanceof Error && error.message ? error.message : t('common.apiGeneric'))
+      else onError(error instanceof Error && error.message ? error.message : t('common.apiGeneric'), error instanceof ApiError ? error.code : undefined)
     } finally {
       setBusy(false)
     }
