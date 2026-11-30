@@ -462,11 +462,15 @@
 .public-header .rooms-brand-wordmark small { font-size: 10px; color: #0f2b26; }
 .public-header :is(.rooms-nav a, .rooms-nav-group-toggle, .rooms-menu-toggle, [data-choice-option]) {
   min-height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent; color: #0f2b26;
-  font: 600 18px/1.5 'Manrope', sans-serif;
+}
+.rooms-theme .public-header .rooms-header-panel .rooms-nav :is(a, button),
+.rooms-theme .public-header .rooms-menu-toggle {
+  font: 600 16px/24px Inter, Arial, sans-serif;
+  letter-spacing: normal;
 }
 .rooms-theme .public-header .rooms-nav .rooms-account-link.rooms-button--primary {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: max-content;
-  padding: 8px 16px; border-radius: 8px; background: #0f2b26; color: #f7f5ef; font-weight: 700;
+  padding: 8px 16px; border-radius: 8px; background: #0f2b26; color: #f7f5ef;
 }
 .public-header .rooms-account-icon { width: 20px; height: 20px; flex: 0 0 20px; }
 .public-header .rooms-choice-chevron { width: 16px; height: 16px; flex: 0 0 16px; }

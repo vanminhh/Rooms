@@ -126,8 +126,8 @@
 .workspace-rail .rooms-brand-wordmark strong { font-size: 21px; }
 .workspace-nav { display: grid; gap: 5px; padding: 22px 12px; }
 .workspace-nav a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 13px; border-radius: var(--rooms-radius-input); font-size: 13px; font-weight: 600; }
-.workspace-nav a:hover, .workspace-results a:hover, .workspace-tools button:hover { background: var(--rooms-sand); }
-.rooms-theme .workspace-nav a[aria-current] { background: var(--rooms-ink); color: var(--rooms-paper); }
+.workspace-nav a:hover, .workspace-results a:hover, .workspace-tools > button:hover { background: color-mix(in srgb, var(--rooms-ink) 24%, var(--rooms-paper)); }
+.rooms-theme .workspace-nav a[aria-current] { background: var(--rooms-text); color: var(--rooms-paper); }
 .rooms-theme .workspace-tabs a[aria-current] { background: var(--rooms-ink); color: var(--rooms-text); }
 .workspace-icon, .workspace-menu svg { flex: 0 0 auto; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
 .workspace-menu { display: none; }
@@ -138,17 +138,20 @@
 .workspace-avatar { width: 36px; height: 36px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--rooms-ink) 12%, var(--rooms-paper)); font-size: 12px; font-weight: 700; }
 .workspace-person { line-height: 1.4; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
 .workspace-person small { display: block; color: var(--rooms-muted); font-size: 11px; font-weight: 500; }
+.workspace-account[aria-current] .workspace-avatar { background: var(--rooms-text); color: var(--rooms-paper); }
+.workspace-tools .rooms-language-toggle { min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; border-radius: var(--rooms-radius-input); color: inherit; background: transparent; font: inherit; font-weight: 600; white-space: nowrap; }
 .layout-staff .workspace-tools .workspace-logout, .layout-staff .workspace-tools .notifications-bell > .rooms-button { display: grid; place-items: center; min-height: 44px; width: 44px; padding: 0; border-color: transparent; border-radius: var(--rooms-radius-input); }
 .workspace-tools .notifications-dot { position: absolute; inset: 0 0 auto auto; padding-inline: 4px; min-width: 17px; font-size: 10px; line-height: 17px; }
 .workspace-tools .notifications-popup { left: auto; right: 0; }
-.workspace-search-dialog { width: min(510px, calc(100vw - 28px)); max-height: 80dvh; padding: 18px; color: var(--rooms-text); background: var(--rooms-paper); border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-card); }
+.workspace-search-dialog { width: min(510px, calc(100vw - 28px)); max-height: 80dvh; padding: 18px; overflow: hidden; color: var(--rooms-text); background: var(--rooms-paper); border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-card); }
+.workspace-search-dialog[open] { display: flex; flex-direction: column; gap: 12px; }
+.workspace-search-dialog > :is(.workspace-search-head, input) { flex: none; }
 .workspace-search-dialog::backdrop { background: color-mix(in srgb, var(--rooms-text) 36%, transparent); }
 .workspace-search-head, .workspace-results a { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.workspace-search-head { margin-bottom: 10px; }
-.workspace-search-head h2 { font-size: 24px; }
+.workspace-search-head h2 { font: 600 1.125rem/1.625rem var(--ui-family, Inter, Arial, sans-serif); }
 .workspace-search-head button, .workspace-menu { border: 0; background: transparent; color: inherit; cursor: pointer; min-width: 44px; min-height: 44px; }
 .workspace-search-head button { font-size: 22px; }
-.workspace-results { margin-top: 10px; }
+.workspace-results { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px; }
 .workspace-results a { min-height: 44px; padding: 6px 10px; border-radius: var(--rooms-radius-input); }
 .workspace-results small { color: var(--rooms-muted); }
 .layout-staff .layout-main { width: min(100%, 1550px); padding: 23px var(--staff-gutter) 48px; }
@@ -244,8 +247,8 @@
 }
 @media (max-width: 520px) {
   .layout-staff { --staff-gutter: 8px; }
-  .workspace-tools .rooms-language-switch button[data-short] { min-width: 34px; padding: 4px; font-size: 0; }
-  .workspace-tools .rooms-language-switch button[data-short]::after { content: attr(data-short); font: 600 14px/20px Inter, Arial, sans-serif; }
+  .workspace-tools .rooms-language-toggle { padding: 4px; font-size: 0; }
+  .workspace-tools .rooms-language-toggle::after { content: attr(data-short); font: 600 14px/20px Inter, Arial, sans-serif; }
   .layout-staff .layout-main { padding-top: 17px; }
   .workspace-intro { display: grid; gap: 10px; }
   .layout-staff .layout-main[data-home] { grid-template-columns: minmax(0, 1fr); }

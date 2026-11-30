@@ -226,7 +226,7 @@ test('LOC-03, FE-EX-09: guest and tenant headers have a switch', async () => {
   }
 })
 
-test('LOC-01, FE-EX-09: manager can change the language inside the staff app', async () => {
+test('LOC-01, UI-13: the staff toolbar shows the current language and switches it in one click', async () => {
   store.clear()
   store.set('rooms.lang', 'en')
   const { QueryClient, QueryClientProvider } = createRequire(import.meta.url)('@tanstack/react-query')
@@ -251,12 +251,15 @@ test('LOC-01, FE-EX-09: manager can change the language inside the staff app', a
     const text = find(app.container, n => n.attributes['data-staff-lang'])[0]
     assert.equal(text.textContent, 'Find a room')
     assert.equal(text.getAttribute('data-staff-lang'), 'en')
-    assert.equal(find(app.container, n => n.attributes.role === 'group').length, 1)
+    const [toggle] = find(app.container, n => n.tagName === 'BUTTON' && n.textContent === 'English')
+    assert.ok(toggle)
+    assert.equal(find(app.container, n => n.tagName === 'BUTTON' && n.textContent === 'Tiếng Việt').length, 0)
     const calls = fakeFetch([{ prefix: '/auth/me', handler: () => ok(guest) }])
     await api.apiRequest('/auth/me')
     assert.equal(calls.at(-1).headers['Accept-Language'], 'en')
-    dispatch(app.container, find(app.container, n => n.tagName === 'BUTTON' && n.textContent === 'Tiếng Việt')[0], 'click')
+    dispatch(app.container, toggle, 'click')
     await until(() => text.textContent === 'Tìm phòng', 'Vietnamese staff content')
+    assert.equal(toggle.textContent, 'Tiếng Việt')
   } finally {
     await app.stop()
   }

@@ -87,6 +87,8 @@ Cả 3 app · hero theo Stitch · loại phòng/giường/WC/hướng để Đ�
 
 - [?] **UI-13 · Khung vận hành nhân sự** (28/11/2026). Đã áp dụng điều hướng, thanh tài khoản và bộ chọn tòa từ HTML đã duyệt cho các trang thật dưới `/ql`. Chờ chủ dự án kiểm tay desktop, 360 px và bản in hợp đồng. Xem [tiến độ](PROGRESS.md).
 
+- [~] **UI-13 / KIT-09 · Điều hướng quản lý**. Đồng bộ thanh bên, thanh công cụ và hộp tìm chức năng với giao diện chính.
+
 - [?] **UI-13 · Lưới phòng và bộ lọc yêu cầu**. Đã tách các phòng cùng tầng theo tòa và dùng chung kiểu ô chọn cho tòa, loại yêu cầu và trạng thái. Chờ chủ dự án kiểm tay hai màn trên tài khoản nhân viên. Xem [tiến độ](PROGRESS.md).
 
 - [?] **UI-13 · Popup chỉnh sửa**. Đã chuyển các biểu mẫu sửa phòng, tòa, dịch vụ, người ở và xe sang hộp thoại chung. Chờ chủ dự án kiểm tay trong tài khoản nhân viên. Xem [tiến độ](PROGRESS.md).

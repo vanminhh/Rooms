@@ -79,7 +79,7 @@ export function StaffLayout() {
       accountHref="/ql/tai-khoan"
       closeLabel={t('nav.close')} mainNavLabel={t('nav.main')}
       workspace={{ icons: sectionIcons, search: <StaffQuickNav links={links} /> }}
-      action={<><LanguageSwitch value={lang} compact onChange={setLang} viLabel={t('nav.vietnamese')} enLabel={t('nav.english')} groupLabel={t('nav.language')} /><NotificationBell />
+      action={<><LanguageSwitch value={lang} toggle onChange={setLang} viLabel={t('nav.vietnamese')} enLabel={t('nav.english')} groupLabel={t('nav.language')} /><NotificationBell />
         <a className="workspace-account" href="/ql/tai-khoan" aria-label={tr("Tài khoản")} aria-current={pageRoot === '/ql/tai-khoan' ? 'page' : undefined}>
           <span className="workspace-avatar" aria-hidden="true">{avatar}</span>
           <span className="workspace-person">{user?.fullName}<small>{isBoss ? 'Boss' : tr('Quản lý')}</small></span>

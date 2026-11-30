@@ -48,7 +48,10 @@ export function NotificationBell() {
   return <div ref={wrap} className="notifications-bell" onKeyDown={event => { if (event.key === 'Escape' && open) { event.preventDefault(); setOpen(false); focusBell() } }}>
     <RoomsButton type="button" variant="outline" aria-haspopup="true" aria-expanded={open}
       aria-label={unread ? `${tr("Thông báo, ")}${unread}${tr(" thông báo chưa đọc")}` : tr('Thông báo')} onClick={event => { event.stopPropagation(); setOpen(!open) }}>
-      <span aria-hidden="true">🔔</span>{unread > 0 && <span className="notifications-dot" aria-hidden="true">{badge}</span>}
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 8.5h17C20.5 16 18 15 18 9ZM10 20a2.3 2.3 0 0 0 4 0" />
+      </svg>{unread > 0 && <span className="notifications-dot" aria-hidden="true">{badge}</span>}
     </RoomsButton>
     {open && <div className="notifications-popup" role="region" aria-label={tr("Thông báo")}>
       <ElevatedCard className="notifications-card">
