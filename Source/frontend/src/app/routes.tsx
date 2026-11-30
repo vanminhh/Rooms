@@ -14,6 +14,7 @@ import { GuestLayout } from '../layouts/GuestLayout'
 import { StaffLayout } from '../layouts/StaffLayout'
 import { PlaceholderPage } from '../pages/public/PlaceholderPage'
 import { PublicRoomsPage } from '../pages/public/PublicRoomsPage'
+import { PublicAreasPage } from '../pages/public/PublicAreasPage'
 import { PublicBuildingPage } from '../pages/public/PublicBuildingPage'
 import { PublicRoomPage } from '../pages/public/PublicRoomPage'
 import { NotFoundPage } from '../pages/public/NotFoundPage'
@@ -60,6 +61,7 @@ export const routes: RouteObject[] = [
       { path: '/', element: <></> }, // UI-11: the entry screen (PublicLayout) covers /
       { path: '/timphong', element: <PlaceholderPage /> },
       { path: '/phong', element: <PublicRoomsPage /> },
+      { path: '/khu-vuc', element: <PublicAreasPage /> },
       { path: '/toa/:id', element: <PublicBuildingPage /> },
       { path: '/phong/:id', element: <PublicRoomPage /> },
       { element: <GuestOnly />, children: [

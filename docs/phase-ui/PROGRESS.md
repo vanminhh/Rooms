@@ -160,3 +160,11 @@
 - The button shows the active language. Click Tiếng Việt to switch to English, or English to switch back to Vietnamese.
 - Updated PublicLayout.tsx and ex3-language-switch.test.mjs. Lint and production build passed. Frontend component suite passed 1127/1127.
 - Manual check: on /timphong, click the language button twice and check both the page and its label after each click.
+
+## 30/11/2026 — Public building locations (UI-11, BLD-05, PUB-02, ROOM-07, LOC-01)
+
+- The public header and footer open `/khu-vuc`. A real street map precedes the searchable building directory. A district pin opens the sole matching building or filters the directory when several buildings share it.
+- All public room pages contribute building IDs. The public building endpoint supplies addresses and amenities; gallery photos come from the building's public rooms. Cards label illustrative fallback images. Buildings without mapped district coordinates remain in the directory.
+- Frontend lint and production build passed. The full frontend run passed 1130/1130 and the final focused navigation, language, and directory run passed 24/24.
+- Chrome checked the built app with fixture API responses and a map-renderer fixture at desktop and 360 px. Checks covered header navigation, both pin behaviours, photo paging, directions, a failed map load and retry, and keeping an unaccented search when switching to English. This environment could not fetch the live map CDN.
+- Manual check with Internet and the local API: open `/timphong`, choose Khu vực, zoom the map, open a building and compare its address and room photographs with `/toa/:id`.

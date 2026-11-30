@@ -62,6 +62,7 @@ function compileRoutes() {
     '../layouts/StaffLayout': stub('StaffLayout'),
     '../pages/public/PlaceholderPage': stub('PlaceholderPage'),
     '../pages/public/PublicRoomsPage': stub('PublicRoomsPage'),
+    '../pages/public/PublicAreasPage': stub('PublicAreasPage'),
     '../pages/public/PublicBuildingPage': stub('PublicBuildingPage'),
     '../pages/public/PublicRoomPage': stub('PublicRoomPage'),
     '../pages/public/NotFoundPage': stub('NotFoundPage'),

@@ -796,7 +796,7 @@ test('Q3-A, AUTH-10: public home offers email and phone, social links appear onl
       '3 Giải Phóng, Giáp Bát, Hoàng Mai, Hà Nội',
     ])
     assert.equal(links(footer, '/phong').length, 1)
-    assert.equal(links(footer, '/timphong#khu-vuc').length, 1)
+    assert.equal(links(footer, '/khu-vuc').length, 1)
     assert.equal(links(footer, 'https://zalo.me/0900000001').length, 1)
     assert.equal(links(full.container, 'https://zalo.me/0900000001').length, 1)
     assert.equal(links(full.container, 'tel:0900000001').length, 1)

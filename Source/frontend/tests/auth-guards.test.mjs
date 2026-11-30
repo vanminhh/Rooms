@@ -289,17 +289,17 @@ const headerOf = (root, fakes) => find(root, n => n.type === fakes.RoomsHeader)
 test('FE-LOGIN-10/D-5: PublicLayout menu is empty while loading, "Tìm phòng"+"Đăng nhập" when signed out or after a startup error', () => {
   for (const status of ['ready', 'error']) {
     const { exports, fakes } = loadLayout('../src/layouts/PublicLayout.tsx', { auth: { status, user: null } })
-    assert.deepEqual(headerOf(exports.PublicLayout(), fakes).props.links.filter(item => !item.choice && !item.action && item.href !== '#lien-he'), [ { label: 'Đăng nhập', href: '/dang-nhap' }], status)
+    assert.deepEqual(headerOf(exports.PublicLayout(), fakes).props.links.filter(item => !item.choice && !item.action && item.href !== '#lien-he' && item.href !== '/khu-vuc'), [ { label: 'Đăng nhập', href: '/dang-nhap' }], status)
   }
   const loading = loadLayout('../src/layouts/PublicLayout.tsx', { auth: { status: 'loading', user: null } })
-  assert.deepEqual(headerOf(loading.exports.PublicLayout(), loading.fakes).props.links.filter(item => !item.choice && !item.action && item.href !== '#lien-he'), [])
+  assert.deepEqual(headerOf(loading.exports.PublicLayout(), loading.fakes).props.links.filter(item => !item.choice && !item.action && item.href !== '#lien-he' && item.href !== '/khu-vuc'), [])
 })
 
 test('AUTH-06/D-5: PublicLayout shows "Tìm phòng" then "Trang của tôi" pointing at the role home', () => {
   const expected = { TENANT: '/thue', MANAGER: '/ql', BOSS: '/ql' }
   for (const [role, href] of Object.entries(expected)) {
     const { exports, fakes } = loadLayout('../src/layouts/PublicLayout.tsx', { auth: { status: 'ready', user: { role } } })
-    assert.deepEqual(headerOf(exports.PublicLayout(), fakes).props.links.filter(item => !item.choice && !item.action && item.href !== '#lien-he'), [ { label: 'Trang của tôi', href }], role)
+    assert.deepEqual(headerOf(exports.PublicLayout(), fakes).props.links.filter(item => !item.choice && !item.action && item.href !== '#lien-he' && item.href !== '/khu-vuc'), [ { label: 'Trang của tôi', href }], role)
   }
 })
 
@@ -320,8 +320,8 @@ test('UI-11/Q3-A: PublicLayout footer carries the Hà Nội description, room li
   const footer = find(exports.PublicLayout(), n => n.type === fakes.RoomsFooter)
   assert.equal(footer.props.description, 'Chung cư mini cho thuê tại Hà Nội.')
   assert.deepEqual(footer.props.links, [{ label: 'Xem phòng trống', href: '/phong' }])
-  // UI review 10/11/2026: the "Khu vực" column links to the district section of the home page.
-  assert.deepEqual(footer.props.areaLinks, [{ label: 'Xem các khu vực', href: '/timphong#khu-vuc' }])
+  // UI-11: the shared footer and header open the public area directory.
+  assert.deepEqual(footer.props.areaLinks, [{ label: 'Xem các khu vực', href: '/khu-vuc' }])
   assert.equal(footer.props.phone, data.phone)
   assert.equal(footer.props.contact.props.socialOnly, true)
   assert.equal(footer.props.contact.type, fakes.ContactInfo)
@@ -599,6 +599,7 @@ test('AUTH-06 / T3 / FE-P2-01: routes wire guards and layouts (tenant area TENAN
     '../layouts/StaffLayout': stub('StaffLayout'),
     '../pages/public/PlaceholderPage': stub('PlaceholderPage'),
     '../pages/public/PublicRoomsPage': stub('PublicRoomsPage'),
+    '../pages/public/PublicAreasPage': stub('PublicAreasPage'),
     '../pages/public/PublicBuildingPage': stub('PublicBuildingPage'),
     '../pages/public/PublicRoomPage': stub('PublicRoomPage'),
     '../pages/public/NotFoundPage': stub('NotFoundPage'),
@@ -655,6 +656,7 @@ test('AUTH-06 / T3 / FE-P2-01: routes wire guards and layouts (tenant area TENAN
   assert.equal(pub.element.type, mods['../layouts/PublicLayout'].PublicLayout)
   const byPath = Object.fromEntries(pub.children.filter(r => r.path).map(r => [r.path, r.element.type]))
   assert.equal(byPath['/timphong'], mods['../pages/public/PlaceholderPage'].PlaceholderPage) // UI-11: / is the entry screen
+  assert.equal(byPath['/khu-vuc'], mods['../pages/public/PublicAreasPage'].PublicAreasPage)
   assert.equal(byPath['/phong'], mods['../pages/public/PublicRoomsPage'].PublicRoomsPage)
   assert.equal(byPath['/toa/:id'], mods['../pages/public/PublicBuildingPage'].PublicBuildingPage)
   assert.equal(byPath['/phong/:id'], mods['../pages/public/PublicRoomPage'].PublicRoomPage)

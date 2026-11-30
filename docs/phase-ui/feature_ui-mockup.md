@@ -68,6 +68,7 @@ Cả 3 app · hero theo Stitch · loại phòng/giường/WC/hướng để Đ�
   Bạn kiểm tay: `/components.html`; mở nhanh `/phong`, `/ql`, `/ql/phong`, `/thue` xem có gì vỡ rõ.
 
 - [?] **UI-11** Header và footer. `RoomsHeader`: logo + chữ "ROOMS / APARTMENTS HANOI", menu, nút chính, mục tài khoản; trên điện thoại gom menu gọn. `RoomsFooter`: 4 cột (giới thiệu, tìm phòng, khu vực, liên hệ từ `/public/contact`). `PublicLayout`: menu theo UI-01. `StaffLayout`, `TenantLayout` chỉ nhận kiểu mới, giữ nguyên mục menu.
+- [?] **UI-11 / Khu vực** · Header và footer mở `/khu-vuc`. Đã kiểm tra tìm tòa, lọc theo khu vực, ghim dùng chung, popup ảnh và chỉ đường. Chờ kiểm tay bản đồ trực tuyến (30/11/2026).
   Đã làm thẳng vào file chính (nhánh `tquynh`, commit `ab287b9`, merge `ff78ce5`), không qua bản nháp; chờ chủ dự án kiểm tay. Review 10/11/2026: build, lint sạch.
   Xong khi: 3 lệnh xanh; test layout/auth guard xanh; liên hệ lấy từ API, không có số mẫu.
   Bạn kiểm tay: header/footer ở `/`, `/ql`, `/thue` trên desktop và 360 px; bấm từng mục menu tới đúng chỗ; khách thấy "Đăng nhập", đã đăng nhập thấy "Trang của tôi".

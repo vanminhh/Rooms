@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import '../components'
-import { useQuery } from '@tanstack/react-query'
-import { listPublicLocations, publicQueryKeys } from '../features/public/api'
 import type { RoomsNavItem } from '../components/Navigation'
 import type { EntryChoice } from '../features/public/entry-choice'
 import { RoomsFooter, RoomsHeader } from '../components'
@@ -31,7 +29,6 @@ export function PublicLayout() {
     : choice === '/'
       ? { label: t('auth.register'), href: '/dang-ky' }
       : { label: t('nav.login'), href: '/dang-nhap' }
-  const locations = useQuery({ queryKey: [...publicQueryKeys.locations, lang], queryFn: listPublicLocations, enabled: !showEntry })
   function remember(picked: EntryChoice) {
     saveEntryChoice(picked)
     setChoice(picked)
@@ -42,18 +39,17 @@ export function PublicLayout() {
       { label: t('nav.tenantEntry'), href: '/thue', onSelect: () => remember('/thue') },
       { label: t('nav.staffEntry'), href: '/ql', onSelect: () => remember('/ql') },
     ] },
-    { choice: 'area', label: t('nav.area'), links: locations.data?.length
-      ? locations.data.map(({ district }) => ({ label: district, href: '/phong?' + new URLSearchParams({ district }) }))
-      : [{ label: t('footer.viewAreas'), href: '/timphong#khu-vuc' }] },
+    { label: t('nav.area'), href: '/khu-vuc' },
     { label: t('nav.contact'), href: '#lien-he' },
     { label: t(lang === 'vi' ? 'nav.vietnamese' : 'nav.english'), href: '', action: true, onSelect: () => setLang(lang === 'vi' ? 'en' : 'vi') },
     ...(status === 'loading' ? [] : [account]),
   ]
 
-  return <div className="rooms-theme" data-functional={pathname === '/timphong' ? undefined : ''} onClick={event => handleInternalLinkClick(event, navigate)}>
+  return <div className="rooms-theme" data-functional={pathname === '/timphong' || pathname === '/khu-vuc' ? undefined : ''} onClick={event => handleInternalLinkClick(event, navigate)}>
     <div inert={showEntry}>
     <RoomsHeader
       homeHref="/timphong"
+      currentPath={pathname}
       links={links}
       accountHref={status === 'loading' ? undefined : account.href}
       logoSrc="/images/rooms-logo.webp"
@@ -65,7 +61,7 @@ export function PublicLayout() {
     />
     <main className="layout-main"><Outlet /></main>
     <RoomsFooter id="lien-he" description={t('footer.description')} phone={contact.data?.phone} contact={[contact.data?.zaloUrl, contact.data?.facebookUrl, contact.data?.instagramUrl, contact.data?.tiktokUrl].some(url => url?.startsWith('https://')) ? <ContactInfo contact={contact.data ?? null} socialOnly /> : null}
-      links={[{ label: t('footer.viewRooms'), href: '/phong' }]} areaLinks={[{ label: t('footer.viewAreas'), href: '/timphong#khu-vuc' }]}
+      links={[{ label: t('footer.viewRooms'), href: '/phong' }]} areaLinks={[{ label: t('footer.viewAreas'), href: '/khu-vuc' }]}
       findTitle={t('footer.support')} findDescription={t('footer.findDescription')}
       email={publicContactEmail}
       contactStatus={contact.isPending ? <span role="status">{t('home.contact.loading')}</span>

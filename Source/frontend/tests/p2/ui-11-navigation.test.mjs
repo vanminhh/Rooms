@@ -36,7 +36,8 @@ test('UI-11/UI-08: compact menu exposes expanded state, controlled panel and Esc
 })
 
 test('UI-11/UI-01: public header maps every approved item and separates the account action', () => {
-  for (const group of ['entry', 'area']) assert.ok(publicLayout.includes("choice: '" + group + "'"))
+  assert.ok(publicLayout.includes("choice: 'entry'"))
+  assert.ok(publicLayout.includes("{ label: t('nav.area'), href: '/khu-vuc' }"))
   assert.match(publicLayout, /label: t\('nav.contact'\), href: '#lien-he'/)
   assert.match(publicLayout, /accountHref=/)
 })

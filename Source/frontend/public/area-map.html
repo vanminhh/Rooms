@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rooms · OpenStreetMap</title>
+<style>
+*{box-sizing:border-box}html,body,#map{width:100%;height:100%;margin:0}body{font:14px system-ui,sans-serif;color:#153d36;background:#f8f2e6}
+#map{position:relative;overflow:hidden}.maplibregl-canvas-container,.maplibregl-canvas{position:absolute;inset:0}.maplibregl-ctrl-container{display:none}
+button{font:inherit;color:inherit;cursor:pointer}.pin{position:absolute;top:0;left:0;display:grid;justify-items:center;padding:0;border:0;background:transparent;white-space:nowrap}
+.pin span{border:1px solid #9da795;border-radius:7px;background:#fcf8ee;padding:5px 8px;font-weight:650;box-shadow:0 2px 6px #153d362b}
+.pin i{width:18px;height:18px;display:block;margin:2px 0 4px;background:#153d36;border:3px solid white;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
+.pin:hover span,.pin:focus-visible span{color:white;background:#153d36}button:focus-visible{outline:3px solid #aa7d45;outline-offset:2px}
+#controls{position:absolute;right:12px;bottom:30px;display:flex;border:1px solid #b8bba8;border-radius:8px;background:#fcf8ee;overflow:hidden}
+#controls button{min-width:40px;height:40px;background:transparent;border:0;font:22px/1 system-ui}#controls button+button{border-left:1px solid #ddd5c0}#controls button:focus-visible{outline-offset:-3px}#controls button:disabled{opacity:.4}
+#controls[hidden]{display:none}
+</style></head><body><div id="map"></div><div id="controls" hidden><button id="plus" type="button">+</button><button id="minus" type="button">−</button><button id="fit" type="button">⌖</button></div>
+<script>
+(() => {
+  // This page runs only as the opaque-origin map frame. The third-party renderer cannot access Rooms storage or DOM.
+  if (window.parent === window || window.origin !== 'null') return
+  const send = (type, extra = {}) => parent.postMessage({ type, ...extra }, '*')
+  const get = id => document.getElementById(id)
+  let map, markers = [], pins = [], pinKey, ready = false, labels = {}
+  const plus = get('plus'), minus = get('minus'), fit = get('fit')
+  function fitPins() {
+    if (!map) return
+    if (pins.length === 0) { map.jumpTo({ center: [105.826, 21.011], zoom: 12 }); return }
+    if (pins.length === 1) { map.jumpTo({ center: pins[0].center, zoom: 14 }); return }
+    const bounds = new maplibregl.LngLatBounds()
+    for (const pin of pins) bounds.extend(pin.center)
+    const side = Math.min(80, Math.round(innerWidth * .16))
+    map.fitBounds(bounds, { padding: { top: 110, bottom: 55, left: side, right: side }, maxZoom: 14, duration: 0 })
+  }
+  function showPins() {
+    if (!map) return
+    for (const marker of markers) marker.remove()
+    markers = pins.map(pin => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'pin'
+      const label = document.createElement('span')
+      label.textContent = pin.district
+      button.append(label, document.createElement('i'))
+      button.onclick = () => send('areas:choose', { district: pin.district })
+      return new maplibregl.Marker({ element: button, anchor: 'bottom' }).setLngLat(pin.center).addTo(map)
+    })
+    fitPins()
+  }
+  function translate() {
+    for (const [id, label] of Object.entries(labels)) {
+      const control = id === 'map' ? map?.getCanvas() : get(id)
+      if (control) control.setAttribute('aria-label', label)
+    }
+  }
+  window.addEventListener('message', event => {
+    if (event.source !== parent || event.data?.type !== 'areas:update') return
+    const data = event.data
+    document.documentElement.lang = data.lang === 'en' ? 'en' : 'vi'
+    labels = data.labels
+    translate()
+    const incoming = JSON.stringify(data.pins)
+    if (incoming !== pinKey) { pins = data.pins; pinKey = incoming; showPins() }
+    if (ready) send('areas:ready')
+  })
+  send('areas:listening')
+  const css = document.createElement('link')
+  css.rel = 'stylesheet'
+  css.href = 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.1/dist/maplibre-gl.css'
+  document.head.append(css)
+  const script = document.createElement('script')
+  script.src = 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.1/dist/maplibre-gl.js'
+  script.onerror = () => send('areas:error')
+  script.onload = () => {
+    try {
+      map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty',
+        center: [105.826, 21.011], zoom: 12, minZoom: 3, maxZoom: 19, maxPitch: 0,
+        attributionControl: false, dragRotate: false, touchPitch: false, scrollZoom: false })
+      map.touchZoomRotate.disableRotation()
+      map.keyboard.disableRotation()
+      plus.onclick = () => map.zoomIn()
+      minus.onclick = () => map.zoomOut()
+      fit.onclick = fitPins
+      map.on('zoom', () => { plus.disabled = map.getZoom() >= map.getMaxZoom(); minus.disabled = map.getZoom() <= map.getMinZoom() })
+      map.on('error', () => { if (!ready && !map.getStyle()?.layers?.length) send('areas:error') })
+      map.on('idle', () => {
+        if (!ready && map.areTilesLoaded() && map.queryRenderedFeatures().length) {
+          ready = true
+          get('controls').hidden = false
+          send('areas:ready')
+        }
+      })
+      showPins()
+      translate()
+      window.addEventListener('resize', () => { map.resize(); fitPins() })
+    } catch { send('areas:error') }
+  }
+  document.head.append(script)
+})()
+</script></body></html>

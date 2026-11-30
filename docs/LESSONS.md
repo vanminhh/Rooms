@@ -91,6 +91,8 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Manual checks in the browser
 
+- Return booleans for DOM-presence checks in Chrome debugging scripts. Serializing a React-owned element exceeded the object-reference depth during the area-directory navigation check [UI-11, 30/11/2026].
+
 - Open each sibling dropdown after fixing a shared control. The building selector was checked while the period, metrics and role selectors still used the cramped layout [UI-08, 28/11/2026].
 - Give schedule times a no-wrap column wide enough for all five characters. At 360 px the room thumbnail and status badge split 09:00 onto two lines [UI-13, 28/11/2026].
 
