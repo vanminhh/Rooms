@@ -647,6 +647,7 @@ export const vi = {
   "tenantInvoices.nextBilling": "Ngày thu kế tiếp: {date}",
   "tenantInvoices.viewAll": "Xem tất cả hóa đơn",
   "chat.open": "Hỏi trợ lý",
+  "chat.backToTop": "Về đầu trang",
   "chat.title": "Trợ lý tìm phòng",
   "chat.close": "Đóng trợ lý",
   "chat.intro": "Xin chào! Bạn muốn tìm phòng ở khu vực nào, giá khoảng bao nhiêu?",

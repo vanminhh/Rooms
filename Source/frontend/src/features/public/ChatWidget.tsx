@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react'
 import { Link } from 'react-router'
 import { FormError, RoomsButton, Spinner, TextField } from '../../components'
@@ -56,6 +56,35 @@ const ICON_STOP = <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="t
  */
 function AttachFolder() {
   return <span className="chat-folder" aria-hidden="true" />
+}
+
+function BackToTop() {
+  const { t } = useI18n()
+  const [progress, setProgress] = useState(0)
+  useEffect(() => {
+    function update() {
+      const range = document.documentElement.scrollHeight - window.innerHeight
+      setProgress(range > 0 && window.scrollY > 80 ? Math.min(1, window.scrollY / range) : 0)
+    }
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update)
+    observer?.observe(document.body)
+    return () => {
+      window.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+      observer?.disconnect()
+    }
+  }, [])
+  if (!progress) return null
+  return <RoomsButton variant="outline" magnetic={false} className="chat-back-top" aria-label={t('chat.backToTop')}
+    onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })}>
+    <svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor">
+      <circle cx="24" cy="24" r="23" pathLength="100" strokeDasharray="100" strokeDashoffset={100 * (1 - progress)} transform="rotate(-90 24 24)" />
+      <path d="M24 33V15m-8 8 8-8 8 8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  </RoomsButton>
 }
 
 // CHAT-01..12: public room-advice bubble. Nothing is fetched until the visitor sends a question,
@@ -198,6 +227,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page 
     <span ref={toggleRef} className="chat-widget-toggle">
       <RoomsButton aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => (open ? close() : setOpen(true))}><span className="rooms-visually-hidden">{t('chat.open')}</span></RoomsButton>
     </span>
+    {!open && !host && <BackToTop />}
   </div>
   return host ? createPortal(panel, host) : panel
 }

@@ -56,6 +56,38 @@ async function openAndAsk(app, text) {
   dispatch(app.container, formOf(input(app)), 'submit')
 }
 
+test('KIT-05: the floating arrow tracks document progress and returns to the top with the preferred motion', async t => {
+  storage()
+  let onScroll
+  t.mock.method(window, 'addEventListener', (name, handler) => { if (name === 'scroll') onScroll = handler })
+  Object.assign(window, { innerHeight: 600, scrollY: 0, scrollTo: t.mock.fn() })
+  fakeDocument.documentElement.scrollHeight = 1600
+  const app = await boot('/phong')
+  try {
+    await until(() => onScroll, 'scroll listener')
+    const arrow = () => byLabel(app, 'Về đầu trang')
+    assert.equal(arrow(), undefined)
+    window.scrollY = 500
+    onScroll()
+    await until(arrow, 'back to top')
+    assert.equal(find(arrow(), n => n.tagName === 'CIRCLE')[0].getAttribute('stroke-dashoffset'), '50')
+    dispatch(app.container, arrow(), 'click')
+    assert.deepEqual(window.scrollTo.mock.calls.at(-1).arguments, [{ top: 0, behavior: 'smooth' }])
+    t.mock.method(window, 'matchMedia', () => ({ matches: true }))
+    dispatch(app.container, arrow(), 'click')
+    assert.deepEqual(window.scrollTo.mock.calls.at(-1).arguments, [{ top: 0, behavior: 'instant' }])
+    window.scrollY = 0
+    onScroll()
+    await until(() => !arrow(), 'arrow hidden at top')
+  } finally {
+    await app.stop()
+    delete window.scrollY
+    delete window.innerHeight
+    delete window.scrollTo
+    delete fakeDocument.documentElement.scrollHeight
+  }
+})
+
 test('CHAT-01, LOC-03: guests, tenants, managers and Boss can open one chat widget in their own workspace', async () => {
   storage()
   for (const [role, layout, path] of [['GUEST', 'GuestLayout', '/toi'], ['TENANT', 'TenantLayout', '/thue'], ['MANAGER', 'StaffLayout', '/ql'], ['BOSS', 'StaffLayout', '/ql/bao-cao']]) {

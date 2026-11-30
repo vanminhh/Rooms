@@ -14,7 +14,42 @@
   max-width: calc(100vw - 32px);
 }
 
+.chat-widget-toggle {
+  position: relative;
+  display: inline-flex;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chat-widget-toggle:has([aria-expanded="false"])::before,
+  .chat-widget-toggle:has([aria-expanded="false"])::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: 50%;
+    background: var(--rooms-ink);
+    animation: chat-contact-pulse 2.4s ease-out infinite;
+  }
+  .chat-widget-toggle:has([aria-expanded="false"])::after { animation-delay: -1.2s; }
+}
+@keyframes chat-contact-pulse {
+  from { transform: scale(1); opacity: .24; }
+  to { transform: scale(1.5); opacity: 0; }
+}
+.chat-widget .rooms-button.chat-back-top {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  margin-right: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--rooms-paper);
+  color: var(--rooms-ink);
+}
+.chat-back-top svg { display: block; width: 100%; height: 100%; }
 .chat-widget-toggle .rooms-button {
+  position: relative;
+  z-index: 1;
   width: 52px;
   height: 52px;
   padding: 6px;

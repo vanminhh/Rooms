@@ -649,6 +649,7 @@ export const en: Record<keyof typeof vi, string> = {
   "tenantInvoices.nextBilling": "Next billing date: {date}",
   "tenantInvoices.viewAll": "See all invoices",
   "chat.open": "Ask our assistant",
+  "chat.backToTop": "Back to top",
   "chat.title": "Room assistant",
   "chat.close": "Close assistant",
   "chat.intro": "Hello! Which area are you looking in, and what is your budget?",

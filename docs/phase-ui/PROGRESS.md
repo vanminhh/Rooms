@@ -124,3 +124,9 @@
 - Reduced the Taviraj heading from a 54 px maximum to a responsive 28–36 px range. Both section labels use sentence case at 14/20 px. Descriptions and contact text share Manrope at 16/24 px.
 - Manual check: open /timphong#dat-lich at desktop and phone widths and compare the heading, two labels, contact links and booking action.
 - ESLint and build passed. Frontend suite: 1125/1126. The Q3-A/AUTH-10 footer integration test also timed out on an isolated retry waiting for the old phone text. Browser visual verification was unavailable.
+
+## 30/11/2026 — Floating contact and back-to-top controls (FE-CHAT-03, KIT-05)
+
+- The existing assistant launcher has two expanding rings while closed. A localized 44 px arrow appears after 80 px of document scrolling, shows reading progress and scrolls to the top. Reduced motion disables the pulse and makes the return immediate.
+- Manual check: scroll halfway down /timphong, check the half-circle, open and close the assistant, then activate the arrow.
+- Frontend lint and production build passed. The new interaction test passed. Full suite 1125/1127: the public footer contact check and the signed-in language-switch check timed out. The language-switch check also timed out in isolation. Browser animation timing could not be visually compared with KRIK.
