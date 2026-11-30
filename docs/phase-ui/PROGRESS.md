@@ -118,3 +118,9 @@
 - Verified the staff Room images action already supports uploading and ordering up to ten photos. Uploads use the existing backend signature, browser-to-Cloudinary transfer and room attachment request.
 - Manual check: open a room with at least two photos, select its last thumbnail, open the main photo, then close it with Escape.
 - Frontend lint and production build passed. Full frontend component suite passed 1125/1125. Corrected the existing footer test to check its documented minimum (11 px) with the current 14 px footer.
+
+## 30/11/2026 · Homepage booking callout typography (UI-21, KIT-02/11)
+
+- Reduced the Taviraj heading from a 54 px maximum to a responsive 28–36 px range. Both section labels use sentence case at 14/20 px. Descriptions and contact text share Manrope at 16/24 px.
+- Manual check: open /timphong#dat-lich at desktop and phone widths and compare the heading, two labels, contact links and booking action.
+- ESLint and build passed. Frontend suite: 1125/1126. The Q3-A/AUTH-10 footer integration test also timed out on an isolated retry waiting for the old phone text. Browser visual verification was unavailable.
