@@ -22,6 +22,8 @@ test('UI-13/KIT-09: staff navigation and its search dialog use the screen text p
   for (const [, , declarations] of workspaceRules) {
     assert.doesNotMatch(declarations, /--rooms-(?:text|muted|accent-text|gold-text):\s*#9caf88/i)
   }
+  assert.match(layout, /\.workspace-nav\s*\{[^}]*background: var\(--rooms-ink\)/)
+  assert.doesNotMatch(layout, /\.workspace-nav\s*\{[^}]*background: var\(--rooms-paper\)/)
   assert.match(layout, /\.workspace-nav a\[aria-current\]\s*\{[^}]*background: var\(--rooms-text\); color: var\(--rooms-paper\)/)
   assert.match(layout, /\.workspace-search-dialog\s*\{[^}]*color: var\(--rooms-text\); background: var\(--rooms-paper\)/)
 })

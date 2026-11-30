@@ -203,3 +203,10 @@
 - Chrome checked the route with a Boss fixture at widths of 360, 760, 761, 900, 1516, 1600 and 2000 px. All desktop measurements had zero vertical difference between the logo and toolbar. The header and navigation stayed aligned during page scroll and with a taller toolbar. The compact menu, keyboard search and print visibility checks passed.
 - Frontend lint and production build passed. All 1133 frontend tests passed, including the staff header divider regression.
 - Manual check: open `/ql/nhan-su` and compare the divider under the logo and toolbar before and after scrolling.
+
+## 30/11/2026 - Staff sidebar color (UI-13, KIT-09)
+
+- The desktop navigation below the logo and the expanded mobile menu share the sage background of the active section tab. The selected navigation item uses ivory text on dark green.
+- Chrome verified the Boss personnel page and the manager buildings page at 1400 and 360 px. The desktop navigation extended from the header divider to the bottom of the viewport. The compact menu opened and closed with the same navigation colors.
+- Frontend lint and production build passed. All 1133 frontend tests passed with no skips, including the 19 staff layout tests.
+- Manual check: open `/ql/nhan-su` as Boss and compare the navigation background with the active personnel tab. On a narrow screen, open the menu to check the same color.

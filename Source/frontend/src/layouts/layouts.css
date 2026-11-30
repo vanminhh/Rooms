@@ -124,7 +124,7 @@ body:has(.layout-staff) { margin: 0; }
 .workspace-rail .rooms-brand { padding-inline: 20px; min-height: var(--staff-bar); }
 .workspace-rail .rooms-brand-mark { width: 38px; }
 .workspace-rail .rooms-brand-wordmark strong { font-size: 21px; }
-.workspace-nav { display: grid; gap: 5px; padding: 22px 12px; }
+.workspace-nav { display: grid; gap: 5px; padding: 22px 12px; background: var(--rooms-ink); }
 .workspace-nav a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 13px; border-radius: var(--rooms-radius-input); font-size: 13px; font-weight: 600; }
 .workspace-nav a:hover, .workspace-results a:hover, .workspace-tools > button:hover { background: color-mix(in srgb, var(--rooms-ink) 24%, var(--rooms-paper)); }
 .rooms-theme .workspace-nav a[aria-current] { background: var(--rooms-text); color: var(--rooms-paper); }
@@ -238,7 +238,6 @@ body:has(.layout-staff) { margin: 0; }
     align-content: start;
     overflow-y: auto;
     border-inline-end: 1px solid var(--rooms-line);
-    background: var(--rooms-paper);
   }
   .workspace-tools { width: 100%; }
   .layout-staff > .layout-main { grid-column: 2; }
@@ -258,7 +257,7 @@ body:has(.layout-staff) { margin: 0; }
   .workspace-rail .rooms-brand-mark { width: 30px; }
   .workspace-rail .rooms-brand-wordmark, .workspace-search span, .workspace-search kbd, .workspace-person { display: none; }
   .workspace-menu { display: inline-grid; place-items: center; }
-  .workspace-nav { display: none; position: absolute; z-index: 2; inset: 100% auto auto 10px; width: min(280px, calc(100vw - 20px)); max-height: 70dvh; overflow: auto; padding: 8px; background: var(--rooms-paper); border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-card); box-shadow: 0 8px 28px color-mix(in srgb, var(--rooms-ink) 14%, transparent); }
+  .workspace-nav { display: none; position: absolute; z-index: 2; inset: 100% auto auto 10px; width: min(280px, calc(100vw - 20px)); max-height: 70dvh; overflow: auto; padding: 8px; border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-card); box-shadow: 0 8px 28px color-mix(in srgb, var(--rooms-ink) 14%, transparent); }
   .workspace-nav.is-open { display: grid; }
   .workspace-tools { flex: 1; justify-content: flex-end; gap: 2px; padding: 0; }
   .workspace-search { justify-content: center; margin: 0; width: 44px; min-height: 44px; padding: 0; border: 0; }
