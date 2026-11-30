@@ -112,7 +112,7 @@ export const en: Record<keyof typeof vi, string> = {
   'footer.support': 'Viewing enquiries',
   'footer.contactTitle': 'Contact',
   'footer.contactEmpty': 'Contact details are being updated.',
-  'footer.location': 'Hanoi · Vietnam',
+  'footer.location': 'Address: 1 Xuân Thủy, Dịch Vọng Hậu, Cầu Giấy, Hanoi',
   'home.hero.eyebrow': 'Rooms for rent in Hanoi',
   'home.hero.leading': 'A place that ',
   'home.hero.highlight': 'fits you',

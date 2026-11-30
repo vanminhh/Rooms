@@ -67,7 +67,7 @@ export function PublicLayout() {
       exploreLabel={t('nav.explore')}
     />
     <main className="layout-main"><Outlet /></main>
-    <RoomsFooter id="lien-he" description={t('footer.description')} phone={contact.data?.phone} contact={[contact.data?.zaloUrl, contact.data?.facebookUrl, contact.data?.instagramUrl].some(url => url?.startsWith('https://')) ? <ContactInfo contact={contact.data ?? null} socialOnly /> : null}
+    <RoomsFooter id="lien-he" description={t('footer.description')} phone={contact.data?.phone} contact={[contact.data?.zaloUrl, contact.data?.facebookUrl, contact.data?.instagramUrl, contact.data?.tiktokUrl].some(url => url?.startsWith('https://')) ? <ContactInfo contact={contact.data ?? null} socialOnly /> : null}
       links={[{ label: t('footer.viewRooms'), href: '/phong' }]} areaLinks={[{ label: t('footer.viewAreas'), href: '/timphong#khu-vuc' }]}
       findTitle={t('footer.support')} findDescription={t('footer.findDescription')}
       areaTitle={t('footer.areaTitle')} areaDescription={t('footer.areaDescription')}

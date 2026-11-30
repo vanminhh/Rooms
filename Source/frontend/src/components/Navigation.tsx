@@ -7,6 +7,7 @@ export type RoomsLink = { label: string; href: string; onSelect?: () => void; ac
 export type RoomsLinkGroup = { label: string; links: RoomsLink[]; choice?: 'entry' | 'area' | 'contact' | 'language' }
 export type RoomsNavItem = RoomsLink | RoomsLinkGroup
 
+const isAuthEntry = (href: string) => href === '/dang-nhap' || href === '/dang-ky'
 const isGroup = (item: RoomsNavItem): item is RoomsLinkGroup => 'links' in item
 // Section roots such as '/' or '/ql' match only exactly, so they do not claim every page under them.
 const matchesPath = (href: string, path?: string) => path !== undefined && (path === href || (href.split('/').length > 2 && path.startsWith(`${href}/`)))
@@ -107,8 +108,8 @@ export function RoomsHeader({ links, currentPath, supplementalLinks = [], accoun
         {links.map(item => isGroup(item)
           ? <RoomsNavGroup key={`group-${item.label}`} group={item} currentPath={currentPath} open={openGroup === item.label}
             onToggle={() => setOpenGroup(value => value === item.label ? null : item.label)} onNavigate={closeMenu} />
-          : <a className={item.href === '/dang-ky' ? 'rooms-account-link rooms-button rooms-button--primary' : item.href === accountHref ? 'rooms-account-link' : undefined} key={`${item.label}-${item.href}`} href={item.href}
-            aria-current={matchesPath(item.href, currentPath) ? 'page' : undefined} onClick={closeMenu}>{item.href === '/dang-ky' && <svg className="rooms-account-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="7" r="4" /><path d="M2 21v-2a7 7 0 0 1 14 0v2M20 7v6m-3-3h6" /></svg>}{item.label}</a>)}
+          : <a className={isAuthEntry(item.href) ? 'rooms-account-link rooms-button rooms-button--primary' : item.href === accountHref ? 'rooms-account-link' : undefined} key={`${item.label}-${item.href}`} href={item.href}
+            aria-current={matchesPath(item.href, currentPath) ? 'page' : undefined} onClick={closeMenu}>{isAuthEntry(item.href) && <svg className="rooms-account-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{item.href === '/dang-nhap' ? <path d="M14 3h6v18h-6M3 12h12m-5-5 5 5-5 5" /> : <><circle cx="9" cy="7" r="4" /><path d="M2 21v-2a7 7 0 0 1 14 0v2M20 7v6m-3-3h6" /></>}</svg>}{item.label}</a>)}
       </nav>
       {supplementalLinks.length > 0 && <nav className="rooms-nav rooms-nav--supplemental" aria-label={exploreLabel}>
         {supplementalLinks.map(link => <a key={`${link.label}-${link.href}`} href={link.href} onClick={closeMenu}>{link.label}</a>)}

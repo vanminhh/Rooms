@@ -21,7 +21,7 @@ interface Settings {
 }
 const fieldNames = {
   bank_account: { bankBin: 'Mã BIN ngân hàng', bankName: 'Tên ngân hàng', accountNo: 'Số tài khoản', accountName: 'Chủ tài khoản' },
-  default_contact: { phone: 'Điện thoại', zaloUrl: 'Zalo', facebookUrl: 'Facebook', instagramUrl: 'Instagram' },
+  default_contact: { phone: 'Điện thoại', zaloUrl: 'Zalo', facebookUrl: 'Facebook', instagramUrl: 'Instagram', tiktokUrl: 'TikTok' },
 }
 
 function Editor({ kind, data, scope }: { kind: Key; data: Settings; scope: string }) {
@@ -48,7 +48,7 @@ function Editor({ kind, data, scope }: { kind: Key; data: Settings; scope: strin
         if (!trimmed.accountName) invalid.accountName = tr('Nhập tên chủ tài khoản.')
       } else {
         if (trimmed.phone && !/^0\d{9}$/.test(trimmed.phone)) invalid.phone = tr('Nhập số điện thoại gồm 10 chữ số, bắt đầu bằng 0.')
-        for (const key of ['zaloUrl', 'facebookUrl', 'instagramUrl']) if (trimmed[key]) {
+        for (const key of ['zaloUrl', 'facebookUrl', 'instagramUrl', 'tiktokUrl']) if (trimmed[key]) {
           if (!URL.canParse(trimmed[key]) || !['http:', 'https:'].includes(new URL(trimmed[key]).protocol)) invalid[key] = tr('Nhập liên kết http hoặc https hợp lệ.')
         }
       }

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 
 export interface PublicContact {
+  tiktokUrl?: string;
   instagramUrl?: string;
   phone: string | null;
   zaloUrl: string | null;
@@ -21,6 +22,6 @@ export class SettingsService {
     const v = (typeof row.value === 'object' && row.value !== null && !Array.isArray(row.value)
       ? row.value
       : {}) as Record<string, unknown>;
-    return { phone: str(v.phone), zaloUrl: str(v.zaloUrl), facebookUrl: str(v.facebookUrl), ...(typeof v.instagramUrl === 'string' && { instagramUrl: v.instagramUrl }) };
+    return { phone: str(v.phone), zaloUrl: str(v.zaloUrl), facebookUrl: str(v.facebookUrl), ...(typeof v.tiktokUrl === 'string' && { tiktokUrl: v.tiktokUrl }), ...(typeof v.instagramUrl === 'string' && { instagramUrl: v.instagramUrl }) };
   }
 }

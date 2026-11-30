@@ -49,6 +49,14 @@ test('AUTH-10: ContactInfo shows phone as plain text and Zalo / Facebook as link
   }
 })
 
+test('TikTok works as the only public channel and rejects unsafe URLs', () => {
+  const href = 'https://www.tiktok.com/@example'
+  const [link] = links(ContactInfo({ contact: { tiktokUrl: href }, socialOnly: true }))
+  assert.equal(link.props.href, href)
+  assert.equal(link.props['aria-label'], 'TikTok')
+  assert.equal(ContactInfo({ contact: { tiktokUrl: 'javascript:void(0)' } }), null)
+})
+
 test('AUTH-10: ContactInfo hides fields that are null and renders nothing when all are null or contact is null', () => {
   const onlyPhone = ContactInfo({ contact: { phone: '0900000001', zaloUrl: null, facebookUrl: null } })
   assert.equal(textOf(onlyPhone), 'Điện thoại: 0900000001')
@@ -82,6 +90,10 @@ test('AUTH-10: usePublicContact shares one query key, caches 5 minutes and calls
   assert.deepEqual(options.queryKey, ['public', 'contact'])
   assert.equal(options.staleTime, 5 * 60 * 1000)
   assert.equal(options.queryFn, getPublicContact)
+  assert.equal(options.select(null).instagramUrl, 'https://www.instagram.com/')
+  assert.equal(options.select({ phone: '0900000001' }).tiktokUrl, 'https://www.tiktok.com/')
+  const configured = { phone: null, zaloUrl: null, facebookUrl: null, instagramUrl: 'https://www.instagram.com/example/', tiktokUrl: 'https://www.tiktok.com/@example' }
+  assert.deepEqual(options.select(configured), configured)
 })
 
 test('KIT-02/UI-10: both HTML entries load Manrope and Taviraj 500 + 500 italic from the same font URL', () => {

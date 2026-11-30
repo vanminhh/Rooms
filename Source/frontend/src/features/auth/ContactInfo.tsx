@@ -13,7 +13,7 @@ export function ContactInfo({ contact, socialOnly = false }: { contact: PublicCo
   const phone = socialOnly ? null : contact?.phone || null
   const zalo = httpsOnly(contact?.zaloUrl)
   const facebook = httpsOnly(contact?.facebookUrl)
-  if (!phone && !zalo && !facebook && !httpsOnly(contact?.instagramUrl)) return null
+  if (!phone && !zalo && !facebook && !httpsOnly(contact?.instagramUrl) && !httpsOnly(contact?.tiktokUrl)) return null
   return <div className="auth-contact">
     {phone && <p>{t('auth.contact.phone', { phone })}</p>}
     <SocialLinks contact={contact} />

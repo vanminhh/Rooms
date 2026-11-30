@@ -110,7 +110,7 @@ export const vi = {
   'footer.support': 'Hỗ trợ xem phòng',
   'footer.contactTitle': 'Liên hệ',
   'footer.contactEmpty': 'Thông tin đang được cập nhật.',
-  'footer.location': 'Hà Nội · Việt Nam',
+  'footer.location': 'Địa chỉ: 1 Xuân Thủy, Dịch Vọng Hậu, Cầu Giấy, Hà Nội',
   'home.hero.eyebrow': 'Phòng thuê tại Hà Nội',
   'home.hero.leading': 'Một nơi ở ',
   'home.hero.highlight': 'vừa vặn',

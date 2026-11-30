@@ -9,6 +9,13 @@ export function usePublicContact(): UseQueryResult<PublicContact | null, ApiErro
   return useQuery<PublicContact | null, ApiError>({
     queryKey: ['public', 'contact'],
     queryFn: getPublicContact,
+    select: contact => ({
+      phone: contact?.phone ?? null,
+      zaloUrl: contact?.zaloUrl ?? null,
+      facebookUrl: contact?.facebookUrl ?? null,
+      instagramUrl: contact?.instagramUrl || 'https://www.instagram.com/',
+      tiktokUrl: contact?.tiktokUrl || 'https://www.tiktok.com/',
+    }),
     staleTime: 5 * 60 * 1000,
   })
 }

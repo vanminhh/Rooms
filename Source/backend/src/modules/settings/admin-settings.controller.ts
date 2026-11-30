@@ -35,7 +35,7 @@ function readableSetting(key: Key, value: unknown) {
     }));
   }
   if (!value) return null;
-  const fields = key === 'bank_account' ? ['bankBin', 'bankName', 'accountNo', 'accountName'] : ['phone', 'zaloUrl', 'facebookUrl', 'instagramUrl'];
+  const fields = key === 'bank_account' ? ['bankBin', 'bankName', 'accountNo', 'accountName'] : ['phone', 'zaloUrl', 'facebookUrl', 'instagramUrl', 'tiktokUrl'];
   return Object.fromEntries(data.filter(([name, v]) => fields.includes(name) && (typeof v === 'string' || v === null)));
 }
 
@@ -57,8 +57,8 @@ export function settingValue(key: Key, value: unknown): Prisma.InputJsonValue {
         || typeof data.bankName !== 'string' || !data.bankName.trim() || typeof data.accountName !== 'string' || !data.accountName.trim()) throw invalid();
       break;
     case 'default_contact':
-      if (!only('phone','zaloUrl','facebookUrl','instagramUrl') || (data.phone != null && (typeof data.phone !== 'string' || !/^0\d{9}$/.test(data.phone)))
-        || !validContactUrl(data.zaloUrl) || !validContactUrl(data.facebookUrl) || !validContactUrl(data.instagramUrl)) throw invalid();
+      if (!only('phone','zaloUrl','facebookUrl','instagramUrl','tiktokUrl') || (data.phone != null && (typeof data.phone !== 'string' || !/^0\d{9}$/.test(data.phone)))
+        || !validContactUrl(data.zaloUrl) || !validContactUrl(data.facebookUrl) || !validContactUrl(data.instagramUrl) || !validContactUrl(data.tiktokUrl)) throw invalid();
       break;
     case 'email_templates':
       if (!validEmailTemplates(data)) throw invalid();

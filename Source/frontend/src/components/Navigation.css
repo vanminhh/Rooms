@@ -525,6 +525,6 @@
   .rooms-theme .rooms-footer { grid-template-columns: 1fr; }
 }
 
-.rooms-theme .rooms-footer-intro nav a { padding: 8px 18px; border-radius: 6px; background: var(--rooms-paper); color: #0f2b26; font-weight: 600; text-decoration: none; }
+.rooms-theme .rooms-footer .rooms-footer-intro nav a { padding: 8px 18px; border-radius: 6px; background: var(--rooms-paper); color: #0f2b26; font-weight: 600; text-decoration: none; }
 html:has(.rooms-header) { scroll-padding-top: 84px; }
 html:has(.workspace-header) { scroll-padding-top: 72px; }
