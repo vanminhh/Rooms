@@ -3,12 +3,12 @@ import { useState } from 'react'
 import { useAuth, authScopeKey } from '../../app/auth-context'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { ElevatedCard, FormError, RoomsButton, SectionHeading, Spinner, TextField } from '../../components'
+import { ElevatedCard, FormError, RoomsButton, SectionHeading, Spinner, StatusBadge, TextField } from '../../components'
 import { useBuildingSelection, type BuildingSelection } from '../../features/buildings/building-selection'
 import { SelectField } from '../../features/buildings/fields'
 import { listContracts } from '../../features/contracts/api'
-import { ContractSummaryCard } from '../../features/contracts/ContractSummaryCard'
-import { contractStatusLabels, type ContractStatus } from '../../shared/status-labels'
+import { formatDate, formatMoney } from '../../shared/formatters'
+import { contractStatusLabels, contractStatusTones, type ContractStatus } from '../../shared/status-labels'
 import '../../features/contracts/contracts.css'
 
 function ContractList({ selection, scope }: { selection: BuildingSelection; scope: string }) {
@@ -34,8 +34,18 @@ function ContractList({ selection, scope }: { selection: BuildingSelection; scop
     {query.isPending && <Spinner block label={tr("Đang tải hợp đồng")} />}
     {query.isError && <div className="contracts-state"><FormError>{query.error.message}</FormError><RoomsButton type="button" onClick={() => void query.refetch()}>{tr("Thử lại")}</RoomsButton></div>}
     {query.isSuccess && query.data.data.length === 0 && <ElevatedCard><p>{tr("Chưa có hợp đồng phù hợp.")}</p><Link to="/ql/hop-dong/moi">{tr("Tạo hợp đồng")}</Link></ElevatedCard>}
-    {query.isSuccess && query.data.data.length > 0 && <div className="contracts-list">
-      {query.data.data.map(contract => <ContractSummaryCard key={contract.id} contract={contract} detailHref={`/ql/hop-dong/${contract.id}`} />)}
+    {query.isSuccess && query.data.data.length > 0 && <div className="contract-table-scroll" role="region" tabIndex={0} aria-label={tr('Danh sách hợp đồng')}>
+      <table className="contract-table">
+        <thead><tr>{['Mã hợp đồng', 'Tòa và phòng', 'Người thuê', 'Thời hạn', 'Tiền phòng', 'Tiền cọc', 'Trạng thái'].map(label => <th scope="col" key={label}>{tr(label)}</th>)}</tr></thead>
+        <tbody>{query.data.data.map(contract => <tr key={contract.id}>
+          <th scope="row"><Link to={`/ql/hop-dong/${contract.id}`}>{contract.code}</Link></th>
+          <td>{contract.building.name}<small>{tr('Phòng')} {contract.room.code}</small></td>
+          <td>{contract.tenant.fullName}<small>{contract.tenant.phone}</small></td>
+          <td>{formatDate(contract.startDate)} – {formatDate(contract.endDate)}</td>
+          <td>{formatMoney(contract.rent)}</td><td>{formatMoney(contract.deposit)}</td>
+          <td><StatusBadge tone={contractStatusTones[contract.status]}>{tr(contractStatusLabels[contract.status])}</StatusBadge></td>
+        </tr>)}</tbody>
+      </table>
     </div>}
     {query.isSuccess && (page > 1 || query.data.meta.total > query.data.meta.limit) && <nav className="contracts-actions" aria-label={tr("Phân trang hợp đồng")}>
       <RoomsButton type="button" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>{tr("Trang trước")}</RoomsButton>

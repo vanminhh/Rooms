@@ -22,6 +22,14 @@ Trạng thái: `chưa làm` · `đang làm` · `chờ commit` (đã dừng ở �
 
 ## Nhật ký điểm dừng
 
+### 01/12/2026 · FE-P3-03/04, CON-01/02/14 · Chờ chủ dự án kiểm thử
+
+- Danh sách có một dòng cho mỗi hợp đồng. Màn tạo chia phòng theo tòa và tầng, hiển thị trạng thái, giá và cho đăng ký nhiều xe trước khi lưu.
+- Thay đổi chính nằm ở `ContractsPage.tsx`, `ContractCreatePage.tsx`, `ContractRoomPicker.tsx`, `ContractParkingFields.tsx`, CSS hợp đồng và bản dịch. API cập nhật DTO và service của phòng/hợp đồng. Các ca hồi quy bao phủ quyền xem phòng, hai phòng cùng mã, biển số chuẩn hóa và hoàn tác khi biển xe thứ hai trùng.
+- [Kế hoạch và các bước nghiệm thu](plans/contract-intake/PLAN.md). A-27 áp dụng ngày đăng ký xe mặc định theo ngày hiện tại tại Hà Nội.
+- Rà mã **DUYỆT** cho DTO, giao dịch tạo hợp đồng và xe, phạm vi tòa, điều kiện phòng, bộ chọn, biểu mẫu, bảng và bản dịch. Đã bổ sung làm mới cả danh sách và chi tiết khi máy chủ trả `ROOM_NOT_AVAILABLE` hoặc `PRICE_NOT_APPROVED`. Khi nghiệm thu, thử một biển trùng ở xe thứ hai và một tài khoản quản lý chỉ có quyền ở một tòa.
+- Build frontend và kiểm tra kiểu backend theo cấu hình build đạt. Lint frontend và backend không có lỗi, backend có bốn cảnh báo sẵn có ở pricing/dashboard. Kiểm tra kiểu mở rộng gồm cả tệp test còn báo lỗi ngoài thay đổi. Chủ dự án tự chạy test và kiểm tra giao diện.
+
 - 22/11/2026 · QA-P3-05, QA-P3-06 · dọn lượt e2e bị ngắt `20261120T2324-2HAX` (`cleanup.mjs --apply`, chủ dự án đồng ý; liệt kê lại: không còn lượt chờ dọn; các dòng `[E2E …]` cũ 03–06/11 không có nhật ký vẫn để nguyên). Đóng phase: cập nhật trạng thái ở `CLAUDE.md`, `AGENTS.md`, `docs/spec/README.md`, `README.md` · chờ chủ dự án duyệt chữ
 
 - 22/11/2026 · QA-P3-02 · trên commit `a30a53d`, e2e trọn bộ chạy từng file: **67/68**, 10/11 file (1706,17s). Ca đỏ duy nhất: buildings BLD-02 hết 60 s, cùng lúc log báo `Can't reach database server` (mất kết nối DB dev). Chạy riêng lại file buildings: **6/6** (103,03s). Không còn lỗi do code; e2e của QA-P3-02 coi như đạt khi DB dev ổn định

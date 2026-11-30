@@ -5,6 +5,7 @@ import {
 } from 'class-validator';
 import { parseDateOnly } from '../../../common/date/today.js';
 import { ACCOUNT_PHONE_RE } from '../../../common/deleted-account.js';
+import { CreateVehicleDto } from './vehicles.dto.js';
 
 const INT_MAX = 2147483647;
 const present = (_object: unknown, value: unknown) => value !== undefined;
@@ -73,6 +74,13 @@ export class CreateContractDto {
   @Min(1, { each: true, message: 'Dịch vụ không hợp lệ' })
   @Max(INT_MAX, { each: true, message: 'Dịch vụ không hợp lệ' })
   serviceIds: number[];
+
+  @ValidateIf(present)
+  @IsArray({ message: 'Danh sách xe không hợp lệ' })
+  @IsObject({ each: true, message: 'Thông tin xe không hợp lệ' })
+  @ValidateNested({ each: true })
+  @Type(() => CreateVehicleDto)
+  vehicles?: CreateVehicleDto[];
 
   @ValidateIf(present)
   @IsString({ message: 'Điều khoản không hợp lệ' })

@@ -34,6 +34,25 @@ const boss = { id: 1, role: 'BOSS', mustChangePassword: false, buildingIds: null
 const manager = { id: 2, role: 'MANAGER', mustChangePassword: false, buildingIds: [10, 12] } as any;
 
 describe('BE-P2-20 · rooms floor grid', () => {
+  it('CON-02 / SCOPE-02: contract options identify the building and eligible room among duplicate room codes', async () => {
+    const first = { code: 'A', name: 'Tòa A', isActive: true };
+    const second = { code: 'B', name: 'Tòa B', isActive: true };
+    const rows = [room({ building: first }), room({ id: 102, buildingId: 12, building: second, price: null })];
+    const { prisma, service } = harness(rows);
+    prisma.room.findMany.mockResolvedValueOnce(rows).mockResolvedValueOnce([{ id: 101 }]);
+    const result = await service.list(manager, { includeInactive: true, forContract: true });
+    expect(result.data).toMatchObject([
+      { id: 101, code: '203', building: first, contractEligible: true },
+      { id: 102, code: '203', building: second, contractEligible: false },
+    ]);
+    expect(prisma.room.findMany).toHaveBeenNthCalledWith(2, expect.objectContaining({ where: {
+      id: { in: [101, 102] }, AND: [
+        { buildingId: { in: [10, 12] }, building: { isActive: true } },
+        expect.objectContaining({ isActive: true, underMaintenance: false, price: { not: null } }),
+      ],
+    } }));
+  });
+
   it('API-02: returns an empty page with exact pagination metadata and one query per operation', async () => {
     const { service, prisma } = harness([], 0);
     const result = await service.list(boss, { page: 1, limit: 20 });

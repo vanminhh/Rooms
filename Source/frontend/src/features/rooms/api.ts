@@ -50,6 +50,8 @@ export interface RoomPendingProposal {
 
 // The grid item carries no furniture, description, images or viewing count (those come from GET /rooms/:id).
 export type RoomGridItem = Omit<RoomView, 'furniture' | 'description' | 'images' | 'pendingViewingCount' | 'roomType' | 'hasBalcony' | 'hasWindow' | 'petsAllowed'> & {
+  contractEligible?: boolean
+  building?: { name: string; code: string; isActive: boolean }
   pendingProposal: RoomPendingProposal | null
   imageCount: number
   // ROOM-11: signer and people not yet moved out of the HOLD/ACTIVE contract; null for other rooms.
@@ -89,6 +91,7 @@ export interface RoomImageAsset {
 export type RoomSort = 'code' | '-code' | 'floor' | '-floor'
 
 export interface RoomListQuery {
+  forContract?: boolean
   buildingId?: BuildingSelection
   includeInactive?: boolean
   page?: number
@@ -100,6 +103,7 @@ export function listRooms(query: RoomListQuery = {}) {
   return apiRequestPage<RoomGridItem>(listPath('/rooms', {
     buildingId: buildingIdQuery(query.buildingId),
     includeInactive: query.includeInactive,
+    forContract: query.forContract,
     page: query.page,
     limit: query.limit,
     sort: query.sort,

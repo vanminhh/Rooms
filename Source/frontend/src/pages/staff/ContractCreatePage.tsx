@@ -8,13 +8,15 @@ import { useAuth, authScopeKey } from '../../app/auth-context'
 import { ConfirmDialog, ElevatedCard, FormError, RoomsButton, SectionHeading, Spinner, TextField } from '../../components'
 import { useBuildingSelection } from '../../features/buildings/building-selection'
 import { listServices } from '../../features/buildings/api'
-import { SelectField, TextAreaField } from '../../features/buildings/fields'
+import { TextAreaField } from '../../features/buildings/fields'
 import { getRoom, listRooms, type RoomView } from '../../features/rooms/api'
 import { createContract, getContractDates } from '../../features/contracts/api'
 import { allPages, createContractSchema, type CreateContractValues } from '../../features/contracts/forms'
 import type { CreateContractInput } from '../../features/contracts/types'
 import type { ViewingContractPrefill } from '../../features/contracts/prefill'
 import { SignerLookup } from '../../features/contracts/SignerLookup'
+import { ContractRoomPicker } from '../../features/contracts/ContractRoomPicker'
+import { ContractParkingFields } from '../../features/contracts/ContractParkingFields'
 import { todayHanoi } from '../../features/pricing/labels'
 import { ApiError } from '../../shared/api'
 import { applyApiError } from '../../shared/form-errors'
@@ -37,7 +39,7 @@ function CreateForm({ room, viewing, scope, onLock }: { room: RoomView; viewing?
     resolver: zodResolver(createContractSchema),
     mode: 'onChange',
     defaultValues: { signer: { fullName: viewing?.signer.fullName ?? '', phone: viewing?.signer.phone ?? '', email: viewing?.signer.email ?? '', dateOfBirth: '', idNumber: '' },
-      startDate: todayHanoi(), termMonths: 3, deposit: room.price ?? 0, serviceIds: [], terms: '' },
+      startDate: todayHanoi(), termMonths: 3, deposit: room.price ?? 0, serviceIds: [], vehicles: [], terms: '' },
   })
   const [startDate, termMonths, deposit, selectedServices] = useWatch({ control, name: ['startDate', 'termMonths', 'deposit', 'serviceIds'] })
   const dates = useQuery({ queryKey: ['contracts', 'dates', scope, startDate, termMonths], queryFn: () => getContractDates(startDate, termMonths),
@@ -52,7 +54,10 @@ function CreateForm({ room, viewing, scope, onLock }: { room: RoomView; viewing?
     setPending(true); setError('')
     try {
       const result = await createContract(input)
-      await Promise.all(['contracts', 'rooms', 'viewings', 'dashboard'].map(key => client.invalidateQueries({ queryKey: [key] })))
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ['contract-room-options'], refetchType: 'none' }),
+        ...['contracts', 'rooms', 'vehicles', 'viewings', 'dashboard'].map(key => client.invalidateQueries({ queryKey: [key] })),
+      ])
       navigate(`/ql/hop-dong/${result.id}`, { replace: true })
     } catch (cause) {
       if (cause instanceof ApiError && cause.code === 'PHONE_TAKEN' && Number(cause.fields?.guestAccountId) > 0) {
@@ -63,6 +68,12 @@ function CreateForm({ room, viewing, scope, onLock }: { room: RoomView; viewing?
       } else {
         setConfirmation(null)
         setError(applyApiError(cause, setFieldError, fields))
+        if (cause instanceof ApiError && (cause.code === 'ROOM_NOT_AVAILABLE' || cause.code === 'PRICE_NOT_APPROVED')) {
+          await Promise.all([
+            client.invalidateQueries({ queryKey: ['contract-room-options', scope] }),
+            client.invalidateQueries({ queryKey: ['contract-create-room', scope, room.id] }),
+          ])
+        }
       }
     } finally { busy.current = false; setPending(false) }
   }
@@ -112,8 +123,11 @@ function CreateForm({ room, viewing, scope, onLock }: { room: RoomView; viewing?
           {service.name} ({service.unit === 'PERSON' ? tr('theo người') : tr('theo phòng')})
         </label>)}
         {errors.serviceIds && <FormError>{errors.serviceIds.message}</FormError>}
-        <TextAreaField label={tr("Điều khoản bổ sung (không bắt buộc)")} {...register('terms')} error={errors.terms?.message} />
       </fieldset>
+      <ContractParkingFields control={control} register={register} errors={errors.vehicles}
+        services={services.data?.filter(service => service.isActive && service.unit === 'VEHICLE') ?? []}
+        loading={services.isPending} disabled={pending || !!confirmation || !services.isSuccess} />
+      <TextAreaField label={tr("Điều khoản bổ sung (không bắt buộc)")} {...register('terms')} disabled={pending || !!confirmation} error={errors.terms?.message} />
       {error && <FormError>{error}</FormError>}
       <RoomsButton type="submit" disabled={pending || !!confirmation || room.price === null || !dates.isSuccess || dates.isFetching || !services.isSuccess}>{pending ? tr('Đang tạo hợp đồng') : tr('Tạo hợp đồng')}</RoomsButton>
     </form>
@@ -134,22 +148,23 @@ export function ContractCreatePage() {
 
 function CreatePage({ scope, selection, viewing }: { scope: string; selection: ReturnType<typeof useBuildingSelection>['selectedBuildingId']; viewing?: ViewingContractPrefill }) {
   const tr = useStaffText()
-  const [roomId, setRoomId] = useState(viewing?.roomId ?? 0)
+  const [roomId, setRoomId] = useState(typeof selection === 'number' && selection !== viewing?.buildingId ? 0 : viewing?.roomId ?? 0)
   const [locked, setLocked] = useState(false)
-  const rooms = useQuery({ queryKey: ['contract-room-options', scope, selection], queryFn: () => allPages(page => listRooms({ buildingId: selection, page, limit: 100 })) })
+  const rooms = useQuery({ queryKey: ['contract-room-options', scope, selection], queryFn: () => allPages(page => listRooms({
+    buildingId: selection, page, limit: 100, sort: '-floor', includeInactive: true, forContract: true,
+  })) })
+  const selected = rooms.data?.find(option => option.id === roomId)
   const room = useQuery({ queryKey: ['contract-create-room', scope, roomId], queryFn: () => getRoom(roomId), enabled: roomId > 0, staleTime: 0, refetchOnMount: 'always' })
   return <>
     <SectionHeading>{tr("Tạo hợp đồng")}</SectionHeading>
-    <Link to="/ql/hop-dong">{tr("Danh sách hợp đồng")}</Link>
+    <Link className="contract-back-link" to="/ql/hop-dong"><span aria-hidden="true">←</span> {tr("Danh sách hợp đồng")}</Link>
     {rooms.isPending && <Spinner block label={tr("Đang tải phòng")} />}
     {rooms.isError && <><FormError>{rooms.error.message}</FormError><RoomsButton onClick={() => void rooms.refetch()}>{tr("Thử lại")}</RoomsButton></>}
-    <SelectField label={tr("Chọn phòng")} name="roomId" value={roomId} disabled={locked} onChange={event => setRoomId(Number(event.target.value))}>
-      <option value="0">{tr("Chọn phòng")}</option>
-      {viewing && !rooms.data?.some(item => item.id === viewing.roomId) && <option value={viewing.roomId}>{viewing.roomCode}</option>}
-      {rooms.data?.filter(item => item.isActive).map(item => <option key={item.id} value={item.id}>{item.code}</option>)}
-    </SelectField>
+    {rooms.isSuccess && <ContractRoomPicker rooms={rooms.data} selected={selected} locked={locked} onSelect={setRoomId} />}
     {roomId > 0 && !room.isFetchedAfterMount && !room.isError && <Spinner block label={tr("Đang kiểm tra phòng")} />}
     {room.isError && <FormError>{room.error.message}</FormError>}
-    {room.isSuccess && room.isFetchedAfterMount && <CreateForm key={roomId} room={room.data} scope={scope} onLock={setLocked} viewing={roomId === viewing?.roomId ? viewing : undefined} />}
+    {room.isSuccess && room.isFetchedAfterMount && rooms.isSuccess && (selected?.contractEligible && room.data.status === 'Trống' && room.data.price !== null && room.data.isActive
+      ? <CreateForm key={roomId} room={room.data} scope={scope} onLock={setLocked} viewing={roomId === viewing?.roomId ? viewing : undefined} />
+      : <p role="status">{tr('Phòng này chưa đủ điều kiện lập hợp đồng. Vui lòng chọn phòng khác.')}</p>)}
   </>
 }

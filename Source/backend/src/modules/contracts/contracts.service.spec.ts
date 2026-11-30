@@ -4,6 +4,7 @@ import { verifyPassword } from '../../common/crypto/password.js';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import type { PrismaService } from '../../common/prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { ContractVehiclesService } from './contract-vehicles.service.js';
 import { ContractsService } from './contracts.service.js';
 import type { CreateContractDto } from './dto/create-contract.dto.js';
 
@@ -27,7 +28,7 @@ function fixture(accounts: Account[] = [tenant]) {
   const building = { id: 1, code: 'TL01', name: 'Tòa thử', isActive: true, managerId: 2, manager: { isActive: true } };
   const room = { id: 11, buildingId: 1, code: '303', price: 2_500_000 as number | null, building };
   const db = {
-    accounts: structuredClone(accounts), contracts: [] as SavedContract[],
+    accounts: structuredClone(accounts), contracts: [] as SavedContract[], vehicles: [] as Prisma.VehicleUncheckedCreateInput[],
     viewings: [] as Source[], audit: [] as Prisma.AuditLogUncheckedCreateInput[],
   };
   const tx = {
@@ -41,6 +42,15 @@ function fixture(accounts: Account[] = [tenant]) {
     },
     service: {
       findMany: vi.fn(async (_query: { where: Prisma.ServiceWhereInput }) => [{ id: 9 }]),
+      findFirst: vi.fn(async ({ where }: { where: Prisma.ServiceWhereInput }) =>
+        where.id === 12 && where.buildingId === building.id && where.unit === 'VEHICLE' && where.isActive ? { id: 12 } : null),
+    },
+    vehicle: {
+      create: vi.fn(async ({ data }: { data: Prisma.VehicleUncheckedCreateInput }) => {
+        if (db.vehicles.some(vehicle => vehicle.plate === data.plate)) throw writeConflict(['plate']);
+        db.vehicles.push(data);
+        return { ...data, id: db.vehicles.length };
+      }),
     },
     user: {
       findUnique: vi.fn(async ({ where }: { where: Prisma.UserWhereUniqueInput }) =>
@@ -57,6 +67,10 @@ function fixture(accounts: Account[] = [tenant]) {
       }),
     },
     contract: {
+      findUnique: vi.fn(async ({ where }: { where: Prisma.ContractWhereUniqueInput }) => {
+        const saved = db.contracts.find(contract => contract.id === where.id);
+        return saved ? { ...saved, building } : null;
+      }),
       create: vi.fn(async ({ data }: { data: Prisma.ContractUncheckedCreateInput }) => {
         if (db.contracts.some(c => c.roomId === data.roomId)) throw writeConflict(['room_id']);
         const saved = { ...data, id: 123 + db.contracts.length };
@@ -113,7 +127,8 @@ function fixture(accounts: Account[] = [tenant]) {
       return result;
     }),
   } as unknown as PrismaService;
-  const service = new ContractsService(prisma, new AuditService(prisma));
+  const audit = new AuditService(prisma);
+  const service = new ContractsService(prisma, audit, new ContractVehiclesService(prisma, audit));
   return { service, create: (data: CreateContractDto = request) => service.create(actor, data), tx, db, room };
 }
 
@@ -140,6 +155,30 @@ afterEach(() => {
 });
 
 describe('CON-01..03: create HOLD', () => {
+  it('CON-01 / CON-14: registers each vehicle on the new contract using the Hanoi registration date', async () => {
+    const f = fixture();
+    const result = await f.create({ ...request, vehicles: [
+      { plate: '29 b1-12345', type: 'MOTORBIKE', serviceId: 12 },
+      { plate: '30A-67890', type: 'CAR', serviceId: 12 },
+    ] });
+    expect(f.db.vehicles).toMatchObject([
+      { plate: '29B1-12345', contractId: result.id, serviceId: 12, registeredAt: new Date('2026-11-17') },
+      { plate: '30A-67890', contractId: result.id, serviceId: 12 },
+    ]);
+  });
+
+  it('CON-01 / CON-14: a duplicate second plate rolls back the contract, first vehicle and audit', async () => {
+    const f = fixture();
+    const fields = await expectCode(f.create({ ...request, vehicles: [
+      { plate: '29B1-12345', type: 'MOTORBIKE', serviceId: 12 },
+      { plate: '29 b1-12345', type: 'MOTORBIKE', serviceId: 12 },
+    ] }), 'VALIDATION_FAILED');
+    expect(fields).toHaveProperty('plate');
+    expect(f.db.contracts).toHaveLength(0);
+    expect(f.db.vehicles).toHaveLength(0);
+    expect(f.db.audit).toHaveLength(0);
+  });
+
   it('CON-03 / D-41: sets the code, current rent, default deposit and the last day of a month-end term', async () => {
     const f = fixture();
     await expect(f.create()).resolves.toMatchObject({

@@ -3,6 +3,22 @@ import type { Lang } from './core'
 
 // Source-language keys only describe application copy. Building names and user-entered values pass through separately.
 const english: Readonly<Record<string, string>> = {
+  "Mã hợp đồng": "Contract code",
+  "Tòa và phòng": "Building and room",
+  "Thời hạn": "Term",
+  "Tiền phòng": "Rent",
+  "Đổi phòng": "Change room",
+  "Tòa đã khóa": "Building locked",
+  "Chưa đủ điều kiện lập hợp đồng": "Unavailable for a new contract",
+  "Phòng này chưa đủ điều kiện lập hợp đồng. Vui lòng chọn phòng khác.": "This room is unavailable for a new contract. Please choose another room.",
+  "Gửi xe": "Parking",
+  "Có gửi xe": "Register vehicles for parking",
+  "Tòa này chưa có dịch vụ gửi xe đang hoạt động.": "This building has no active parking service.",
+  "Xe": "Vehicle",
+  "Bỏ xe": "Remove vehicle",
+  "Chọn dịch vụ gửi xe": "Select a parking service",
+  "Biển số xe tối đa 15 ký tự": "Use at most 15 characters for the plate number",
+  "Biển số đã nhập trong hợp đồng này": "This plate number is already in this contract",
   // CON-23 signer lookup
   "Tìm tài khoản có sẵn (số điện thoại, email hoặc tên)": "Find an existing account (phone, email or name)",
   "Đang tìm tài khoản": "Searching accounts",

@@ -18,6 +18,7 @@ import { lockOtpKey } from '../auth/otp.service.js';
 import { verifyContractAsset } from '../files/files.service.js';
 import { assertViewingScope } from '../viewings/viewing-reservations.js';
 import { resolveContractTenant } from './contract-tenant.js';
+import { ContractVehiclesService } from './contract-vehicles.service.js';
 import type { ContractsQueryDto } from './dto/contracts-query.dto.js';
 import type { CreateContractDto } from './dto/create-contract.dto.js';
 import type { SignContractDto } from './dto/sign-contract.dto.js';
@@ -84,7 +85,8 @@ export interface SignerCandidate { id: number; fullName: string; phone: string; 
 
 @Injectable()
 export class ContractsService {
-  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService,
+    private readonly vehicles: ContractVehiclesService) {}
 
   // The form preview and create use the same D-41 calculation and validation.
   private dates(value: string, termMonths: number, today = todayHanoi()) {
@@ -294,6 +296,9 @@ export class ContractsService {
       });
       const code = `HD${String(id).padStart(6, '0')}`;
       const contract = await tx.contract.update({ where: { id }, data: { code }, select: CONTRACT_SUMMARY });
+      for (const vehicle of dto.vehicles ?? []) {
+        await this.vehicles.create(actor, id, vehicle, ip, tx);
+      }
 
       if (source) {
         const { count } = await tx.viewing.updateMany({

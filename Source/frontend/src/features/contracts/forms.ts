@@ -12,6 +12,18 @@ export const createContractSchema = z.object({
   termMonths: z.number().int('Thời hạn phải là số tháng nguyên').min(3, 'Thời hạn tối thiểu 3 tháng'),
   deposit: z.number().int('Tiền cọc phải là số nguyên đồng').min(0, 'Tiền cọc không được âm').max(2147483647, 'Tiền cọc vượt giới hạn lưu trữ'),
   serviceIds: z.array(z.number().int().positive()),
+  vehicles: z.array(z.object({
+    plate: z.string().transform(value => value.replace(/\s/g, '').toUpperCase())
+      .pipe(z.string().min(1, 'Vui lòng nhập biển số xe').max(15, 'Biển số xe tối đa 15 ký tự')),
+    type: z.enum(['MOTORBIKE', 'E_BIKE', 'BICYCLE', 'CAR', 'OTHER']),
+    serviceId: z.number().int().positive('Vui lòng chọn dịch vụ gửi xe'),
+  })).superRefine((vehicles, ctx) => {
+    const plates = new Set<string>()
+    vehicles.forEach(({ plate }, i) => {
+      if (plate && plates.has(plate)) ctx.addIssue({ code: 'custom', path: [i, 'plate'], message: 'Biển số đã nhập trong hợp đồng này' })
+      plates.add(plate)
+    })
+  }),
   terms: z.string(),
 })
 export type CreateContractValues = z.infer<typeof createContractSchema>

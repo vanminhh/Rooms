@@ -3,6 +3,7 @@ import { validate } from 'class-validator';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import type { PrismaService } from '../../common/prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { ContractVehiclesService } from './contract-vehicles.service.js';
 import { ContractsService } from './contracts.service.js';
 import { RenewContractDto } from './dto/renew-contract.dto.js';
 
@@ -26,7 +27,8 @@ function fixture() {
   };
   const prisma = { $transaction: (fn: (client: Prisma.TransactionClient) => unknown) =>
     fn(tx as unknown as Prisma.TransactionClient) } as unknown as PrismaService;
-  return { service: new ContractsService(prisma, new AuditService(prisma)), tx, source };
+  const audit = new AuditService(prisma);
+  return { service: new ContractsService(prisma, audit, new ContractVehiclesService(prisma, audit)), tx, source };
 }
 
 describe('CON-17 renewal creation', () => {

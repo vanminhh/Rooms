@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { source, mountContractPage, summaryFixture, ok, fail, until, find, byName, fill, dispatch, buttonByText } from './contracts-dom.mjs'
+import { source, mountContractPage, summaryFixture, ok, fail, until, find, byName, fill, check, dispatch, buttonByText, isDisabled } from './contracts-dom.mjs'
 
 const { ContractCreatePage } = source('pages/staff/ContractCreatePage.tsx')
-const room = { id: 8, buildingId: 2, code: 'P101', price: 2_500_000, isActive: true, maxOccupants: 3, status: 'AVAILABLE', images: [], furniture: [] }
+const room = { id: 8, buildingId: 2, building: { code: 'A', name: 'Tòa A', isActive: true }, floor: 1, code: 'P101', price: 2_500_000, isActive: true, maxOccupants: 3, status: 'Trống', contractEligible: true, images: [], furniture: [] }
 const prefill = { viewingId: 11, roomId: 8, buildingId: 2, roomCode: 'P101', signer: { fullName: 'Current guest', phone: '0900000993', email: 'guest@example.test' } }
 const rules = (post, overrides = []) => [
   ...overrides,
@@ -28,8 +28,45 @@ test('FE-P3-04/D-41/CON-01: reviewed prefill, approved price default, server end
     const body = JSON.parse(app.calls.find(c => c.method === 'POST').body)
     assert.equal(body.deposit, 2_500_000)
     assert.equal(body.viewingId, 11)
+    assert.deepEqual(body.vehicles, [])
     assert.deepEqual(body.signer, { fullName: 'Current guest', phone: '0900000993', email: 'guest@example.test' })
     assert.equal('endDate' in body, false)
+  } finally { await app.stop() }
+})
+
+test('FE-P3-04/CON-02: identical room codes in two buildings show their own availability', async () => {
+  const occupied = { ...room, id: 9, buildingId: 3, building: { name: 'Tòa B', code: 'B', isActive: true }, status: 'Đang thuê', contractEligible: false }
+  const app = await mountContractPage(ContractCreatePage, { path: '/ql/hop-dong/moi', selection: 'all',
+    rules: rules(undefined, [{ prefix: '/rooms?', handler: () => ok([room, occupied], { page: 1, limit: 100, total: 2 }) }]),
+  })
+  try {
+    await until(() => app.container.textContent.includes('Tòa B'), 'buildings')
+    const groups = find(app.container, node => node.tagName === 'SECTION' && node.getAttribute('class')?.includes('staff-room-building'))
+    assert.equal(groups.length, 2)
+    const choice = section => find(section, node => node.tagName === 'BUTTON' && node.textContent.includes('P101'))[0]
+    assert.match(groups[0].textContent, /Tòa A.*Tầng 1.*Trống/)
+    assert.match(groups[1].textContent, /Tòa B.*Đang thuê/)
+    assert.equal(isDisabled(choice(groups[0])), false)
+    assert.equal(isDisabled(choice(groups[1])), true)
+  } finally { await app.stop() }
+})
+
+test('FE-P3-04/CON-14: enabling parking submits a normalized plate using the selected building service', async () => {
+  const app = await page(undefined, [{ prefix: '/services?', handler: () => ok([
+    { id: 12, name: 'Gửi xe máy', unit: 'VEHICLE', isActive: true },
+  ], { page: 1, limit: 100, total: 1 }) }])
+  try {
+    await until(() => byName(app.container, 'signer.phone') && app.container.textContent.includes('29/04/2027'), 'ready')
+    const checkbox = () => find(app.container, node => node.tagName === 'INPUT' && node.type === 'checkbox')[0]
+    await until(() => checkbox() && !isDisabled(checkbox()), 'parking available')
+    check(app.container, checkbox(), true)
+    await until(() => byName(app.container, 'vehicles.0.plate'), 'first plate')
+    fill(app.container, byName(app.container, 'vehicles.0.plate'), '29 b1-12345')
+    await submit(app)
+    await until(() => app.calls.some(call => call.method === 'POST'), 'create with parking')
+    const body = JSON.parse(app.calls.find(call => call.method === 'POST').body)
+    assert.deepEqual(body.vehicles, [{ plate: '29B1-12345', type: 'MOTORBIKE', serviceId: 12 }])
+    assert.deepEqual(body.serviceIds, [])
   } finally { await app.stop() }
 })
 

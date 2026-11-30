@@ -14,6 +14,7 @@ import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { formatDateOnly, todayHanoi } from '../../common/date/today.js';
 import { assertOccupantCapacity } from '../../common/rooms/occupant-capacity.js';
+import { publicRoomWhere } from '../../common/rooms/public-room.js';
 import type {
   AddRoomImageDto,
   CreateRoomDto,
@@ -198,10 +199,21 @@ export class RoomsService {
     const orderBy = this.orderBy(query.sort);
     const today = todayHanoi();
     const [rows, total] = await Promise.all([
-      this.prisma.room.findMany({ where, include: ROOM_GRID_INCLUDE, orderBy, skip, take }),
+      this.prisma.room.findMany({ where, include: { ...ROOM_GRID_INCLUDE,
+        building: query.forContract ? { select: { name: true, code: true, isActive: true } } : false,
+      }, orderBy, skip, take }),
       this.prisma.room.count({ where }),
     ]);
-    return paginated(rows.map((row) => this.toGridItem(row, today)), page, limit, total);
+    const items = rows.map(row => this.toGridItem(row, today));
+    if (!query.forContract || !items.length) return paginated(items, page, limit, total);
+    const eligible = await this.prisma.room.findMany({
+      where: { AND: [where, publicRoomWhere(today)], id: { in: items.map(room => room.id) } },
+      select: { id: true },
+    });
+    const ids = new Set(eligible.map(room => room.id));
+    return paginated(items.map((room, index) => ({
+      ...room, building: rows[index].building, contractEligible: ids.has(room.id),
+    })), page, limit, total);
   }
 
   async get(user: AuthUser, id: number): Promise<RoomView> {

@@ -197,3 +197,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Check that the public footer's rightmost links remain clickable beside the floating chat and back-to-top buttons at desktop widths (UI-11, KIT-05).
 - When changing public page margins, measure the logo, first content block and right edge on authenticated guest and tenant routes too. They use separate layout roots (UI-07, UI-13, KIT-16).
 - `listPath` always adds `page=1&limit=20`; for a GET that is not a paged list (its DTO has no page/limit, and `forbidNonWhitelisted` is on) build the URL with `URLSearchParams` like `getContractDates`, and assert the exact query in the FE test. Mocked FE and BE tests each passed while the real call would answer 400 [CON-23 review, 01/12/2026].
+- When a write rejects a room because its availability or approved price changed, refresh both the staff room picker and the selected room details (CON-02).

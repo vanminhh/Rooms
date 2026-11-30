@@ -122,6 +122,7 @@ export interface ContractListQuery {
 }
 
 export interface CreateContractInput {
+  vehicles?: CreateVehicleInput[]
   roomId: number
   signer: { fullName: string; phone: string; email?: string; dateOfBirth?: string; idNumber?: string }
   startDate: string

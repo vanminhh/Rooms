@@ -9,19 +9,9 @@ import type { BuildingSelection } from '../buildings/building-selection'
 import { listRooms } from './api'
 import type { RoomGridItem } from './api'
 import { RoomInspector } from './RoomInspector'
+import { groupRooms } from './group-rooms'
 
 const PAGE_SIZE = 20
-
-// Preserve the API's descending floor order within each building on the current page.
-function groupRooms(rooms: RoomGridItem[], by: 'floor' | 'buildingId') {
-  const groups = new Map<number, RoomGridItem[]>()
-  for (const room of rooms) {
-    const group = groups.get(room[by])
-    if (group) group.push(room)
-    else groups.set(room[by], [room])
-  }
-  return [...groups]
-}
 
 function RoomFloors({ rooms, heading: Heading, selectedId, onSelect }: {
   rooms: RoomGridItem[]; heading: 'h3' | 'h4'; selectedId: number | null; onSelect(id: number): void

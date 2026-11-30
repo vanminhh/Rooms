@@ -25,6 +25,7 @@ stateDiagram-v2
 
 ## Create
 
+- **CON-01 / CON-14** At intake, staff can optionally register one or more vehicles in `vehicles[]` with the same fields as vehicle registration. Each vehicle uses an active VEHICLE service of the room's building. Register all vehicles and the contract in the same transaction. A rejected plate or service rolls back the whole intake. The default registration date is today in Hà Nội (A-27).
 - **CON-01** Input: `roomId`, signer `{ fullName, phone, email?, dateOfBirth?, idNumber? }`, `startDate` (move-in date, ≥ today), `termMonths` (integer ≥ 3), `deposit` (≥ 0, default = room price), `serviceIds[]`, `terms?`, `viewingId?`. Owner 17/11/2026: the current intake is for Vietnamese renters. When supplied, `idNumber` accepts a 12-digit CCCD. Attach its private images to the signer after creation (CON-13, CON-16). Each selected service must be an active ROOM/PERSON service of the same building with an approved rate in effect on the move-in date.
 - **CON-02** Room MUST be public-eligible except for the "no open contract" check being the DB's job (`ROOM_NOT_AVAILABLE`). `rooms.price` null → `PRICE_NOT_APPROVED`.
 - **CON-03** `rent` = `rooms.price` (D-08). Periods are calendar months (D-40); `end_date` = exactly `termMonths` after `startDate` minus one day, with partial first and last periods prorated (D-41, [16-billing.md#periods](16-billing.md#periods)). `code` = `HD` + id zero-padded to 6 (`HD000123`), set right after insert in the same transaction.

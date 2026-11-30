@@ -68,6 +68,11 @@ export class RoomsQueryDto extends PaginationQuery {
   includeInactive?: boolean;
 
   @IsOptional()
+  @Transform(({ value }) => (value === 'true' ? true : value === 'false' ? false : value))
+  @IsBoolean({ message: 'Tùy chọn kiểm tra phòng lập hợp đồng không hợp lệ' })
+  forContract?: boolean;
+
+  @IsOptional()
   @IsIn(['code', '-code', 'floor', '-floor'], { message: 'Thứ tự sắp xếp không hợp lệ' })
   sort?: 'code' | '-code' | 'floor' | '-floor';
 }

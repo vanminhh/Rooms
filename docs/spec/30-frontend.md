@@ -70,6 +70,7 @@ The public, guest and tenant layouts have the language switch "Tiếng Việt / 
 | `/ql/don-gia` | Đơn giá: current rates per building (tier ladder), history, propose change, proposal status | RATE |
 | `/ql/yeu-cau` | Yêu cầu và sự cố: 3-column board (Chờ / Đang xử lý / Hoàn thành); approve/reject change requests; record cost | REQ |
 | `/ql/xe` | Tra cứu xe: search by plate | CON-14 |
+| `/ql/hop-dong/moi` | Show rooms by building and floor, with status and price. Only eligible rooms can be selected. “Có gửi xe” opens a plate, vehicle type and parking service for each vehicle. The contract list shows one row per contract with a link to its details. | CON-01, CON-02, CON-14 |
 | `/ql/thong-bao` | Thông báo: send to building or room (Boss: all buildings); read counts | NOTI-02 |
 | `/ql/bao-cao` | Báo cáo: monthly revenue bars + profit line; outstanding; occupancy; Boss: building comparison | RPT |
 | `/ql/tai-khoan` | Tài khoản của tôi (menu label, D-52): password; public contact (phone, Zalo, Facebook) with preview | AUTH-09 |
