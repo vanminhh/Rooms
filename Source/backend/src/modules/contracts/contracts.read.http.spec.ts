@@ -13,7 +13,7 @@ describe('BE-P3-10: staff contract reads', () => {
     user: { findUnique: vi.fn(async ({ where }: { where: { id: number } }) => {
       const role = roles.get(where.id);
       return role ? { id: where.id, role, isActive: true, mustChangePassword: false } : null;
-    }) },
+    }), findMany: vi.fn<(args: Prisma.UserFindManyArgs) => Promise<unknown[]>>() },
     building: { findMany: vi.fn(async ({ where }: { where: { managerId: number } }) =>
       where.managerId === 2 ? [{ id: 7 }, { id: 8 }] : []) },
     contract: {
@@ -51,6 +51,7 @@ describe('BE-P3-10: staff contract reads', () => {
     db.contract.findMany.mockReset().mockResolvedValue([]);
     db.contract.findUnique.mockReset().mockResolvedValue(null);
     db.contract.findFirst.mockReset().mockResolvedValue(null);
+    db.user.findMany.mockReset().mockResolvedValue([]);
   });
 
   afterAll(async () => {
@@ -88,6 +89,75 @@ describe('BE-P3-10: staff contract reads', () => {
     });
     it.each([1, 2, 4])('AUTH-06/SCOPE-03: actor %i cannot use the tenant-only signature route', async actor => {
       expect((await sign(actor)).status).toBe(403);
+      expect(db.contract.findFirst).not.toHaveBeenCalled();
+    });
+  });
+
+  // CON-23 (owner 30/11/2026). Expected values come from docs/spec/14-contracts.md CON-23.
+  describe('CON-23 signer lookup', () => {
+    const row = (extra: object) => ({ id: 41, fullName: 'Khách Ngọc', phone: '0912345678', email: 'ngoc@example.com', role: 'GUEST', isActive: true, passwordHash: 'argon2-hash', ...extra });
+
+    it.each([1, 2])('CON-23: actor %i (Boss, manager) searches every guest and tenant, never staff or deleted, no building filter', async actor => {
+      db.user.findMany.mockResolvedValue([row({})]);
+      const res = await get('/signer-lookup?q=' + encodeURIComponent('  Ngọc '), actor);
+      expect(res.status).toBe(200);
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(res.body.data).toEqual([{ id: 41, fullName: 'Khách Ngọc', phone: '0912345678', email: 'ngoc@example.com', role: 'GUEST', locked: false }]);
+      expect(JSON.stringify(res.body)).not.toContain('argon2-hash');
+      expect(db.user.findMany).toHaveBeenCalledWith({
+        where: {
+          role: { in: ['GUEST', 'TENANT'] },
+          passwordHash: { not: '!deleted-account' },
+          OR: [
+            { phone: { contains: 'Ngọc' } },
+            { email: { contains: 'Ngọc', mode: 'insensitive' } },
+            { fullName: { contains: 'Ngọc', mode: 'insensitive' } },
+          ],
+        },
+        select: { id: true, fullName: true, phone: true, email: true, role: true, isActive: true, passwordHash: true },
+        orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+        take: 10,
+      });
+    });
+
+    it('CON-23: a locked account is marked locked; a tenant waiting for its first contract (CON-07) is not', async () => {
+      db.user.findMany.mockResolvedValue([
+        row({ id: 1, isActive: false }),
+        row({ id: 2, role: 'TENANT', isActive: false, passwordHash: '!pending-contract-tenant' }),
+      ]);
+      const res = await get('/signer-lookup?q=khach', 2);
+      expect(res.body.data.map((c: { id: number; locked: boolean }) => [c.id, c.locked])).toEqual([[1, true], [2, false]]);
+      expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|pending-contract-tenant|isActive/);
+    });
+
+    it.each(['', 'ab', '  ab  '])('CON-23: %j (fewer than 3 characters) answers an empty list without reading accounts', async q => {
+      const res = await get('/signer-lookup?q=' + encodeURIComponent(q), 2);
+      expect(res.status).toBe(200);
+      expect(res.body.data).toEqual([]);
+      expect(db.user.findMany).not.toHaveBeenCalled();
+    });
+
+    it('CON-23: %, _ and \\ are searched literally', async () => {
+      await get('/signer-lookup?q=' + encodeURIComponent('50%_a\\'), 1);
+      expect((db.user.findMany.mock.calls[0] as any[])[0].where.OR[0]).toEqual({ phone: { contains: '50\\%\\_a\\\\' } });
+    });
+
+    it.each([3, 4])('CON-23 / AUTH-06: actor %i (tenant, guest) gets 403 and nothing is read', async actor => {
+      expect((await get('/signer-lookup?q=0912', actor)).status).toBe(403);
+      expect(db.user.findMany).not.toHaveBeenCalled();
+    });
+
+    it.each([['a%00b', 'NUL'], ['x'.repeat(101), 'too long']])('CON-23: q %j (%s) is VALIDATION_FAILED', async q => {
+      const res = await get('/signer-lookup?q=' + (q.includes('%00') ? q : encodeURIComponent(q)), 1);
+      expect(res.status).toBe(400);
+      expect(res.body.error.fields).toHaveProperty('q');
+      expect(db.user.findMany).not.toHaveBeenCalled();
+    });
+
+    it('CON-23: the path is not read as a contract id (route order)', async () => {
+      const res = await get('/signer-lookup?q=0912', 2);
+      expect(res.status).toBe(200);
+      expect(db.contract.findUnique).not.toHaveBeenCalled();
       expect(db.contract.findFirst).not.toHaveBeenCalled();
     });
   });

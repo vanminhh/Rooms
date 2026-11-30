@@ -34,3 +34,11 @@
   .rooms-theme .contracts-form-grid { grid-template-columns: 1fr; }
   .rooms-theme .contracts-actions > .rooms-button { flex: 1 1 auto; }
 }
+
+/* CON-23: signer lookup above the signer fields. */
+.rooms-theme .contracts-signer-lookup { display: grid; gap: 8px; }
+.rooms-theme .contracts-signer-empty { margin: 0; font-size: 14px; color: var(--rooms-text); }
+.rooms-theme .contracts-signer-results { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rooms-theme .contracts-signer-results .rooms-button { width: 100%; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; text-align: start; height: auto; min-height: 44px; }
+.rooms-theme .contracts-signer-results span { overflow-wrap: anywhere; }
+.rooms-theme .contracts-signer-results small { color: var(--rooms-muted); }

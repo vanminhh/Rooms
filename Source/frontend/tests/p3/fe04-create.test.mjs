@@ -110,3 +110,52 @@ test('FE-P3-04/UI-04: closing account confirmation sends nothing, editing starts
     assert.equal('confirmedGuestAccountId' in body, false)
   } finally { await app.stop() }
 })
+
+// CON-23 (owner 30/11/2026): the signer lookup fills name, phone and email from an existing guest or tenant account.
+const lookupRows = [
+  { id: 41, fullName: 'Khách Ngọc', phone: '0912345678', email: 'ngoc@example.test', role: 'GUEST', locked: false },
+  { id: 42, fullName: 'Người thuê Ngọc Anh', phone: '0912345679', email: null, role: 'TENANT', locked: true },
+]
+const lookupCalls = app => app.calls.filter(c => c.url.startsWith('/api/v1/contracts/signer-lookup'))
+const lookupBox = app => byName(app.container, 'signerLookup')
+const pick = (app, name) => find(app.container, n => n.tagName === 'BUTTON' && n.textContent.includes(name))[0]
+
+test('CON-23: two characters send nothing; after a pause the lookup asks once; picking fills name, phone and email for the contract', async () => {
+  const app = await page(undefined, [{ prefix: '/contracts/signer-lookup', handler: () => ok(lookupRows) }])
+  try {
+    await until(() => lookupBox(app), 'lookup box')
+    fill(app.container, lookupBox(app), 'ng')
+    await new Promise(r => setTimeout(r, 400))
+    assert.equal(lookupCalls(app).length, 0)
+    fill(app.container, lookupBox(app), ' ngọc ')
+    await until(() => pick(app, 'Khách Ngọc'), 'suggestions')
+    assert.equal(lookupCalls(app).length, 1)
+    // Only q: the endpoint refuses any other query field (forbidNonWhitelisted), so no page/limit.
+    assert.deepEqual([...new URL(lookupCalls(app)[0].url, 'http://x').searchParams], [['q', 'ngọc']])
+    assert.ok(pick(app, 'Người thuê Ngọc Anh').textContent.includes('đang bị khóa'))
+    assert.ok(!pick(app, 'Khách Ngọc').textContent.includes('đang bị khóa'))
+    dispatch(app.container, pick(app, 'Khách Ngọc'), 'click')
+    await until(() => byName(app.container, 'signer.phone').value === '0912345678', 'filled')
+    assert.equal(byName(app.container, 'signer.fullName').value, 'Khách Ngọc')
+    assert.equal(byName(app.container, 'signer.email').value, 'ngoc@example.test')
+    assert.ok(app.container.textContent.includes('Đã điền thông tin của Khách Ngọc'))
+    // Still editable by hand (CON-23), then sent as typed.
+    fill(app.container, byName(app.container, 'signer.fullName'), 'Khách Ngọc Sửa')
+    await submit(app)
+    await until(() => app.calls.some(c => c.method === 'POST'), 'created')
+    assert.deepEqual(JSON.parse(app.calls.find(c => c.method === 'POST').body).signer, { fullName: 'Khách Ngọc Sửa', phone: '0912345678', email: 'ngoc@example.test' })
+  } finally { await app.stop() }
+})
+
+test('CON-23: no match says so and the form keeps the typed details; Enter in the lookup never submits the contract', async () => {
+  const app = await page(undefined, [{ prefix: '/contracts/signer-lookup', handler: () => ok([]) }])
+  try {
+    await until(() => lookupBox(app), 'lookup box')
+    fill(app.container, lookupBox(app), 'zzzz')
+    await until(() => app.container.textContent.includes('Không có tài khoản phù hợp. Có thể nhập tay bên dưới.'), 'empty')
+    dispatch(app.container, lookupBox(app), 'keydown', { key: 'Enter' })
+    await new Promise(r => setTimeout(r, 50))
+    assert.equal(app.calls.filter(c => c.method === 'POST').length, 0)
+    assert.equal(byName(app.container, 'signer.phone').value, '0900000993') // the viewing prefill (VIEW-05) is untouched
+  } finally { await app.stop() }
+})

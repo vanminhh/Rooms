@@ -14,6 +14,7 @@ import { createContract, getContractDates } from '../../features/contracts/api'
 import { allPages, createContractSchema, type CreateContractValues } from '../../features/contracts/forms'
 import type { CreateContractInput } from '../../features/contracts/types'
 import type { ViewingContractPrefill } from '../../features/contracts/prefill'
+import { SignerLookup } from '../../features/contracts/SignerLookup'
 import { todayHanoi } from '../../features/pricing/labels'
 import { ApiError } from '../../shared/api'
 import { applyApiError } from '../../shared/form-errors'
@@ -75,6 +76,13 @@ function CreateForm({ room, viewing, scope, onLock }: { room: RoomView; viewing?
       ...(viewing ? { viewingId: viewing.viewingId } : {}) }))(event) }}>
       <fieldset className="contracts-fieldset" disabled={pending || !!confirmation}>
         <legend>{tr("Người ký hợp đồng")}</legend>
+        <SignerLookup scope={scope} onPick={candidate => {
+          // CON-23: fill and validate; every field stays editable.
+          const fill = { shouldDirty: true, shouldValidate: true }
+          setValue('signer.fullName', candidate.fullName, fill)
+          setValue('signer.phone', candidate.phone, fill)
+          setValue('signer.email', candidate.email ?? '', fill)
+        }} />
         <div className="contracts-form-grid">
           <TextField label={tr("Họ và tên")} {...register('signer.fullName')} error={errors.signer?.fullName?.message} autoComplete="name" />
           <TextField label={tr("Số điện thoại")} {...register('signer.phone')} error={errors.signer?.phone?.message} type="tel" autoComplete="tel" />

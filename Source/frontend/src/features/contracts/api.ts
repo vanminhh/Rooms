@@ -22,6 +22,11 @@ export function listContracts(query: ContractListQuery = {}) {
 }
 
 export const getContract = (id: number) => apiRequest<ContractDetail>(`/contracts/${id}`)
+// CON-23: every guest and tenant matching q (3+ characters); never staff or deleted accounts.
+export interface SignerCandidate { id: number; fullName: string; phone: string; email: string | null; role: 'GUEST' | 'TENANT'; locked: boolean }
+// Not a paged list: listPath would add page/limit, which this endpoint refuses.
+export const lookupSigners = (q: string) => apiRequest<SignerCandidate[]>(`/contracts/signer-lookup?${new URLSearchParams({ q })}`)
+
 export const getContractDates = (startDate: string, termMonths: number) =>
   apiRequest<{ startDate: string; endDate: string; termMonths: number }>(`/contracts/end-date?${new URLSearchParams({ startDate, termMonths: String(termMonths) })}`)
 

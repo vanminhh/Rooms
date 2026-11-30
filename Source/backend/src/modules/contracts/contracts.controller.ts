@@ -2,7 +2,7 @@ import { Body, Controller, Get, Header, Headers, Ip, Param, Post, Query } from '
 import { type AuthUser, CurrentUser, Roles } from '../../common/guards/auth.decorators.js';
 import { ContractsService } from './contracts.service.js';
 import { ContractIdParamsDto, ContractsQueryDto } from './dto/contracts-query.dto.js';
-import { ContractDatesQueryDto } from './dto/contract-dates.dto.js';
+import { ContractDatesQueryDto, SignerLookupQueryDto } from './dto/contract-dates.dto.js';
 import { CreateContractDto } from './dto/create-contract.dto.js';
 import { SignContractDto } from './dto/sign-contract.dto.js';
 import { RenewContractDto } from './dto/renew-contract.dto.js';
@@ -28,6 +28,13 @@ export class ContractsController {
   @Header('Cache-Control', 'no-store')
   previewDates(@CurrentUser() actor: AuthUser, @Query() dto: ContractDatesQueryDto) {
     return this.contracts.previewDates(actor, dto);
+  }
+
+  // CON-23: declared before ':id' so the path is not read as a contract id.
+  @Get('signer-lookup')
+  @Header('Cache-Control', 'no-store')
+  lookupSigners(@CurrentUser() actor: AuthUser, @Query() query: SignerLookupQueryDto) {
+    return this.contracts.lookupSigners(actor, query.q);
   }
 
   @Get(':id')

@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import type { Prisma } from '@prisma/client';
 import { randomBytes } from 'node:crypto';
 import { encryptCccd, last4 } from '../../common/crypto/cccd.js';
-import { hashPassword, PENDING_TENANT_PASSWORD_HASH } from '../../common/crypto/password.js';
+import { DELETED_ACCOUNT_PASSWORD_HASH, hashPassword, PENDING_TENANT_PASSWORD_HASH } from '../../common/crypto/password.js';
 import { contractEndDate, contractPeriods, contractTermProgress, nextBillingDate } from '../../common/date/period.js';
 import { addDays, formatDateOnly, parseDateOnly, todayHanoi } from '../../common/date/today.js';
 import { isUniqueOn } from '../../common/errors/db-errors.js';
@@ -78,6 +78,10 @@ function assertStaff(actor: AuthUser): void {
   if (actor.role !== 'BOSS' && actor.role !== 'MANAGER') throw new ForbiddenException(ErrorCode.FORBIDDEN);
 }
 
+// CON-23: one suggestion of the signer lookup.
+// `locked`: inactive for a reason other than waiting for the first contract (CON-07 pending tenants are inactive too).
+export interface SignerCandidate { id: number; fullName: string; phone: string; email: string | null; role: 'GUEST' | 'TENANT'; locked: boolean }
+
 @Injectable()
 export class ContractsService {
   constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
@@ -124,6 +128,33 @@ export class ContractsService {
     };
     const direction = query.sort === 'createdAt' ? 'asc' : 'desc';
     return this.listContracts(where, query, direction);
+  }
+
+  // CON-23 (owner 30/11/2026): every guest and tenant, for the Boss and managers alike (an accepted exception to
+  // SCOPE-02); never staff or deleted accounts; only what the form fills. Looking writes no audit.
+  async lookupSigners(actor: AuthUser, q?: string): Promise<SignerCandidate[]> {
+    assertStaff(actor);
+    const text = q?.trim() ?? '';
+    if (text.length < 3) return [];
+    const keyword = text.replace(/[\\%_]/g, '\\$&'); // Prisma contains is a LIKE: search the literal text
+    const rows = await this.prisma.user.findMany({
+      where: {
+        role: { in: ['GUEST', 'TENANT'] },
+        passwordHash: { not: DELETED_ACCOUNT_PASSWORD_HASH },
+        OR: [
+          { phone: { contains: keyword } },
+          { email: { contains: keyword, mode: 'insensitive' } },
+          { fullName: { contains: keyword, mode: 'insensitive' } },
+        ],
+      },
+      select: { id: true, fullName: true, phone: true, email: true, role: true, isActive: true, passwordHash: true },
+      orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+      take: 10,
+    });
+    // The hash is read only to tell a pending tenant from a locked account; it never leaves the server.
+    return rows.map(({ isActive, passwordHash, role, ...rest }) => ({
+      ...rest, role: role as SignerCandidate['role'], locked: !isActive && passwordHash !== PENDING_TENANT_PASSWORD_HASH,
+    }));
   }
 
   async listMine(actor: AuthUser, query: PaginationQuery) {

@@ -3,6 +3,13 @@ import type { Lang } from './core'
 
 // Source-language keys only describe application copy. Building names and user-entered values pass through separately.
 const english: Readonly<Record<string, string>> = {
+  // CON-23 signer lookup
+  "Tìm tài khoản có sẵn (số điện thoại, email hoặc tên)": "Find an existing account (phone, email or name)",
+  "Đang tìm tài khoản": "Searching accounts",
+  "Không có tài khoản phù hợp. Có thể nhập tay bên dưới.": "No matching account. You can type the details below.",
+  "Đã điền thông tin của": "Filled in the details of",
+  "Tài khoản phù hợp": "Matching accounts",
+  "đang bị khóa": "locked",
   // D-52 account management (ACC-01..ACC-10)
   "Chọn tất cả": "Select all",
   "Chọn": "Select",
