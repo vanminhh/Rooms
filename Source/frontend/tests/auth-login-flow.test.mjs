@@ -790,6 +790,11 @@ test('Q3-A, AUTH-10: public home offers email and phone, social links appear onl
     const footer = find(full.container, n => n.tagName === 'FOOTER')[0]
     await until(() => links(footer, 'tel:0900000001').length, 'footer phone')
     assert.ok(footer.textContent.includes('Chung cư mini cho thuê tại Hà Nội.'))
+    assert.deepEqual(find(footer, n => n.tagName === 'LI').map(item => item.textContent), [
+      '1 Xuân Thủy, Dịch Vọng Hậu, Cầu Giấy, Hà Nội',
+      '2 Tây Sơn, Quang Trung, Đống Đa, Hà Nội',
+      '3 Giải Phóng, Giáp Bát, Hoàng Mai, Hà Nội',
+    ])
     assert.equal(links(footer, '/phong').length, 1)
     assert.equal(links(footer, '/timphong#khu-vuc').length, 1)
     assert.equal(links(footer, 'https://zalo.me/0900000001').length, 1)

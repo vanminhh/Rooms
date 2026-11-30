@@ -105,9 +105,10 @@ export function RoomsHeader({ links, currentPath, supplementalLinks = [], accoun
     </button>
     <div id={panelId} className={open ? 'rooms-header-panel is-open' : 'rooms-header-panel'}>
       <nav className="rooms-nav" aria-label={mainNavLabel}>
-        {links.map(item => isGroup(item)
+        {links.map((item, index) => isGroup(item)
           ? <RoomsNavGroup key={`group-${item.label}`} group={item} currentPath={currentPath} open={openGroup === item.label}
             onToggle={() => setOpenGroup(value => value === item.label ? null : item.label)} onNavigate={closeMenu} />
+          : item.action ? <button key={`action-${index}`} type="button" className="rooms-nav-group-toggle" onClick={() => { item.onSelect?.(); closeMenu() }}>{item.label}</button>
           : <a className={isAuthEntry(item.href) ? 'rooms-account-link rooms-button rooms-button--primary' : item.href === accountHref ? 'rooms-account-link' : undefined} key={`${item.label}-${item.href}`} href={item.href}
             aria-current={matchesPath(item.href, currentPath) ? 'page' : undefined} onClick={closeMenu}>{isAuthEntry(item.href) && <svg className="rooms-account-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{item.href === '/dang-nhap' ? <path d="M14 3h6v18h-6M3 12h12m-5-5 5 5-5 5" /> : <><circle cx="9" cy="7" r="4" /><path d="M2 21v-2a7 7 0 0 1 14 0v2M20 7v6m-3-3h6" /></>}</svg>}{item.label}</a>)}
       </nav>
@@ -142,14 +143,16 @@ export function RoomsFooter({ description, contact, phone, email, contactStatus,
   contactTitle = 'Liên hệ', contactEmpty = 'Thông tin đang được cập nhật.', bottomLocation = 'Hà Nội · Việt Nam', // i18n-allow: Vietnamese kit defaults preserve existing callers.
 }: { description: string; contact: ReactNode; phone?: string | null; email?: string; contactStatus?: ReactNode; links?: RoomsLink[]; areaLinks?: RoomsLink[]; id?: string;
   findTitle?: string; findDescription?: string; areaTitle?: string; areaDescription?: string;
-  contactTitle?: string; contactEmpty?: string; bottomLocation?: string }) {
+  contactTitle?: string; contactEmpty?: string; bottomLocation?: string | string[] }) {
   return <footer className="rooms-footer" id={id}>
     <section className="rooms-footer-intro" aria-labelledby="rooms-footer-brand">
       <img className="rooms-footer-mark" src="/images/rooms-logo.webp" width="52" height="52" alt="" loading="lazy" />
       <p className="rooms-footer-brand" id="rooms-footer-brand">ROOMS</p>
       <p className="rooms-footer-wordmark">APARTMENTS HANOI</p>
       <p>{description}</p>
-      <p>{bottomLocation}</p>
+      {Array.isArray(bottomLocation)
+        ? <ul className="rooms-footer-addresses">{bottomLocation.map(address => <li key={address}>{address}</li>)}</ul>
+        : <p>{bottomLocation}</p>}
     </section>
     <section className="rooms-footer-help">
       <h2>{findTitle}</h2>

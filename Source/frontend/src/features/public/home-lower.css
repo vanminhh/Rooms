@@ -95,9 +95,5 @@
   font: 600 14px/20px Manrope, Arial, sans-serif; text-transform: none; letter-spacing: normal;
 }
 .rooms-theme .public-contact-action .rooms-eyebrow { margin-bottom: 6px; }
-.rooms-theme .public-contact-cta::after {
-  content: ''; position: absolute; bottom: 0; left: 50%; width: 56px; height: 1px;
-  background: currentColor; opacity: .55; transform: translateX(-50%);
-}
 .rooms-theme .public-contact-action { padding: 0; border: 0; border-radius: 0; background: transparent; }
 .rooms-theme .public-contact-action > a { margin-top: 0; background: #e8412c; color: #f7f5ef; width: fit-content; font-size: 16px; }

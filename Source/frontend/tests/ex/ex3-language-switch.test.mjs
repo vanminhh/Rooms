@@ -170,6 +170,7 @@ test('AUTH-15, FE-EX-09: a delayed locale response does not overwrite a newer ac
 
 test('LOC-03, UI-12, FE-EX-09: public header changes without losing typed login input', async () => {
   store.clear()
+  store.set('rooms.lang', 'vi')
   const api = mod('shared/api.ts')
   api.setAccessToken(null)
   api.setLanguage('vi')
@@ -191,17 +192,16 @@ test('LOC-03, UI-12, FE-EX-09: public header changes without losing typed login 
     await until(() => byName(app.container, 'phone'), 'login form')
     const phone = byName(app.container, 'phone')
     fill(app.container, phone, '0912345678')
-    const group = find(app.container, n => n.attributes['data-header-choice'] === 'language')[0]
-    const toggle = find(group, n => n.attributes['aria-expanded'] !== undefined)[0]
-    dispatch(app.container, toggle, 'click')
-    await until(() => toggle.attributes['aria-expanded'] === 'true', 'language options open')
-    const english = find(group, n => n.tagName === 'BUTTON' && n.attributes['data-choice-option'] !== undefined && n.textContent === 'English')[0]
+    const english = find(app.container, n => n.tagName === 'BUTTON' && n.textContent === 'English')[0]
     assert.ok(english, 'language switch in header')
     dispatch(app.container, english, 'click')
     await until(() => find(app.container, n => n.tagName === 'A' && n.textContent === 'Find a room').length > 0, 'English header')
     assert.equal(byName(app.container, 'phone'), phone)
     assert.equal(phone.value, '0912345678')
     assert.equal(store.get('rooms.lang'), 'en')
+    const vietnamese = find(app.container, n => n.tagName === 'BUTTON' && n.textContent === 'Tiếng Việt')[0]
+    dispatch(app.container, vietnamese, 'click')
+    await until(() => store.get('rooms.lang') === 'vi', 'Vietnamese restored in one click')
     assert.equal(calls.filter(c => c.method === 'PATCH').length, 0)
   } finally {
     await app.stop()

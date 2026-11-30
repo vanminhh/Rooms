@@ -45,11 +45,8 @@ export function PublicLayout() {
     { choice: 'area', label: t('nav.area'), links: locations.data?.length
       ? locations.data.map(({ district }) => ({ label: district, href: '/phong?' + new URLSearchParams({ district }) }))
       : [{ label: t('footer.viewAreas'), href: '/timphong#khu-vuc' }] },
-    { choice: 'contact', label: t('nav.contact'), links: [{ label: t('nav.bookViewing'), href: '/phong' }, { label: t('footer.connect'), href: '#lien-he' }] },
-    { choice: 'language', label: t(lang === 'vi' ? 'nav.vietnamese' : 'nav.english'), links: [
-      { label: t('nav.vietnamese'), href: '', action: true, onSelect: () => setLang('vi') },
-      { label: t('nav.english'), href: '', action: true, onSelect: () => setLang('en') },
-    ] },
+    { label: t('nav.contact'), href: '#lien-he' },
+    { label: t(lang === 'vi' ? 'nav.english' : 'nav.vietnamese'), href: '', action: true, onSelect: () => setLang(lang === 'vi' ? 'en' : 'vi') },
     ...(status === 'loading' ? [] : [account]),
   ]
 
@@ -74,7 +71,7 @@ export function PublicLayout() {
       contactStatus={contact.isPending ? <span role="status">{t('home.contact.loading')}</span>
         : contact.isError ? <span role="alert">{t('home.contact.error')} <button type="button" onClick={() => void contact.refetch()}>{t('common.retry')}</button></span> : undefined}
       areaTitle={t('footer.areaTitle')} areaDescription={t('footer.areaDescription')}
-      contactTitle={t('footer.connect')} contactEmpty={t('footer.contactEmpty')} bottomLocation={t('footer.location')} />
+      contactTitle={t('footer.connect')} contactEmpty={t('footer.contactEmpty')} bottomLocation={[t('footer.location'), t('footer.dongDa'), t('footer.hoangMai')]} />
     </div>
     {showEntry && <EntryScreen videoSrc="/videos/rooms-entry.mp4" onChoose={remember} />}
   </div>

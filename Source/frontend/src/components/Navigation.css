@@ -482,7 +482,13 @@
 .rooms-theme .rooms-footer nav { color: #f7f5ef; }
 .rooms-theme .rooms-footer { background: #0f2b26; color: #f7f5ef; }
 .rooms-theme .rooms-footer :is(h2, p, a, .rooms-footer-contact, .rooms-footer-bottom) { color: #f7f5ef; }
-.rooms-theme .rooms-footer-bottom { border-top-color: #ffffff40; }
+.rooms-theme .rooms-footer { --footer-rule: #ffffff40; position: relative; }
+.rooms-theme .rooms-footer-bottom { border-top-color: var(--footer-rule); }
+.layout-main:has(.public-contact-cta) + .rooms-footer::before {
+  content: ''; position: absolute; inset: 0 0 auto; height: 1px;
+  padding-inline: inherit; background: var(--footer-rule); background-clip: content-box;
+}
+.rooms-footer-addresses { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
 @media (min-width: 1121px) {
   .public-header .rooms-header-panel { justify-content: flex-end; gap: 24px; }
 }

@@ -148,3 +148,9 @@
 - Grouped the address, viewing support and social channels in three desktop columns. Navigation and copyright share a lower row. On phones the groups stack. The homepage booking callout now has one action, with phone and email shown once in the shared footer.
 - Manual check: visit /timphong#lien-he at desktop and phone widths, then open the telephone, email, room and area links.
 - Lint and production build passed. Full run 1125/1127. Updated the two outdated layout/copy expectations and reran both files, 17/17 passed. Local browser preview unavailable.
+
+## 30/11/2026 — Direct header actions and footer addresses (UI-11, UI-21, LOC-03)
+
+- Contact links directly to the current page footer. The language button displays the destination language and toggles in one click. Listed all three building addresses from the project seed and aligned the upper separator with the lower footer rule.
+- Manual check: visit /timphong, use Contact, compare both rules and the three addresses, then switch to English and back. On /dang-nhap, a typed phone number should survive both switches.
+- Lint and production build passed. Four checks in the full run still expected old navigation, address markup or an implicit initial locale. After updating the expectations, the three affected files passed 58/58. The footer address test also passed.
