@@ -130,3 +130,9 @@
 - The existing assistant launcher has two expanding rings while closed. A localized 44 px arrow appears after 80 px of document scrolling, shows reading progress and scrolls to the top. Reduced motion disables the pulse and makes the return immediate.
 - Manual check: scroll halfway down /timphong, check the half-circle, open and close the assistant, then activate the arrow.
 - Frontend lint and production build passed. The new interaction test passed. Full suite 1125/1127: the public footer contact check and the signed-in language-switch check timed out. The language-switch check also timed out in isolation. Browser animation timing could not be visually compared with KRIK.
+
+## 30/11/2026 — Raise the floating actions (FE-CHAT-03, KIT-05)
+
+- Matched the supplied screenshot proportions with a 56 px lower inset and 48 px between actions. The assistant keeps its height as the arrow appears. The mobile room booking bar uses an 84 px inset plus the device safe area.
+- Manual check: scroll /timphong and a mobile room detail page. Check both actions and reopen chat.
+- Lint and production build passed. Reran affected test files with bounded concurrency after the initial resource failure. Only the previously recorded public footer contact timeout remained.

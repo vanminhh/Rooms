@@ -3,9 +3,11 @@
 .entry-chat-host .chat-widget { pointer-events: auto; }
 @media print { .app-chat, .entry-chat-host { display: none; } }
 .chat-widget {
+  --chat-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+  --chat-action-gap: 48px;
   position: fixed;
   right: 16px;
-  bottom: 16px;
+  bottom: var(--chat-bottom);
   z-index: 20;
   display: flex;
   flex-direction: column;
@@ -13,6 +15,13 @@
   gap: 12px;
   max-width: calc(100vw - 32px);
 }
+
+.chat-widget:has(.chat-back-top) { gap: var(--chat-action-gap); }
+/* Keep the launcher level when the scroll arrow appears below it. */
+.app-chat .chat-widget:has([aria-expanded="false"]):not(:has(.chat-back-top)) {
+  bottom: calc(var(--chat-bottom) + 44px + var(--chat-action-gap));
+}
+.chat-widget:has(.chat-widget-panel) { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 
 .chat-widget-toggle {
   position: relative;
@@ -57,7 +66,10 @@
   border-radius: 50%;
 }
 @media (max-width: 680px) {
-  body:has(.public-booking-jump:not([hidden])) .chat-widget { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  body:has(.public-booking-jump:not([hidden])) .chat-widget {
+    --chat-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+  body:has(.public-booking-jump:not([hidden])) .chat-widget:has(.chat-widget-panel) { bottom: var(--chat-bottom); }
 }
 
 .chat-widget-toggle .rooms-button::before {
