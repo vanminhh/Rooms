@@ -115,7 +115,8 @@ test('LOC-01, FE-EX-10: the public 404 and shared header/footer show English cop
     React.createElement(RoomsFooter, { description: 'Rooms in Hanoi', contact: null, findTitle: 'Find a room', findDescription: 'Browse rooms', areaTitle: 'Areas', areaDescription: 'Browse buildings', contactTitle: 'Contact', contactEmpty: 'Contact details coming soon', bottomLocation: 'Hanoi · Vietnam' }))))
   try {
     assert.match(app.container.textContent, /Page not found/)
-    assert.match(app.container.textContent, /Browse rooms/)
+    assert.match(app.container.textContent, /Find a room/)
+    assert.match(app.container.textContent, /Contact details coming soon/)
     assert.equal(find(app.container, n => n.tagName === 'A' && n.getAttribute('aria-label') === 'Rooms — Home').length, 1)
     assert.doesNotMatch(app.container.textContent, /Không tìm thấy trang|Thông tin đang được cập nhật/)
   } finally { await app.stop() }

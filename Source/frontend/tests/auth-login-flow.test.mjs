@@ -794,6 +794,8 @@ test('Q3-A, AUTH-10: public home offers email and phone, social links appear onl
     assert.equal(links(footer, '/timphong#khu-vuc').length, 1)
     assert.equal(links(footer, 'https://zalo.me/0900000001').length, 1)
     assert.equal(links(full.container, 'https://zalo.me/0900000001').length, 1)
+    assert.equal(links(full.container, 'tel:0900000001').length, 1)
+    assert.equal(links(footer, 'mailto:Roomsviet@gmail.com').length, 1)
     assert.equal(links(full.container, 'mailto:Roomsviet@gmail.com').length, 1)
     assert.equal(callsTo(full, 'GET', '/public/contact').length, 1)
   } finally { await full.stop() }

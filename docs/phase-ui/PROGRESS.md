@@ -142,3 +142,9 @@
 - The homepage contact section shares the dark footer background, with a short divider, hotline and public email. Social channels appear together in the footer copyright row. Other public routes provide the email link in the footer.
 - Manual check: open /timphong#dat-lich on desktop and mobile, check the telephone and email links, and scroll to the social links below. On /phong, find the email in the footer.
 - Frontend lint and production build passed. Full component suite passed 1127/1127. The updated public contact integration test and homepage checks also passed separately.
+
+## 30/11/2026 — Group public footer information (UI-11, UI-21, AUTH-10)
+
+- Grouped the address, viewing support and social channels in three desktop columns. Navigation and copyright share a lower row. On phones the groups stack. The homepage booking callout now has one action, with phone and email shown once in the shared footer.
+- Manual check: visit /timphong#lien-he at desktop and phone widths, then open the telephone, email, room and area links.
+- Lint and production build passed. Full run 1125/1127. Updated the two outdated layout/copy expectations and reran both files, 17/17 passed. Local browser preview unavailable.

@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { IllustrationLabel, RoomSearch, SectionHeading } from '../../components'
 import type { RoomSearchValues } from '../../components'
-import { publicContactEmail, usePublicContact } from '../../features/auth/usePublicContact'
 import { listFeaturedRooms, listPublicLocations, publicQueryKeys } from '../../features/public/api'
 import type { PublicLocation } from '../../features/public/api'
 import { ListState } from '../../features/public/ListState'
@@ -64,12 +63,10 @@ export function PublicHomePage() {
   budgets.push({ value: '5000000+', label: t('home.budget.from', { amount: formatMoney(5_000_000) }) })
   const featured = useQuery({ queryKey: [...publicQueryKeys.featured, lang], queryFn: listFeaturedRooms })
   const locations = useQuery({ queryKey: [...publicQueryKeys.locations, lang], queryFn: listPublicLocations })
-  const contact = usePublicContact()
   const availableRoomCount = locations.data?.reduce((sum, item) => sum + item.roomCount, 0)
   const districtCount = locations.data?.length
   const wardCount = locations.data?.reduce((sum, item) => sum + item.wards.length, 0)
   const statValue = (value: number | undefined) => locations.isError ? '—' : value ?? '…'
-  const phone = contact.data?.phone || null
   return <>
     {deleted && <p className="auth-notice auth-home-notice" role="status">{t('auth.delete.done')}</p>}
     <section className="public-hero" aria-labelledby="public-home-title">
@@ -152,16 +149,8 @@ export function PublicHomePage() {
         <p className="rooms-eyebrow">{t('home.contact.eyebrow')}</p>
         <h2 id="public-contact-title">{t('home.contact.title')}</h2>
         <p>{t('home.contact.intro')}</p>
-        <div className="public-contact-lines" aria-live="polite">
-          {contact.isPending && <span role="status">{t('home.contact.loading')}</span>}
-          {contact.isError && <span role="alert">{t('home.contact.error')} <button type="button" onClick={() => void contact.refetch()}>{t('common.retry')}</button></span>}
-          {phone && <a href={`tel:${phone}`}>{t('home.contact.call', { phone })}</a>}
-          <a href={`mailto:${publicContactEmail}`}>{publicContactEmail}</a>
-        </div>
       </div>
       <div className="public-contact-action">
-        <p className="rooms-eyebrow">{t('home.contact.viewing')}</p>
-        <p>{t('home.contact.filterHint')}</p>
         <Link to="/phong">{t('home.findVacant')} <span aria-hidden="true">→</span></Link>
       </div>
     </section>

@@ -42,7 +42,7 @@ test('UI-11/UI-01: public header maps every approved item and separates the acco
 })
 
 test('UI-11/AUTH-10: footer is three columns and contact remains API-backed without a sample phone', () => {
-  assert.ok(css.includes('grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, .8fr)'))
+  assert.match(css, /\.rooms-footer\s*\{[^}]*grid-template-columns:\s*(?:minmax\(0, [\d.]+fr\)\s*){3};/)
   assert.match(publicLayout, /usePublicContact\(\)/)
   assert.match(publicLayout, /ContactInfo contact=\{contact\.data \?\? null\}/)
   assert.doesNotMatch(navigation + publicLayout, /0900\d{6}/)

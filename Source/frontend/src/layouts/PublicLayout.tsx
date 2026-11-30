@@ -70,7 +70,9 @@ export function PublicLayout() {
     <RoomsFooter id="lien-he" description={t('footer.description')} phone={contact.data?.phone} contact={[contact.data?.zaloUrl, contact.data?.facebookUrl, contact.data?.instagramUrl, contact.data?.tiktokUrl].some(url => url?.startsWith('https://')) ? <ContactInfo contact={contact.data ?? null} socialOnly /> : null}
       links={[{ label: t('footer.viewRooms'), href: '/phong' }]} areaLinks={[{ label: t('footer.viewAreas'), href: '/timphong#khu-vuc' }]}
       findTitle={t('footer.support')} findDescription={t('footer.findDescription')}
-      email={pathname === '/timphong' ? undefined : publicContactEmail}
+      email={publicContactEmail}
+      contactStatus={contact.isPending ? <span role="status">{t('home.contact.loading')}</span>
+        : contact.isError ? <span role="alert">{t('home.contact.error')} <button type="button" onClick={() => void contact.refetch()}>{t('common.retry')}</button></span> : undefined}
       areaTitle={t('footer.areaTitle')} areaDescription={t('footer.areaDescription')}
       contactTitle={t('footer.connect')} contactEmpty={t('footer.contactEmpty')} bottomLocation={t('footer.location')} />
     </div>

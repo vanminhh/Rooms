@@ -174,7 +174,7 @@
 
 .rooms-footer {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, .8fr);
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: clamp(28px, 4vw, 64px);
   padding: 56px max(24px, calc((100vw - 1320px) / 2)) 26px;
   background: var(--rooms-ink);
@@ -188,7 +188,7 @@
 .rooms-footer section h2 {
   margin: 0 0 16px;
   color: var(--rooms-paper);
-  font: 500 clamp(20px, 1.6vw, 24px)/1.25 'Taviraj', Georgia, serif;
+  font: 600 18px/26px Inter, Arial, sans-serif;
 }
 
 .rooms-footer section > p,
@@ -482,7 +482,7 @@
 .rooms-theme .rooms-footer nav { color: #f7f5ef; }
 .rooms-theme .rooms-footer { background: #0f2b26; color: #f7f5ef; }
 .rooms-theme .rooms-footer :is(h2, p, a, .rooms-footer-contact, .rooms-footer-bottom) { color: #f7f5ef; }
-.rooms-theme .rooms-footer-bottom { border-top-color: #f7f5ef; }
+.rooms-theme .rooms-footer-bottom { border-top-color: #ffffff40; }
 @media (min-width: 1121px) {
   .public-header .rooms-header-panel { justify-content: flex-end; gap: 24px; }
 }
@@ -520,7 +520,15 @@
 .rooms-theme .rooms-footer-phone { display: inline-block; font-size: 22px; font-weight: 650; margin-bottom: 8px; }
 .rooms-footer-intro > p:last-child { margin-top: 4px; }
 .rooms-footer .rooms-footer-bottom { align-items: center; justify-content: space-between; flex-wrap: wrap; }
-.rooms-footer-bottom .auth-contact { margin: 0; }
+.rooms-footer-contact .auth-contact, .rooms-footer-links nav { margin: 0; }
+.rooms-footer-help { display: flex; flex-direction: column; align-items: flex-start; }
+.rooms-footer-help button { color: inherit; background: transparent; border: 0; font: inherit; text-decoration: underline; cursor: pointer; }
+.rooms-footer-links, .rooms-footer-links nav { display: flex; align-items: center; flex-wrap: wrap; gap: 0 24px; }
+.rooms-footer-bottom > span { opacity: .8; }
+@media (max-width: 760px) {
+  .rooms-footer .rooms-footer-bottom { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .rooms-theme .rooms-footer { row-gap: 28px; }
+}
 @media (max-width: 760px) {
   .rooms-theme .rooms-footer { grid-template-columns: 1fr; }
 }

@@ -49,12 +49,11 @@ test('UI-21/BLD-05/KIT-11: khu vực có id đích, số phòng API, ảnh minh 
 })
 
 test('UI-21/BLD-04/UI-03: liên hệ lấy từ API và có đủ tải, lỗi, trống, có dữ liệu', () => {
-  assert.match(page, /usePublicContact\(\)/)
-  assert.match(page, /contact\.isPending/)
-  assert.match(page, /contact\.isError/)
-  assert.match(page, /mailto:\$\{publicContactEmail\}/)
-  assert.doesNotMatch(page, /<SocialLinks/)
-  assert.match(page, /href={`tel:\${phone}`}/)
+  assert.match(publicLayout, /usePublicContact\(\)/)
+  assert.match(publicLayout, /contact\.isPending/)
+  assert.match(publicLayout, /contact\.isError/)
+  assert.match(publicLayout, /email=\{publicContactEmail\}/)
+  assert.doesNotMatch(page, /<SocialLinks|mailto:|tel:/)
   assert.match(page, /to="\/phong"/)
   assert.match(page, /id="dat-lich"/)
 })
