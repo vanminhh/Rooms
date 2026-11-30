@@ -183,6 +183,14 @@
 - Frontend lint and production build passed. The full frontend suite passed 1131/1131 and the focused form and public page tests passed 37/37.
 - Manual check: open `/khu-vuc`, click **Chọn tòa**, choose a building and use Tab or Shift+Tab to return to the selector.
 
+## 30/11/2026 — Staff navigation and search (UI-13, KIT-09, LOC-01)
+
+- The Boss and manager rail, toolbar and quick search use the public header's deep green lettering on ivory. The active section and current account avatar use ivory on deep green. The toolbar has a single current-language toggle and an outlined notification bell.
+- The search title and input stay in view while the results scroll. Chrome checked the production build at 1400 px and 360 px with Boss and manager fixtures. The checks covered text and icon colors, both language directions, Ctrl+K, filtering, permission-specific results, navigation and Escape.
+- The first full frontend run passed 1131/1132. The language test had captured a button from the anonymous session before the auth provider remounted it. Updated the test to query the rendered control. The focused staff layout and language run passed 27/27.
+- Frontend lint and production build passed. The full suite rerun with three concurrent workers passed 1132/1132 with no skips.
+- Manual check: open `/ql/tai-khoan`, switch the language twice, then use Ctrl+K and choose Tòa nhà.
+
 ## 30/11/2026 — Public header type (KIT-16, UI-11)
 
 - Unified public navigation links and buttons at Inter 16/24 px, weight 600. Check the five labels at /phong and /timphong on desktop and in the compact menu.

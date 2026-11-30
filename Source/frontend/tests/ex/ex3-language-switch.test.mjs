@@ -115,10 +115,10 @@ test('AUTH-15, UI-05, FE-EX-09: switching while signed in sends one PATCH and st
   const { AppProviders } = mod('app/AppProviders.tsx')
   const app = await mount(React.createElement(AppProviders, null, React.createElement(Probe)))
   try {
-    const button = find(app.container, n => n.tagName === 'BUTTON')[0]
-    await until(() => button.textContent === 'ready:vi', 'signed-in session')
-    dispatch(app.container, button, 'click')
-    await until(() => button.textContent === 'ready:en', 'English UI')
+    const button = () => find(app.container, n => n.tagName === 'BUTTON')[0]
+    await until(() => button()?.textContent === 'ready:vi', 'signed-in session')
+    dispatch(app.container, button(), 'click')
+    await until(() => button()?.textContent === 'ready:en', 'English UI')
     await until(() => calls.some(c => c.method === 'PATCH'), 'locale PATCH')
     assert.deepEqual(calls.filter(c => c.method === 'PATCH').map(c => JSON.parse(c.body)), [{ locale: 'en' }])
     assert.equal(store.get('rooms.lang'), 'en')
