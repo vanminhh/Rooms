@@ -1,4 +1,4 @@
-# Feature: Boss account management (D-52, ACC-01..ACC-09)
+# Feature: Boss account management (D-52, ACC-01..ACC-10)
 
 ## Before you start
 
@@ -17,9 +17,10 @@
   Done when: ACC-04/05 rows pass, including a taken phone/email, a GUEST that became a TENANT under the lock, and the code mailed to a changed email.
 - [ ] **BE-AD-05** ⏸ CP-3 · lint, test, build.
 - [ ] **BE-AD-06** `POST /accounts/:id/delete` (ACC-06), `POST /accounts/:id/reset-password` (ACC-07), audit `user.delete_by_boss` / `user.reset_password_by_staff`; one shared helper masks the personal values of the account's earlier audit rows on delete, used by ACC-06 and by AUTH-22 `deleteMe` (A-33).
+- [ ] **BE-AD-06b** `DELETE /accounts/:id/history/:logId` and `DELETE /accounts/:id/history` (ACC-10): hard delete of that account's `entity = 'user'` rows only, one `audit_log.delete` summary (A-34).
 - [ ] **BE-AD-07** ⏸ CP-4 · lint, test, build; ask before the e2e on the dev DB (rollback), then `test/accounts-admin.e2e-spec.ts`.
 - [ ] **FE-AD-01** API client, route `/ql/tai-khoan-nguoi-dung` (Boss only), menu item "Tài khoản" in "Quản trị", own-account item renamed "Tài khoản của tôi", table + detail with "Lịch sử thay đổi" from `GET /audit-logs?entity=user&entityId=…`.
-- [ ] **FE-AD-02** Edit form, lock/unlock, reset password (temporary password shown once), delete (type the phone again), vi + en keys.
+- [ ] **FE-AD-02** Edit form, lock/unlock, reset password (temporary password shown once), delete (type the phone again), "Xóa" per history entry and "Xóa toàn bộ lịch sử" with confirmation dialogs (ACC-10), vi + en keys.
 - [ ] **FE-AD-03** ⏸ CP-5/6 · FE lint, build, test:components.
 - [ ] **QA-AD-01** Reviewer (authorization, data deletion, passwords).
 - [ ] **QA-AD-02** ⏸ CP-7 · Manual walk.
@@ -32,3 +33,4 @@ Answered 30/11/2026 in two rounds (PLAN.md §5.1, §5.3): Boss only; table STT/S
 
 - 30/11/2026 · CP-1 · spec written; planner noted the staff app has English (LOC-01, `shared/i18n/staff.ts`), so new staff text needs vi + en keys.
 - 30/11/2026 · CP-1 · owner asked for history ("có lịch sử, làm cách tối ưu nhất"): chosen old → new values in `user.update`, history read through the existing AUD-04 API (index `audit_logs(entity, entity_id)` already exists, no new endpoint), masking on delete (A-33).
+- 30/11/2026 · CP-1 · owner: history can be viewed again or deleted, with a confirmation popup. Asked how: owner chose **hard delete** (over hiding, which needed a migration, and masking) and both one entry and the whole history. Written as ACC-10, an owner-approved exception to G-05 for the account's history rows only; each deletion leaves an `audit_log.delete` summary outside the account history (A-34, my safeguard).

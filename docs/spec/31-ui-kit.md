@@ -44,4 +44,4 @@ Since 08/11/2026 (owner, KIT-11) the shapes follow the Stitch mockups (`Artifact
 
 **UI-13 / KIT-09 (30/11/2026).** The Boss and manager navigation below the logo uses deep green lettering and icons on sage (#9CAF88), including in the compact menu. The active section uses ivory on deep green. The logo row, toolbar and search dialog use deep green lettering on ivory. The language button shows the current language and switches on click. In the search dialog the results scroll beneath the title and search field.
 
-On desktop the staff wordmark and toolbar share one continuous bottom divider across the viewport. It stays aligned when the page scrolls and when the toolbar grows taller.
+On desktop the staff wordmark and toolbar share one continuous ivory surface and one bottom divider across the viewport. The divider stays aligned when the page scrolls and when the toolbar grows taller.
