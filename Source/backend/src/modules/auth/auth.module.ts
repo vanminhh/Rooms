@@ -5,6 +5,8 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { MustChangePasswordGuard } from '../../common/guards/must-change-password.guard.js';
 import { RolesGuard } from '../../common/guards/roles.guard.js';
 import { AuditModule } from '../audit/audit.module.js';
+import { AccountsController } from './accounts.controller.js';
+import { AccountsService } from './accounts.service.js';
 import { MailerModule } from '../mailer/mailer.module.js';
 import { GoogleService } from './google.service.js';
 import { OtpService } from './otp.service.js';
@@ -16,13 +18,14 @@ import { TokenService } from './token.service.js';
 
 @Module({
   imports: [JwtModule.register({}), AuditModule, MailerModule],
-  controllers: [AuthController, ManagersController],
+  controllers: [AuthController, ManagersController, AccountsController],
   providers: [
     TokenService,
     OtpService,
     GoogleService,
     AuthService,
     ManagersService,
+    AccountsService,
     // Order matters: authenticate, then password-change check, then role check.
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: MustChangePasswordGuard },

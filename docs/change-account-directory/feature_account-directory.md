@@ -10,9 +10,9 @@
 
 - [x] **BE-AD-01** ⏸ CP-1 · Spec: ACC-01..ACC-09 in `10-auth.md` (rules, 5 API rows, 6 acceptance lines), D-52 and A-33 in `00-overview.md`, AUD-01 in `20-reports-audit-settings.md`, page rows in `30-frontend.md`.
   Done when: `git diff --stat` touches only `docs/`.
-- [ ] **BE-AD-02** `GET /accounts` + `GET /accounts/:id` (ACC-01..ACC-03), Boss only.
+- [x] **BE-AD-02** `GET /accounts` + `GET /accounts/:id` (ACC-01..ACC-03), Boss only.
   Done when: every ACC-01..03 row of PLAN §6 passes; detail keys tested exactly; no migration.
-- [ ] **BE-AD-03** ⏸ CP-2 · lint, test, build, check-constraints (count unchanged).
+- [x] **BE-AD-03** ⏸ CP-2 · lint, test, build, check-constraints (count unchanged).
 - [ ] **BE-AD-04** `PATCH /accounts/:id` (ACC-04 edit, ACC-05 lock/unlock), audit `user.update` / `user.lock` / `user.unlock`.
   Done when: ACC-04/05 rows pass, including a taken phone/email, a GUEST that became a TENANT under the lock, and the code mailed to a changed email.
 - [ ] **BE-AD-05** ⏸ CP-3 · lint, test, build.
@@ -35,3 +35,4 @@ Answered 30/11/2026 in two rounds (PLAN.md §5.1, §5.3): Boss only; table STT/S
 - 30/11/2026 · CP-1 · owner asked for history ("có lịch sử, làm cách tối ưu nhất"): chosen old → new values in `user.update`, history read through the existing AUD-04 API (index `audit_logs(entity, entity_id)` already exists, no new endpoint), masking on delete (A-33).
 - 30/11/2026 · CP-1 · owner: history can be viewed again or deleted, with a confirmation popup. Asked how: owner chose **hard delete** (over hiding, which needed a migration, and masking) and both one entry and the whole history. Written as ACC-10, an owner-approved exception to G-05 for the account's history rows only; each deletion leaves an `audit_log.delete` summary outside the account history (A-34, my safeguard).
 - 30/11/2026 · CP-1 · owner: drop the summary row ("Bỏ dòng tóm tắt"). A-34 removed; deleting history writes nothing.
+- 30/11/2026 · CP-2 · BE-AD-02/03: `accounts.dto.ts`, `accounts.service.ts`, `accounts.controller.ts` in AuthModule; `npm run test` 162 files / 3141 tests (21 new: `accounts.service.spec.ts` 11, `accounts.http.spec.ts` 10), lint 0 errors (4 old warnings), build passes, `check-constraints` 132/132 (unchanged), no migration. Mutation check: showing deleted accounts by default turned 3 tests red; allowing a reset for a Google-only account turned 2 red. Staff routes are not translated by the API (`isTranslatedPath` covers public/auth/me), so the new DTO messages need no English entry. The real-DB behaviour of `mode: insensitive` and the escaped LIKE is checked in the CP-4 e2e.

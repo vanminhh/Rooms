@@ -214,4 +214,11 @@
 ## 30/11/2026 - Staff header logo divider (UI-13)
 
 - Removed the desktop logo rail's end border. Chrome verified that the logo and toolbar meet on the same ivory surface at 1400 px for Boss and manager, and checked the compact menu at 360 px.
+- Frontend lint and production build passed. All 1133 frontend tests passed with no skips.
 - Manual check: open `/ql` on desktop and inspect the space between the wordmark and the search button.
+
+## 30/11/2026 - Rooms favicon (KIT-10)
+
+- Added a small Rooms arch and key favicon to both frontend entry points.
+- Frontend lint and production build passed; all 1133 frontend tests passed with two concurrent workers and no skips. Both built HTML pages reference the SVG, which was rendered at 16 px for inspection.
+- Browser preview could not connect to the local development server in this environment. Manual check: open the site after deployment and inspect its browser tab; refresh if the old icon is cached.
