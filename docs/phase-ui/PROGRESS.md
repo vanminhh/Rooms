@@ -195,3 +195,11 @@
 
 - Unified public navigation links and buttons at Inter 16/24 px, weight 600. Check the five labels at /phong and /timphong on desktop and in the compact menu.
 - Lint and build passed. Full frontend run 1130/1131. The pricing approvals file passed all 36 tests when rerun separately.
+
+## 30/11/2026 — Staff header alignment (UI-13, KIT-15)
+
+- Reproduced a 9 CSS pixel step at `/ql/nhan-su` in Chrome. The fixed sidebar started at the viewport edge, while the toolbar started inside the browser's default 8 px body margin and painted a separate border.
+- The staff layout now starts at the viewport edge. On desktop the logo and toolbar share a grid row and one divider. The sidebar menu scrolls independently underneath it.
+- Chrome checked the route with a Boss fixture at widths of 360, 760, 761, 900, 1516, 1600 and 2000 px. All desktop measurements had zero vertical difference between the logo and toolbar. The header and navigation stayed aligned during page scroll and with a taller toolbar. The compact menu, keyboard search and print visibility checks passed.
+- Frontend lint and production build passed. All 1133 frontend tests passed, including the staff header divider regression.
+- Manual check: open `/ql/nhan-su` and compare the divider under the logo and toolbar before and after scrolling.

@@ -26,6 +26,14 @@ test('UI-13/KIT-09: staff navigation and its search dialog use the screen text p
   assert.match(layout, /\.workspace-search-dialog\s*\{[^}]*color: var\(--rooms-text\); background: var\(--rooms-paper\)/)
 })
 
+test('UI-13: the staff header owns one continuous divider across the logo and toolbar', () => {
+  const layout = read('../../src/layouts/layouts.css')
+  assert.match(layout, /body:has\(\.layout-staff\)\s*\{\s*margin: 0;/)
+  assert.match(layout, /\.workspace-header\s*\{[^}]*border-bottom: 1px solid var\(--rooms-line\)/)
+  assert.match(layout, /\.workspace-header\s*\{[^}]*grid-column: 1 \/ -1/)
+  assert.doesNotMatch(layout, /\.workspace-rail \.rooms-brand\s*\{[^}]*border-bottom:/)
+})
+
 function compile(path, requireModule) {
   const code = ts.transpileModule(read(path), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },

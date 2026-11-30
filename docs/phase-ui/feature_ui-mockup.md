@@ -89,6 +89,8 @@ Cả 3 app · hero theo Stitch · loại phòng/giường/WC/hướng để Đ�
 
 - [?] **UI-13 / KIT-09 · Điều hướng quản lý**. Thanh bên, thanh công cụ và hộp tìm chức năng dùng màu chữ của giao diện chính. Đã kiểm tra trên Chrome ở desktop và 360 px cho Boss và quản lý, chờ chủ dự án kiểm tay.
 
+- [?] **UI-13 · Căn đường kẻ đầu trang quản lý**. Logo và thanh công cụ dùng chung đường kẻ ngang. Đã kiểm tra trang Nhân sự khi cuộn và tại điểm chuyển sang menu di động. Chờ chủ dự án kiểm tay.
+
 - [?] **UI-13 · Lưới phòng và bộ lọc yêu cầu**. Đã tách các phòng cùng tầng theo tòa và dùng chung kiểu ô chọn cho tòa, loại yêu cầu và trạng thái. Chờ chủ dự án kiểm tay hai màn trên tài khoản nhân viên. Xem [tiến độ](PROGRESS.md).
 
 - [?] **UI-13 · Popup chỉnh sửa**. Đã chuyển các biểu mẫu sửa phòng, tòa, dịch vụ, người ở và xe sang hộp thoại chung. Chờ chủ dự án kiểm tay trong tài khoản nhân viên. Xem [tiến độ](PROGRESS.md).
