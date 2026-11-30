@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { IllustrationLabel, RoomSearch, SectionHeading } from '../../components'
 import type { RoomSearchValues } from '../../components'
+import { SocialLinks } from '../../features/auth/SocialLinks'
 import { usePublicContact } from '../../features/auth/usePublicContact'
 import { listFeaturedRooms, listPublicLocations, publicQueryKeys } from '../../features/public/api'
 import type { PublicLocation } from '../../features/public/api'
@@ -72,6 +73,7 @@ export function PublicHomePage() {
   const phone = contact.data?.phone || null
   const zalo = contact.data?.zaloUrl?.startsWith('https://') ? contact.data.zaloUrl : null
 
+  const facebook = contact.data?.facebookUrl?.startsWith('https://')
   return <>
     {deleted && <p className="auth-notice auth-home-notice" role="status">{t('auth.delete.done')}</p>}
     <section className="public-hero" aria-labelledby="public-home-title">
@@ -157,9 +159,9 @@ export function PublicHomePage() {
         <div className="public-contact-lines" aria-live="polite">
           {contact.isPending && <span role="status">{t('home.contact.loading')}</span>}
           {contact.isError && <span role="alert">{t('home.contact.error')} <button type="button" onClick={() => void contact.refetch()}>{t('common.retry')}</button></span>}
-          {contact.isSuccess && !phone && !zalo && <span>{t('home.contact.empty')}</span>}
+          {contact.isSuccess && !phone && !zalo && !facebook && <span>{t('home.contact.empty')}</span>}
           {phone && <a href={`tel:${phone}`}>{t('home.contact.call', { phone })}</a>}
-          {zalo && <a href={zalo} target="_blank" rel="noopener noreferrer">{t('home.contact.zalo')}</a>}
+          <SocialLinks contact={contact.data} />
         </div>
       </div>
       <div className="public-contact-action">

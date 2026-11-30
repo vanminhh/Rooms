@@ -43,7 +43,7 @@ function isBuildingId(value: string): boolean {
 }
 
 // Messages copy the BE DTO text (public-rooms.dto.ts), so the client shows the same words as the API.
-// '-price' is in the type only: the UI offers 'price' and 'newest' (A-7), and parseFilters never produces '-price'.
+const sortSchema = z.enum(['price', '-price', 'area', '-area', 'newest'])
 export function filterSchemaFor(t: I18nValue['t']) { return z.object({
   q: z.string().trim().max(160, t('rooms.filters.keywordLength')).optional(),
   district: z.string(),
@@ -59,7 +59,7 @@ export function filterSchemaFor(t: I18nValue['t']) { return z.object({
   window: z.boolean(),
   pets: z.boolean(),
   roomType: z.string(),
-  sort: z.enum(['price', '-price', 'newest']),
+  sort: sortSchema,
 }) }
 
 // The default schema remains Vietnamese for non-visual callers and existing URL validation.
@@ -87,7 +87,7 @@ export function parseFilters(params: URLSearchParams): PublicFilters {
     window: params.get('window') === 'true',
     pets: params.get('pets') === 'true',
     roomType: /^[A-Z_]+$/.test(params.get('roomType') ?? '') ? params.get('roomType') ?? '' : '',
-    sort: params.get('sort') === 'newest' ? 'newest' : 'price',
+    sort: sortSchema.catch('price').parse(params.get('sort')),
   }
 }
 

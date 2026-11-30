@@ -19,7 +19,7 @@ function compile(path, modules) {
   return exports
 }
 
-const jsx = (type, props) => ({ type, props })
+const jsx = (type, props) => typeof type === 'function' ? type(props) : ({ type, props })
 const jsxRuntime = { jsx, jsxs: jsx, Fragment: 'fragment' }
 const flatten = node => Array.isArray(node) ? node.flatMap(flatten) : !node || typeof node !== 'object' ? [node] : [node, ...(node.props?.children === undefined ? [] : flatten(node.props.children))]
 const elements = root => flatten(root).filter(n => n && typeof n === 'object')
@@ -28,6 +28,7 @@ const textOf = node => Array.isArray(node) ? node.map(textOf).join('') : node &&
 // ContactInfo.tsx runs unmodified; only the stylesheet import and the JSX runtime are faked.
 const { t } = loadModule(draftFirst('src/shared/i18n/core.ts'))
 const { ContactInfo } = compile('../src/features/auth/ContactInfo.tsx', {
+  './SocialLinks': compile('../src/features/auth/SocialLinks.tsx', { 'react/jsx-runtime': jsxRuntime, './social-links.css': {} }),
   'react/jsx-runtime': jsxRuntime, './auth.css': {}, '../../shared/i18n': { useI18n: () => ({ t: (key, params) => t(key, params, 'vi') }) },
 })
 const links = root => elements(root).filter(n => n.type === 'a')

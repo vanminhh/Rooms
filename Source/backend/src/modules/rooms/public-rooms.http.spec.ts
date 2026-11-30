@@ -243,6 +243,11 @@ describe('CP-1 (BE-P2-29) · /public/rooms, /public/featured-rooms HTTP contract
     ]);
   });
 
+  it.each([['area', 304], ['-area', 201]])('PUB-01: sort=%s orders all available rooms before pagination', async (sort, id) => {
+    const res = await request(app.getHttpServer()).get('/api/v1/public/rooms').query({ sort, limit: 1 }).expect(200);
+    expect(res.body.data.map((room: { id: number }) => room.id)).toEqual([id]);
+  });
+
   it('PUB-01: sort=newest orders by the current price\'s reviewedAt desc; ties on effective_from already covered in public-price-order.spec.ts', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/public/rooms?sort=newest').expect(200);
     expect(res.body.data.map((r: any) => r.id)).toEqual([101, 201, 301, 302, 303, 304, 102]);

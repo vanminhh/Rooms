@@ -70,8 +70,8 @@ export class PublicRoomsQueryDto extends PaginationQuery {
 
   // [ASSUMPTION] '-price' is added beside the two sorts in PUB-01 (plan A3); default = 'price'.
   @IsOptional()
-  @IsIn(['price', '-price', 'newest'], { message: 'Thứ tự sắp xếp không hợp lệ' })
-  sort?: 'price' | '-price' | 'newest';
+  @IsIn(['price', '-price', 'area', '-area', 'newest'], { message: 'Thứ tự sắp xếp không hợp lệ' })
+  sort?: 'price' | '-price' | 'area' | '-area' | 'newest';
 
   // PUB-06. Limits follow the columns: area_m2 is Decimal(5,1), floor and max_occupants are Int, so a huge number is a 400, not a 500.
   @IsOptional()

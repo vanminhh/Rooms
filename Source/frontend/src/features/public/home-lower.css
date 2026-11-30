@@ -83,10 +83,15 @@
 .rooms-theme .public-step-grid h3 { color: var(--rooms-text); }
 .rooms-theme .public-step-grid p { color: var(--rooms-text); }
 .rooms-theme .public-step-grid li > span { background-color: #9caf88; color: var(--rooms-text); }
-.rooms-theme .public-contact-cta { background-color: #0f2b26; box-shadow: 0 0 0 100vmax #0f2b26; }
-.rooms-theme .public-contact-cta h2 { color: #f7f5ef; }
-.rooms-theme .public-contact-cta p:not(.rooms-eyebrow) { color: #f7f5ef; }
-.rooms-theme .public-contact-cta .rooms-eyebrow { color: #f7f5ef; }
-.rooms-theme .public-contact-lines a { color: #f7f5ef; }
-.rooms-theme .public-contact-action { background-color: #0f2b26; border-color: #f7f5ef; }
-.rooms-theme .public-contact-action > a { background-color: #e8412c; color: #f7f5ef; }
+.rooms-theme .public-contact-cta {
+  background: #9caf88; color: #0f2b26; box-shadow: 0 0 0 100vmax #9caf88;
+  padding-block: clamp(40px, 6vw, 78px);
+}
+.rooms-theme .public-contact-cta :is(h2, p, .rooms-eyebrow, .public-contact-lines a, .public-contact-lines button) { color: #0f2b26; }
+.rooms-theme .public-contact-cta h2 { text-wrap: balance; }
+.rooms-theme .public-contact-cta p:not(.rooms-eyebrow) { font-size: 16px; line-height: 1.6; }
+.rooms-theme .public-contact-lines { align-items: center; }
+.rooms-theme .public-contact-lines > a { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; }
+.rooms-theme .public-contact-lines .social-link { text-decoration: none; }
+.rooms-theme .public-contact-action { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.rooms-theme .public-contact-action > a { background: #e8412c; color: #f7f5ef; width: fit-content; font-size: 16px; }

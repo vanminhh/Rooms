@@ -1,0 +1,17 @@
+.social-links { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.rooms-theme .social-link { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding-inline: 12px; border: 1px solid currentColor; border-radius: 24px; font: 600 14px/1.2 Inter, sans-serif; color: inherit; text-decoration: none; }
+.social-link svg { width: 17px; height: 20px; }
+.social-zalo { display: inline-grid; place-items: center; width: 22px; height: 19px; background: currentColor; border-radius: 7px 7px 7px 2px; font-size: 0; }
+.social-zalo::after { content: 'Zalo'; color: var(--social-letter, #f7f5ef); font: 700 9px/1 Arial, sans-serif; }
+.rooms-footer .social-zalo { --social-letter: #0f2b26; }
+.social-links--floating { flex-direction: column; gap: 8px; align-items: flex-end; }
+.rooms-theme .social-links--floating .social-link { width: 46px; height: 46px; padding: 0; border: 1px solid #0f2b262e; background: #f7f5ef; color: #0866ff; box-shadow: 0 3px 12px #0f2b2626; }
+.social-links--floating .social-link svg { width: 25px; height: 26px; }
+.social-links--floating .social-zalo { width: 32px; height: 27px; }
+.social-links--floating .social-zalo::after { font-size: 12px; }
+.rooms-theme .social-link:hover { text-decoration: underline; }
+.social-link:focus-visible { outline: 3px solid #e8412c; outline-offset: 3px; }
+@media (max-width: 680px) {
+  .chat-widget:has(.social-links--floating) { gap: 6px; }
+  body:has(.public-booking-jump:not([hidden])) .chat-widget { bottom: calc(84px + env(safe-area-inset-bottom)); }
+}

@@ -111,7 +111,7 @@ export interface PublicBuildingDetail extends PublicBuildingSummary {
   rooms: PublicRoomListItem[]
 }
 
-export type PublicRoomSort = 'price' | '-price' | 'newest'
+export type PublicRoomSort = 'price' | '-price' | 'area' | '-area' | 'newest'
 
 export interface PublicRoomsQuery {
   q?: string

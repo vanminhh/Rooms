@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useRef, useState } from 'react'
-import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react'
+import type { ReactNode, ChangeEvent, FormEvent, KeyboardEvent } from 'react'
 import { Link } from 'react-router'
 import { FormError, RoomsButton, Spinner, TextField } from '../../components'
 import { formatMoney } from '../../shared/formatters'
@@ -61,7 +61,7 @@ function AttachFolder() {
 // CHAT-01..12: public room-advice bubble. Nothing is fetched until the visitor sends a question,
 // and the conversation lives only in this component (gone on reload, CHAT-07).
 // CHAT-20..25 / CHAT-30..37: `mode` staff (Boss, manager) or tenant turns the same bubble into a read-only assistant.
-export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page }: { host?: HTMLElement | null; roomId?: number; fallbackPhone?: string | null; mode?: ChatMode; page?: string }) {
+export function ChatWidget({ channels, roomId, fallbackPhone, host, mode = 'public', page }: { channels?: ReactNode; host?: HTMLElement | null; roomId?: number; fallbackPhone?: string | null; mode?: ChatMode; page?: string }) {
   const staff = mode === 'staff'
   const { lang, t } = useI18n()
   const queryClient = useQueryClient()
@@ -194,6 +194,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page 
           </div>
         </form>}
     </section>}
+    {!open && channels}
     {/* Always mounted, so Escape / close can give focus back to it (KIT-05). */}
     <span ref={toggleRef} className="chat-widget-toggle">
       <RoomsButton aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => (open ? close() : setOpen(true))}>{t('chat.open')}</RoomsButton>

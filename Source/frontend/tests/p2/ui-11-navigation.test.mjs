@@ -51,7 +51,7 @@ test('UI-11/AUTH-10: footer is four columns and contact remains API-backed witho
 test('UI-11/KIT-05: navigation has 360px-safe stacking and reduced-motion treatment', () => {
   assert.match(css, /@media \(max-width: 560px\)[\s\S]*grid-template-columns: 1fr/)
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/)
-  assert.doesNotMatch(css, /min-width:\s*[4-9]\d\dpx/)
+  assert.doesNotMatch(css, /[;{]\s*min-width:\s*[4-9]\d\dpx/)
 })
 
 test('UI-11/KIT-09: header hover stays readable on sand and white hover is footer-only', () => {

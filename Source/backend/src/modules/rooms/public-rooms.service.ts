@@ -43,7 +43,8 @@ function publicWhere(query: PublicRoomsQueryDto, today: Date): Prisma.RoomWhereI
   return { AND: conditions };
 }
 
-function priceOrder(sort: 'price' | '-price'): Prisma.RoomOrderByWithRelationInput[] {
+function roomOrder(sort: 'price' | '-price' | 'area' | '-area'): Prisma.RoomOrderByWithRelationInput[] {
+  if (sort === 'area' || sort === '-area') return [{ areaM2: sort === 'area' ? 'asc' : 'desc' }, { id: 'asc' }];
   return [{ price: sort === '-price' ? 'desc' : 'asc' }, { id: 'asc' }];
 }
 
@@ -96,7 +97,7 @@ export class PublicRoomsService {
       return paginated(rows, page, limit, ids.length);
     }
     const [rows, total] = await Promise.all([
-      this.prisma.room.findMany({ where, include: PUBLIC_ROOM_LIST_INCLUDE, orderBy: priceOrder(sort), skip, take }),
+      this.prisma.room.findMany({ where, include: PUBLIC_ROOM_LIST_INCLUDE, orderBy: roomOrder(sort), skip, take }),
       this.prisma.room.count({ where }),
     ]);
     return paginated(rows.map(toPublicRoomListItem), page, limit, total);

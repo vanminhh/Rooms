@@ -561,3 +561,14 @@ test('FE-P2-15 #15: parseFilters/filtersToParams/filtersToQuery/validFilters pur
 })
 
 
+
+test('PUB-01: choosing largest area applies the order to the URL and room request', async () => {
+  const app = await mountRooms('/phong', [roomsRule([]), locationsRule()])
+  try {
+    const button = find(app.container, n => n.tagName === 'BUTTON' && n.textContent === 'Diện tích giảm dần')[0]
+    flushSync(() => dispatch(app.container, button, 'click'))
+    await until(() => selectedOptionValue(byName(app.container, 'sort')) === '-area', 'area selected')
+    flushSync(() => submit(app))
+    await until(() => app.path().includes('sort=-area') && queryOf(lastRoomsCall(app.calls).url).get('sort') === '-area', 'area requested')
+  } finally { await app.stop() }
+})

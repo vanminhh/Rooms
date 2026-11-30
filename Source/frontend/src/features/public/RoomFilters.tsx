@@ -25,6 +25,11 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
     resolver: zodResolver(schema),
     defaultValues: values,
   })
+  const sortOptions = [
+    ['price', t('rooms.filters.lowestPrice')], ['-price', t('rooms.filters.highestPrice')],
+    ['area', t('rooms.filters.smallestArea')], ['-area', t('rooms.filters.largestArea')],
+    ['newest', t('rooms.filters.newest')],
+  ] as const
   const district = useWatch({ control, name: 'district' })
 
   // Every URL change (apply, reset, page, "Bỏ lọc tòa") replaces the form; a bad URL value shows its message at once.
@@ -111,15 +116,18 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
       </div>
     </details>
     <div className="catalog-filter-toolbar">
-      <label className="rooms-field">
-        <span className="rooms-field-label">{t('rooms.filters.sort')}</span>
-        <Controller control={control} name="sort" render={({ field }) => (
-          <select {...field} className="rooms-field-input">
-            <option value="price">{t('rooms.filters.lowestPrice')}</option>
-            <option value="newest">{t('rooms.filters.newest')}</option>
-          </select>
-        )} />
-      </label>
+      <Controller control={control} name="sort" render={({ field }) => (
+        <div className="catalog-sort">
+          <label className="catalog-sort-label"><span className="rooms-field-label" id="room-sort-label">{t('rooms.filters.sort')}</span>
+          <select {...field} aria-labelledby="room-sort-label" className="rooms-field-input">
+            {sortOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select></label>
+          <div className="catalog-sort-options" role="group" aria-labelledby="room-sort-label">
+            {sortOptions.map(([value, label]) => <button key={value} type="button" aria-pressed={field.value === value}
+              onClick={() => field.onChange(value)}>{label}</button>)}
+          </div>
+        </div>
+      )} />
       <div className="public-filter-actions">
         <RoomsButton type="submit">{t('rooms.filters.apply')}</RoomsButton>
         <RoomsButton variant="outline" onClick={onReset}>{t('rooms.list.clear')}</RoomsButton>
