@@ -412,3 +412,12 @@ Checks: backend 42/42 focused tests, frontend 21/21 focused tests, embedded DB c
 ### 2026-12-02 - SVC migration owner confirmation
 
 The owner reported successful deployment of the service inquiry migration using the backend's installed Prisma 6 CLI. The database deployment blocker is cleared by that report. No additional agent-run live checks or functional acceptance are claimed. The owner will verify public submission and the scoped staff service inbox. Documentation-only update; no tests rerun.
+
+## 2026-12-02 - tenant header navigation distribution (KIT-16, UI-21)
+
+- Owner asked to spread the tenant header navigation through the available width because it was crowded on the right. The owner explicitly approved proceeding while keeping the unrelated uncommitted public-room-detail.css change.
+- Changed Source/frontend/src/layouts/tenant.css only for application styling: above 1120 px the primary nav is a growing flex row with space-evenly distribution and bounded gaps. The language/account controls stay at the right edge; existing mobile/menu breakpoints remain in effect. No logic, routes, colors or entry styles changed.
+- Updated docs/spec/31-ui-kit.md with this tenant-specific desktop rule and this progress record. No new assumptions or business decisions.
+- Verification: npm run lint exited 0; npm run build exited 0 with 1407 modules, 24.06 s build and the existing bundle-size advisory. node --test --test-concurrency=1 tests/p2/header-navigation-state.test.mjs tests/p3/fe10-13-tenant.test.mjs passed 16/16 with 0 failures. git diff --check on the changed CSS passed.
+- Direct visual comparison could not run because the computer-use native pipe is unavailable. Manual verification: reload /thue on desktop, check even link spacing and aligned right-side language/account controls in Vietnamese and English, then check that the compact menu still opens at phone widths.
+- Suggested commit: style(tenant): distribute header navigation (KIT-16, UI-21). The owner verifies and commits.

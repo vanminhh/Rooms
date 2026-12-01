@@ -121,7 +121,7 @@
 .public-extra-facts { display: grid; gap: 10px; margin: 0; }
 .public-extra-facts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
 .public-extra-facts dd { margin: 0; font-weight: 600; }
-.rooms-theme .public-room-composition .public-booking-card { position: sticky; top: calc(clamp(76px, 6.25vw, 160px) + 16px); border-radius: 2px; border: 0; border-top: 7px solid var(--rooms-text); scroll-margin-top: 180px; overflow: visible; }
+.rooms-theme .public-room-composition .public-booking-card { position: sticky; top: calc(clamp(76px, 6.25vw, 160px) + 16px); border-radius: 2px; border: 0; border-top: 7px solid var(--rooms-text); scroll-margin-top: 180px; overflow: visible; max-height: none; /* booking-panel.css caps height for inner scroll; with overflow visible that cap let the card spill over the footer */ }
 .rooms-theme .public-room-composition .public-booking-price { padding: clamp(20px, 1.85vw, 40px); gap: 14px; }
 .rooms-theme .public-room-composition .public-booking-price > p strong { font-size: clamp(30px, 2.5vw, 54px); font-weight: 600; }
 .rooms-theme .public-room-composition .public-booking-price dl > div { border-radius: 2px; }

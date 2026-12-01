@@ -113,6 +113,17 @@
   .tenant-usage .report-chart { min-width: 0; }
   .tenant-usage-empty { padding-block-start: 12px; border-top: 1px solid var(--tenant-rule); }
 }
+/* KIT-16: share the available header width between the tenant links and utilities. */
+@media screen and (min-width: 1121px) {
+  .layout-tenant .rooms-header-panel > .rooms-nav {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: space-evenly;
+    gap: clamp(12px, 1.1vw, 24px);
+    min-width: 0;
+  }
+}
 @media screen and (min-width: 961px) {
   .tenant-overview-grid.has-contract {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
