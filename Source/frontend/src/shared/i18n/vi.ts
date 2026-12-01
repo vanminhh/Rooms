@@ -114,6 +114,7 @@ export const vi = {
   'nav.settings': 'Cài đặt',
   'nav.requestDetail': 'Chi tiết yêu cầu',
   'nav.account': 'Tài khoản',
+  'nav.myAccount': 'Tài khoản của tôi',
   'nav.overview': 'Tổng quan',
   'nav.contracts': 'Hợp đồng',
   'nav.signOut': 'Đăng xuất',

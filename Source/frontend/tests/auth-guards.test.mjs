@@ -243,6 +243,7 @@ function loadLayout(file, { auth = { status: 'ready', user: null }, contact = {}
     RoomsFooter: () => null,
     RoomsButton: () => null,
     LanguageSwitch: () => null,
+    AccountMenu: () => null,
     ContactInfo: () => null,
     // CP-2: StaffLayout now delegates the building pick to these two (tested on their own in tests/p2/),
     // so here they are outside edges just like the kit and useAuth.
@@ -257,7 +258,7 @@ function loadLayout(file, { auth = { status: 'ready', user: null }, contact = {}
     '../features/public/building-locations': loadModule(draftFirst('src/features/public/building-locations.ts')),
     '@tanstack/react-query': { useQuery: () => ({ data: [] }) },
     '../features/public/api': { publicQueryKeys: { locations: ['locations'] } },
-    '../features/public/entry-choice': { readEntryChoice: () => null, saveEntryChoice() {} },
+    '../features/public/entry-choice': { saveEntryChoice() {} },
     '../features/public/ChatWidget': { ChatWidget: () => null }, // CHAT-01, tested in tests/p6
     '../features/public/chat': { roomIdOfPath: () => undefined },
     '../components': fakes,
@@ -274,6 +275,7 @@ function loadLayout(file, { auth = { status: 'ready', user: null }, contact = {}
     './internal-links': internalLinks,
     './StaffQuickNav': { StaffIcon: () => null, StaffQuickNav: () => null },
     './layouts.css': {},
+    './tenant.css': {},
   }
   const exports = compile(file, id => {
     if (id in modules) return modules[id]
@@ -287,20 +289,34 @@ const headerOf = (root, fakes) => find(root, n => n.type === fakes.RoomsHeader)
 // D-5 (PLAN.md CP-2, this draft): PublicLayout now always leads with { label: 'Tìm phòng', href: '/phong' }
 // before the account link, except while loading (menu still []). Mirrors the same D-5 update already made to
 // tests/auth-login-flow.test.mjs's FE-LOGIN-10 tests.
-test('FE-LOGIN-10/D-5: PublicLayout menu is empty while loading, "Tìm phòng"+"Đăng nhập" when signed out or after a startup error', () => {
+const navAccountLinks = header => header.props.links.filter(item => !item.choice && !item.action && item.href !== '#lien-he' && item.href !== '/khu-vuc')
+
+test('FE-LOGIN-10/D-5/KIT-17: PublicLayout has no account button while loading; signed out (or after a startup error) its account menu offers "Đăng nhập" and "Đăng ký"', () => {
   for (const status of ['ready', 'error']) {
     const { exports, fakes } = loadLayout('../src/layouts/PublicLayout.tsx', { auth: { status, user: null } })
-    assert.deepEqual(headerOf(exports.PublicLayout(), fakes).props.links.filter(item => !item.choice && !item.action && item.href !== '#lien-he' && item.href !== '/khu-vuc'), [ { label: 'Đăng nhập', href: '/dang-nhap' }], status)
+    const header = headerOf(exports.PublicLayout(), fakes)
+    assert.deepEqual(navAccountLinks(header), [], status)
+    assert.equal(header.props.account.type, fakes.AccountMenu, status)
+    assert.equal(header.props.account.props.label, 'Tài khoản')
+    assert.deepEqual(header.props.account.props.items, [{ label: 'Đăng nhập', href: '/dang-nhap' }, { label: 'Đăng ký', href: '/dang-ky' }], status)
   }
   const loading = loadLayout('../src/layouts/PublicLayout.tsx', { auth: { status: 'loading', user: null } })
-  assert.deepEqual(headerOf(loading.exports.PublicLayout(), loading.fakes).props.links.filter(item => !item.choice && !item.action && item.href !== '#lien-he' && item.href !== '/khu-vuc'), [])
+  assert.equal(headerOf(loading.exports.PublicLayout(), loading.fakes).props.account, undefined)
 })
 
-test('AUTH-06/D-5: PublicLayout shows "Tìm phòng" then "Trang của tôi" pointing at the role home', () => {
+test('AUTH-06/D-5/KIT-17: signed in, the PublicLayout account menu has "Trang của tôi" (role home), "Tài khoản của tôi" and "Đăng xuất"', () => {
   const expected = { TENANT: '/thue', MANAGER: '/ql', BOSS: '/ql' }
   for (const [role, href] of Object.entries(expected)) {
-    const { exports, fakes } = loadLayout('../src/layouts/PublicLayout.tsx', { auth: { status: 'ready', user: { role } } })
-    assert.deepEqual(headerOf(exports.PublicLayout(), fakes).props.links.filter(item => !item.choice && !item.action && item.href !== '#lien-he' && item.href !== '/khu-vuc'), [ { label: 'Trang của tôi', href }], role)
+    const calls = []
+    const { exports, fakes } = loadLayout('../src/layouts/PublicLayout.tsx', { auth: { status: 'ready', user: { role } }, signOutState: { signOut: () => calls.push('out'), signingOut: false } })
+    const header = headerOf(exports.PublicLayout(), fakes)
+    assert.deepEqual(navAccountLinks(header), [], role)
+    const [mine, account, out] = header.props.account.props.items
+    assert.deepEqual([mine, account], [{ label: 'Trang của tôi', href }, { label: 'Tài khoản của tôi', href: href + '/tai-khoan' }], role)
+    assert.equal(out.label, 'Đăng xuất')
+    assert.equal(out.href, undefined)
+    out.onSelect()
+    assert.deepEqual(calls, ['out'], role)
   }
 })
 
@@ -354,7 +370,7 @@ test('A2: PublicLayout root onClick turns an in-app link click into navigate, le
   assert.equal(prevented, 1)
 })
 
-test('Q3-A, Q2-A, FE-P3-01: TenantLayout has the tenant menu including announcements and requests, the sign-out button and no footer', () => {
+test('Q3-A, Q2-A, FE-P3-01, KIT-17: TenantLayout has the tenant menu including announcements and requests, the account menu with sign-out and no footer', () => {
   const calls = []
   const { exports, fakes } = loadLayout('../src/layouts/TenantLayout.tsx', { signOutState: { signOut: () => calls.push('out'), signingOut: false } })
   const root = exports.TenantLayout()
@@ -362,16 +378,16 @@ test('Q3-A, Q2-A, FE-P3-01: TenantLayout has the tenant menu including announcem
   const header = headerOf(root, fakes)
   assert.equal(header.props.homeHref, '/thue')
   assert.equal(header.props.logoSrc, '/images/rooms-logo.webp')
-  assert.deepEqual(header.props.links, [{ label: 'Tổng quan', href: '/thue' }, { label: 'Hợp đồng', href: '/thue/hop-dong' }, { label: 'Hóa đơn', href: '/thue/hoa-don' }, { label: 'Thông báo', href: '/thue/thong-bao' }, { label: 'Yêu cầu', href: '/thue/yeu-cau' }, { label: 'Tài khoản', href: '/thue/tai-khoan' }, { label: 'Lịch hẹn xem phòng', href: '/toi' }])
+  assert.deepEqual(header.props.links, [{ label: 'Tổng quan', href: '/thue' }, { label: 'Hợp đồng', href: '/thue/hop-dong' }, { label: 'Hóa đơn', href: '/thue/hoa-don' }, { label: 'Thông báo', href: '/thue/thong-bao' }, { label: 'Yêu cầu', href: '/thue/yeu-cau' }, { label: 'Lịch hẹn xem phòng', href: '/toi' }])
   assert.equal(find(root, n => n.type === fakes.RoomsFooter), undefined)
   assert.equal(find(root, n => n.props?.className === 'layout-buildings'), undefined)
-  const button = find(header.props.action, n => n.type === fakes.RoomsButton)
-  assert.equal(button.type, fakes.RoomsButton)
-  assert.equal(button.props.variant, 'outline')
-  assert.equal(button.props.type, 'button')
-  assert.equal(button.props.disabled, false)
-  assert.equal(textOf(button.props.children), 'Đăng xuất')
-  button.props.onClick()
+  assert.equal(find(header.props.action, n => n.type === fakes.RoomsButton), undefined, 'no separate sign-out button')
+  assert.equal(header.props.account.type, fakes.AccountMenu)
+  const [account, out] = header.props.account.props.items
+  assert.deepEqual(account, { label: 'Tài khoản của tôi', href: '/thue/tai-khoan' })
+  assert.equal(out.label, 'Đăng xuất')
+  assert.equal(out.disabled, false)
+  out.onSelect()
   assert.deepEqual(calls, ['out'])
 })
 
@@ -418,13 +434,15 @@ test('Q2-A, FE-P3-01, KIT-15: StaffLayout grouped menu follows role (manager: no
   assert.equal(header.props.accountHref, '/ql/tai-khoan')
   assert.deepEqual(header.props.links, staffMenu(false))
   assert.equal(find(root, n => n.type === fakes.RoomsFooter), undefined)
-  const [language, bell, account, signOutButton] = header.props.action.props.children
-  assert.equal(account.props.href, '/ql/tai-khoan')
+  const [, bell, account, rest] = header.props.action.props.children
+  assert.equal(rest, undefined, 'KIT-17: no separate avatar link or sign-out button')
   assert.equal(bell.type.name, 'NotificationBell')
-  assert.equal(signOutButton.type, fakes.RoomsButton)
-  assert.equal(signOutButton.props.disabled, true)
-  assert.equal(signOutButton.props.type, 'button')
-  assert.equal(textOf(signOutButton.props.children), 'Đăng xuất')
+  assert.equal(account.type, fakes.AccountMenu)
+  assert.equal(account.props.detail, 'Quản lý')
+  const [mine, out] = account.props.items
+  assert.deepEqual(mine, { label: 'Tài khoản của tôi', href: '/ql/tai-khoan' })
+  assert.equal(out.label, 'Đăng xuất')
+  assert.equal(out.disabled, true)
   assert.ok(find(find(root, n => n.type === 'main'), n => n.type === fakes.Outlet))
 })
 

@@ -51,7 +51,21 @@ test('UI-11/UI-01: public header maps every approved item and separates the acco
   assert.ok(publicLayout.includes("choice: 'entry'"))
   assert.ok(publicLayout.includes("{ label: t('nav.area'), href: '/khu-vuc' }"))
   assert.match(publicLayout, /label: t\('nav.contact'\), href: '#lien-he'/)
-  assert.match(publicLayout, /accountHref=/)
+  assert.ok(publicLayout.includes("account={status === 'loading' ? undefined : <AccountMenu ")) // KIT-17
+})
+
+test('KIT-17/UI-08: the account menu opens on click only, closes on Escape and outside pointerdown, and stays beside the compact toggle', () => {
+  const menu = read('src/components/AccountMenu.tsx')
+  const menuCss = read('src/components/AccountMenu.css')
+  assert.doesNotMatch(menu, /onMouseEnter|onPointerEnter|onMouseOver/)
+  for (const needle of ['aria-expanded={open}', "document.addEventListener('pointerdown', closeOutside)", "event.key !== 'Escape'", 'button.current?.focus()']) {
+    assert.ok(menu.includes(needle), needle)
+  }
+  assert.doesNotMatch(menuCss, /:hover[^{]*rooms-account-menu-list/, 'never opened by hover')
+  assert.ok(menuCss.includes('max-width: calc(100vw - 32px)'), '360 px: the menu never overflows the viewport')
+  assert.ok(menuCss.includes('min-height: 44px'))
+  assert.ok(navigation.includes('<div className="rooms-header-account">{account}</div>'))
+  assert.match(css, /\.rooms-header-account \{\s*order: 2;/)
 })
 
 test('UI-11/AUTH-10: FAQ footer has four desktop columns and API-backed contact', () => {

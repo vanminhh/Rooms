@@ -190,6 +190,7 @@ Read this before the first task of any part. Each line is a mistake that really 
 - For computed focus indicators, check both outline style and width. Chrome can return a nonzero computed width for a button whose outline style is `none` (UI-08).
 - Check the staff search dialog alongside the sidebar when changing header colors. The dialog inherits its text and backdrop tokens from the workspace header even when it opens in the browser's top layer (UI-13, KIT-09).
 - Re-query controls while waiting for sign-in in React DOM tests. The auth provider remounts its children when the session scope changes, so a button captured before sign-in can remain detached (AUTH-15, LOC-01).
+- Measure a new item on the compact header row at 360 px both with mobile overlay scrollbars and with a classic 15 px scrollbar. The account button fitted the emulated phone only after a 1 px fix and still wrapped in a narrow desktop window (KIT-17, 01/12/2026).
 - Check the tenant menu in English just above its compact breakpoint. Its longer labels can overlap the logo at desktop spacing (KIT-16, LOC-01).
 - Match the full room detail path in browser fixtures. A prefix match also intercepts the room's secondary requests and can leave them pending during a layout check (UI-21).
 - Give the general sign-in link in a portal error its own 44 px hit area. An inline link can wrap across two lines and leave its bounding-box center outside the clickable text (FE-LP-04).

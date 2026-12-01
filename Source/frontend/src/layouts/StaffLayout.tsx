@@ -1,7 +1,7 @@
 import { useStaffText } from '../shared/i18n/staff'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import '../components'
-import { LanguageSwitch, RoomsButton, RoomsHeader } from '../components'
+import { AccountMenu, LanguageSwitch, RoomsHeader } from '../components'
 import type { RoomsLinkGroup, RoomsNavItem } from '../components'
 import { useAuth } from '../app/auth-context'
 import { BuildingSelector } from '../features/buildings/BuildingSelector'
@@ -64,8 +64,6 @@ export function StaffLayout() {
   const pageRoot = pathname.split('/').slice(0, 3).join('/').replace(/\/$/, '')
   const section = links.find((item): item is RoomsLinkGroup => 'links' in item && item.links.some(link => link.href === pageRoot))
   const home = pageRoot === '/ql'
-  const initials = (user?.fullName ?? '').trim().split(/\s+/).filter(Boolean)
-  const avatar = [initials[0]?.[0], initials.length > 1 ? initials.at(-1)?.[0] : ''].join('').toLocaleUpperCase('vi')
 
   return <div className="rooms-theme layout-staff" data-functional={pathname.endsWith('/in') ? undefined : ''} lang={lang} onClick={event => handleInternalLinkClick(event, navigate)}>
     <a className="workspace-skip" href="#workspace-main">{tr("Đến nội dung chính")}</a>
@@ -81,11 +79,10 @@ export function StaffLayout() {
       closeLabel={t('nav.close')} mainNavLabel={t('nav.main')}
       workspace={{ icons: sectionIcons, search: <StaffQuickNav links={links} /> }}
       action={<><LanguageSwitch value={lang} toggle onChange={setLang} viLabel={t('nav.vietnamese')} enLabel={t('nav.english')} groupLabel={t('nav.language')} /><NotificationBell />
-        <a className="workspace-account" href="/ql/tai-khoan" aria-label={tr("Tài khoản của tôi")} aria-current={pageRoot === '/ql/tai-khoan' ? 'page' : undefined}>
-          <span className="workspace-avatar" aria-hidden="true">{avatar}</span>
-          <span className="workspace-person">{user?.fullName}<small>{isBoss ? 'Boss' : tr('Quản lý')}</small></span>
-        </a>
-        <RoomsButton variant="outline" className="workspace-logout" type="button" title={tr("Đăng xuất")} disabled={signingOut} onClick={() => void signOut()}><StaffIcon name="logout" /><span className="rooms-visually-hidden">{tr("Đăng xuất")}</span></RoomsButton>
+        <AccountMenu label={tr('Tài khoản')} name={user?.fullName} detail={isBoss ? 'Boss' : tr('Quản lý')} items={[
+          { label: tr('Tài khoản của tôi'), href: '/ql/tai-khoan' },
+          { label: tr('Đăng xuất'), disabled: signingOut, onSelect: () => void signOut() },
+        ]} />
       </>}
     />
     <main className="layout-main" id="workspace-main" tabIndex={-1} data-home={home || undefined}>

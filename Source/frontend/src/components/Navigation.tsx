@@ -19,6 +19,8 @@ type RoomsHeaderProps = {
   supplementalLinks?: RoomsLink[]
   accountHref?: string
   action?: ReactNode
+  /** Account button (KIT-17); stays visible beside the compact menu toggle. */
+  account?: ReactNode
   homeHref?: string
   logoSrc?: string
   homeLabel?: string
@@ -30,7 +32,7 @@ type RoomsHeaderProps = {
   workspace?: { icons: Record<string, ReactNode>; search: ReactNode }
 }
 
-export function RoomsHeader({ links, currentPath, supplementalLinks = [], accountHref, action, homeHref = '/', logoSrc, workspace,
+export function RoomsHeader({ links, currentPath, supplementalLinks = [], accountHref, action, account, homeHref = '/', logoSrc, workspace,
   homeLabel = 'Rooms — Trang chủ', closeLabel = 'Đóng', menuLabel = 'Menu', mainNavLabel = 'Điều hướng chính', exploreLabel = 'Khám phá', // i18n-allow: Vietnamese kit defaults preserve existing callers.
 }: RoomsHeaderProps) {
   const [open, setOpen] = useState(false)
@@ -117,6 +119,7 @@ export function RoomsHeader({ links, currentPath, supplementalLinks = [], accoun
       </nav>}
       {action && <div className="rooms-header-action" onClick={closeMenu}>{action}</div>}
     </div>
+    {account && <div className="rooms-header-account">{account}</div>}
   </header>
 }
 

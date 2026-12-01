@@ -25,7 +25,8 @@ Mở đường dẫn `/components.html` trên địa chỉ Vite in ra. Trang `/`
 | `src/components/index.ts` | Export component, kiểu dữ liệu và nạp CSS |
 | `src/components/rooms.css` | Token, kiểu giao diện và responsive, giới hạn trong `.rooms-theme` |
 | `src/components/Button.tsx` | Nút chính, nút viền và nút nền cát có hiệu ứng theo chuột |
-| `src/components/Navigation.tsx` | Header có menu di động và footer Rooms |
+| `src/components/Navigation.tsx` | Header có menu di động và footer Rooms; `account` là chỗ đặt nút tài khoản, luôn hiện cạnh nút Menu |
+| `src/components/AccountMenu.tsx` | Nút icon người mở menu tài khoản (KIT-17): bấm để mở, Esc / bấm ra ngoài để đóng; props `label`, `items`, `name?`, `detail?` |
 | `src/components/SectionHeading.tsx` | Tiêu đề, nhãn và mô tả nhất quán |
 | `src/components/StatusBadge.tsx` | Nhãn trạng thái có màu và chữ rõ ràng |
 | `src/components/SharedPrimitives.tsx` | Chip lọc, thẻ nổi và nhãn “Ảnh minh họa” dùng chung |

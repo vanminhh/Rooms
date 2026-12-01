@@ -1,6 +1,6 @@
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import '../components'
-import { LanguageSwitch, RoomsButton, RoomsHeader } from '../components'
+import { AccountMenu, LanguageSwitch, RoomsHeader } from '../components'
 import { useAuth } from '../app/auth-context'
 import { useSignOut } from '../features/auth/useSignOut'
 import { useI18n } from '../shared/i18n'
@@ -33,13 +33,15 @@ function GuestShell() {
       logoSrc="/images/rooms-logo.webp"
       links={[
         { label: t('nav.appointments'), href: '/toi' },
-        { label: t('nav.account'), href: '/toi/tai-khoan' },
         { label: t('nav.findRoom'), href: '/phong' },
       ]}
       action={<div className="rooms-language-actions">
         <LanguageSwitch value={lang} toggle onChange={setLang} viLabel={t('nav.vietnamese')} enLabel={t('nav.english')} groupLabel={t('nav.language')} />
-        <RoomsButton variant="outline" type="button" disabled={signingOut} onClick={() => void signOut()}>{t('nav.signOut')}</RoomsButton>
       </div>}
+      account={<AccountMenu label={t('nav.account')} items={[
+        { label: t('nav.myAccount'), href: '/toi/tai-khoan' },
+        { label: t('nav.signOut'), disabled: signingOut, onSelect: () => void signOut() },
+      ]} />}
       homeLabel={t('nav.homeLabel')}
       closeLabel={t('nav.close')}
       menuLabel={t('nav.menu')}

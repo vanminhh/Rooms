@@ -84,7 +84,7 @@ const textOf = root => flatten(root).filter(node => typeof node === 'string' || 
 function loadLayout(name, role, initialLanguage = 'vi') {
   let language = initialLanguage
   const navigations = []
-  const kit = Object.fromEntries(['RoomsHeader', 'RoomsButton', 'LanguageSwitch'].map(key => [key, () => null]))
+  const kit = Object.fromEntries(['RoomsHeader', 'RoomsButton', 'LanguageSwitch', 'AccountMenu'].map(key => [key, () => null]))
   const modules = {
     'react/jsx-runtime': jsxRuntime,
     'react-router': { Outlet: () => null, useLocation: () => ({ pathname: '/ql' }), useNavigate: () => value => navigations.push(value) },
@@ -102,6 +102,7 @@ function loadLayout(name, role, initialLanguage = 'vi') {
     './internal-links': loadModule(draftFirst('src/layouts/internal-links.ts')),
     './StaffQuickNav': { StaffIcon: () => null, StaffQuickNav: () => null },
     './layouts.css': {},
+    './tenant.css': {},
   }
   const source = compile(`src/layouts/${name}.tsx`, id => {
     if (id in modules) return modules[id]

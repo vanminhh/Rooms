@@ -1,6 +1,6 @@
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import '../components'
-import { LanguageSwitch, RoomsButton, RoomsHeader } from '../components'
+import { AccountMenu, LanguageSwitch, RoomsHeader } from '../components'
 import { useSignOut } from '../features/auth/useSignOut'
 import { useI18n } from '../shared/i18n'
 import { handleInternalLinkClick } from './internal-links'
@@ -24,13 +24,15 @@ export function TenantLayout() {
         { label: t('nav.invoices'), href: '/thue/hoa-don' },
         { label: t('nav.announcements'), href: '/thue/thong-bao' },
         { label: t('nav.requests'), href: '/thue/yeu-cau' },
-        { label: t('nav.account'), href: '/thue/tai-khoan' },
         { label: t('nav.viewings'), href: '/toi' },
       ]}
       action={<div className="rooms-language-actions">
         <LanguageSwitch value={lang} toggle onChange={setLang} viLabel={t('nav.vietnamese')} enLabel={t('nav.english')} groupLabel={t('nav.language')} />
-        <RoomsButton variant="outline" type="button" disabled={signingOut} onClick={() => void signOut()}>{t('nav.signOut')}</RoomsButton>
       </div>}
+      account={<AccountMenu label={t('nav.account')} items={[
+        { label: t('nav.myAccount'), href: '/thue/tai-khoan' },
+        { label: t('nav.signOut'), disabled: signingOut, onSelect: () => void signOut() },
+      ]} />}
       homeLabel={t('nav.homeLabel')}
       closeLabel={t('nav.close')}
       menuLabel={t('nav.menu')}

@@ -168,7 +168,7 @@ function loadFresh() {
     if (/(^|\/)components$/.test(id)) {
       // The kit index also pulls in three.js / motion scenes; load only the real modules used by these flows.
       // SharedPrimitives provides IllustrationLabel for the UI-20 PublicHomePage.
-      kit ??= Object.assign({}, ...['Button', 'FormFields', 'SectionHeading', 'Navigation', 'LanguageSwitch', 'RoomSearch', 'SharedPrimitives', 'StatusBadge', 'ConfirmDialog'].map(n => load(resolve(kitDir, `${n}.tsx`))))
+      kit ??= Object.assign({}, ...['Button', 'FormFields', 'SectionHeading', 'Navigation', 'LanguageSwitch', 'AccountMenu', 'RoomSearch', 'SharedPrimitives', 'StatusBadge', 'ConfirmDialog'].map(n => load(resolve(kitDir, `${n}.tsx`))))
       return kit
     }
     return load(resolveRelative(dir, id))
@@ -524,7 +524,14 @@ test('Q6-A/A17: when startup fails (refresh 500) the login form is still usable 
 const callsTo = (app, method, path) => app.api.calls.filter(c => c.method === method && c.url === `/api/v1${path}`)
 const buttonByText = (app, label) => find(app.container, n => n.tagName === 'BUTTON' && n.textContent.trim() === label)[0]
 const hasTheme = app => (app.container.childNodes[0]?.attributes.class ?? '').split(' ').includes('rooms-theme')
-const accountLinks = app => navLinks(app).filter(([label]) => ['Đăng nhập', 'Đăng ký', 'Trang của tôi'].includes(label))
+// KIT-17: account links live in the header's account menu (rendered hidden until the icon button is clicked).
+const accountLinks = app => find(find(app.container, n => n.attributes.class === 'rooms-account-menu-list')[0] ?? { childNodes: [] }, n => n.tagName === 'A').map(a => [a.textContent.trim(), a.attributes.href])
+const openAccountMenu = async app => {
+  const toggle = find(app.container, n => n.tagName === 'BUTTON' && n.attributes.class === 'rooms-account-menu-toggle')[0]
+  app.dispatch(toggle, 'click')
+  await until(() => toggle.attributes['aria-expanded'] === 'true', 'account menu open')
+}
+const pageButton = (app, label) => find(find(app.container, n => n.tagName === 'MAIN')[0] ?? { childNodes: [] }, n => n.tagName === 'BUTTON' && n.textContent.trim() === label)[0]
 const navLinks = app => find(find(app.container, n => n.tagName === 'NAV' && n.attributes['aria-label'] === 'Điều hướng chính')[0] ?? app.container, n => n.tagName === 'A').map(a => [a.textContent.trim(), a.attributes.href])
 const spinner = app => find(app.container, n => n.attributes.role === 'status' && n.textContent.trim() === 'Đang tải').length > 0
 const settle = async (app, expectedPath, what) => { await until(() => app.path() === expectedPath, what); await wait(150); assert.equal(app.path(), expectedPath, `${what}; history ${JSON.stringify(app.history)}`) }
@@ -558,7 +565,7 @@ test('AUTH-T2: while booting a guarded route shows only the spinner "Đang tải
 test('AUTH-T2/AUTH-06: refresh 401 means signed out with status ready: no error block, no /auth/me call, public page works, guarded route goes to /dang-nhap?next=', async () => {
   const app = await mount('/timphong')
   await until(() => accountLinks(app).length > 0, 'header after boot')
-  assert.deepEqual(accountLinks(app), [['Đăng nhập', '/dang-nhap']])
+  assert.deepEqual(accountLinks(app), [['Đăng nhập', '/dang-nhap'], ['Đăng ký', '/dang-ky']]) // KIT-17
   assert.ok(app.text().includes('Một nơi ở vừa vặn giữa phố.'), app.text())
   assert.equal(find(app.container, n => n.attributes.role === 'alert').length, 0)
   assert.equal(callsTo(app, 'GET', '/auth/me').length, 0, `me is not called after a 401 refresh; calls ${JSON.stringify(app.api.calls.map(c => [c.method, c.url, c.headers.Authorization]))}`)
@@ -630,7 +637,7 @@ test('Q6-A/A17: login from status error ends the error state: the guarded page s
 
 test('Q6-A/A17: with a failed start-up public pages stay usable: "/timphong" shows the home page and header "Đăng nhập" and no error block', async () => {
   const app = await mount('/timphong', { refreshStatus: 500 })
-  await until(() => navLinks(app).some(([label]) => label === 'Đăng nhập'), 'header Đăng nhập')
+  await until(() => accountLinks(app).some(([label]) => label === 'Đăng nhập'), 'header Đăng nhập')
   assert.ok(app.text().includes('Một nơi ở vừa vặn giữa phố.'))
   assert.equal(find(app.container, n => n.attributes.role === 'alert').length, 0)
   await app.stop()
@@ -694,13 +701,14 @@ test('Q4-A/UI-20: "/timphong" (UI-11, owner 29/11/2026) shows the approved hero 
   await app.stop()
 })
 
-test('FE-LOGIN-10/D-5: PublicLayout header shows the account link after session resolution ("Đăng nhập" when signed out; "Trang của tôi" -> /thue for tenant or /ql for manager/boss); nothing while loading', async () => {
-  for (const [session, expected] of [[undefined, ['Đăng nhập', '/dang-nhap']], ['tenant', ['Trang của tôi', '/thue']], ['manager', ['Trang của tôi', '/ql']], ['boss', ['Trang của tôi', '/ql']]]) {
+test('FE-LOGIN-10/D-5/KIT-17: PublicLayout account menu after session resolution ("Đăng nhập" + "Đăng ký" when signed out; "Trang của tôi" + "Tài khoản của tôi" at the role home when signed in); nothing while loading', async () => {
+  const signedIn = home => [['Trang của tôi', home], ['Tài khoản của tôi', home + '/tai-khoan']]
+  for (const [session, expected] of [[undefined, [['Đăng nhập', '/dang-nhap'], ['Đăng ký', '/dang-ky']]], ['tenant', signedIn('/thue')], ['manager', signedIn('/ql')], ['boss', signedIn('/ql')]]) {
     const app = await mount('/', { session, delay: 40 })
     await wait(10)
     assert.deepEqual(accountLinks(app), [], 'no menu item while loading')
     await until(() => accountLinks(app).length > 0, `menu for ${session ?? 'none'}`)
-    assert.deepEqual(accountLinks(app), [expected], session ?? 'none')
+    assert.deepEqual(accountLinks(app), expected, session ?? 'none')
     assert.ok(hasTheme(app))
     await app.stop()
   }
@@ -708,7 +716,8 @@ test('FE-LOGIN-10/D-5: PublicLayout header shows the account link after session 
 
 test('FE-LOGIN-10/A2: clicking a header link changes the route without reloading the app (no new refresh) and the guard then lands signed-in users on their home', async () => {
   const app = await mount('/', { session: 'manager' })
-  await until(() => navLinks(app).some(([label]) => label === 'Trang của tôi'), 'header')
+  await until(() => accountLinks(app).some(([label]) => label === 'Trang của tôi'), 'header')
+  await openAccountMenu(app)
   const link = find(app.container, n => n.tagName === 'A' && n.textContent === 'Trang của tôi')[0]
   app.dispatch(link, 'click')
   await settle(app, '/ql', 'header link click')
@@ -730,7 +739,8 @@ test('D-5: clicking "Tìm phòng" in the header changes the route to /timphong w
 test('FE-LOGIN-10, FE-P3-01, Q2-A: TenantLayout menu includes "Hợp đồng" alongside overview, account and viewings; no building line; no footer; inside .rooms-theme with the kit logo', async () => {
   const app = await mount('/thue', { session: 'tenant' })
   await until(() => app.text().includes('Xin chào'), 'tenant home')
-  assert.deepEqual(navLinks(app), [['Tổng quan', '/thue'], ['Hợp đồng', '/thue/hop-dong'], ['Hóa đơn', '/thue/hoa-don'], ['Thông báo', '/thue/thong-bao'], ['Yêu cầu', '/thue/yeu-cau'], ['Tài khoản', '/thue/tai-khoan'], ['Lịch hẹn xem phòng', '/toi']]) // FE-P3-01 adds contracts, FE-P4-10 invoices; EX-2 keeps the guest area link.
+  assert.deepEqual(navLinks(app), [['Tổng quan', '/thue'], ['Hợp đồng', '/thue/hop-dong'], ['Hóa đơn', '/thue/hoa-don'], ['Thông báo', '/thue/thong-bao'], ['Yêu cầu', '/thue/yeu-cau'], ['Lịch hẹn xem phòng', '/toi']]) // FE-P3-01 adds contracts, FE-P4-10 invoices; EX-2 keeps the guest area link.
+  assert.deepEqual(accountLinks(app), [['Tài khoản của tôi', '/thue/tai-khoan']]) // KIT-17: account moved from the nav to the account menu
   assert.ok(!app.text().includes('Tòa đang quản lý'))
   assert.ok(!app.text().includes('Chưa được giao tòa nào'))
   assert.equal(find(app.container, n => n.tagName === 'FOOTER').length, 0)
@@ -823,6 +833,7 @@ test('FE-LOGIN-10/T2: "Đăng xuất" is a type=button; click posts /auth/logout
   for (const [session, home] of [['tenant', '/thue'], ['manager', '/ql']]) {
     const app = await mount(home, { session })
     await until(() => buttonByText(app, 'Đăng xuất'), `sign-out button ${session}`)
+    await openAccountMenu(app) // KIT-17: sign-out sits in the account menu
     const button = buttonByText(app, 'Đăng xuất')
     assert.equal(button.attributes.type, 'button')
     app.dispatch(button, 'click')
@@ -831,7 +842,7 @@ test('FE-LOGIN-10/T2: "Đăng xuất" is a type=button; click posts /auth/logout
     await settle(app, '/', `after sign-out ${session}`)
     assert.equal(callsTo(app, 'POST', '/auth/logout').length, 1, 'double click sends one logout')
     assert.ok(app.history.every(p => !p.startsWith('/dang-nhap')), `no visit to /dang-nhap: ${JSON.stringify(app.history)}`)
-    await until(() => navLinks(app).some(([label]) => label === 'Đăng nhập'), 'header shows Đăng nhập')
+    await until(() => accountLinks(app).some(([label]) => label === 'Đăng nhập'), 'header shows Đăng nhập')
     await app.router.navigate(home)
     await settle(app, `/dang-nhap?loi-vao=${home === '/ql' ? 'quan-ly' : 'thue'}&next=${encodeURIComponent(home)}`, `guard after sign-out ${session}`)
     await app.stop()
@@ -1010,8 +1021,8 @@ test('CP-5 decision (a): change succeeds but /auth/me answers 401 even after ref
 // ---------- Q7-A: Đăng xuất under the forced form ----------
 test('Q7-A/T2: "Đăng xuất" under the forced form is a type=button that posts only /auth/logout, goes to "/" without visiting /dang-nhap, header shows "Đăng nhập", /thue is guarded again', async () => {
   const app = await mount('/doi-mat-khau', { session: 'tenantMust', extra: changeExtra() })
-  await until(() => buttonByText(app, 'Đăng xuất'), 'sign-out button')
-  const button = buttonByText(app, 'Đăng xuất')
+  await until(() => pageButton(app, 'Đăng xuất'), 'sign-out button')
+  const button = pageButton(app, 'Đăng xuất')
   assert.equal(button.attributes.type, 'button')
   assert.ok(/rooms-button-outline|outline/.test(button.attributes.class ?? ''), `outline variant, got class "${button.attributes.class}"`)
   const submit = app.form.submitButton()
@@ -1021,7 +1032,7 @@ test('Q7-A/T2: "Đăng xuất" under the forced form is a type=button that posts
   assert.equal(callsTo(app, 'POST', '/auth/logout').length, 1)
   assert.equal(changeCalls(app).length, 0, 'sign-out must not submit the change-password form')
   assert.ok(app.history.every(p => !p.startsWith('/dang-nhap')), `no visit to /dang-nhap: ${JSON.stringify(app.history)}`)
-  await until(() => navLinks(app).some(([label]) => label === 'Đăng nhập'), 'header shows Đăng nhập')
+  await until(() => accountLinks(app).some(([label]) => label === 'Đăng nhập'), 'header shows Đăng nhập')
   await app.router.navigate('/thue')
   await settle(app, '/dang-nhap?loi-vao=thue&next=%2Fthue', 'guard after sign-out')
   await app.stop()
@@ -1029,8 +1040,8 @@ test('Q7-A/T2: "Đăng xuất" under the forced form is a type=button that posts
 
 test('Q7-A: double click on "Đăng xuất" sends one logout; the button is disabled right after the first click', async () => {
   const app = await mount('/doi-mat-khau', { session: 'tenantMust', delay: 40 })
-  await until(() => buttonByText(app, 'Đăng xuất'), 'sign-out button')
-  const button = buttonByText(app, 'Đăng xuất')
+  await until(() => pageButton(app, 'Đăng xuất'), 'sign-out button')
+  const button = pageButton(app, 'Đăng xuất')
   app.dispatch(button, 'click')
   await Promise.resolve() // lets React commit; a real second click is a separate task
   assert.ok(button.hasAttribute('disabled'), 'button must be disabled while signing out')
@@ -1042,7 +1053,7 @@ test('Q7-A: double click on "Đăng xuất" sends one logout; the button is disa
 
 test('Q7-A: "Đăng xuất" is also shown to a tenant who is not forced to change (page reachable, always has the button)', async () => {
   const app = await mount('/doi-mat-khau', { session: 'tenant' })
-  await until(() => buttonByText(app, 'Đăng xuất'), 'sign-out button')
+  await until(() => pageButton(app, 'Đăng xuất'), 'sign-out button')
   assert.ok(!app.text().includes('Bạn cần đổi mật khẩu trước khi tiếp tục'))
   await app.stop()
 })

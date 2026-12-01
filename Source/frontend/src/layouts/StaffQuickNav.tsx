@@ -9,7 +9,6 @@ const paths = {
   wallet: 'M3 7a2 2 0 0 1 2-2l12-2v4 M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M21 11h-5v5h5',
   settings: 'M3 7h5m4 0h9M3 17h11m4 0h3 M12 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0 M18 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0',
   search: 'M16 10a6 6 0 1 1-12 0a6 6 0 1 1 12 0 M15 15l6 6',
-  logout: 'M11 4H5v16h6 M10 12h11m-5-5 5 5-5 5',
 }
 
 export function StaffIcon({ name }: { name: keyof typeof paths }) {

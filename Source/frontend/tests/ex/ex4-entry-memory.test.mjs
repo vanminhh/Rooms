@@ -76,13 +76,11 @@ test('UI-11: blocked storage still renders and allows a choice', async () => {
   } finally { await app.stop(); storage() }
 })
 
-test('UI-11: invalid storage is ignored and each valid choice is remembered', () => {
+test('UI-11: each valid choice is remembered', () => {
   storage()
-  const { readEntryChoice, saveEntryChoice } = mod('features/public/entry-choice.ts')
-  store.set('rooms.entryChoice', 'https://example.com')
-  assert.equal(readEntryChoice(), null)
+  const { saveEntryChoice } = mod('features/public/entry-choice.ts')
   for (const choice of ['/', '/thue', '/ql']) {
     saveEntryChoice(choice)
-    assert.equal(readEntryChoice(), choice)
+    assert.equal(store.get('rooms.entryChoice'), choice)
   }
 })

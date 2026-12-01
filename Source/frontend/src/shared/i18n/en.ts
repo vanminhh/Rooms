@@ -116,6 +116,7 @@ export const en: Record<keyof typeof vi, string> = {
   'nav.settings': 'Settings',
   'nav.requestDetail': 'Request details',
   'nav.account': 'Account',
+  'nav.myAccount': 'My account',
   'nav.overview': 'Overview',
   'nav.contracts': 'Contracts',
   'nav.signOut': 'Sign out',

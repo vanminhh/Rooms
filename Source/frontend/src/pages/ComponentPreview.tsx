@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { RoomsButton, RoomsHeader, RoomsFooter, LanguageSwitch, SectionHeading, StatusBadge, FilterChip, ElevatedCard, IllustrationLabel, RoomSearch, RoomAccordion, ImageJourney, FeatureList, FloorPlan, QuoteCarousel, CostBreakdown, Reveal, SmoothScroll, Preloader, TextField, PasswordField, Checkbox, FormError, Spinner, ConfirmDialog, EditDialog, ImageUploader } from '../components'
+import { RoomsButton, RoomsHeader, RoomsFooter, LanguageSwitch, AccountMenu, SectionHeading, StatusBadge, FilterChip, ElevatedCard, IllustrationLabel, RoomSearch, RoomAccordion, ImageJourney, FeatureList, FloorPlan, QuoteCarousel, CostBreakdown, Reveal, SmoothScroll, Preloader, TextField, PasswordField, Checkbox, FormError, Spinner, ConfirmDialog, EditDialog, ImageUploader } from '../components'
 import type { JourneySlide, RoomCardData, RoomFeature, PlanArea } from '../components'
 import { formatMoney } from '../shared/formatters'
 
@@ -124,6 +124,10 @@ export default function ComponentPreview() {
             <div className="preview-filter-chips" aria-label="Lọc theo quận">{[['Tất cả', 18], ['Ba Đình', 5], ['Cầu Giấy', 8], ['Đống Đa', 5]].map(([label, count]) => <FilterChip key={label} selected={previewDistrict === label} count={Number(count)} onClick={() => setPreviewDistrict(String(label))}>{label}</FilterChip>)}<FilterChip disabled count={0}>Tây Hồ</FilterChip></div>
             <div className="preview-badges"><StatusBadge>Còn trống</StatusBadge><StatusBadge tone="occupied">Đang thuê</StatusBadge><StatusBadge tone="reserved">Đã cọc</StatusBadge><StatusBadge tone="maintenance">Bảo trì</StatusBadge></div>
             <LanguageSwitch value={previewLang} onChange={setPreviewLang} viLabel="Tiếng Việt" enLabel="English" groupLabel="Ngôn ngữ" />
+            <div className="preview-badges">
+              <AccountMenu label="Tài khoản" items={[{ label: 'Đăng nhập', href: '#shared' }, { label: 'Đăng ký', href: '#shared' }]} />
+              <AccountMenu label="Tài khoản" name="Nguyễn Văn An" detail="Quản lý" items={[{ label: 'Tài khoản của tôi', href: '#shared' }, { label: 'Đăng xuất', onSelect: () => setFeedback('Bản xem thử: chưa đăng xuất thật.') }]} />
+            </div>
           </Sample>
           <Sample id="search" number="03" name="Tìm phòng" hint="RoomSearch · Chọn quận và ngân sách, gửi dữ liệu qua onSearch." code={'<RoomSearch\n  districts={["Ba Đình", "Cầu Giấy"]}\n  budgets={[{ value: "5000000", label: "Đến 5 triệu" }]}\n  onSearch={({ district, maxPrice }) => searchRooms({ district, maxPrice })}\n/>'}>
             <SectionHeading eyebrow="Một nơi phù hợp">Bắt đầu từ điều bạn cần.</SectionHeading>

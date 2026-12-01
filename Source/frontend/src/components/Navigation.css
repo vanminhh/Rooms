@@ -172,6 +172,10 @@
   display: none;
 }
 
+.rooms-header-account {
+  flex: 0 0 auto;
+}
+
 .rooms-footer-shell {
   --footer-gutter: var(--page-gutter, clamp(16px, 3.5vw, 64px));
   font: 400 16px/1.55 Inter, Arial, sans-serif;
@@ -313,6 +317,11 @@
     background: transparent;
     color: inherit;
     font-size: 12px;
+  }
+
+  .rooms-header-account {
+    order: 2;
+    margin-inline-start: -8px; /* 8 px from the menu toggle so logo + toggle + account fit one row at 360 px */
   }
 
   .rooms-header-panel {
@@ -501,6 +510,8 @@
 }
 @media (max-width: 1120px) {
   .rooms-theme .public-header { min-height: 76px; gap: 16px; }
+  /* KIT-17: room for the account button on the logo row at 360 px, also with a classic scrollbar */
+  .rooms-theme .public-header .rooms-menu-toggle { min-width: 0; gap: 12px; }
   .public-header .rooms-header-panel.is-open { grid-template-columns: 1fr; }
   .public-header .rooms-language-actions { align-items: flex-start; flex-direction: column; }
   .public-header .rooms-language-actions .rooms-button { width: fit-content; }

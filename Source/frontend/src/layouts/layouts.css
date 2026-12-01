@@ -142,13 +142,9 @@ body:has(.layout-staff) { margin: 0; }
 .workspace-tools { min-height: var(--staff-bar); display: flex; align-items: center; gap: 10px; padding: 8px var(--staff-gutter); }
 .workspace-search { display: inline-flex; align-items: center; gap: 10px; width: min(410px, 48%); min-height: 40px; padding: 8px 12px; margin-inline-end: auto; background: var(--rooms-paper); color: var(--rooms-muted); border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-input); font: inherit; font-size: 13px; cursor: pointer; }
 .workspace-search kbd { margin-inline-start: auto; padding: 1px 5px; border: 1px solid var(--rooms-line); border-radius: 4px; background: var(--rooms-sand); font-size: 11px; white-space: nowrap; }
-.workspace-account { min-width: 0; display: flex; align-items: center; gap: 9px; padding-inline-start: 12px; border-left: 1px solid var(--rooms-line); }
-.workspace-avatar { width: 36px; height: 36px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--rooms-ink) 12%, var(--rooms-paper)); font-size: 12px; font-weight: 700; }
-.workspace-person { line-height: 1.4; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
-.workspace-person small { display: block; color: var(--rooms-muted); font-size: 11px; font-weight: 500; }
-.workspace-account[aria-current] .workspace-avatar { background: var(--rooms-text); color: var(--rooms-paper); }
+.workspace-tools .rooms-account-menu { min-width: 0; padding-inline-start: 12px; border-left: 1px solid var(--rooms-line); }
 .workspace-tools .rooms-language-toggle { min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; border-radius: var(--rooms-radius-input); color: inherit; background: transparent; font: inherit; font-weight: 600; white-space: nowrap; }
-.layout-staff .workspace-tools .workspace-logout, .layout-staff .workspace-tools .notifications-bell > .rooms-button { display: grid; place-items: center; min-height: 44px; width: 44px; padding: 0; border-color: transparent; border-radius: var(--rooms-radius-input); }
+.layout-staff .workspace-tools .notifications-bell > .rooms-button { display: grid; place-items: center; min-height: 44px; width: 44px; padding: 0; border-color: transparent; border-radius: var(--rooms-radius-input); }
 .workspace-tools .notifications-dot { position: absolute; inset: 0 0 auto auto; padding-inline: 4px; min-width: 17px; font-size: 10px; line-height: 17px; }
 .workspace-tools .notifications-popup { left: auto; right: 0; }
 .workspace-search-dialog { width: min(510px, calc(100vw - 28px)); max-height: 80dvh; padding: 18px; overflow: hidden; color: var(--rooms-text); background: var(--rooms-paper); border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-card); }
@@ -263,7 +259,7 @@ body:has(.layout-staff) { margin: 0; }
   .workspace-rail { flex-direction: row-reverse; align-items: center; }
   .workspace-rail .rooms-brand { padding-inline: 5px; min-height: 44px; }
   .workspace-rail .rooms-brand-mark { width: 30px; }
-  .workspace-rail .rooms-brand-wordmark, .workspace-search span, .workspace-search kbd, .workspace-person { display: none; }
+  .workspace-rail .rooms-brand-wordmark, .workspace-search span, .workspace-search kbd, .workspace-tools .rooms-account-menu-person { display: none; }
   .workspace-menu { display: inline-grid; place-items: center; }
   .workspace-nav { display: none; position: absolute; z-index: 2; inset: 100% auto auto 10px; width: min(280px, calc(100vw - 20px)); max-height: 70dvh; overflow: auto; padding: 8px; border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-card); box-shadow: 0 8px 28px color-mix(in srgb, var(--rooms-ink) 14%, transparent); }
   .workspace-nav.is-open { display: grid; }
@@ -272,8 +268,7 @@ body:has(.layout-staff) { margin: 0; }
   .workspace-tools .notifications-bell { position: static; }
   .workspace-tools .notifications-bell > button { position: relative; }
   .workspace-tools .notifications-popup { top: calc(100% + 4px); right: 10px; width: min(355px, calc(100vw - 20px)); }
-  .workspace-account { padding-inline: 4px; border: 0; min-height: 44px; }
-  .workspace-avatar { width: 32px; height: 32px; }
+  .workspace-tools .rooms-account-menu { padding-inline: 0; border: 0; }
   .workspace-tabs a { min-height: 44px; }
 }
 @media (max-width: 520px) {
