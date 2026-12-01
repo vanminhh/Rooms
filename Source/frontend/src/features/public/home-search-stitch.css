@@ -1,0 +1,108 @@
+.public-search .home-room-search {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  gap: clamp(14px, 1.31vw, 34px);
+  padding: clamp(20px, 1.9vw, 49px);
+  border-radius: clamp(8px, .65vw, 16px);
+  background: color-mix(in srgb, white 90%, var(--rooms-paper));
+  box-shadow: 0 14px 30px -12px color-mix(in srgb, var(--rooms-text) 25%, transparent),
+    0 2px 8px color-mix(in srgb, var(--rooms-text) 7%, transparent);
+}
+
+.home-room-search label {
+  display: grid;
+  min-width: 0;
+  gap: clamp(8px, .55vw, 14px);
+}
+
+.home-room-search label > span {
+  display: flex;
+  align-items: center;
+  gap: .45em;
+  color: var(--rooms-text);
+  font-size: clamp(12px, .88vw, 22px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: .025em;
+  text-transform: uppercase;
+}
+
+.home-room-search svg {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.home-room-search label svg {
+  color: color-mix(in srgb, var(--rooms-text) 62%, var(--rooms-ink));
+}
+
+.rooms-theme .home-room-search select {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  min-height: clamp(48px, 3.23vw, 83px);
+  padding: 10px 1.8em 10px 1em;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background-color: var(--rooms-paper);
+  color: var(--rooms-text);
+  font-size: clamp(15px, 1.05vw, 26px);
+}
+
+.rooms-theme .home-room-search .rooms-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5em;
+  width: 100%;
+  min-height: clamp(48px, 3.76vw, 96px);
+  padding: 10px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--rooms-text);
+  color: var(--rooms-paper);
+  font-size: clamp(15px, 1.05vw, 26px);
+  line-height: 1.25;
+}
+
+@media (hover: hover) {
+  .rooms-theme .home-room-search .rooms-button:hover {
+    background: color-mix(in srgb, var(--rooms-text) 80%, var(--rooms-ink));
+  }
+}
+
+.home-search-error {
+  margin: 10px 0 0;
+}
+
+.home-search-error button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 979px) {
+  .public-search .home-room-search {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-room-search .rooms-button {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .public-search .home-room-search {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px;
+    gap: 16px;
+  }
+
+  .rooms-theme .home-room-search select {
+    font-size: 16px;
+  }
+}

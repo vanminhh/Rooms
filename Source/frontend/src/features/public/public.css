@@ -1,4 +1,4 @@
-/* UI-20 draft: public home hero and filter composition. Existing public list/detail rules remain unchanged below. */
+/* Shared public catalog and room detail styles. */
 .rooms-theme .public-state { display: grid; gap: 12px; justify-items: start; }
 .rooms-theme .public-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; min-width: 0; }
 .rooms-theme .public-room-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; height: 100%; padding: 16px; border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-card); background: var(--rooms-paper); color: var(--rooms-text); text-decoration: none; }
@@ -13,40 +13,10 @@
 .rooms-theme .public-room-facts dd { margin: 0; font-weight: 600; text-align: right; }
 .rooms-theme .public-room-price { margin-top: auto; font-size: 18px; font-weight: 600; color: var(--rooms-text); }
 
-.rooms-theme .public-hero { display: grid; gap: clamp(32px, 6vw, 72px); align-items: center; padding-block: clamp(16px, 3vw, 36px); }
-.rooms-theme .public-hero-copy { min-width: 0; }
-.rooms-theme .public-hero h1 { max-width: 650px; font-size: clamp(44px, 6vw, 74px); letter-spacing: -.035em; overflow-wrap: normal; }
-.rooms-theme .public-hero h1 em { font-weight: 500; color: var(--rooms-gold-text); }
-.rooms-theme .public-hero-intro { max-width: 620px; margin-top: 22px !important; color: var(--rooms-muted); font-size: clamp(14px, 1.6vw, 17px); }
-.rooms-theme .public-hero .rooms-eyebrow { margin-bottom: 18px; color: var(--rooms-accent-text); }
-.rooms-theme .public-hero-link { display: inline-flex; align-items: center; justify-content: space-between; gap: 28px; min-height: 50px; margin-top: 28px; padding: 13px 22px; border-radius: var(--rooms-radius-button); background: var(--rooms-ink); color: var(--rooms-paper); font-size: 13px; font-weight: 600; scale: 1; transition: scale .12s var(--rooms-ease-out); }
-.rooms-theme .public-hero-link:active:not(:focus-visible) { scale: .97; }
-.rooms-theme .public-hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 34px 0 0; padding-top: 20px; border-top: 1px solid var(--rooms-line); }
-.rooms-theme .public-hero-stats > div { min-width: 0; padding-right: 14px; }
-.rooms-theme .public-hero-stats > div + div { padding-left: 14px; border-left: 1px solid var(--rooms-line); }
-.rooms-theme .public-hero-stats dt { font: 500 clamp(22px, 3vw, 30px)/1.1 'Taviraj', Georgia, serif; color: var(--rooms-text); font-variant-numeric: tabular-nums; }
-.rooms-theme .public-hero-stats dd { margin: 7px 0 0; color: var(--rooms-muted); font-size: 11px; line-height: 1.45; }
-.rooms-theme .public-hero-visual { position: relative; min-width: 0; }
-.rooms-theme .public-hero-image { width: 100%; min-height: 360px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--rooms-radius-card); box-shadow: none; }
-.rooms-theme .public-hero-availability { position: absolute; right: clamp(12px, 4%, 24px); bottom: clamp(12px, 4%, 24px); left: clamp(12px, 4%, 24px); display: flex; align-items: center; gap: 12px; min-width: 0; padding: 15px 18px; border: 1px solid var(--rooms-line); border-radius: 12px; background: #fcf8eef2; box-shadow: none; backdrop-filter: blur(10px); }
-.rooms-theme .public-hero-availability > span { flex: 0 0 auto; width: 11px; height: 11px; border-radius: 50%; background: #76a85c; box-shadow: 0 0 0 5px #76a85c2e; }
-.rooms-theme .public-hero-availability p { display: grid; min-width: 0; gap: 1px; }
-.rooms-theme .public-hero-availability strong { font-size: 13px; }
-.rooms-theme .public-hero-availability small { color: var(--rooms-muted); font-size: 11px; }
-.rooms-theme .public-search { position: relative; z-index: 2; margin-top: clamp(24px, 5vw, 54px); min-width: 0; }
-.rooms-theme .public-search .rooms-search { border: 1px solid var(--rooms-line); background: var(--rooms-paper); box-shadow: none; color: var(--rooms-text); }
-.rooms-theme .public-search .rooms-search select { border-bottom-color: var(--rooms-line); color: var(--rooms-text); }
-.rooms-theme .public-search .rooms-search option { background: var(--rooms-paper); color: var(--rooms-text); }
-.rooms-theme .public-search .rooms-search .rooms-button { background: var(--rooms-ink); color: var(--rooms-paper); }
 .rooms-theme .public-section { display: grid; gap: 16px; margin-top: 56px; min-width: 0; }
 .rooms-theme .public-section > h2 { font-size: clamp(30px, 4vw, 46px); }
 .rooms-theme .public-section-link { margin: 0; font-size: 13px; font-weight: 600; }
 .rooms-theme .public-section-link a { color: var(--rooms-accent-text); }
-.rooms-theme .public-districts { display: grid; min-width: 0; }
-.rooms-theme .public-district { display: grid; gap: 8px; padding: 24px 0; border-top: 1px solid var(--rooms-line); color: var(--rooms-text); text-decoration: none; }
-.rooms-theme .public-district:focus-visible { outline: var(--rooms-focus-ring); outline-offset: 2px; }
-.rooms-theme .public-district h3 { margin: 0; font-size: 30px; overflow-wrap: anywhere; }
-.rooms-theme .public-district .rooms-eyebrow { color: var(--rooms-muted); }
 
 /* Existing search/detail/viewing rules, preserved verbatim. */
 .rooms-theme .public-filters { display: grid; gap: 16px; min-width: 0; margin-top: 32px; padding: 20px; border: 1px solid var(--rooms-line); background: var(--rooms-paper); }
@@ -81,43 +51,11 @@
 .rooms-theme .public-slot input:disabled + span { color: var(--rooms-muted); }
 
 @media (min-width: 680px) {
-  .rooms-theme .public-districts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
   .rooms-theme .public-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rooms-theme .public-filter-prices { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rooms-theme .public-filter-actions { grid-column: 1 / -1; }
 }
-@media (min-width: 900px) {
-  .rooms-theme .public-hero { grid-template-columns: minmax(0, 1.08fr) minmax(360px, .92fr); }
-  .rooms-theme .public-hero-image { max-height: 640px; }
-  .rooms-theme .public-search { margin-inline: 0; }
-}
-@media (max-width: 520px) {
-  .rooms-theme .public-hero h1 { font-size: clamp(40px, 13vw, 54px); }
-  .rooms-theme .public-hero-stats { grid-template-columns: 1fr; gap: 14px; }
-  .rooms-theme .public-hero-stats > div { padding: 0; }
-  .rooms-theme .public-hero-stats > div + div { padding: 14px 0 0; border-top: 1px solid var(--rooms-line); border-left: 0; }
-  .rooms-theme .public-hero-image { min-height: 330px; aspect-ratio: 4 / 5; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rooms-theme .public-hero-link { transition: none; scale: 1 !important; }
-}
 
-.rooms-theme .public-hero { background-color: #9caf88; }
-.rooms-theme .public-hero h1 { color: var(--rooms-text); }
-.rooms-theme .public-hero h1 em { color: var(--rooms-text); }
-.rooms-theme .public-hero .rooms-eyebrow { color: var(--rooms-text); }
-.rooms-theme .public-hero-intro { color: var(--rooms-text); }
-.rooms-theme .public-hero-link { background-color: #e8412c; color: #f7f5ef; }
-.rooms-theme .public-hero-stats dt { color: var(--rooms-text); }
-.rooms-theme .public-hero-stats dd { color: var(--rooms-text); }
-.rooms-theme .public-hero-availability { background-color: #f7f5ef; }
-.rooms-theme .public-hero-availability strong { color: var(--rooms-text); }
-.rooms-theme .public-hero-availability small { color: var(--rooms-text); }
-.rooms-theme .public-hero-availability > span { background-color: #9caf88; box-shadow: 0 0 0 5px color-mix(in srgb, #9caf88 18%, transparent); }
-.rooms-theme .public-search .rooms-search { background-color: #9caf88; }
-.rooms-theme .public-search .rooms-search label > span { color: var(--rooms-text); }
-.rooms-theme .public-search .rooms-search select { color: var(--rooms-text); border-bottom-color: #f7f5ef; }
-.rooms-theme .public-search .rooms-search .rooms-button { background-color: #e8412c; color: #f7f5ef; }
 .rooms-theme .public-featured { background-color: #f7f5ef; }
 .rooms-theme .public-featured h2 { color: var(--rooms-text); }
 .rooms-theme .public-featured .rooms-section-description { color: var(--rooms-text); }
@@ -129,9 +67,3 @@
 .rooms-theme .public-room-facts dt { color: var(--rooms-text); }
 .rooms-theme .public-room-facts dd { color: var(--rooms-text); }
 .rooms-theme .public-room-media { background-color: #9caf88; color: var(--rooms-text); }
-@media (min-width: 741px) {
-  .rooms-theme .public-hero { padding-right: 32px; padding-left: 32px; }
-}
-@media (max-width: 740px) {
-  .rooms-theme .public-hero { padding-right: 20px; padding-left: 20px; }
-}

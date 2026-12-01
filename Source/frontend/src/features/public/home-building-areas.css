@@ -1,0 +1,134 @@
+.layout-public-home .home-building-areas {
+  margin-inline: calc(0px - var(--page-gutter));
+  padding: clamp(42px, 3.12vw, 80px) var(--home-gutter);
+  scroll-margin-top: 6rem;
+  background: var(--rooms-paper);
+  color: var(--rooms-text);
+}
+.home-building-intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 20px 36px;
+}
+.home-building-intro .rooms-section-heading { margin: 0; }
+.home-building-intro .rooms-eyebrow,
+.home-building-map {
+  color: var(--rooms-text);
+  font-weight: 700;
+}
+.home-building-intro .rooms-eyebrow {
+  margin-bottom: .45em;
+  font-size: clamp(12px, .88vw, 22px);
+  letter-spacing: .075em;
+}
+.home-building-intro h2,
+.home-building-card h3 {
+  max-width: none;
+  color: var(--rooms-text);
+  font-family: Taviraj, Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -.025em;
+}
+.home-building-intro h2 { font-size: clamp(30px, 2.65vw, 68px); line-height: 1.2; }
+.home-building-intro .rooms-section-description {
+  max-width: none;
+  margin-top: .3em !important;
+  font-size: clamp(15px, 1.12vw, 29px);
+  line-height: 1.55;
+}
+.home-building-map {
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+  min-height: 44px;
+  font-size: clamp(15px, 1.12vw, 29px);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.home-building-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(18px, 1.85vw, 48px);
+  margin-top: clamp(25px, 3.12vw, 80px);
+}
+.home-building-areas > .rooms-spinner,
+.home-building-error { margin-top: 16px; }
+.home-building-error { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.home-building-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--rooms-radius-card);
+  background: color-mix(in srgb, white 84%, var(--rooms-paper));
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--rooms-text) 12%, transparent);
+}
+.home-building-image { position: relative; width: 100%; aspect-ratio: 20 / 11; overflow: hidden; }
+.home-building-image img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s var(--rooms-ease-out); }
+.home-building-district {
+  position: absolute;
+  top: 6%; left: 3.2%;
+  padding: .25em .9em;
+  border-radius: 3px;
+  background: var(--rooms-paper);
+  color: var(--rooms-text);
+  font-size: clamp(12px, .86vw, 22px);
+  font-weight: 700;
+}
+.home-building-image .rooms-illustration-label {
+  inset: auto 3.2% 5% auto;
+  min-height: 0;
+  padding: .16em .6em;
+  font-size: clamp(10px, .66vw, 16px);
+}
+.home-building-details {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: clamp(180px, 15.6vw, 400px);
+  padding: clamp(18px, 1.85vw, 48px);
+}
+.home-building-card h3 {
+  margin: 0 0 .3em;
+  font-size: clamp(21px, 1.62vw, 42px);
+  line-height: 1.3;
+}
+.home-building-details p { color: var(--rooms-muted); font-size: clamp(15px, .99vw, 25px); line-height: 1.55; }
+.home-building-address, .home-building-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.home-building-facts {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .25em 1em;
+  margin-top: auto;
+  padding-top: .8em;
+  border-top: 1px solid var(--home-soft-line);
+  color: var(--rooms-text);
+  font-size: clamp(12px, .87vw, 22px);
+  font-weight: 600;
+}
+.home-building-details > p:last-of-type { margin-bottom: clamp(16px, 1.4vw, 36px); }
+.home-building-facts strong { font-weight: 700; }
+@media (hover: hover) and (pointer: fine) {
+  .home-building-card:hover img { transform: scale(1.025); }
+  .home-building-card:hover h3, .home-building-map:hover { text-decoration: underline; text-underline-offset: .17em; }
+}
+@media (max-width: 880px) {
+  .home-building-intro { flex-direction: column; align-items: start; gap: 4px; }
+  .home-building-map { white-space: normal; }
+  .home-building-details { padding: 18px; }
+}
+@media (max-width: 700px) {
+  .home-building-grid { grid-template-columns: minmax(0, 1fr); }
+  .home-building-details { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-building-image img { transition: none; transform: none !important; }
+}

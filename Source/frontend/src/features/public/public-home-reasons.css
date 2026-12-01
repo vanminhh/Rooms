@@ -1,0 +1,113 @@
+/* Public home 01. The section spans the viewport; its cards share the hero's gutters. */
+.layout-public-home .public-home-reasons {
+  margin: 0 calc(0px - var(--page-gutter));
+  padding: clamp(42px, 3.55vw, 91px) var(--home-gutter) clamp(44px, 3.2vw, 82px);
+  background: color-mix(in srgb, var(--rooms-paper) 94%, var(--rooms-ink));
+  color: var(--rooms-text);
+}
+.public-home-reasons svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.public-home-reasons-intro {
+  display: grid;
+  justify-items: center;
+  margin: 0 auto;
+  text-align: center;
+}
+.public-home-reasons-mark {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.public-home-reasons-mark::before,
+.public-home-reasons-mark::after {
+  content: '';
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+}
+.public-home-reasons-mark svg { width: 18px; height: 18px; }
+.layout-public-home .public-home-reasons h2,
+.layout-public-home .public-home-reasons h3 {
+  font-family: 'Taviraj', Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -.025em;
+  color: var(--rooms-text);
+}
+.layout-public-home .public-home-reasons h2 {
+  margin: 12px 0 5px;
+  font-size: clamp(30px, 2.65vw, 68px);
+  line-height: 1.23;
+}
+.layout-public-home .public-home-reasons-intro p {
+  max-width: min(52vw, 1340px);
+  margin: 0;
+  font-size: clamp(16px, 1.12vw, 29px);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.public-home-reasons-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(16px, 1.85vw, 48px);
+  margin-top: clamp(30px, 3.2vw, 82px);
+}
+.public-home-reason {
+  min-width: 0;
+  min-height: clamp(320px, 23vw, 590px);
+  padding: clamp(20px, 1.85vw, 48px);
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--rooms-ink) 20%, var(--rooms-paper));
+  background: color-mix(in srgb, white 78%, var(--rooms-paper));
+  overflow-wrap: break-word;
+}
+.public-home-reason-icon {
+  display: grid;
+  place-items: center;
+  width: clamp(48px, 3.75vw, 96px);
+  aspect-ratio: 1;
+  border-radius: 24%;
+  background: color-mix(in srgb, var(--rooms-ink) 30%, white);
+}
+.public-home-reason:first-child .public-home-reason-icon { background: color-mix(in srgb, var(--rooms-gold) 14%, var(--rooms-paper)); }
+.public-home-reason:nth-child(2) .public-home-reason-icon { background: color-mix(in srgb, var(--rooms-ink) 32%, white); }
+.public-home-reason:nth-child(3) .public-home-reason-icon { background: color-mix(in srgb, var(--rooms-text) 12%, var(--rooms-paper)); }
+.public-home-reason:last-child .public-home-reason-icon { background: color-mix(in srgb, var(--rooms-ink) 43%, white); }
+.public-home-reason-icon svg { width: 48%; height: 48%; }
+.layout-public-home .public-home-reason h3 {
+  margin: clamp(18px, 1.5vw, 39px) 0 6px;
+  font-size: clamp(21px, 1.65vw, 43px);
+  line-height: 1.3;
+}
+.layout-public-home .public-home-reason p {
+  margin: 0;
+  font-size: clamp(15px, 1.12vw, 29px);
+  line-height: 1.56;
+}
+.public-home-reason small {
+  display: block;
+  margin-top: clamp(16px, 1.35vw, 35px);
+  font-size: clamp(12px, .88vw, 23px);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.public-home-reason small svg {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-inline-start: .2em;
+  vertical-align: -.12em;
+}
+@media (max-width: 1100px) {
+  .public-home-reasons-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .public-home-reason { min-height: 0; }
+}
+@media (max-width: 640px) {
+  .public-home-reasons-intro p { max-width: 100%; }
+  .public-home-reasons-grid { grid-template-columns: minmax(0, 1fr); }
+}

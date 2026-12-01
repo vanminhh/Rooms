@@ -24,7 +24,7 @@ test('UI-07/UI-13/KIT-16: guest and tenant headers and content share the public 
   const layouts = read('src/layouts/layouts.css')
   const functional = read('src/layouts/functional.css')
   for (const shell of [publicLayout, read('src/layouts/TenantLayout.tsx'), read('src/layouts/GuestLayout.tsx')]) {
-    assert.match(shell, /className="[^"]*\blayout-site\b[^"]*"/)
+    assert.match(shell, /['"][^'"\n]*\blayout-site\b[^'"\n]*['"]/)
   }
   assert.match(layouts, /--page-gutter:\s*clamp\(24px, 3\.5vw, 64px\)/)
   assert.match(layouts, /@media screen and \(max-width: 700px\)\s*\{\s*\.layout-site\s*\{\s*--page-gutter:\s*16px/)

@@ -31,6 +31,9 @@ const catalog = {
 test('LOC-01, LOC-04, LOC-05, FE-EX-10: English home keeps VND and district data while translating its copy and singular count', async () => {
   fakeFetch([
     { prefix: '/public/featured-rooms', handler: () => ok([room]) },
+    { prefix: '/public/rooms?', handler: () => ok([room], { page: 1, limit: 100, total: 1 }) },
+    { prefix: '/public/buildings/5', handler: () => ok({ id: 5, name: 'Tòa Sen', district: room.district, address: 'Số 1', ward: room.ward, rooms: [room] }) },
+    { prefix: '/public/filters', handler: () => ok(catalog) },
     { prefix: '/public/locations', handler: () => ok([{ district: 'Cầu Giấy', roomCount: 1, wards: [] }]) },
     { prefix: '/public/contact', handler: () => ok(null) },
   ])
@@ -38,10 +41,17 @@ test('LOC-01, LOC-04, LOC-05, FE-EX-10: English home keeps VND and district data
   const app = await mount(translated(React.createElement(PublicHomePage)))
   try {
     await until(() => app.container.textContent.includes('Tòa Sen'), 'featured room')
+    const form = find(app.container, n => n.tagName === 'FORM' && n.attributes.class === 'home-room-search')[0]
+    await until(() => form.textContent.includes('Loft'), 'English room type')
+    for (const label of ['District / Area', 'Budget range', 'Room type', 'Availability', 'Available rooms']) {
+      assert.ok(form.textContent.includes(label), label)
+    }
     assert.match(app.container.textContent, /2\.000\.000 đ/)
     assert.match(app.container.textContent, /1 available room/)
     assert.match(app.container.textContent, /Cầu Giấy/)
     assert.match(app.container.textContent, /Find available rooms/)
+    assert.match(app.container.textContent, /Featured building locations/)
+    assert.match(app.container.textContent, /The names and stories below are illustrative/)
     assert.doesNotMatch(app.container.textContent, /Chưa có ảnh|Đang tải danh sách phòng|Phòng vừa cập nhật/)
   } finally { await app.stop() }
 })

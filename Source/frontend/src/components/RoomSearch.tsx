@@ -1,13 +1,37 @@
 import type { ReactNode } from 'react'
 import { RoomsButton } from './Button'
 
-export type RoomSearchValues = { district: string; maxPrice: string }
+export type RoomSearchValues = { district: string; maxPrice: string; roomType?: string }
+
+type SearchOption = { value: string; label: string }
+type IconName = 'district' | 'budget' | 'roomType' | 'availability' | 'search'
+const iconPaths: Record<IconName, string> = {
+  district: 'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Zm-5 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+  budget: 'M2 5h20v14H2z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM5 9h1m12 6h1',
+  roomType: 'M3 20h18M5 20V8l7-5 7 5v12M10 20v-6h4v6M8 9h1m6 0h1',
+  availability: 'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16m-12 5 3 3 5-5',
+  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6',
+}
+
+function SearchIcon({ name }: { name: IconName }) {
+  return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={iconPaths[name]} /></svg>
+}
+
+type CatalogFields = {
+  roomTypes: SearchOption[]
+  roomTypeLabel: string
+  allRoomTypesLabel: string
+  availabilityLabel: string
+  vacantLabel: string
+  typesDisabled: boolean
+}
 
 export function RoomSearch({ districts, budgets, onSearch, districtLabel = 'Khu vực', budgetLabel = 'Ngân sách / tháng', submitLabel = 'Tìm phòng', // i18n-allow: Vietnamese kit defaults preserve existing callers.
-  allDistrictsLabel = 'Tất cả quận', allBudgetsLabel = 'Tất cả mức giá', // i18n-allow: Vietnamese kit defaults preserve existing callers.
+  allDistrictsLabel = 'Tất cả quận', allBudgetsLabel = 'Tất cả mức giá', catalog, // i18n-allow: Vietnamese kit defaults preserve existing callers.
 }: {
   districts: string[]
-  budgets: { value: string; label: string }[]
+  budgets: SearchOption[]
+  catalog?: CatalogFields
   onSearch: (values: RoomSearchValues) => void
   districtLabel?: ReactNode
   budgetLabel?: ReactNode
@@ -15,13 +39,42 @@ export function RoomSearch({ districts, budgets, onSearch, districtLabel = 'Khu 
   allDistrictsLabel?: string
   allBudgetsLabel?: string
 }) {
-  return <form className="rooms-search" onSubmit={event => {
+  return <form className={catalog ? 'home-room-search' : 'rooms-search'} onSubmit={event => {
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
-    onSearch({ district: String(fields.get('district') ?? ''), maxPrice: String(fields.get('maxPrice') ?? '') })
+    const values: RoomSearchValues = { district: String(fields.get('district') ?? ''), maxPrice: String(fields.get('maxPrice') ?? '') }
+    if (catalog) values.roomType = String(fields.get('roomType') ?? '')
+    onSearch(values)
   }}>
-    <label><span>{districtLabel}</span><select name="district" defaultValue=""><option value="">{allDistrictsLabel}</option>{districts.map(district => <option key={district} value={district}>{district}</option>)}</select></label>
-    <label><span>{budgetLabel}</span><select name="maxPrice" defaultValue=""><option value="">{allBudgetsLabel}</option>{budgets.map(budget => <option key={budget.value} value={budget.value}>{budget.label}</option>)}</select></label>
-    <RoomsButton type="submit" variant="sand">{submitLabel} <span aria-hidden="true">→</span></RoomsButton>
+    <label>
+      <span>{catalog && <SearchIcon name="district" />}{districtLabel}</span>
+      <select name="district" defaultValue="">
+        <option value="">{allDistrictsLabel}</option>
+        {districts.map(district => <option key={district} value={district}>{district}</option>)}
+      </select>
+    </label>
+    <label>
+      <span>{catalog && <SearchIcon name="budget" />}{budgetLabel}</span>
+      <select name="maxPrice" defaultValue="">
+        <option value="">{allBudgetsLabel}</option>
+        {budgets.map(budget => <option key={budget.value} value={budget.value}>{budget.label}</option>)}
+      </select>
+    </label>
+    {catalog && <>
+      <label>
+        <span><SearchIcon name="roomType" />{catalog.roomTypeLabel}</span>
+        <select name="roomType" defaultValue="" disabled={catalog.typesDisabled}>
+          <option value="">{catalog.allRoomTypesLabel}</option>
+          {catalog.roomTypes.map(type => <option key={type.value} value={type.value}>{type.label}</option>)}
+        </select>
+      </label>
+      <label>
+        <span><SearchIcon name="availability" />{catalog.availabilityLabel}</span>
+        <select name="availability" defaultValue="vacant"><option value="vacant">{catalog.vacantLabel}</option></select>
+      </label>
+    </>}
+    <RoomsButton type="submit" variant="sand" magnetic={!catalog}>
+      {catalog && <SearchIcon name="search" />}{submitLabel}{!catalog && <span aria-hidden="true"> →</span>}
+    </RoomsButton>
   </form>
 }

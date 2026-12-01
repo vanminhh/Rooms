@@ -6,6 +6,7 @@ export type AccountMenuItem = { label: string; href?: string; onSelect?: () => v
 type AccountMenuProps = {
   /** Accessible name of the button, e.g. "Tài khoản". */
   label: string
+  showLabel?: boolean
   items: AccountMenuItem[]
   /** Optional visible name beside the icon (hidden by the layout on narrow screens). */
   name?: string
@@ -13,7 +14,7 @@ type AccountMenuProps = {
 }
 
 /** Account button with a small menu (KIT-17): opens on click, never hover; Escape or a click outside closes it. */
-export function AccountMenu({ label, items, name, detail }: AccountMenuProps) {
+export function AccountMenu({ label, showLabel = false, items, name, detail }: AccountMenuProps) {
   const [open, setOpen] = useState(false)
   const menuId = useId()
   const root = useRef<HTMLDivElement>(null)
@@ -41,7 +42,7 @@ export function AccountMenu({ label, items, name, detail }: AccountMenuProps) {
         <circle cx="12" cy="8.5" r="3.75" />
         <path d="M4.75 19.5c.9-3.6 3.8-5.6 7.25-5.6s6.35 2 7.25 5.6" />
       </svg>
-      <span className="rooms-visually-hidden">{label}</span>
+      <span className={showLabel ? 'rooms-account-menu-label' : 'rooms-visually-hidden'}>{label}</span>
       {name && <span className="rooms-account-menu-person">{name}{detail && <small>{detail}</small>}</span>}
     </button>
     <ul id={menuId} className="rooms-account-menu-list" hidden={!open}>

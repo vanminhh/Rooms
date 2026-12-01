@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import './Navigation.css'
 
-export type RoomsLink = { label: string; href: string; onSelect?: () => void; action?: boolean }
+export type RoomsLink = { label: string; href: string; onSelect?: () => void; action?: boolean; popup?: 'dialog' }
 /** A header item that opens its links on click (KIT-15). */
 export type RoomsLinkGroup = { label: string; links: RoomsLink[]; choice?: 'entry' | 'area' | 'contact' | 'language' }
 export type RoomsNavItem = RoomsLink | RoomsLinkGroup
@@ -110,7 +110,8 @@ export function RoomsHeader({ links, currentPath, supplementalLinks = [], accoun
         {links.map((item, index) => isGroup(item)
           ? <RoomsNavGroup key={`group-${item.label}`} group={item} currentPath={currentPath} open={openGroup === item.label}
             onToggle={() => setOpenGroup(value => value === item.label ? null : item.label)} onNavigate={closeMenu} />
-          : item.action ? <button key={`action-${index}`} type="button" className="rooms-nav-group-toggle" onClick={() => { item.onSelect?.(); closeMenu() }}>{item.label}</button>
+          : item.action ? <button key={`action-${index}`} type="button" className="rooms-nav-group-toggle" aria-haspopup={item.popup}
+            onClick={() => { item.onSelect?.(); if (!item.popup) closeMenu() }}>{item.label}</button>
           : <a className={isAuthEntry(item.href) ? 'rooms-account-link rooms-button rooms-button--primary' : item.href === accountHref ? 'rooms-account-link' : undefined} key={`${item.label}-${item.href}`} href={item.href}
             aria-current={matchesPath(item.href, currentPath) ? 'page' : undefined} onClick={closeMenu}>{isAuthEntry(item.href) && <svg className="rooms-account-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{item.href === '/dang-nhap' ? <path d="M14 3h6v18h-6M3 12h12m-5-5 5 5-5 5" /> : <><circle cx="9" cy="7" r="4" /><path d="M2 21v-2a7 7 0 0 1 14 0v2M20 7v6m-3-3h6" /></>}</svg>}{item.label}</a>)}
       </nav>
@@ -165,27 +166,30 @@ interface RoomsFooterProps {
   bottomLocation?: string | (RoomsLink | string)[]
   homeLink?: RoomsLink
   faq?: FooterFAQ
+  home?: { phoneLabel: string; emailLabel: string; bottomLinks: RoomsLink[] }
 }
 
-export function RoomsFooter({ description, contact, phone, email, contactStatus, links = [], areaLinks = [], id, faq, homeLink,
+export function RoomsFooter({ description, contact, phone, email, contactStatus, links = [], areaLinks = [], id, faq, homeLink, home,
   findTitle = 'Tìm phòng', findDescription, // i18n-allow: Vietnamese kit default.
   areaTitle = 'Khu vực', areaDescription, // i18n-allow: Vietnamese kit default.
   contactTitle = 'Liên hệ', contactEmpty = 'Thông tin đang được cập nhật.', bottomLocation = 'Hà Nội · Việt Nam', // i18n-allow: Vietnamese kit defaults.
 }: RoomsFooterProps) {
-  return <footer className="rooms-footer-shell">
-    {faq && <section id="dat-lich" className="rooms-footer-faq" aria-labelledby="rooms-footer-faq-title">
+  const questions = faq && <div className="rooms-footer-questions">
+    {faq.items.map(({ question, answer, link }, index) => <details key={link.href} open={index === 0}>
+      <summary>{question}<span aria-hidden="true" /></summary>
+      <p>{answer}</p>
+      <a href={link.href}>{link.label}<span aria-hidden="true"> →</span></a>
+    </details>)}
+  </div>
+  const backLink = homeLink && <a href={homeLink.href}>{homeLink.label} <span aria-hidden="true">↑</span></a>
+  return <footer className={home ? 'rooms-footer-shell rooms-footer-shell--home' : 'rooms-footer-shell'}>
+    {faq && !home && <section id="dat-lich" className="rooms-footer-faq" aria-labelledby="rooms-footer-faq-title">
       <div className="rooms-footer-faq-intro">
         <p className="rooms-eyebrow">{faq.eyebrow}</p>
         <h2 id="rooms-footer-faq-title">{faq.title}</h2>
         <a className="rooms-button rooms-button--primary" href={faq.action.href}>{faq.action.label}<span aria-hidden="true">→</span></a>
       </div>
-      <div className="rooms-footer-questions">
-        {faq.items.map(({ question, answer, link }, index) => <details key={link.href} open={index === 0}>
-          <summary>{question}<span aria-hidden="true" /></summary>
-          <p>{answer}</p>
-          <a href={link.href}>{link.label}<span aria-hidden="true"> →</span></a>
-        </details>)}
-      </div>
+      {questions}
     </section>}
     <div className="rooms-footer">
       <section className="rooms-footer-intro" aria-labelledby="rooms-footer-brand">
@@ -209,17 +213,26 @@ export function RoomsFooter({ description, contact, phone, email, contactStatus,
       <section>
         <h2>{findTitle}</h2>
         <nav aria-label={findTitle} title={findDescription}>{links.map(link => <a key={link.href} href={link.href}>{link.label}</a>)}</nav>
+        {home && faq && <details className="rooms-footer-help">
+          <summary>{faq.title}</summary>
+          {questions}
+        </details>}
       </section>
       <section className="rooms-footer-contact" id={id}>
         <h2>{contactTitle}</h2>
         {contactStatus}
-        {phone && <a className="rooms-footer-phone" href={`tel:${phone}`}>{phone}</a>}
-        {email && <a className="rooms-footer-email" href={`mailto:${email}`}>{email}</a>}
-        {contact || (!contactStatus && <p>{contactEmpty}</p>)}
+        {phone && <>{home && <span className="rooms-footer-label">{home.phoneLabel}</span>}
+          <a className="rooms-footer-phone" href={`tel:${phone}`}>{phone}</a></>}
+        {email && <>{home && <span className="rooms-footer-label">{home.emailLabel}</span>}
+          <a className="rooms-footer-email" href={`mailto:${email}`}>{email}</a></>}
+        {contact || (!contactStatus && (!home || (!phone && !email)) && <p>{contactEmpty}</p>)}
       </section>
       <div className="rooms-footer-bottom">
         <span>© ROOMS Apartments Hanoi</span>
-        {homeLink && <a href={homeLink.href}>{homeLink.label} <span aria-hidden="true">↑</span></a>}
+        {home ? <div className="rooms-footer-bottom-links">
+          {home.bottomLinks.map(link => <a key={link.href} href={link.href}>{link.label}</a>)}
+          {backLink}
+        </div> : backLink}
       </div>
     </div>
   </footer>

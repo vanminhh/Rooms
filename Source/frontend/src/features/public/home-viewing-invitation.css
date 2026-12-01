@@ -1,0 +1,129 @@
+.rooms-theme .layout-public-home > .layout-main { padding-block-end: 0; }
+
+.home-viewing-invitation {
+  margin-inline: calc(0px - var(--page-gutter));
+  padding: clamp(40px, 3.125vw, 80px) var(--home-gutter);
+  scroll-margin-top: 6rem;
+  background-color: color-mix(in srgb, var(--rooms-text) 90%, var(--rooms-ink));
+  background-image: radial-gradient(color-mix(in srgb, var(--rooms-ink) 20%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.home-viewing-panel {
+  width: min(100%, 70vw);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 39.25%);
+  align-items: center;
+  gap: clamp(32px, 3.125vw, 80px);
+  padding: clamp(32px, 3.125vw, 80px);
+  border-radius: clamp(16px, 1.25vw, 32px);
+  background: var(--rooms-text);
+  color: var(--rooms-paper);
+}
+.home-viewing-panel .rooms-eyebrow {
+  color: color-mix(in srgb, var(--rooms-ink) 65%, white);
+  font-size: clamp(12px, .85vw, 22px);
+  letter-spacing: .08em;
+}
+.layout-public-home .home-viewing-panel h2 {
+  margin: .2em 0 .3em;
+  color: var(--rooms-paper);
+  font: 600 clamp(32px, 2.55vw, 66px)/1.18 Taviraj, Georgia, serif;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.home-viewing-intro {
+  margin: 0;
+  color: color-mix(in srgb, var(--rooms-paper) 85%, var(--rooms-ink));
+  font-size: clamp(15px, 1.07vw, 27px);
+  line-height: 1.6;
+}
+.home-viewing-channels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.35em;
+  margin-top: clamp(12px, 1.1vw, 28px);
+}
+.home-viewing-channels a {
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+  min-height: 44px;
+  color: var(--rooms-paper);
+  font-size: clamp(14px, .98vw, 25px);
+  font-weight: 600;
+  text-underline-offset: .25em;
+}
+.home-viewing-channels a:hover { text-decoration: underline; }
+.home-viewing-channels a:focus-visible { outline-color: var(--rooms-paper); }
+.home-viewing-channels svg {
+  width: 1.1em;
+  height: 1.1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.home-viewing-form {
+  min-width: 0;
+  display: grid;
+  gap: clamp(10px, .63vw, 16px);
+  align-content: center;
+  padding: clamp(20px, 1.25vw, 32px);
+  border-radius: var(--rooms-radius-card);
+  background: color-mix(in srgb, white 82%, var(--rooms-paper));
+  color: var(--rooms-text);
+}
+.layout-public-home .home-viewing-form h3 {
+  margin: 0 0 .1em;
+  color: var(--rooms-text);
+  font: 700 clamp(18px, 1.08vw, 28px)/1.4 Manrope, sans-serif;
+}
+.home-viewing-form .rooms-field-input {
+  min-width: 0;
+  min-height: clamp(44px, 2.75vw, 70px);
+  border: 1px solid var(--home-soft-line);
+  border-radius: 4px;
+  color: var(--rooms-text);
+  background-color: var(--rooms-paper);
+  font: inherit;
+}
+.home-viewing-form .rooms-field { position: relative; }
+.home-viewing-form .rooms-field-label {
+  position: absolute;
+  z-index: 1;
+  inset: 3px auto auto 17px;
+  font-size: 11px;
+  line-height: 1.2;
+  opacity: 0;
+  pointer-events: none;
+}
+.home-viewing-form .rooms-field:focus-within .rooms-field-label,
+.home-viewing-form .rooms-field:has(input:not(:placeholder-shown)) .rooms-field-label { opacity: 1; }
+.home-viewing-form input:focus,
+.home-viewing-form input:not(:placeholder-shown) { padding-block: 17px 5px; }
+.home-viewing-form input:focus::placeholder { color: transparent; }
+.home-viewing-form input::placeholder { color: var(--rooms-muted); }
+.rooms-theme .home-viewing-form .rooms-button {
+  justify-content: center;
+  width: 100%;
+  min-height: clamp(46px, 2.8vw, 72px);
+  border-radius: 4px;
+  background: var(--rooms-text);
+  color: var(--rooms-paper);
+  font-size: clamp(15px, .96vw, 24px);
+}
+.home-viewing-form :is(p, small) {
+  margin: 0;
+  font-size: clamp(13px, .85vw, 21px);
+  line-height: 1.5;
+}
+.home-viewing-form small { text-align: center; }
+@media (max-width: 1150px) {
+  .home-viewing-panel { width: min(100%, 880px); }
+}
+@media (max-width: 760px) {
+  .home-viewing-panel { grid-template-columns: 1fr; gap: 24px; padding: clamp(20px, 4vw, 30px); }
+}

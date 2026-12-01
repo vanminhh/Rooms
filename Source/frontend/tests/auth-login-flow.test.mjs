@@ -565,7 +565,9 @@ test('AUTH-T2: while booting a guarded route shows only the spinner "Đang tải
 test('AUTH-T2/AUTH-06: refresh 401 means signed out with status ready: no error block, no /auth/me call, public page works, guarded route goes to /dang-nhap?next=', async () => {
   const app = await mount('/timphong')
   await until(() => accountLinks(app).length > 0, 'header after boot')
-  assert.deepEqual(accountLinks(app), [['Đăng nhập', '/dang-nhap'], ['Đăng ký', '/dang-ky']]) // KIT-17
+  assert.deepEqual(accountLinks(app), [
+    ['Đăng nhập', '/dang-nhap'], ['Đăng ký', '/dang-ky'], ['Người thuê', '/thue'], ['Quản lý tòa', '/ql'],
+  ]) // KIT-17: the landing header also keeps the two portal entries in its account menu.
   assert.ok(app.text().includes('Một nơi ở vừa vặn giữa phố.'), app.text())
   assert.equal(find(app.container, n => n.attributes.role === 'alert').length, 0)
   assert.equal(callsTo(app, 'GET', '/auth/me').length, 0, `me is not called after a 401 refresh; calls ${JSON.stringify(app.api.calls.map(c => [c.method, c.url, c.headers.Authorization]))}`)
@@ -684,7 +686,7 @@ test('Q4-A: unknown paths show "Không tìm thấy trang" inside PublicLayout an
 test('Q4-A/UI-20: "/timphong" (UI-11, owner 29/11/2026) shows the approved hero title and introduction, "/phong" is the real search page (CP-3, empty state "Không có phòng phù hợp" from the default empty mock, not the old "Đang làm" placeholder); the 404 link "Về trang chủ" goes to "/timphong" without a second refresh', async () => {
   const home = await mount('/timphong')
   await until(() => home.text().includes('Một nơi ở vừa vặn giữa phố.'), '/timphong')
-  assert.ok(home.text().includes('Khám phá phòng thuê tại Hà Nội với thông tin rõ ràng về giá, diện tích và tiện ích.'))
+  assert.ok(home.text().includes('Khám phá phòng thuê mini tiện nghi'))
   await home.stop()
   const rooms = await mount('/phong')
   await until(() => rooms.text().includes('Tìm phòng') && rooms.text().includes('Không có phòng phù hợp'), '/phong')
