@@ -16,7 +16,7 @@ const roles = new Map<number, Role>([[1, 'BOSS'], [2, 'MANAGER'], [3, 'TENANT'],
 function initialState() {
   return {
     users: new Map([...roles].map(([id, role]) => [id, { id, role, isActive: true, mustChangePassword: false,
-      passwordHash: `test-only-password-hash-${id}`, fullName: 'Mutable account profile name', phone: `090000000${id}`, email: null }])),
+      passwordHash: `test-only-password-hash-${id}`, fullName: role === 'BOSS' ? 'Phạm Minh Đức' : 'Mutable account profile name', phone: `090000000${id}`, email: null }])),
     buildings: new Map<number, any>([
       [7, { id: 7, managerId: 2, isActive: true, code: 'CG01', name: 'Tòa Cầu Giấy', address: '12 Phố A', ward: 'Dịch Vọng', district: 'Cầu Giấy' }],
       [8, { id: 8, managerId: 6, isActive: true, code: 'DD01', name: 'Tòa Đống Đa' }],
@@ -69,13 +69,17 @@ describe('BE-P3-18 / CON-16 / CON-22: contract scans and printable documents ove
   const row = () => {
     const building = state.buildings.get(state.contract.buildingId);
     return { ...state.contract, building: { ...building, manager: state.users.get(building.managerId) ?? null },
-      tenant: state.users.get(state.contract.tenantId), room: { id: 30, code: 'P301' },
+      tenant: state.users.get(state.contract.tenantId), room: { id: 30, code: 'P301', areaM2: '25.5' },
       occupants: state.occupants, vehicles: [], services: [], invoices: [],
     };
   };
   const lookup = async ({ where, select }: any) => matches(state.contract, where) ? project(row(), select) : null;
   const db: any = {
-    user: { findUnique: vi.fn(async ({ where }: any) => state.users.get(where.id) ?? null) },
+    user: {
+      findUnique: vi.fn(async ({ where }: any) => state.users.get(where.id) ?? null),
+      findFirst: vi.fn(async ({ where, select }: any) => project([...state.users.values()].sort((a, b) => a.id - b.id)
+        .find(user => matches(user, where)) ?? null, select)),
+    },
     building: { findMany: vi.fn(async ({ where }: any) => [...state.buildings.values()]
       .filter(building => matches(building, where)).map(building => ({ id: building.id }))) },
     contract: {
@@ -201,13 +205,14 @@ describe('BE-P3-18 / CON-16 / CON-22: contract scans and printable documents ove
     const result = await get(path, path.startsWith('/me/') ? 4 : 2);
     expect(result.status).toBe(200);
     expect(result.headers['cache-control']).toBe('no-store');
-    expect(result.body.data.isDraft).toBe(true);
+    expect(result.body.data.isDraft).toBe(false);
     const content = result.body.data.content;
-    expect(content.startsWith(DRAFT_LABEL)).toBe(true);
-    for (const value of ['Nguyễn Văn An trên hợp đồng', '0912345678', '02/01/1995', '31/01/2027', '29/04/2027', '2.500.000 đ', '6789', '12 Phố A']) {
+    expect(content).not.toContain(DRAFT_LABEL);
+    for (const value of ['= HỢP ĐỒNG THUÊ NHÀ', 'Ông/Bà: Phạm Minh Đức', 'Ông/Bà: Nguyễn Văn An trên hợp đồng', 'Hà Nội, ngày 02/11/2026',
+      'từ ngày 31/01/2027 đến ngày 29/04/2027', '2.500.000 đ (bằng chữ: Hai triệu năm trăm nghìn đồng)', '25,5 m2', '12 Phố A, Dịch Vọng, Cầu Giấy']) {
       expect(content).toContain(value);
     }
-    for (const privateValue of ['Mutable account profile name', PRIVATE_SCAN, PRIVATE_CIPHERTEXT, FULL_ID_NUMBER, 'private-id-front', 'private-id-back', '2222', 'test-only-password-hash']) {
+    for (const privateValue of ['Mutable account profile name', '6789', PRIVATE_SCAN, PRIVATE_CIPHERTEXT, FULL_ID_NUMBER, 'private-id-front', 'private-id-back', '2222', 'test-only-password-hash']) {
       expect(content).not.toContain(privateValue);
     }
     const printQuery = db.contract.findUniqueOrThrow.mock.calls[0][0];
@@ -217,6 +222,25 @@ describe('BE-P3-18 / CON-16 / CON-22: contract scans and printable documents ove
     expect(printQuery.select.occupants.select).not.toHaveProperty('idNumberEnc');
     expect(printQuery.select.occupants.select).not.toHaveProperty('idPhotoFrontAssetId');
     expect(state.audits).toEqual([]);
+  });
+
+  it.each([
+    ['2026-11-30T17:30:00Z', '01/12/2026'], [null, '..../..../........'],
+  ] as const)('CON-22: signed_at %s prints the Hà Nội signing date %s', async (signedAt, printed) => {
+    (state.contract as any).signedAt = signedAt === null ? null : new Date(signedAt);
+    state.template = { content: '{{contract.signedDate}}', isDraft: false };
+    const result = await get('/contracts/42/print');
+    expect(result.status).toBe(200);
+    expect(result.body.data.content).toBe(printed);
+  });
+
+  it('CON-22: without an active Boss the landlord name is a blank line, and zero deposit reads "Không đồng"', async () => {
+    state.users.get(1)!.isActive = false;
+    state.contract.deposit = 0;
+    state.template = { content: '{{landlord.fullName}} / {{contract.depositInWords}} / {{room.areaM2}}', isDraft: false };
+    const result = await get('/contracts/42/print');
+    expect(result.status).toBe(200);
+    expect(result.body.data.content).toBe('................................ / Không đồng / 25,5');
   });
 
   it('CON-22: an approved template fills stable snapshots even when the current tenant account changed', async () => {

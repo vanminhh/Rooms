@@ -13,11 +13,11 @@ export function RequireAuth({ allow }: { allow: readonly Role[] | 'any' }) {
   const language = /^\/ql(\/|$)/.test(location.pathname) ? 'vi' : lang
 
   if (status === 'loading') {
-    return <div className="rooms-theme layout-startup" data-functional=""><Spinner block label={translate('auth.loading', undefined, language)} /></div>
+    return <div className="rooms-theme layout-startup" data-rooms-ui="" data-functional=""><Spinner block label={translate('auth.loading', undefined, language)} /></div>
   }
   if (status === 'error') {
     return (
-      <div className="rooms-theme layout-startup" data-functional="">
+      <div className="rooms-theme layout-startup" data-rooms-ui="" data-functional="">
         <p role="alert">{translate('auth.sessionError', undefined, language)}</p>
         <RoomsButton onClick={retry}>{translate('common.retry', undefined, language)}</RoomsButton>
       </div>

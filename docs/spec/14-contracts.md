@@ -81,7 +81,7 @@ stateDiagram-v2
 
 ## Print
 
-- **CON-22** The contract is printed, not generated as a PDF (D-36). `GET /contracts/:id/print` (staff in scope) and `GET /me/contracts/:id/print` (the tenant) return the filled `settings.contract_template` (placeholders such as `{{tenant.fullName}}`, `{{room.code}}`, `{{contract.rent}}`, money as `2.500.000 đ`, dates `dd/mm/yyyy`; CCCD as last 4 digits only); the FE shows it as a print page and the user prints or saves it as PDF. While the template is the draft (Q-15) the page shows "BẢN NHÁP – chưa dùng để ký".
+- **CON-22** The contract is printed, not generated as a PDF (D-36). `GET /contracts/:id/print` (staff in scope) and `GET /me/contracts/:id/print` (the tenant) return the filled `settings.contract_template` (placeholders such as `{{tenant.fullName}}`, `{{room.code}}`, `{{contract.rent}}`, money as `2.500.000 đ`, dates `dd/mm/yyyy`; CCCD as last 4 digits only); the FE shows it as a print page and the user prints or saves it as PDF. The built-in template is the owner's real form (Q-15 closed 01/12/2026, placeholders and line markers in [20-reports-audit-settings.md](20-reports-audit-settings.md)); while a saved template is marked draft the page shows "BẢN NHÁP – chưa dùng để ký".
 
 ## API
 

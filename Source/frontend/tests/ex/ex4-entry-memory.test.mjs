@@ -52,7 +52,7 @@ test('UI-11 (owner 29/11/2026): / is always the entry screen, "Tìm phòng" goes
     const header = find(app.container, n => n.tagName === 'HEADER')[0]
     const nav = find(header, n => n.tagName === 'NAV')[0]
     assert.deepEqual(find(nav, n => n.tagName === 'A' || n.tagName === 'BUTTON').map(n => [n.textContent, n.attributes.href ?? n.attributes['aria-haspopup']]), [
-      ['Tìm phòng', '/phong'], ['Khu vực & Tòa nhà', '/khu-vuc'], ['Mô hình 3D', 'dialog'], ['Đặt lịch xem', '/phong'], ['Liên hệ', '#lien-he'],
+      ['Tìm phòng', '/phong'], ['Khu vực & Tòa nhà', '/khu-vuc'], ['Mô hình 3D', '#mo-hinh-3d'], ['Đặt lịch xem', '/phong'], ['Liên hệ', '#lien-he'],
     ])
     assert.equal(find(header, n => n.tagName === 'A' && n.textContent === 'Lên lịch xem')[0].attributes.href, '/phong')
     const manager = find(header, n => n.tagName === 'A' && n.textContent === 'Quản lý tòa')[0]

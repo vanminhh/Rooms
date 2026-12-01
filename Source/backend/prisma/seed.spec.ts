@@ -803,10 +803,13 @@ describe('BE-LOGIN-06: seed (in-memory Prisma)', { timeout: 120_000 }, () => {
         'bankBin',
         'bankName',
       ]);
-      expect(setting('contract_template').value).toEqual(expect.any(String));
-      expect(setting('contract_template').value).toContain('BẢN NHÁP – chưa dùng để ký');
-      expect(setting('contract_template').value).toContain('{{tenant.fullName}}');
-      expect(setting('contract_template').value).toContain('{{contract.rent}}');
+      // Q-15 closed (owner 01/12/2026): seed stores the real contract form as official.
+      const template = setting('contract_template').value as { content: string; isDraft: boolean };
+      expect(template.isDraft).toBe(false);
+      expect(template.content).toContain('HỢP ĐỒNG THUÊ NHÀ');
+      expect(template.content).not.toContain('BẢN NHÁP');
+      expect(template.content).toContain('{{tenant.fullName}}');
+      expect(template.content).toContain('{{contract.rentInWords}}');
       expect(db.t.setting.every((s) => s.updatedById === boss.id)).toBe(true);
     });
   });

@@ -26,6 +26,8 @@
 .rooms-theme :is(button, select, input) { font: inherit; }
 .rooms-theme button { cursor: pointer; touch-action: manipulation; }
 .rooms-theme a { color: inherit; text-decoration: none; }
+/* Plain text links in page content (no class) change color on hover so they read as clickable (owner: no underline). */
+.rooms-theme main a:not([class]) { transition: color .15s var(--rooms-ease-out); }
 @media (forced-colors: none) {
   :root[data-pointer-focus] { --rooms-focus-width: 0px; }
 }
@@ -223,6 +225,7 @@
   .rooms-button--sand:hover:not(:disabled) { background: #e4d6b6; }
   .rooms-button--outline:hover:not(:disabled), .rooms-quote-controls button:hover { background: #153d360d; }
   .rooms-nav a:hover { border-color: var(--rooms-gold); }
+  .rooms-theme main a:not([class]):hover { color: var(--rooms-gold-text); }
 }
 @media (hover: none), (pointer: coarse) {
   .rooms-room, .rooms-room > img, .rooms-plan path { transition: none; }

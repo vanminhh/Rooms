@@ -1,7 +1,7 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { FormError, IllustrationLabel, RoomsButton, SectionHeading, Spinner } from '../../components'
-import { formatMoney } from '../../shared/formatters'
+import { usePublicMoney } from './display-currency'
 import { useI18n } from '../../shared/i18n'
 import { listAreaBuildings } from './area-buildings'
 import type { PublicBuildingDetail, PublicLocation } from './api'
@@ -17,6 +17,7 @@ function AreaCard({ location, buildings, count }: {
   count: number | undefined
 }) {
   const { t } = useI18n()
+  const { formatMoney } = usePublicMoney()
   const district = location.name
   const singleBuilding = buildings.length === 1 ? buildings[0] : undefined
   const rooms = buildings.flatMap(building => building.rooms)

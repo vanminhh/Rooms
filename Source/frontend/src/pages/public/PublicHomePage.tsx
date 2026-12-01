@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, useLocation, useNavigate, useOutletContext } from 'react-router'
-import { IllustrationLabel, RoomSearch, SectionHeading } from '../../components'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { IllustrationLabel, RoomSearch } from '../../components'
 import type { RoomSearchValues } from '../../components'
-import { getPublicFilters, listFeaturedRooms, listPublicLocations, listPublicRooms, publicQueryKeys } from '../../features/public/api'
-import { ListState } from '../../features/public/ListState'
+import { getPublicFilters, listPublicLocations, listPublicRooms, publicQueryKeys } from '../../features/public/api'
 import { HomeBuildingAreas } from '../../features/public/HomeBuildingAreas'
+import { HomeModelExplorer } from '../../features/public/HomeModelExplorer'
 import { HomeResidentStories } from '../../features/public/HomeResidentStories'
+import { HomeVacantRooms } from '../../features/public/HomeVacantRooms'
 import { HomeViewingInvitation } from '../../features/public/HomeViewingInvitation'
-import { RoomCard } from '../../features/public/RoomCard'
-import { formatMoney } from '../../shared/formatters'
+import { usePublicMoney } from '../../features/public/display-currency'
 import { useI18n } from '../../shared/i18n'
 import '../../features/public/home-lower.css'
 import '../../features/public/home-search-stitch.css'
@@ -46,20 +46,21 @@ function roomsSearch({ district, maxPrice, roomType }: RoomSearchValues): string
 }
 
 export function PublicHomePage() {
+  const { formatMoney } = usePublicMoney()
   const { lang, t } = useI18n()
   const navigate = useNavigate()
-  const homeActions = useOutletContext<{ openHomeModel(): void } | null>()
   // AUTH-22: after deleting the account the visitor lands here with a notice.
   const deleted = (useLocation().state as { notice?: string } | null)?.notice === 'account-deleted'
   const budgets = [2_000_000, 3_000_000, 4_000_000, 5_000_000].map(value => ({ value: String(value), label: t('home.budget.upTo', { amount: formatMoney(value) }) }))
   budgets.push({ value: '5000000+', label: t('home.budget.from', { amount: formatMoney(5_000_000) }) })
-  const featured = useQuery({ queryKey: [...publicQueryKeys.featured, lang], queryFn: listFeaturedRooms })
+  const firstPage = { page: 1, limit: 3 }
+  const listings = useQuery({ queryKey: [...publicQueryKeys.rooms(firstPage), lang], queryFn: () => listPublicRooms(firstPage) })
   const locations = useQuery({ queryKey: [...publicQueryKeys.locations, lang], queryFn: listPublicLocations })
   const catalog = useQuery({ queryKey: [...publicQueryKeys.filters, lang], queryFn: getPublicFilters })
   const availableRoomCount = locations.data?.reduce((sum, item) => sum + item.roomCount, 0)
   const districtCount = locations.data?.length
   const wardCount = locations.data?.reduce((sum, item) => sum + item.wards.length, 0)
-  const spotlight = featured.data?.[0]
+  const spotlight = listings.data?.data[0]
   const spotlightFilter = { buildingId: spotlight?.buildingId, limit: 1 }
   const vacancies = useQuery({
     queryKey: [...publicQueryKeys.rooms(spotlightFilter), lang],
@@ -77,11 +78,11 @@ export function PublicHomePage() {
           <p className="public-hero-intro">{t('home.hero.intro')}</p>
           <div className="home-hero-actions">
             <Link className="public-hero-link" to="/phong">{t('home.findVacant')} <span aria-hidden="true">→</span></Link>
-            <button type="button" className="home-hero-model" aria-haspopup="dialog" onClick={() => homeActions?.openHomeModel()}>
+            <a className="home-hero-model" href="#mo-hinh-3d">
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
                 <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9" />
               </svg>{t('home.hero.model')}
-            </button>
+            </a>
           </div>
           <dl className="public-hero-stats" aria-label={t('home.stats.label')}>
             <div><dt>{statValue(availableRoomCount)}</dt><dd>{t('home.stats.rooms')}</dd></div>
@@ -139,18 +140,8 @@ export function PublicHomePage() {
       </div>
     </section>
 
-    <section className="public-section public-featured" aria-label={t('home.featured.label')}>
-      <SectionHeading eyebrow={t('home.featured.eyebrow')} description={t('home.featured.description')}>{t('home.featured.label')}</SectionHeading>
-      <p className="public-section-link"><Link to="/phong">{t('home.featured.all')}</Link></p>
-      <ListState status={featured.status} error={featured.error} isEmpty={!featured.data?.length}
-        loadingLabel={t('rooms.list.loading')} emptyTitle={t('rooms.list.noVacancy')}
-        emptyHint={<Link to="/phong">{t('home.featured.all')}</Link>} onRetry={() => void featured.refetch()}>
-        <div className="public-grid">
-          {featured.data?.map(room => <RoomCard key={room.id} room={room} ctaLabel={t('home.featured.viewing')} />)}
-        </div>
-      </ListState>
-    </section>
-
+    <HomeModelExplorer />
+    <HomeVacantRooms />
     <HomeBuildingAreas locations={locations} />
 
     <section id="quy-trinh-thue" className="public-process" aria-labelledby="public-process-title">

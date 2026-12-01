@@ -1,10 +1,10 @@
 import { Outlet, useLocation, useNavigate } from 'react-router'
-import { useState } from 'react'
 import '../components'
 import type { RoomsNavItem } from '../components/Navigation'
 import type { EntryChoice } from '../features/public/entry-choice'
-import { AccountMenu, EditDialog, RoomsFooter, RoomsHeader } from '../components'
+import { AccountMenu, RoomsFooter, RoomsHeader } from '../components'
 import { EntryScreen } from '../features/public/EntryScreen'
+import { DisplayPreferences } from '../features/public/DisplayPreferences'
 import { publicBuildingLocations } from '../features/public/building-locations'
 import { saveEntryChoice } from '../features/public/entry-choice'
 import { useAuth } from '../app/auth-context'
@@ -19,22 +19,21 @@ import './layouts.css'
 export function PublicLayout() {
   const { status, user } = useAuth()
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   // UI-11 (owner 29/11/2026): / is always the entry screen; the find-room home is /timphong, so Back reaches the screen again.
   const showEntry = pathname === '/'
   const isPublicHome = pathname === '/timphong' || pathname === '/timphong/'
-  const [modelOpen, setModelOpen] = useState(false)
-  if (modelOpen && !isPublicHome) setModelOpen(false)
-  const openHomeModel = () => setModelOpen(true)
+  const isRoomDetail = /^\/phong\/\d+\/?$/.test(pathname)
+  const isServices = pathname === '/dich-vu' || pathname === '/dich-vu/'
+  const showcaseHeader = !showEntry
   const contact = usePublicContact()
-  const { lang, setLang, t } = useI18n()
+  const { t } = useI18n()
   const { signOut, signingOut } = useSignOut()
   const remember = (picked: EntryChoice) => saveEntryChoice(picked)
   const portalLinks = [
     { label: t('nav.tenantEntry'), href: '/thue', onSelect: () => remember('/thue') },
     { label: t('nav.staffEntry'), href: '/ql', onSelect: () => remember('/ql') },
   ]
-  const switchLanguage = () => setLang(lang === 'vi' ? 'en' : 'vi')
   // KIT-17 (owner 01/12/2026): the corner account button replaces the single "Đăng nhập" / "Đăng ký" / "Trang của tôi" link of UI-11.
   const accountItems = user
     ? [
@@ -43,12 +42,11 @@ export function PublicLayout() {
       { label: t('nav.signOut'), disabled: signingOut, onSelect: () => void signOut() },
     ]
     : [{ label: t('nav.login'), href: '/dang-nhap' }, { label: t('auth.register'), href: '/dang-ky' }]
-  const links: RoomsNavItem[] = isPublicHome ? [
+  const links: RoomsNavItem[] = showcaseHeader ? [
     { label: t('nav.findRoom'), href: '/phong' },
     { label: t('home.header.areas'), href: '/khu-vuc' },
-    { label: t('home.header.model'), href: '', action: true, popup: 'dialog', onSelect: openHomeModel },
-    { label: t('home.header.book'), href: '/phong' },
-    { label: t('nav.contact'), href: '#lien-he' },
+    { label: t('services.title'), href: '/dich-vu' },
+    { label: t('nav.contact'), href: `${pathname}#lien-he` },
   ] : [
     { choice: 'entry', label: t('nav.findRoom'), links: [
       { label: t('nav.findRoom'), href: '/timphong', onSelect: () => remember('/') },
@@ -56,21 +54,19 @@ export function PublicLayout() {
     ] },
     { label: t('nav.area'), href: '/khu-vuc' },
     { label: t('nav.contact'), href: '#lien-he' },
-    { label: t(lang === 'vi' ? 'nav.vietnamese' : 'nav.english'), href: '', action: true, onSelect: switchLanguage },
   ]
 
-  return <div className="rooms-theme" data-functional={isPublicHome || pathname === '/khu-vuc' ? undefined : ''} onClick={event => handleInternalLinkClick(event, navigate)}>
-    <div className={isPublicHome ? 'layout-public layout-site layout-public-home' : 'layout-public layout-site'} inert={showEntry}>
+  return <div className="rooms-theme" data-rooms-ui={showEntry ? undefined : ''} data-functional={isPublicHome || pathname === '/khu-vuc' || isRoomDetail || isServices ? undefined : ''} onClick={event => handleInternalLinkClick(event, navigate)}>
+    <div className={isPublicHome ? 'layout-public layout-site layout-public-home' : isRoomDetail ? 'layout-public layout-site layout-public-room' : showcaseHeader ? 'layout-public layout-site layout-public-reference' : 'layout-public layout-site'} inert={showEntry}>
     <RoomsHeader
-      key={isPublicHome ? 'home' : 'public'}
+      key={showcaseHeader ? 'showcase' : 'public'}
       homeHref="/timphong"
-      currentPath={pathname}
+      currentPath={(isRoomDetail && !hash ? '/phong' : pathname) + hash}
       links={links}
-      action={isPublicHome && <a className="rooms-header-cta" href="/phong">{t('home.header.schedule')}</a>}
-      account={status === 'loading' ? undefined : <AccountMenu label={t('nav.account')} showLabel={isPublicHome}
-        items={isPublicHome ? [...accountItems, ...portalLinks, {
-          label: t(lang === 'vi' ? 'nav.english' : 'nav.vietnamese'), onSelect: switchLanguage,
-        }] : accountItems} />}
+      action={showcaseHeader && <a className="rooms-header-cta" href="/timphong#dat-lich"
+        aria-current={isPublicHome && hash === '#dat-lich' ? 'location' : undefined}>{t('home.header.consult')}</a>}
+      account={<><DisplayPreferences />{status !== 'loading' && <AccountMenu label={t('nav.account')} showLabel={showcaseHeader}
+        items={showcaseHeader ? [...accountItems, ...portalLinks] : accountItems} />}</>}
       logoSrc="/images/rooms-logo.webp"
       homeLabel={t('nav.homeLabel')}
       closeLabel={t('nav.close')}
@@ -78,16 +74,13 @@ export function PublicLayout() {
       mainNavLabel={t('nav.main')}
       exploreLabel={t('nav.explore')}
     />
-    <main className="layout-main"><Outlet context={isPublicHome ? { openHomeModel } : undefined} /></main>
-    {isPublicHome && modelOpen && <EditDialog title={t('home.hero.modelSoonTitle')} closeLabel={t('nav.close')} onClose={() => setModelOpen(false)}>
-      <p>{t('home.hero.modelSoonBody')}</p>
-    </EditDialog>}
-    <RoomsFooter id="lien-he" description={t(isPublicHome ? 'footer.home.description' : 'footer.description')} phone={contact.data?.phone} contact={[contact.data?.zaloUrl, contact.data?.facebookUrl, contact.data?.instagramUrl, contact.data?.tiktokUrl].some(url => url?.startsWith('https://')) ? <ContactInfo contact={contact.data ?? null} socialOnly /> : null}
-      home={isPublicHome ? {
+    <main className="layout-main"><Outlet /></main>
+    <RoomsFooter id="lien-he" description={t(showcaseHeader ? 'footer.home.description' : 'footer.description')} phone={contact.data?.phone} contact={[contact.data?.zaloUrl, contact.data?.facebookUrl, contact.data?.instagramUrl, contact.data?.tiktokUrl].some(url => url?.startsWith('https://')) ? <ContactInfo contact={contact.data ?? null} socialOnly /> : null}
+      home={showcaseHeader ? {
         phoneLabel: t('footer.home.phone'), emailLabel: t('footer.home.email'),
         bottomLinks: [
-          { label: t('footer.home.process'), href: '#quy-trinh-thue' },
-          { label: t('home.header.schedule'), href: '#dat-lich' },
+          { label: t('footer.home.process'), href: isPublicHome ? '#quy-trinh-thue' : '/timphong#quy-trinh-thue' },
+          { label: t('home.header.schedule'), href: isPublicHome ? '#dat-lich' : '/timphong#dat-lich' },
         ],
       } : undefined}
       faq={{
@@ -99,16 +92,17 @@ export function PublicLayout() {
           { question: t('footer.faq.invoice'), answer: t('footer.faq.invoiceAnswer'), link: { label: t('footer.faq.openInvoices'), href: '/thue/hoa-don' } },
         ],
       }}
-      findTitle={t(isPublicHome ? 'footer.home.services' : 'footer.quickLinks')}
+      findTitle={t(showcaseHeader ? 'footer.home.services' : 'footer.quickLinks')}
       links={[
-        ...(isPublicHome ? [{ label: t('footer.viewRooms'), href: '/phong' }] : []),
+        ...(showcaseHeader ? [{ label: t('footer.viewRooms'), href: '/phong' }] : []),
+        ...(showcaseHeader ? [{ label: t('services.title'), href: '/dich-vu' }] : []),
         { label: t('footer.appointments'), href: '/toi' },
         { label: t('footer.tenantPortal'), href: '/thue' },
         ...(status === 'loading' ? [] : [user
           ? { label: t('nav.account'), href: homeOf(user.role) + '/tai-khoan' }
           : { label: t('footer.signIn'), href: '/dang-nhap' }]),
       ]}
-      areaTitle={t(isPublicHome ? 'footer.home.areas' : 'footer.addresses')}
+      areaTitle={t(showcaseHeader ? 'footer.home.areas' : 'footer.addresses')}
       bottomLocation={publicBuildingLocations.map(building => ({
         label: t(building.addressKey), href: '/phong?' + new URLSearchParams({ district: building.name }),
       }))}
@@ -117,7 +111,7 @@ export function PublicLayout() {
       email={publicContactEmail}
       contactStatus={contact.isPending ? <span role="status">{t('home.contact.loading')}</span>
         : contact.isError ? <span role="alert">{t('home.contact.error')} <button type="button" onClick={() => void contact.refetch()}>{t('common.retry')}</button></span> : undefined}
-      contactTitle={t(isPublicHome ? 'footer.home.support' : 'footer.support')} contactEmpty={t('footer.contactEmpty')} />
+      contactTitle={t(showcaseHeader ? 'footer.home.support' : 'footer.support')} contactEmpty={t('footer.contactEmpty')} />
     </div>
     {showEntry && <EntryScreen videoSrc="/videos/rooms-entry.mp4" onChoose={remember} />}
   </div>

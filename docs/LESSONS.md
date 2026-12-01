@@ -199,3 +199,9 @@ Read this before the first task of any part. Each line is a mistake that really 
 - When changing public page margins, measure the logo, first content block and right edge on authenticated guest and tenant routes too. They use separate layout roots (UI-07, UI-13, KIT-16).
 - `listPath` always adds `page=1&limit=20`; for a GET that is not a paged list (its DTO has no page/limit, and `forbidNonWhitelisted` is on) build the URL with `URLSearchParams` like `getContractDates`, and assert the exact query in the FE test. Mocked FE and BE tests each passed while the real call would answer 400 [CON-23 review, 01/12/2026].
 - When a write rejects a room because its availability or approved price changed, refresh both the staff room picker and the selected room details (CON-02).
+- When patching Unicode JSX on Windows, anchor edits to stable identifiers and read the exact source before matching localized text or arrow glyphs (UI-21 room popup, 01/12/2026).
+- In repeatable inventory scripts, resume missing gallery positions after partial uploads and apply pending/future proposal superseding to rate plans as well as room prices (UI-21, PRC-04/08, 01/12/2026).
+- Scope shared visual updates to explicit layout markers and verify entry source files against HEAD when the owner excludes entry from a site-wide redesign (UI-21, 01/12/2026).
+- Reuse the existing typed illustration translation key when adding public photo cards, and verify the key before starting the build (UI-21 services, 01/12/2026).
+- Do not emit `\n` or `\u00a0` through a heredoc into a JS template literal (it becomes a real newline/char); use the Edit tool. The FE test DOM has no `classList`/`className`, read `node.attributes.class` (CON-22, 01/12/2026).
+- When loopback sockets are denied, exercise Nest/Express through an in-process HTTP transport; mark IncomingMessage.complete before ending its stream so body-bearing requests are not treated as aborted (SVC-01/05).

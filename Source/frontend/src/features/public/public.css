@@ -56,12 +56,9 @@
   .rooms-theme .public-filter-actions { grid-column: 1 / -1; }
 }
 
-.rooms-theme .public-featured { background-color: #f7f5ef; }
-.rooms-theme .public-featured h2 { color: var(--rooms-text); }
-.rooms-theme .public-featured .rooms-section-description { color: var(--rooms-text); }
 .rooms-theme .public-section-link a { color: var(--rooms-text); }
 .rooms-theme .public-room-card { background-color: #9caf88; }
-.rooms-theme .public-room-card, .rooms-theme .public-featured .public-room-facts { border-color: #f7f5ef; }
+.rooms-theme .public-room-card { border-color: #f7f5ef; }
 .rooms-theme .public-room-card h3 { color: var(--rooms-text); }
 .rooms-theme .public-room-card p { color: var(--rooms-text); }
 .rooms-theme .public-room-facts dt { color: var(--rooms-text); }

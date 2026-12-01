@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react'
 import { Link } from 'react-router'
 import { FormError, RoomsButton, Spinner, TextField } from '../../components'
-import { formatMoney } from '../../shared/formatters'
+import { usePublicMoney } from './display-currency'
 import { useI18n } from '../../shared/i18n'
 import { getPublicRoom, publicQueryKeys } from './api'
 import type { PublicRoomDetail } from './api'
@@ -23,6 +23,7 @@ type ImageErrorKey = 'chat.imageType' | 'chat.imageTooBig' | 'chat.imageBad'
 
 // CHAT-10: a room the bot linked, from the same public query the room page uses (shared cache). No card if it fails.
 function ChatRoomCard({ roomId }: { roomId: number }) {
+  const { formatMoney } = usePublicMoney()
   const { lang, t } = useI18n()
   const room = useQuery({ queryKey: [...publicQueryKeys.room(roomId), lang], queryFn: () => getPublicRoom(roomId), retry: false })
   if (!room.data) return null

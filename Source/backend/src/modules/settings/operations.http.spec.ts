@@ -50,13 +50,18 @@ describe('BE-P5-26 settings and consumption HTTP', () => {
     for (const [key, value] of [
       ['webhook', {}], ['unknown', {}], ['bank_account', { bankBin: '970436' }],
       ['email_templates', { emailCode: { vi: { subject: 'Code', text: 'Missing placeholder' } } }],
-      ['contract_template', { content: 'x', isDraft: false }], ['contract_template', '{{tenant.password}}'],
+      ['contract_template', { content: 'x', isDraft: 'false' }], ['contract_template', { content: 'x', isDraft: false, extra: 1 }],
+      ['contract_template', { content: '', isDraft: false }], ['contract_template', '{{tenant.password}}'],
       ['default_contact', { facebookUrl: 'javascript:alert(1)' }],
     ]) await api('patch', 'settings', boss).send({ key, value }).expect(400);
     expect(upsert).not.toHaveBeenCalled();
     await api('patch', 'settings', boss).send({ key: 'bank_account', value: { ...bank, accountNo: '5678' } }).expect(200);
     expect(audit).toHaveBeenCalledWith({ data: expect.objectContaining({ action: 'settings.change',
       before: { key: 'bank_account', value: bank }, after: { key: 'bank_account', value: { ...bank, accountNo: '5678' } } }) });
+    // CON-22 / Q-15: the Boss can save the contract template as the official (non-draft) form.
+    const official = { content: 'Hợp đồng {{contract.code}} – {{landlord.fullName}}', isDraft: false };
+    await api('patch', 'settings', boss).send({ key: 'contract_template', value: official }).expect(200);
+    expect(upsert).toHaveBeenLastCalledWith(expect.objectContaining({ update: expect.objectContaining({ value: official }) }));
   });
   it('scopes consumption to the caller and returns measured units for the available periods', async () => {
     await api('get', 'me/consumption', manager).expect(403);

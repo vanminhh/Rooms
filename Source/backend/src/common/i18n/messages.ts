@@ -2,6 +2,7 @@ import { ERRORS, ErrorCode } from '../errors/error-code.js';
 import type { Lang } from './locale.js';
 
 export const ERRORS_EN: Record<ErrorCode, string> = {
+  SERVICE_ROOM_PHONE_MISMATCH: 'The phone number does not match this room',
   VALIDATION_FAILED: 'Invalid input',
   UNAUTHENTICATED: 'Please sign in to continue',
   PASSWORD_CHANGE_REQUIRED: 'Please change your password to continue',

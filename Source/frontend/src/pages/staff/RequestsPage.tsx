@@ -1,4 +1,6 @@
 import { useStaffText } from '../../shared/i18n/staff'
+import { useI18n } from '../../shared/i18n'
+import { ServiceInquiriesPanel } from '../../features/requests/ServiceInquiriesPanel'
 import { useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth, authScopeKey } from '../../app/auth-context'
@@ -16,17 +18,24 @@ const columns: { title: string; statuses: RequestStatus[] }[] = [
   { title: 'Hoàn thành', statuses: ['APPROVED', 'RESOLVED', 'CLOSED', 'REJECTED', 'CANCELLED'] },
 ]
 export function RequestsPage() {
+  const { t } = useI18n()
   const tr = useStaffText()
   const { user } = useAuth()
   const { selectedBuildingId } = useBuildingSelection()
   const buildingId = buildingIdQuery(selectedBuildingId)
   const [params, setParams] = useSearchParams()
+  const serviceGroup = params.get('group') === 'services'
+  const groupTabs = <div className="request-group-tabs" role="group" aria-label={t('services.inquiry.tab')}>
+    <RoomsButton variant={serviceGroup ? 'outline' : 'primary'} aria-pressed={!serviceGroup} onClick={() => setParams({})}>{t('services.inquiry.otherTab')}</RoomsButton>
+    <RoomsButton variant={serviceGroup ? 'primary' : 'outline'} aria-pressed={serviceGroup} onClick={() => setParams({ group: 'services' })}>{t('services.inquiry.tab')}</RoomsButton>
+  </div>
   const type = params.get('type') ?? ''
   const status = params.get('status') ?? ''
   const requestedPage = Number(params.get('page'))
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
   const focus = Number(params.get('requestId'))
   const query = useQuery({
+    enabled: !serviceGroup,
     queryKey: ['requests', authScopeKey(user), buildingId, type, status, page, focus],
     queryFn: async ({ signal }) => {
       const filters = { buildingId, type: Object.hasOwn(requestTypes, type) ? type : undefined, status: Object.hasOwn(requestStatuses, status) ? status : undefined }
@@ -47,7 +56,9 @@ export function RequestsPage() {
     setParams(next)
   }
   const data = query.data
+  if (serviceGroup) return <div className="requests-page"><SectionHeading>{t('services.inquiry.tab')}</SectionHeading>{groupTabs}<ServiceInquiriesPanel /></div>
   return <div className="requests-page"><SectionHeading>{tr("Yêu cầu")}</SectionHeading>
+    {groupTabs}
     <div className="requests-filters staff-picker">
       <SelectField label={tr("Loại yêu cầu")} value={type} onChange={e => change('type', e.target.value)}>
         <option value="">{tr("Tất cả loại")}</option>

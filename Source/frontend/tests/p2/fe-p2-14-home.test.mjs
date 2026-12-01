@@ -1,12 +1,12 @@
 // CP-2 (FE-P2-14): src/pages/public/PublicHomePage.tsx (+ PlaceholderPage.tsx wrapper, A-2).
-// Spec/PLAN: PUB-01 (/public/featured-rooms), BLD-05 + ROOM-05 (/public/locations), UI-01/03/08; D-2, D-4.
+// Spec/PLAN: PUB-01 (/public/rooms), BLD-05 + ROOM-05 (/public/locations), UI-01/03/08; D-2, D-4.
 // (PublicLayout's "Tìm phòng" menu, D-5, is already covered by tests/auth-login-flow.test.mjs; not repeated here.)
 //
 // Outside edges faked: `fetch` (fakeFetch, outside edge) and the fake DOM (public-dom.mjs; Node has no real
 // DOM, no jsdom installed). public-dom.mjs's FakeFormData shim is also an outside-edge fake: Node's own
 // FormData only supports the no-argument constructor, not the HTML-spec `new FormData(form)` overload that
 // RoomSearch (kit, out of scope here) uses on submit — without the shim, dispatching 'submit' on it throws
-// asynchronously and kills the process. Everything else — PublicHomePage, ListState, RoomCard, the kit
+// asynchronously and kills the process. Everything else — PublicHomePage, ListState, HomeVacantRooms, the kit
 // (RoomSearch, SectionHeading, Spinner, FormError, RoomsButton), @tanstack/react-query and react-router — runs
 // unmodified via `loadModule`/`draftFirst` (draft-root.mjs's draft-first/main-fallback resolution).
 import assert from 'node:assert/strict'
@@ -31,10 +31,11 @@ after(() => { setTimeout(() => process.exit(process.exitCode ?? 0), 200).unref()
 const room = (overrides = {}) => ({
   id: 1, code: 'B203', floor: 2, areaM2: 18.5, price: 2_300_000, maxOccupants: 2,
   buildingId: 1, buildingCode: 'B', buildingName: 'Tòa B', district: 'Cầu Giấy', ward: 'Dịch Vọng',
-  imageUrl: null, ...overrides,
+  imageUrl: null, roomType: null, hasBalcony: null, hasWindow: null, petsAllowed: null, buildingAmenities: [], ...overrides,
 })
 const location = (overrides = {}) => ({ district: 'Cầu Giấy', roomCount: 5, wards: [], ...overrides })
-const roomCards = container => find(container, n => (n.attributes.class ?? '').split(' ').includes('public-room-card'))
+const vacancySection = container => find(container, n => n.getAttribute('id') === 'phong-trong')[0]
+const roomCards = container => find(vacancySection(container), n => n.tagName === 'ARTICLE')
 const searchForm = container => find(container, n => n.tagName === 'FORM' && n.attributes.class === 'home-room-search')[0]
 const sectionByLabel = (container, label) => find(container, n => n.tagName === 'SECTION' && n.getAttribute('aria-label') === label)[0]
 const alertsOf = container => find(container, n => n.attributes.role === 'alert')
@@ -75,17 +76,16 @@ async function searchAndSubmit(app, { district = '', maxPrice = '', roomType = '
 }
 
 const emptyRules = [
-  { prefix: '/public/featured-rooms', method: 'GET', handler: () => ok([]) },
   { prefix: '/public/locations', method: 'GET', handler: () => ok([]) },
 ]
 
-test('UI-20/PUB-01: the photo caption counts vacancies in the featured building only', async () => {
+test('UI-20/PUB-01: the photo caption counts vacancies in the first public room’s building only', async () => {
   const app = await mountHome([
-    { prefix: '/public/featured-rooms', method: 'GET', handler: () => ok([room({ buildingId: 27, buildingName: 'Tòa Cầu Giấy' })]) },
     { prefix: '/public/locations', method: 'GET', handler: () => ok([location({ roomCount: 7 })]) },
     { prefix: '/public/rooms?', method: 'GET', handler: call => {
       const params = new URL(call.url, 'http://localhost').searchParams
-      if (!params.has('buildingId')) return ok([], { page: 1, limit: 100, total: 0 })
+      if (params.get('limit') === '100') return ok([], { page: 1, limit: 100, total: 0 })
+      if (!params.has('buildingId')) return ok([room({ buildingId: 27, buildingName: 'Tòa Cầu Giấy' })], { page: 1, limit: 3, total: 7 })
       assert.equal(params.get('buildingId'), '27')
       return ok([room({ buildingId: 27 })], { page: 1, limit: 1, total: 3 })
     } },
@@ -97,27 +97,52 @@ test('UI-20/PUB-01: the photo caption counts vacancies in the featured building 
   } finally { await app.stop() }
 })
 
-// ======================================================================================
-// #1 data: 6 featured rooms in API order, 3 districts with name + roomCount, integer money
-// ======================================================================================
-test('PUB-01/UI-01: 6 featured rooms render as 6 cards in API order; districts show name + roomCount; price is "x đ"', async () => {
-  const rooms = Array.from({ length: 6 }, (_, i) => room({ id: i + 1, code: `B${200 + i}`, price: 2_000_000 + i * 100_000 }))
-  const locations = [location({ district: 'Cầu Giấy', roomCount: 5 }), location({ district: 'Đống Đa', roomCount: 2 })]
+// Public room responses for the preview and the separate directory / hero queries.
+function publicRoomList(rooms) {
+  return { prefix: '/public/rooms?', method: 'GET', handler: call => {
+    const params = new URL(call.url, 'http://localhost').searchParams
+    const limit = Number(params.get('limit'))
+    const matches = rooms.filter(room =>
+      (!params.has('district') || room.district === params.get('district')) &&
+      (!params.has('buildingId') || String(room.buildingId) === params.get('buildingId')))
+    return ok(matches.slice(0, limit), { page: 1, limit, total: matches.length })
+  } }
+}
+
+test('PUB-01/UI-21: show three public vacancies in API order, save a room, and browse all rooms in a district', async () => {
+  const rooms = Array.from({ length: 6 }, (_, i) => room({
+    id: i + 1, code: `B${200 + i}`, price: 2_000_000 + i * 100_000,
+    district: i < 2 ? 'Cầu Giấy' : 'Đống Đa', buildingId: i < 2 ? 1 : 2,
+  }))
+  const locations = [location({ district: 'Cầu Giấy', roomCount: 2 }), location({ district: 'Đống Đa', roomCount: 4 })]
   const app = await mountHome([
-    { prefix: '/public/featured-rooms', method: 'GET', handler: () => ok(rooms) },
+    publicRoomList(rooms),
     { prefix: '/public/locations', method: 'GET', handler: () => ok(locations) },
   ])
-  await until(() => roomCards(app.container).length === 6, 'featured cards')
-  const cards = roomCards(app.container)
-  cards.forEach((card, i) => assert.ok(card.textContent.includes(`Phòng ${rooms[i].code}`), `card ${i} should be room ${rooms[i].code}, got: ${card.textContent}`))
-  assert.ok(app.container.textContent.includes('2.000.000 đ'), app.container.textContent)
-  const areas = sectionByLabel(app.container, 'Khu vực')
-  for (const loc of [...locations, location({ district: 'Hoàng Mai', roomCount: 0 })]) {
-    const link = find(areas, n => n.tagName === 'A' && n.textContent.includes(loc.district))[0]
-    assert.ok(link, loc.district)
-    await until(() => link.textContent.includes(`${loc.roomCount} phòng trống`), loc.district)
-  }
-  await app.stop()
+  try {
+    const section = vacancySection(app.container)
+    await until(() => roomCards(app.container).length === 3, 'three available room cards')
+    const cards = roomCards(app.container)
+    cards.forEach((card, i) => {
+      assert.ok(card.textContent.includes(rooms[i].code))
+      assert.equal(find(card, n => n.tagName === 'A')[0].getAttribute('href'), `/phong/${rooms[i].id}`)
+    })
+    assert.match(cards[0].textContent, /2\.000\.000 đ/)
+    assert.ok(find(section, n => n.tagName === 'A' && n.getAttribute('href') === '/phong').length)
+    const bookmark = find(cards[0], n => n.tagName === 'BUTTON')[0]
+    dispatch(app.container, bookmark, 'click')
+    await until(() => bookmark.getAttribute('aria-pressed') === 'true', 'room saved')
+    dispatch(app.container, bookmark, 'click')
+    await until(() => bookmark.getAttribute('aria-pressed') === 'false', 'room removed from saved rooms')
+    const district = find(section, n => n.tagName === 'BUTTON' && n.textContent.includes('Đống Đa'))[0]
+    assert.match(district.textContent, /4/)
+    dispatch(app.container, district, 'click')
+    const districtUrl = '/phong?' + new URLSearchParams({ district: 'Đống Đa' })
+    await until(() => find(section, n => n.tagName === 'A' && n.getAttribute('href') === districtUrl).length > 0, 'all four rooms link')
+    assert.deepEqual(roomCards(app.container).map(card => find(card, n => n.tagName === 'A')[0].getAttribute('href')), ['/phong/3', '/phong/4', '/phong/5'])
+    assert.ok(app.calls.some(call => new URL(call.url, 'http://localhost').searchParams.get('district') === 'Đống Đa'))
+    assert.ok(!app.calls.some(call => call.url.includes('/public/featured-rooms')))
+  } finally { await app.stop() }
 })
 
 test('UI-20: hero totals rooms, districts and wards from /public/locations; filter uses approved labels', async () => {
@@ -126,7 +151,6 @@ test('UI-20: hero totals rooms, districts and wards from /public/locations; filt
     location({ district: 'Đống Đa', roomCount: 2, wards: [{ ward: 'Láng Hạ', roomCount: 1 }, { ward: 'Ô Chợ Dừa', roomCount: 1 }] }),
   ]
   const app = await mountHome([
-    { prefix: '/public/featured-rooms', method: 'GET', handler: () => ok([]) },
     { prefix: '/public/locations', method: 'GET', handler: () => ok(locations) },
   ])
   await until(() => app.container.textContent.includes('Còn 7 phòng trống'), 'hero totals')
@@ -144,14 +168,12 @@ test('UI-20: hero totals rooms, districts and wards from /public/locations; filt
 // ======================================================================================
 test('UI-03: while both requests are in flight, both lists show role="status" "Đang tải danh sách phòng" and no room cards', async () => {
   const app = await mountHome([
-    { prefix: '/public/featured-rooms', method: 'GET', handler: () => new Promise(() => {}) }, // never resolves, no timer
+    { prefix: '/public/rooms?', method: 'GET', handler: () => new Promise(() => {}) }, // never resolves, no timer
     { prefix: '/public/locations', method: 'GET', handler: () => new Promise(() => {}) },
   ])
-  // Count only the two ListStates: the contact block has its own role="status" while /public/contact is pending,
-  // and whether that request is still pending at this point depends on machine load (UI-40 flake fix).
-  const listStates = find(app.container, n => n.attributes.role === 'status' && n.textContent.includes('Đang tải danh sách phòng'))
-  assert.equal(listStates.length, 2, 'both ListStates pending')
-  assert.ok(app.container.textContent.includes('Đang tải danh sách phòng'))
+  for (const section of [vacancySection(app.container), sectionByLabel(app.container, 'Khu vực')]) {
+    assert.ok(find(section, n => n.attributes.role === 'status' && n.textContent.includes('Đang tải danh sách phòng')).length)
+  }
   assert.equal(roomCards(app.container).length, 0)
   await app.stop()
 })
@@ -159,47 +181,53 @@ test('UI-03: while both requests are in flight, both lists show role="status" "�
 // ======================================================================================
 // #3 empty
 // ======================================================================================
-test('UI-03: empty featured rooms and empty locations show "Chưa có phòng trống nào" with a link to /phong, no role="alert"', async () => {
+test('UI-03: empty available rooms and empty locations show "Chưa có phòng trống nào" with a link to /phong, no role="alert"', async () => {
   const app = await mountHome(emptyRules)
-  await until(() => app.container.textContent.includes('Chưa có phòng trống nào'), 'empty state')
-  assert.equal(alertsOf(app.container).length, 0)
-  assert.ok(find(app.container, n => n.tagName === 'A' && n.textContent.trim() === 'Xem tất cả phòng trống').length > 0)
+  const section = vacancySection(app.container)
+  await until(() => section.textContent.includes('Chưa có phòng trống nào'), 'empty state')
+  assert.equal(alertsOf(section).length, 0)
+  assert.ok(find(section, n => n.tagName === 'A' && n.getAttribute('href') === '/phong').length > 0)
   await app.stop()
 })
 
 // ======================================================================================
 // #4 error + retry
 // ======================================================================================
-test('UI-03/UI-05: a 500 on featured rooms shows error.message in role="alert" with "Thử lại"; retry refetches and shows data', async () => {
+test('UI-03/UI-05: a 500 on available rooms shows error.message in role="alert" with "Thử lại"; retry refetches and shows data', async () => {
   let fail500 = true
   const theRoom = room({ id: 9, code: 'C301' })
   const app = await mountHome([
-    { prefix: '/public/featured-rooms', method: 'GET', handler: () => fail500 ? fail(500, 'INTERNAL_ERROR', 'Có lỗi xảy ra, vui lòng thử lại sau') : ok([theRoom]) },
+    { prefix: '/public/rooms?', method: 'GET', handler: call => {
+      const limit = Number(new URL(call.url, 'http://localhost').searchParams.get('limit'))
+      if (limit !== 3) return ok([], { page: 1, limit, total: 0 })
+      return fail500 ? fail(500, 'INTERNAL_ERROR', 'Có lỗi xảy ra, vui lòng thử lại sau') : ok([theRoom], { page: 1, limit, total: 1 })
+    } },
     { prefix: '/public/locations', method: 'GET', handler: () => ok([]) },
   ])
-  await until(() => alertsOf(app.container).length === 1, 'error block')
-  assert.equal(alertsOf(app.container)[0].textContent, 'Có lỗi xảy ra, vui lòng thử lại sau')
-  const retryBtn = buttonByText(app.container, 'Thử lại')
+  const section = vacancySection(app.container)
+  await until(() => alertsOf(section).length === 1, 'error block')
+  assert.equal(alertsOf(section)[0].textContent, 'Có lỗi xảy ra, vui lòng thử lại sau')
+  const retryBtn = buttonByText(section, 'Thử lại')
   assert.ok(retryBtn, 'retry button')
   fail500 = false
   dispatch(app.container, retryBtn, 'click')
   await until(() => roomCards(app.container).length === 1, 'data after retry')
-  assert.equal(alertsOf(app.container).length, 0)
+  assert.equal(alertsOf(vacancySection(app.container)).length, 0)
   await app.stop()
 })
 
 // ======================================================================================
 // #5 image / no-image
 // ======================================================================================
-test('UI-08: a featured room with imageUrl=null shows "Chưa có ảnh"; one with an imageUrl renders an <img> with non-empty alt', async () => {
+test('UI-08: an available room with imageUrl=null shows "Chưa có ảnh"; one with an imageUrl renders an <img> with non-empty alt', async () => {
   const rooms = [room({ id: 1, imageUrl: null }), room({ id: 2, imageUrl: 'https://x/img.jpg', code: 'B210' })]
   const app = await mountHome([
-    { prefix: '/public/featured-rooms', method: 'GET', handler: () => ok(rooms) },
+    publicRoomList(rooms),
     { prefix: '/public/locations', method: 'GET', handler: () => ok([]) },
   ])
   await until(() => roomCards(app.container).length === 2, 'cards')
   assert.ok(app.container.textContent.includes('Chưa có ảnh'))
-  const imgs = find(app.container, n => n.tagName === 'IMG' && n.getAttribute('src') === 'https://x/img.jpg')
+  const imgs = find(vacancySection(app.container), n => n.tagName === 'IMG' && n.getAttribute('src') === 'https://x/img.jpg')
   assert.equal(imgs.length, 1)
   assert.ok((imgs[0].getAttribute('alt') ?? '').length > 0, 'card <img> must have a non-empty alt')
   await app.stop()
@@ -211,11 +239,11 @@ test('UI-08: a featured room with imageUrl=null shows "Chưa có ảnh"; one wit
 test('FE-P2-15: clicking a district card navigates to /phong with exactly one district param, encoded, no extra query', async () => {
   const locations = [location({ district: 'Cầu Giấy', roomCount: 5 })]
   const app = await mountHome([
-    { prefix: '/public/featured-rooms', method: 'GET', handler: () => ok([]) },
     { prefix: '/public/locations', method: 'GET', handler: () => ok(locations) },
   ])
-  await until(() => find(app.container, n => n.tagName === 'A' && n.textContent.includes('Cầu Giấy')).length > 0, 'district link')
-  const link = find(app.container, n => n.tagName === 'A' && n.textContent.includes('Cầu Giấy'))[0]
+  const areas = sectionByLabel(app.container, 'Khu vực')
+  await until(() => find(areas, n => n.tagName === 'A' && n.textContent.includes('Cầu Giấy')).length > 0, 'district link')
+  const link = find(areas, n => n.tagName === 'A' && n.textContent.includes('Cầu Giấy'))[0]
   const expected = `/phong?${new URLSearchParams({ district: 'Cầu Giấy' }).toString()}`
   assert.equal(link.getAttribute('href'), expected)
   dispatch(app.container, link, 'click')
@@ -312,14 +340,57 @@ test('UI-20/KIT-11: hero uses hero-building.webp, a meaningful alt and the visib
 // ======================================================================================
 // #15/#16 block strings + aria-label
 // ======================================================================================
-test('UI-21: featured-rooms block has the approved heading, description, link and aria-label', async () => {
+test('UI-21: hero jumps to the 3D section followed by today’s vacancies', async () => {
   const app = await mountHome(emptyRules)
-  await until(() => sectionByLabel(app.container, 'Phòng nổi bật') !== undefined, 'featured section')
-  const text = sectionByLabel(app.container, 'Phòng nổi bật').textContent
-  for (const needle of ['Phòng vừa cập nhật', 'Những phòng trống có giá vừa được duyệt gần đây.', 'Phòng nổi bật', 'Xem tất cả phòng trống']) {
-    assert.ok(text.includes(needle), `missing "${needle}"`)
-  }
-  await app.stop()
+  try {
+    const model = find(app.container, n => n.getAttribute('id') === 'mo-hinh-3d')[0]
+    const vacancies = vacancySection(app.container)
+    const sections = find(app.container, n => n.tagName === 'SECTION')
+    assert.ok(model && vacancies)
+    assert.ok(sections.indexOf(model) < sections.indexOf(vacancies))
+    const heroLink = find(app.container, n => n.tagName === 'A' && n.textContent.includes('Trải nghiệm mô hình 3D'))[0]
+    assert.equal(new URL(heroLink.getAttribute('href'), 'http://localhost/timphong').hash, '#mo-hinh-3d')
+    assert.match(vacancies.textContent, /Danh sách phòng trống hôm nay/)
+    assert.doesNotMatch(app.container.textContent, /Phòng nổi bật/)
+  } finally { await app.stop() }
+})
+
+test('PUB-02/UI-21: matching room codes in two 3D buildings open their own public room; unlisted slots have no booking link', async () => {
+  const buildings = [
+    { id: 10, code: 'DD01', name: 'Tòa Đống Đa', district: 'Đống Đa', address: '2 Tây Sơn' },
+    { id: 20, code: 'CG01', name: 'Tòa Cầu Giấy', district: 'Cầu Giấy', address: '1 Xuân Thủy' },
+  ]
+  const rooms = buildings.map((building, i) => room({
+    id: 41 + i, code: '201', floor: 2, buildingId: building.id, buildingCode: building.code,
+    buildingName: building.name, district: building.district,
+  }))
+  const app = await mountHome([
+    ...emptyRules, publicRoomList(rooms),
+    ...buildings.map((building, i) => ({
+      prefix: '/public/buildings/' + building.id,
+      handler: () => ok({ ...building, amenities: [], rooms: [rooms[i]] }),
+    })),
+  ])
+  try {
+    const model = find(app.container, n => n.getAttribute('id') === 'mo-hinh-3d')[0]
+    const roomLink = id => find(model, n => n.tagName === 'A' && n.getAttribute('href') === '/phong/' + id)[0]
+    for (const [i, building] of buildings.entries()) {
+      if (i > 0) {
+        const picker = find(model, n => n.tagName === 'SELECT')[0]
+        picker.value = find(picker, n => n.tagName === 'OPTION' && n.textContent.includes(building.district))[0].value
+        dispatch(app.container, picker, 'change')
+      }
+      await until(() => buttonByText(model, 'Phòng 201'), 'public room in ' + building.district)
+      dispatch(app.container, buttonByText(model, 'Phòng 201'), 'click')
+      await until(() => roomLink(rooms[i].id), 'booking link scoped to ' + building.code)
+      assert.equal(roomLink(rooms[1 - i].id), undefined)
+      const unlisted = buttonByText(model, 'Phòng 202')
+      assert.ok(unlisted)
+      dispatch(app.container, unlisted, 'click')
+      await until(() => !roomLink(rooms[i].id), 'no booking link for an unlisted model slot')
+      assert.match(model.textContent, /Chưa đăng cho thuê/)
+    }
+  } finally { await app.stop() }
 })
 
 test('UI-21: building areas have the approved heading, description and a link to the map', async () => {
@@ -389,7 +460,6 @@ test('UI-21: quick viewing composes an email with the three fields and no bookin
 test('D-4 (Q-6): district card shows "{n} phòng trống" exactly, including 0, with no zero-padding', async () => {
   const locations = [location({ district: 'Cầu Giấy', roomCount: 5 })]
   const app = await mountHome([
-    { prefix: '/public/featured-rooms', method: 'GET', handler: () => ok([]) },
     { prefix: '/public/locations', method: 'GET', handler: () => ok(locations) },
   ])
   await until(() => sectionByLabel(app.container, 'Khu vực')?.textContent.includes('5 phòng trống'), 'district counts')
@@ -406,7 +476,6 @@ test('D-4 (Q-6): district card shows "{n} phòng trống" exactly, including 0, 
 test('D-4: all required home-page strings are present and no leftover placeholder text ("Đang làm" / "Trang đang được xây dựng")', async () => {
   const locations = [location({ district: 'Cầu Giấy', roomCount: 5 })]
   const app = await mountHome([
-    { prefix: '/public/featured-rooms', method: 'GET', handler: () => ok([]) },
     { prefix: '/public/locations', method: 'GET', handler: () => ok(locations) },
   ])
   await until(() => sectionByLabel(app.container, 'Khu vực')?.textContent.includes('5 phòng trống'), 'loaded')
@@ -414,8 +483,7 @@ test('D-4: all required home-page strings are present and no leftover placeholde
   const required = [
     'Phòng thuê tại Hà Nội', 'Một nơi ở', 'vừa vặn', 'giữa phố.',
     'Khám phá phòng thuê mini tiện nghi', 'Trải nghiệm mô hình 3D',
-    'cho nhịp sống hiện đại.', 'Tìm phòng trống', 'Phòng vừa cập nhật',
-    'Những phòng trống có giá vừa được duyệt gần đây.', 'Phòng nổi bật', 'Xem tất cả phòng trống',
+    'cho nhịp sống hiện đại.', 'Tìm phòng trống', 'Danh sách phòng trống hôm nay',
     'Khu vực tòa nhà tiêu biểu', 'Xem tất cả tòa nhà trên bản đồ', '5 phòng trống',
     'Vì sao chọn ROOMS?', 'Quy trình thuê phòng 3 bước', 'Trải nghiệm sống an tĩnh giữa phố',
   ]

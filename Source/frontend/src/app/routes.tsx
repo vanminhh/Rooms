@@ -15,6 +15,7 @@ import { StaffLayout } from '../layouts/StaffLayout'
 import { PlaceholderPage } from '../pages/public/PlaceholderPage'
 import { PublicRoomsPage } from '../pages/public/PublicRoomsPage'
 import { PublicAreasPage } from '../pages/public/PublicAreasPage'
+import { PublicServicesPage } from '../pages/public/PublicServicesPage'
 import { PublicBuildingPage } from '../pages/public/PublicBuildingPage'
 import { PublicRoomPage } from '../pages/public/PublicRoomPage'
 import { NotFoundPage } from '../pages/public/NotFoundPage'
@@ -63,6 +64,7 @@ export const routes: RouteObject[] = [
       { path: '/timphong', element: <PlaceholderPage /> },
       { path: '/phong', element: <PublicRoomsPage /> },
       { path: '/khu-vuc', element: <PublicAreasPage /> },
+      { path: '/dich-vu', element: <PublicServicesPage /> },
       { path: '/toa/:id', element: <PublicBuildingPage /> },
       { path: '/phong/:id', element: <PublicRoomPage /> },
       { element: <GuestOnly />, children: [

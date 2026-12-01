@@ -178,6 +178,7 @@ test('UI-12, FE-EX-10, FE-EX-11: public and auth pages and features keep display
     'pages/public/PublicBuildingPage.tsx', 'pages/public/NotFoundPage.tsx',
     'features/public/attributes.ts', 'features/public/BookingJumpBar.tsx',
     'features/public/HomeBuildingAreas.tsx', 'features/public/HomeResidentStories.tsx',
+    'features/public/HomeVacantRooms.tsx', 'features/public/HomeModelExplorer.tsx',
     'features/public/HomeViewingInvitation.tsx',
     'features/public/ContactCard.tsx', 'features/public/EstimatePanel.tsx',
     'features/public/ListState.tsx', 'features/public/RateTable.tsx',

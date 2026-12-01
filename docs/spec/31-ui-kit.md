@@ -31,6 +31,8 @@ Since 08/11/2026 (owner, KIT-11) the shapes follow the Stitch mockups (`Artifact
 
 ## Preview and tests
 
+**UI-21 / KIT-16, owner 01/12/2026.** All application screens use `/timphong` as the visual reference. Active public, guest, tenant and staff layouts carry `data-rooms-ui`. The kit's `site-theme.css` applies the shared Manrope body text, Taviraj headings, deep-green primary actions, four-pixel controls, ivory/sage surfaces and consistent cards and tables. Public routes share the homepage header proportions and four-column footer. Portal headers retain their role navigation while sharing the visual vocabulary. The entry root carries no design marker. Screen styling is scoped to the marker and the screen media type.
+
 - Preview gallery: `/components.html` (entry `src/component-preview.tsx`, page `src/pages/ComponentPreview.tsx`, styles `src/component-preview.css`). Built together with `index.html` (`vite.config.ts`).
 - `npm run test:components`: 40 Node tests (journey frames, money format, WebGL lifecycle, reduced motion, interaction, form fields). Must stay green.
 

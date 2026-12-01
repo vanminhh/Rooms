@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { source, mountContractPage, ok, fail, until, find, buttonByText, dispatch, fill, byName, queryOf } from '../p3/contracts-dom.mjs'
+import { source, mountContractPage, ok, fail, until, find, buttonByText, dispatch, fill, byName, queryOf, check } from '../p3/contracts-dom.mjs'
 
 const { AuditPage } = source('pages/staff/AuditPage.tsx')
 const { SettingsPage } = source('pages/staff/SettingsPage.tsx')
@@ -80,5 +80,28 @@ test('Boss bank settings validate fields, confirm, display API field errors and 
     dispatch(root, buttonByText(dialog(), 'Xác nhận lưu'), 'click')
     await until(() => root.textContent.includes('Đã lưu.'), 'saved')
     assert.deepEqual(writes[1], { key: 'bank_account', value: { ...data.bank_account, bankBin: '970400' } })
+  } finally { await app.stop() }
+})
+
+test('CON-22/Q-15: Boss marks the contract template official, and an official template reopens ticked', async () => {
+  const data = { bank_account: null, default_contact: null, email_templates: {}, contract_template: { content: 'Mẫu {{contract.code}}', isDraft: true },
+    webhook: { provider: 'SEPAY', enabled: true } }
+  const app = await mountContractPage(SettingsPage, { role: 'BOSS', rules: [
+    { prefix: '/settings', method: 'GET', handler: () => ok(data) },
+    { prefix: '/settings', method: 'PATCH', handler: c => { data.contract_template = JSON.parse(c.body).value; return ok({}) } },
+  ] })
+  try {
+    const root = app.container
+    const box = () => find(root, n => n.tagName === 'INPUT' && n.type === 'checkbox')[0]
+    await until(() => box(), 'official checkbox')
+    assert.equal(box().checked, false)
+    check(root, box(), true)
+    const form = find(root, n => n.tagName === 'FORM').find(f => f.textContent.includes('Nội dung mẫu hợp đồng'))
+    dispatch(root, form, 'submit')
+    await until(() => buttonByText(root, 'Xác nhận lưu'), 'confirmation')
+    dispatch(root, buttonByText(root, 'Xác nhận lưu'), 'click')
+    await until(() => root.textContent.includes('Đã lưu.'), 'saved')
+    assert.deepEqual(JSON.parse(app.calls.find(c => c.method === 'PATCH').body), { key: 'contract_template', value: { content: 'Mẫu {{contract.code}}', isDraft: false } })
+    await until(() => root.textContent.includes('Đang dùng bản chính thức.'), 'official status')
   } finally { await app.stop() }
 })

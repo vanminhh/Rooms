@@ -1,4 +1,16 @@
 .requests-page nav { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin: 1rem 0; }
+.request-group-tabs { display: flex; flex-wrap: wrap; gap: .65rem; margin: 1rem 0; }
+.service-inquiries-panel > .rooms-field { max-width: 22rem; margin-block: 1rem; }
+.service-inquiries-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1rem; margin-block: 1rem; }
+.service-inquiry-card { min-width: 0; padding: 1.4rem; background: var(--rooms-paper); border: 1px solid var(--ui-border, var(--rooms-line)); border-radius: var(--rooms-radius-card); }
+.service-inquiry-card header, .service-inquiry-card footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .8rem; }
+.service-inquiry-card header p { margin: 0; font-size: .85rem; }
+.service-inquiry-card h3 { margin-block: 1rem .65rem; }
+.service-inquiry-card time { display: block; margin-block: 1rem; font-size: .8rem; }
+.service-inquiry-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.service-inquiry-status { border: 1px solid var(--ui-border, var(--rooms-line)); background: var(--ui-soft); border-radius: 4px; padding: .35rem .6rem; font-size: .8rem; font-weight: 600; }
+.service-inquiry-status--done { color: var(--rooms-paper); background: var(--rooms-ink); }
+.service-inquiries-empty { padding: 2rem; border: 1px dashed var(--ui-border, var(--rooms-line)); }
 .requests-filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));

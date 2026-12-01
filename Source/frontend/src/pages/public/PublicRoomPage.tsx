@@ -10,7 +10,7 @@ import { ListState } from '../../features/public/ListState'
 import { RateTable } from '../../features/public/RateTable'
 import { ViewingForm } from '../../features/public/ViewingForm'
 import { ApiError } from '../../shared/api'
-import { formatMoney } from '../../shared/formatters'
+import { usePublicMoney } from '../../features/public/display-currency'
 import { useI18n } from '../../shared/i18n'
 import { NotFoundPage } from './NotFoundPage'
 import { RoomDetailView } from './RoomDetailView'
@@ -41,6 +41,7 @@ export function PublicRoomPage() {
 // the real page and preview; these slots keep all API-aware components and money formatting unchanged.
 // `catalog` (GET /public/filters) turns room types and building amenity codes into their labels; without it a code shows as is.
 export function RoomDetail({ room, catalog, catalogLoading = false }: { room: PublicRoomDetail; catalog?: PublicFiltersView; catalogLoading?: boolean }) {
+  const { formatMoney } = usePublicMoney()
   const { lang, t } = useI18n()
   // While the labels load, the amenity codes wait too, so a raw code never flashes on screen.
   const amenities = catalogLoading ? [] : room.building.amenities.map(code => labelOf(code, catalog?.amenities, lang))
@@ -50,7 +51,7 @@ export function RoomDetail({ room, catalog, catalogLoading = false }: { room: Pu
     attributeFacts={roomAttributeFacts(room, catalog, catalogLoading, lang)}
     statusBadge={<StatusBadge>{t('room.available')}</StatusBadge>}
     estimatePanel={<EstimatePanel monthlyEstimate={room.monthlyEstimate} deposit={room.deposit} estimate={room.estimate} />}
-    rateTable={<RateTable rates={room.rates} upcomingRates={room.upcomingRates} waterMode={room.building.waterMode} />}
+    rateTable={<RateTable rates={room.rates} upcomingRates={room.upcomingRates} waterMode={room.building.waterMode} rent={room.price} />}
     contactCard={<ContactCard contact={room.contact} />}
     viewingForm={<ViewingForm roomId={room.id} roomCode={room.code} />}
     formatMoney={formatMoney}

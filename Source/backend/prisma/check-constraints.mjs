@@ -62,6 +62,7 @@ const ACTIVATE_RENEWAL = "UPDATE contracts SET status = 'ACTIVE', signed_at = no
 const OTP = `INSERT INTO email_otps (email, code_hash, expires_at)`;
 const IDEM = `INSERT INTO pricing_idempotency_keys (actor_id, key, route, request_hash, status_code, response_json, expires_at)`;
 const VCALL = `INSERT INTO viewings (room_id,guest_name,guest_phone,visit_at,updated_at,status,deposit_cancelled_by_contract_id,called_by_id,called_at) VALUES`;
+const SERVICE_INQUIRY = `INSERT INTO service_inquiries (building_id,contract_id,service_key,customer_name,phone,room_label,note,updated_at)`;
 
 // [nhóm, tình huống, SQL, kết quả mong đợi: 'ok' hoặc tên ràng buộc/mã lỗi phải xuất hiện]
 const reviewFixture = `INSERT INTO requests (id, contract_id, type, status, title, created_by_id, updated_at)
@@ -252,6 +253,15 @@ const cases = [
   ['Idempotency', 'Cùng khóa, cùng đường dẫn, khác người', `${IDEM} VALUES (2,'k-1','POST /room-prices','h1',201,'{}',now()+interval '1 day'),(3,'k-1','POST /room-prices','h1',201,'{}',now()+interval '1 day')`, 'ok'],
   ['Idempotency', 'Bản ghi thiếu thời điểm hết hạn', `${IDEM.replace(', expires_at', '')} VALUES (2,'k-2','POST /room-prices','h1',201,'{}')`, 'null value in column "expires_at"'],
 ];
+
+cases.push(
+  ['SVC-02', 'A valid service inquiry is persisted', `${SERVICE_INQUIRY} VALUES (1,1,'cleaning','Resident','0900000004','203','Please call',now())`, 'ok'],
+  ['SVC-02', 'Service inquiries preserve the contract building', `${SERVICE_INQUIRY} VALUES (2,1,'cleaning','Resident','0900000004','203','Please call',now())`, 'service_inquiries_contract_id_building_id_fkey'],
+  ['SVC-02', 'Invalid phone is refused', `${SERVICE_INQUIRY} VALUES (1,1,'cleaning','Resident','abc','203','Please call',now())`, 'service_inquiries_phone'],
+  ['SVC-02', 'Unknown service is refused', `${SERVICE_INQUIRY} VALUES (1,1,'unknown','Resident','0900000004','203','Please call',now())`, 'service_inquiries_service'],
+  ['SVC-02', 'Blank inquiry note is refused', `${SERVICE_INQUIRY} VALUES (1,1,'cleaning','Resident','0900000004','203','  ',now())`, 'service_inquiries_content'],
+  ['SVC-04', 'Completion needs contact and completion times', `${SERVICE_INQUIRY.replace('updated_at)', 'updated_at,status)')} VALUES (1,1,'cleaning','Resident','0900000004','203','Please call',now(),'DONE')`, 'service_inquiries_progress'],
+);
 
 let failed = 0;
 const rows = [];

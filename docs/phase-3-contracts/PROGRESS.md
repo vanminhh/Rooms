@@ -22,6 +22,14 @@ Trạng thái: `chưa làm` · `đang làm` · `chờ commit` (đã dừng ở �
 
 ## Nhật ký điểm dừng
 
+### 01/12/2026 · CON-22, Q-15 (mẫu hợp đồng thật) · Chờ chủ dự án kiểm thử
+
+Mẫu "HỢP ĐỒNG THUÊ NHÀ" của chủ thành mẫu chính thức có sẵn trong API (`contract-template.ts`). Thêm 5 chỗ trống: `room.areaM2`, `contract.signedDate`, `contract.rentInWords`, `contract.depositInWords`, `landlord.fullName`. Có helper `moneyInWords` (đọc "linh"). Trang in đọc ký hiệu đầu dòng `= ~ * |`. Ở Cài đặt có ô tích "Bản chính thức", seed lưu `isDraft: false`. Kế hoạch: `plans/CON-22-real-template/PLAN.md`.
+
+- BE: 3214/3215. Test hỏng duy nhất là `contracts.service.spec.ts` "rolls back the tenant promotion…", vẫn hỏng khi đã cất phần thay đổi này. Lint 0 lỗi, 4 cảnh báo cũ. Build đạt.
+- FE: lint và build đạt. Hai file test của phần này đạt 16/16. Lượt `test:components` đầy đủ đến 23:27 vẫn chưa xong và có 34 test hỏng, toàn ở layout, route và trang public đang được sửa dở. FE-P5-01 và FE-P2-16 #9 vẫn hỏng khi đã cất phần thay đổi này.
+- Reviewer: DUYỆT, không có lỗi chặn.
+
 ### 01/12/2026 · FE-P3-03/04, CON-01/02/14 · Chờ chủ dự án kiểm thử
 
 - Danh sách có một dòng cho mỗi hợp đồng. Màn tạo chia phòng theo tòa và tầng, hiển thị trạng thái, giá và cho đăng ký nhiều xe trước khi lưu.

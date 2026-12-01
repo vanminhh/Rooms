@@ -2,6 +2,8 @@
 
 Module: `requests`. Table: `requests` (+ writes to `contracts`, `occupants`, `vehicles` on approval).
 
+Owner 01/12/2026: at-home service callback inquiries are stored separately from tenant incidents. SVC-01..06 are specified in [Service callback inquiries](../change-service-inquiries/README.md). The public popup matches required building/room/phone against an ACTIVE contract signer or current registered roommate; scoped managers/Boss receive the saved inquiry and call manually. No email is sent by this flow. Existing REQ rules below remain unchanged.
+
 ## Types and statuses
 
 | Type | Vietnamese | Allowed statuses (DB CHECK) | `payload` |

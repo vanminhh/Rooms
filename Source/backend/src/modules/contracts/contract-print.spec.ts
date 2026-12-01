@@ -10,6 +10,8 @@ const values: ContractPrintValues = {
   'building.ward': 'Dịch Vọng', 'building.district': 'Cầu Giấy', 'room.code': 'P301',
   'tenant.fullName': 'Nguyễn Văn An', 'tenant.phone': '0900000004', 'tenant.dateOfBirth': '02/01/1995',
   'tenant.idNumberLast4': '6789',
+  'contract.signedDate': '20/01/2027', 'contract.rentInWords': 'Hai triệu năm trăm nghìn đồng',
+  'contract.depositInWords': 'Hai triệu năm trăm nghìn đồng', 'room.areaM2': '25,5', 'landlord.fullName': 'Phạm Minh Đức',
 };
 
 function expectInvalid(setting: unknown) {
@@ -25,13 +27,16 @@ function expectInvalid(setting: unknown) {
 }
 
 describe('CON-22 / D-36 / Q-15: plain-text contract template rendering', () => {
-  it.each([undefined, null])('Q-15: missing setting %j uses the default draft and fills safe contract values', setting => {
+  it.each([undefined, null])('Q-15: missing setting %j uses the official contract form and fills safe contract values', setting => {
     const result = renderContractPrint(setting, values);
-    expect(result.isDraft).toBe(true);
-    expect(result.content.startsWith(DRAFT_LABEL)).toBe(true);
-    for (const text of ['HD000042', 'Nguyễn Văn An', 'P301', '2.500.000 đ', '31/01/2027', '29/04/2027', '6789']) {
+    expect(result.isDraft).toBe(false);
+    expect(result.content).not.toContain(DRAFT_LABEL);
+    for (const text of ['= HỢP ĐỒNG THUÊ NHÀ', 'Luật Nhà ở số 27/2023/QH15', '* Điều 10.', 'HD000042', 'Ông/Bà: Phạm Minh Đức',
+      'Ông/Bà: Nguyễn Văn An', 'phòng P301', '25,5 m2', '2.500.000 đ/tháng (bằng chữ: Hai triệu năm trăm nghìn đồng mỗi tháng)',
+      'ngày 31/01/2027 đến ngày 29/04/2027', 'Hà Nội, ngày 20/01/2027', 'Giữ yên tĩnh sau 22 giờ', '| Phạm Minh Đức|Nguyễn Văn An']) {
       expect(result.content).toContain(text);
     }
+    expect(result.content).not.toContain('6789'); // CON-22: the real form leaves the CCCD lines for handwriting.
     expect(result.content).not.toContain('{{');
   });
 

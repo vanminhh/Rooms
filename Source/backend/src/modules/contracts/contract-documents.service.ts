@@ -1,8 +1,9 @@
 import { ForbiddenException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { formatDateOnly } from '../../common/date/today.js';
+import { formatDateOnly, todayHanoi } from '../../common/date/today.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
+import { moneyInWords } from '../../common/money/money-words.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { scopeWhere } from '../../common/scope/scope.js';
 import { lockViewingMapping } from '../../common/viewings/viewing-lock.js';
@@ -18,14 +19,16 @@ const printSigner = { where: { isSigner: true }, take: 1, select: {
 const PRINT_SELECT = {
   tenantId: true, roomId: true, buildingId: true,
   previousContract: { select: { tenantId: true, roomId: true, buildingId: true, occupants: printSigner } },
-  code: true, startDate: true, endDate: true, termMonths: true, rent: true, deposit: true, terms: true,
-  room: { select: { code: true } },
+  code: true, startDate: true, endDate: true, termMonths: true, rent: true, deposit: true, terms: true, signedAt: true,
+  room: { select: { code: true, areaM2: true } },
   building: { select: { code: true, name: true, address: true, district: true, ward: true } },
   occupants: printSigner,
 } satisfies Prisma.ContractSelect;
 
 const printDate = (date: Date) => formatDateOnly(date).split('-').reverse().join('/');
 const printMoney = (amount: number) => `${new Intl.NumberFormat('vi-VN').format(amount)} đ`;
+const BLANK_DATE = '..../..../........';
+const BLANK_NAME = '................................';
 
 @Injectable()
 export class ContractDocumentsService {
@@ -54,6 +57,7 @@ export class ContractDocumentsService {
       if (!signer || (signer.idNumberLast4 !== null && !/^\d{4}$/.test(signer.idNumberLast4))) {
         throw new InternalServerErrorException(ErrorCode.INTERNAL_ERROR);
       }
+      const landlord = await tx.user.findFirst({ where: { role: 'BOSS', isActive: true }, orderBy: { id: 'asc' }, select: { fullName: true } });
       const setting = await tx.setting.findUnique({ where: { key: 'contract_template' }, select: { value: true } });
       return renderContractPrint(setting?.value, {
         'contract.code': contract.code,
@@ -61,6 +65,10 @@ export class ContractDocumentsService {
         'contract.termMonths': String(contract.termMonths),
         'contract.rent': printMoney(contract.rent), 'contract.deposit': printMoney(contract.deposit),
         'contract.terms': contract.terms ?? '—',
+        'contract.signedDate': contract.signedAt ? printDate(todayHanoi(contract.signedAt)) : BLANK_DATE,
+        'contract.rentInWords': moneyInWords(contract.rent), 'contract.depositInWords': moneyInWords(contract.deposit),
+        'room.areaM2': new Intl.NumberFormat('vi-VN').format(Number(contract.room.areaM2)),
+        'landlord.fullName': landlord?.fullName ?? BLANK_NAME,
         'building.name': contract.building.name, 'building.code': contract.building.code,
         'building.address': contract.building.address, 'building.ward': contract.building.ward, 'building.district': contract.building.district,
         'room.code': contract.room.code, 'tenant.fullName': signer.fullName,

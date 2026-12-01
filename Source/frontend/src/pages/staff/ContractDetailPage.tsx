@@ -40,7 +40,7 @@ function ContractDetail({ id, scope }: { id: number; scope: string }) {
         : <div><RoomsButton disabled>{tr("Gia hạn")}</RoomsButton> {contract.nextContractId
           ? <Link to={`/ql/hop-dong/${contract.nextContractId}`}>{tr("Đã có hợp đồng gia hạn")}</Link>
           : tr('Chỉ có thể gia hạn hợp đồng đang thuê.')}</div>}
-      <div className="contracts-actions"><Link to={`/ql/hop-dong/${id}/in`}>{tr("In / Lưu PDF")}</Link>
+      <div className="contracts-actions"><Link className="rooms-button rooms-button--outline" to={`/ql/hop-dong/${id}/in`}>{tr("In / Lưu PDF")}</Link>
         {contract.signedAt && <DocumentAccess label={tr("Xem bản hợp đồng đã ký")} load={async () => [{ label: contract.code, document: await getContractScan(id) }]} />}
         {contract.signedAt && <ResetPasswordAction contractId={id} onPassword={setPassword} />}
       </div>

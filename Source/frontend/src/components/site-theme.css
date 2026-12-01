@@ -1,0 +1,151 @@
+/* Shared application surfaces derived from /timphong. The entry and printed documents have no marker. */
+@media screen {
+  .rooms-theme[data-rooms-ui] {
+    --ui-family: Manrope, Inter, Arial, sans-serif;
+    --ui-heading: Taviraj, Georgia, serif;
+    --ui-gap: 12px;
+    --ui-group-gap: 20px;
+    --ui-section-gap: 32px;
+    --ui-dialog-padding: 24px;
+    --rooms-radius-button: 4px;
+    --rooms-radius-input: 4px;
+    --ui-card: color-mix(in srgb, white 72%, var(--rooms-paper));
+    --ui-soft: color-mix(in srgb, var(--rooms-ink) 11%, var(--rooms-paper));
+    --ui-border: color-mix(in srgb, var(--rooms-ink) 42%, var(--rooms-paper));
+    --rooms-nav-feedback: color-mix(in srgb, var(--rooms-gold) 75%, var(--rooms-text));
+    font-family: var(--ui-family);
+    color: var(--rooms-text);
+  }
+  .rooms-theme[data-rooms-ui] .layout-site,
+  .rooms-theme[data-rooms-ui].layout-site { --page-gutter: clamp(24px, 3.75vw, 96px); }
+  .rooms-theme[data-rooms-ui] :is(.layout-public-home,.layout-public-room,.layout-public-reference) > .rooms-header { padding-inline: var(--page-gutter); }
+  .rooms-theme[data-rooms-ui][data-functional] {
+    --ui-family: Manrope, Inter, Arial, sans-serif;
+    --ui-heading: Taviraj, Georgia, serif;
+    --ui-page: clamp(30px, 2.5vw, 48px);
+    --ui-page-line: 1.2;
+    --ui-group-gap: 20px;
+    --ui-section-gap: 32px;
+    font: 400 15px/1.65 var(--ui-family);
+  }
+  .rooms-theme[data-rooms-ui][data-functional] .layout-main :is(h1,h2,h3),
+  .rooms-theme[data-rooms-ui][data-functional] :is(.rooms-dialog,.workspace-search-dialog) :is(h2,h3) {
+    font-family: var(--ui-heading);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -.025em;
+  }
+  .rooms-theme[data-rooms-ui][data-functional] .layout-main h1,
+  .rooms-theme[data-rooms-ui][data-functional] .layout-main > .rooms-section-heading:first-child h2 { font-size: var(--ui-page); line-height: 1.2; }
+  .rooms-theme[data-rooms-ui][data-functional] .layout-main h2,
+  .rooms-theme[data-rooms-ui][data-functional] .rooms-section-heading h2 { font-size: clamp(24px, 1.75vw, 34px); }
+  .rooms-theme[data-rooms-ui][data-functional] .layout-main h3 { font-size: 21px; }
+  .rooms-theme[data-rooms-ui][data-functional] .auth-login-promise { font: 500 clamp(30px, 2.5vw, 48px)/1.2 var(--ui-heading); }
+  .rooms-theme[data-rooms-ui][data-functional] .rooms-dialog-title { font: 500 26px/1.3 var(--ui-heading); }
+  .rooms-theme[data-rooms-ui][data-functional] .rooms-footer section h2 { font: 500 clamp(22px, 1.7vw, 34px)/1.3 var(--ui-heading); }
+  .rooms-theme[data-rooms-ui][data-functional] .rooms-field-input { min-height: 50px; padding-block: 12px; }
+  .rooms-theme[data-rooms-ui][data-functional] .rooms-button:not(.chat-widget *) { min-height: 48px; }
+  .rooms-theme[data-rooms-ui][data-functional] :is(.invoices-total,.rooms-cost-total dd) { font: 600 28px/1.3 var(--ui-heading); }
+  .rooms-theme[data-rooms-ui] :is(.rooms-button--primary,.rooms-header-cta):not(.chat-widget *) {
+    background: var(--rooms-text);
+    color: var(--rooms-paper);
+    border-color: var(--rooms-text);
+  }
+  .rooms-theme[data-rooms-ui] .rooms-button--primary:hover:not(:disabled) { background: #204b42; }
+  .rooms-theme[data-rooms-ui] .rooms-field-input:not([aria-invalid="true"]) { border-color: var(--ui-border); background-color: var(--ui-soft); }
+  .rooms-theme[data-rooms-ui] :is(.rooms-button,.rooms-field-input,.rooms-filter-chip) { box-shadow: none; }
+  .rooms-theme[data-rooms-ui] .rooms-field-input:focus-visible { border-color: var(--rooms-text); }
+  .rooms-theme[data-rooms-ui] .rooms-dialog { border-color: var(--ui-border); }
+  .rooms-theme[data-rooms-ui] .rooms-edit-dialog { padding: 0; }
+  .rooms-theme[data-rooms-ui] .rooms-status { font-family: var(--ui-family); }
+  .rooms-theme[data-rooms-ui] .layout-main :is(
+    .rooms-elevated-card,.dashboard-card,.buildings-item,.pricing-plan,.viewings-card,
+    .managers-item,.managers-issued,.contracts-card,.invoices-card,.accounts-card,
+    .tenant-panel,.tenant-metric,.staff-room-inspector,.report-panel,.meters-card,
+    .auth-account-card,.accounts-detail
+  ) {
+    min-width: 0;
+    padding: clamp(18px, 1.8vw, 30px);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--rooms-radius-card);
+    background: var(--ui-card);
+    box-shadow: 0 4px 18px #0f2b2606;
+  }
+  .rooms-theme[data-rooms-ui] .layout-main :is(.staff-room-card,.catalog-card) {
+    border-color: var(--ui-border);
+    border-radius: var(--rooms-radius-card);
+    background: var(--ui-card);
+  }
+  .rooms-theme[data-rooms-ui] .layout-main .staff-room-card.is-selected { border-color: var(--rooms-text); outline-color: var(--rooms-text); }
+  .rooms-theme[data-rooms-ui] .layout-main .meters-card--late { border-inline-start: 4px solid var(--rooms-error); }
+  .rooms-theme[data-rooms-ui] .layout-main :is(.dashboard-grid,.buildings-list,.contracts-list,.invoices-list,.viewings-list) { gap: 20px; }
+  .rooms-theme[data-rooms-ui] .layout-main :is(.public-filters,.contracts-toolbar,.invoices-toolbar,.viewings-filters,.pricing-filters) {
+    gap: 16px;
+    align-items: end;
+  }
+  .rooms-theme[data-rooms-ui] .layout-main :is(.contract-table,.invoices-lines,.report-monthly-totals,.accounts-table) { border-collapse: collapse; }
+  .rooms-theme[data-rooms-ui] .layout-main :is(.contract-table,.invoices-lines,.report-monthly-totals,.accounts-table) thead { background: var(--ui-soft); }
+  .rooms-theme[data-rooms-ui] .layout-main :is(.contract-table,.invoices-lines,.report-monthly-totals,.accounts-table) :is(th,td) { padding: 14px 16px; border-bottom-color: var(--ui-border); }
+  .rooms-theme[data-rooms-ui] .layout-main :is(.contract-table,.invoices-lines,.report-monthly-totals,.accounts-table) tbody tr:hover { background: color-mix(in srgb, var(--rooms-ink) 5%, var(--rooms-paper)); }
+  .rooms-theme[data-rooms-ui] .rooms-empty { padding: 28px; border-color: var(--ui-border); border-radius: var(--rooms-radius-card); background: var(--ui-soft); }
+  .rooms-theme[data-rooms-ui] .layout-main > .auth-column { max-width: 560px; padding: clamp(24px, 3vw, 40px); border: 1px solid var(--ui-border); border-radius: var(--rooms-radius-card); background: var(--ui-card); }
+  .rooms-theme[data-rooms-ui] .auth-login-panel { border-color: var(--ui-border); background: var(--ui-card); }
+  .rooms-theme[data-rooms-ui] :is(.workspace-tabs a,.catalog-sort-options button) { border-radius: var(--rooms-radius-button); }
+  .rooms-theme[data-rooms-ui] .workspace-tabs a[aria-current] { background: var(--rooms-text); color: var(--rooms-paper); }
+  .rooms-theme[data-rooms-ui] .workspace-nav { background: var(--rooms-ink); color: var(--rooms-text); }
+  .rooms-theme[data-rooms-ui] .workspace-search { border-color: var(--ui-border); background: var(--ui-soft); }
+  .rooms-theme[data-rooms-ui] .tenant-page-head { padding-bottom: 20px; border-color: var(--ui-border); }
+  .rooms-theme[data-rooms-ui] .tenant-panel-head { padding-bottom: 12px; border-bottom: 1px solid var(--ui-border); }
+  .rooms-theme[data-rooms-ui]:is(.layout-tenant,.layout-guest) > .rooms-header { min-height: 88px; }
+  .rooms-theme[data-rooms-ui]:is(.layout-tenant,.layout-guest) .rooms-brand-mark { width: 46px; }
+  .rooms-theme[data-rooms-ui]:is(.layout-tenant,.layout-guest) .rooms-brand-wordmark strong { font-size: 28px; font-weight: 600; letter-spacing: .015em; }
+  .rooms-theme[data-rooms-ui]:is(.layout-tenant,.layout-guest) .rooms-brand-wordmark small { font-size: 10px; }
+  .rooms-theme[data-rooms-ui] .workspace-rail .rooms-brand-wordmark strong { font-size: 26px; }
+  .rooms-theme[data-rooms-ui] .rooms-language-toggle { color: var(--rooms-text); font-weight: 600; }
+  .rooms-theme[data-rooms-ui] :is(.public-header,.workspace-header) :is(
+    .rooms-nav > a,.rooms-nav-group-toggle,.rooms-menu-toggle,.workspace-menu,.rooms-language-toggle,
+    .rooms-account-menu-toggle,.public-display-trigger
+  ) {
+    transition: color .15s ease;
+  }
+  .rooms-theme[data-rooms-ui] :is(.public-header,.workspace-header) :is(
+    .rooms-nav > a,.rooms-nav-group-toggle,.rooms-menu-toggle,.workspace-menu,.rooms-language-toggle,
+    .rooms-account-menu-toggle,.public-display-trigger
+  ):is([aria-current],[aria-expanded="true"],:active) {
+    background: transparent;
+    color: var(--rooms-nav-feedback);
+    border-color: transparent;
+  }
+  .rooms-theme[data-rooms-ui] .public-header .rooms-header-cta:is(:hover,:active,[aria-current]) { background: var(--rooms-text); color: var(--rooms-ink); box-shadow: none; }
+  .rooms-theme[data-rooms-ui] .workspace-header .workspace-search:is(:hover,:active,:focus-visible),
+  .rooms-theme[data-rooms-ui] .workspace-header .notifications-bell > .rooms-button:is(:hover,:active,[aria-expanded="true"]) { color: var(--rooms-nav-feedback); }
+  .rooms-theme[data-rooms-ui] .rooms-account-menu-toggle[aria-expanded="true"] .rooms-account-menu-person small { color: inherit; }
+}
+@media screen and (hover: hover) and (pointer: fine) {
+  .rooms-theme[data-rooms-ui] :is(.public-header,.workspace-header) :is(
+    .rooms-nav > a,.rooms-nav-group-toggle,.rooms-menu-toggle,.workspace-menu,.rooms-language-toggle,
+    .rooms-account-menu-toggle,.public-display-trigger
+  ):hover:not([aria-current]):not([aria-expanded="true"]):not(:active) {
+    background: transparent;
+    color: var(--rooms-nav-feedback);
+    border-color: transparent;
+  }
+}
+@media screen and (min-width: 1121px) and (max-width: 1380px) {
+  .rooms-theme[data-rooms-ui].layout-tenant > .rooms-header { flex-wrap: wrap; }
+  .rooms-theme[data-rooms-ui].layout-tenant .rooms-header-panel { order: 3; flex-basis: 100%; justify-content: flex-start; flex-wrap: wrap; }
+  .rooms-theme[data-rooms-ui].layout-tenant .rooms-header-account { margin-inline-start: auto; }
+}
+@media screen and (max-width: 700px) {
+  .rooms-theme[data-rooms-ui] .layout-site,
+  .rooms-theme[data-rooms-ui].layout-site { --page-gutter: 16px; }
+  .rooms-theme[data-rooms-ui] { --ui-group-gap: 16px; --ui-section-gap: 24px; --ui-dialog-padding: 16px; }
+  .rooms-theme[data-rooms-ui][data-functional] { --ui-page: 28px; --ui-group-gap: 16px; --ui-section-gap: 24px; }
+  .rooms-theme[data-rooms-ui] .layout-main :is(.rooms-elevated-card,.dashboard-card,.tenant-panel,.invoices-card,.contracts-card) { padding: 18px; }
+  .rooms-theme[data-rooms-ui] .layout-main :is(.contract-table,.invoices-lines,.report-monthly-totals,.accounts-table) :is(th,td) { padding: 12px; }
+  .rooms-theme[data-rooms-ui]:is(.layout-tenant,.layout-guest) > .rooms-header { min-height: 72px; }
+  .rooms-theme[data-rooms-ui]:is(.layout-tenant,.layout-guest) .rooms-brand-mark { width: 32px; }
+  .rooms-theme[data-rooms-ui]:is(.layout-tenant,.layout-guest) .rooms-brand-wordmark strong { font-size: 20px; }
+  .rooms-theme[data-rooms-ui]:is(.layout-tenant,.layout-guest) .rooms-brand-wordmark small { font-size: 8px; }
+  .rooms-theme[data-rooms-ui] .workspace-rail .rooms-brand-wordmark strong { font-size: 21px; }
+}

@@ -206,10 +206,9 @@ function makeFetch({ session = null, contact = { phone: '0900000001', zaloUrl: '
     else if (path === '/auth/logout') result = { status: 200, body: { data: null } }
     else if (path === '/auth/me') result = session && init.headers?.Authorization === 'Bearer tok-0' ? { status: 200, body: { data: cfg.meOverride ?? ME[session] } } : err(401, 'UNAUTHENTICATED', 'Chưa đăng nhập')
     else if (path === '/public/contact') result = contact === 'error' ? err(500, 'INTERNAL_ERROR', 'Có lỗi xảy ra, vui lòng thử lại sau') : { status: 200, body: { data: contact } }
-    // CP-2 (FE-P2-14): "/" now fetches these for real (featured rooms, districts); default to empty so the
-    // home page's ListState shows its empty state instead of an error (PLAN §CP-6 "Test cũ phải sửa").
+    // FE-P2-14: the public homepage also loads the vacancy catalog and its filters.
     else if (path === '/public/locations') result = { status: 200, body: { data: [] } }
-    else if (path === '/public/featured-rooms') result = { status: 200, body: { data: [] } }
+    else if (path === '/public/filters') result = { status: 200, body: { data: { roomTypes: [], amenities: [] } } }
     else if (path.startsWith('/public/rooms')) result = { status: 200, body: { data: [], meta: { page: 1, limit: 20, total: 0 } } }
     else if (path.startsWith('/me/contracts?')) result = { status: 200, body: { data: [], meta: { page: 1, limit: 100, total: 0 } } }
     else if (path === '/auth/login') {

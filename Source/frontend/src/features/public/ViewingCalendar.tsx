@@ -16,12 +16,25 @@ export function ViewingCalendar({ days, selectedDay, onSelectDay, disabled }: {
   const daysInMonth = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate()
   const label = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'vi-VN', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date)
   const weekday = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'vi-VN', { weekday: 'short', timeZone: 'UTC' })
+  const todayWeekday = new Date(`${first}T00:00:00Z`).getUTCDay()
+  const shortcuts = [
+    { label: t('viewing.quick.today'), date: first },
+    { label: t('viewing.quick.tomorrow'), date: plusDays(first, 1) },
+    { label: t('viewing.quick.weekend'), date: plusDays(first, (6 - todayWeekday + 7) % 7 || 7) },
+  ]
   function move(delta: number) {
     const next = new Date(`${monthStart}T00:00:00Z`)
     next.setUTCMonth(next.getUTCMonth() + delta)
     setMonth(next.toISOString().slice(0, 7))
   }
   return <section className="viewing-calendar" aria-label={t('viewing.day')}>
+    <div className="public-booking-section-heading"><h3>{t('viewing.day')}</h3>
+      {selectedDay && <span>{new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'vi-VN', { day: '2-digit', month: '2-digit', timeZone: 'UTC' }).format(new Date(`${selectedDay}T00:00:00Z`))}</span>}
+    </div>
+    <div className="public-date-shortcuts">{shortcuts.map(item => <button key={item.label} type="button"
+      disabled={disabled || !days.some(day => day.date === item.date && day.hours.length > 0)} aria-pressed={selectedDay === item.date}
+      onClick={() => onSelectDay(item.date)}>{item.label}</button>)}</div>
+    <details className="viewing-calendar-picker"><summary>{t('viewing.quick.other')}</summary>
     <div className="viewing-calendar-heading">
       <RoomsButton variant="outline" type="button" aria-label={t('viewing.previousMonth')} disabled={disabled || month <= first.slice(0, 7)} onClick={() => move(-1)}>‹</RoomsButton>
       <strong aria-live="polite">{label}</strong>
@@ -39,5 +52,6 @@ export function ViewingCalendar({ days, selectedDay, onSelectDay, disabled }: {
       })}
     </div>
     <div className="viewing-calendar-legend"><span>{t('viewing.available')}</span><span>{t('viewing.unavailable')}</span><span>{t('viewing.selected')}</span></div>
+    </details>
   </section>
 }

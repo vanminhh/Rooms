@@ -40,7 +40,10 @@
 .rooms-theme .contracts-check { display: flex; align-items: center; gap: 10px; }
 .rooms-theme .contracts-qr { width: 260px; max-width: 100%; height: auto; display: block; margin-block: 16px; }
 .rooms-theme .contracts-print-paper { margin-block: 20px; padding: 24px; }
-.rooms-theme .contracts-print-paper pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; line-height: 1.7; }
+.rooms-theme .contracts-print-body p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+.rooms-theme .contracts-print-center { text-align: center; }
+.rooms-theme .contracts-print-bold { font-weight: 700; }
+.rooms-theme .contracts-print-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; text-align: center; font-weight: 700; }
 .rooms-theme .contracts-draft { padding: 12px; border: 2px solid currentColor; font-weight: 700; }
 .rooms-theme .contracts-registration { border-block-end: 1px solid var(--rooms-line); padding-block: 16px; }
 .rooms-theme .contracts-terms { white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -2,7 +2,7 @@ import { useStaffText } from '../../shared/i18n/staff'
 import { useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { authScopeKey, useAuth } from '../../app/auth-context'
-import { ConfirmDialog, FormError, RoomsButton, SectionHeading, Spinner, TextField } from '../../components'
+import { Checkbox, ConfirmDialog, FormError, RoomsButton, SectionHeading, Spinner, TextField } from '../../components'
 import { TextAreaField } from '../../features/buildings/fields'
 import { useContractAction } from '../../features/contracts/actions'
 import { EmailFields, type EmailTemplates } from '../../features/settings/SettingsFields'
@@ -28,6 +28,7 @@ function Editor({ kind, data, scope }: { kind: Key; data: Settings; scope: strin
   const tr = useStaffText()
   const [fields, setFields] = useState<Fields>(() => kind === 'bank_account' || kind === 'default_contact' ? data[kind] ?? {} : {})
   const [content, setContent] = useState(data.contract_template.content)
+  const [official, setOfficial] = useState(!data.contract_template.isDraft)
   const [emails, setEmails] = useState(data.email_templates)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [confirmation, setConfirmation] = useState<object | null>(null)
@@ -55,7 +56,7 @@ function Editor({ kind, data, scope }: { kind: Key; data: Settings; scope: strin
       value = trimmed
     } else if (kind === 'contract_template') {
       if (!content.trim()) invalid.content = tr('Nhập nội dung mẫu hợp đồng.')
-      value = { content, isDraft: true }
+      value = { content, isDraft: !official }
     } else value = emails
     setErrors(invalid)
     if (!Object.keys(invalid).length) setConfirmation(value)
@@ -77,8 +78,10 @@ function Editor({ kind, data, scope }: { kind: Key; data: Settings; scope: strin
   return <section><h2>{tr(names[kind])}</h2><form className="contracts-form" onSubmit={preview} onChange={() => setSaved(false)}>
     {(kind === 'bank_account' || kind === 'default_contact') && Object.entries(fieldNames[kind]).map(([key, label]) =>
       <TextField key={key} name={key} label={tr(label)} value={fields[key] ?? ''} onChange={e => setFields({ ...fields, [key]: e.target.value })} error={errors[key]} />)}
-    {kind === 'contract_template' && <><p>{data.contract_template.isDraft ? tr('BẢN NHÁP - chưa dùng để ký') : tr('Bản chỉnh sửa sẽ được lưu thành bản nháp.')}</p>
-      <TextAreaField label={tr("Nội dung mẫu hợp đồng")} rows={10} value={content} onChange={e => setContent(e.target.value)} error={errors.content ?? errors.value} /></>}
+    {kind === 'contract_template' && <><p>{data.contract_template.isDraft ? tr('BẢN NHÁP - chưa dùng để ký') : tr('Đang dùng bản chính thức.')}</p>
+      <p>{tr('Đầu dòng: "= " căn giữa in đậm, "~ " căn giữa, "* " in đậm, "| trái|phải" hai cột.')}</p>
+      <TextAreaField label={tr("Nội dung mẫu hợp đồng")} rows={10} value={content} onChange={e => setContent(e.target.value)} error={errors.content ?? errors.value} />
+      <Checkbox label={tr('Bản chính thức (bỏ nhãn BẢN NHÁP khi in)')} checked={official} onChange={e => setOfficial(e.target.checked)} /></>}
     {kind === 'email_templates' && <EmailFields value={emails} change={setEmails} error={errors.value} />}
     <RoomsButton type="submit" disabled={action.pending}>{tr("Lưu")} {tr(names[kind]).toLowerCase()}</RoomsButton>
     {saved && <p role="status">{tr("Đã lưu.")}</p>}

@@ -9,7 +9,7 @@ const testRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const frontendRoot = existsSync(resolve(testRoot, 'package.json')) ? testRoot : resolve(testRoot, '..', '..')
 const readSource = path => readFileSync(existsSync(resolve(testRoot, path)) ? resolve(testRoot, path) : resolve(frontendRoot, path), 'utf8')
 const page = readSource('src/pages/public/PublicHomePage.tsx')
-const card = readSource('src/features/public/RoomCard.tsx')
+const vacancies = readSource('src/features/public/HomeVacantRooms.tsx')
 const areas = readSource('src/features/public/HomeBuildingAreas.tsx')
 const invitation = readSource('src/features/public/HomeViewingInvitation.tsx')
 const css = readSource('src/features/public/home-lower.css')
@@ -31,14 +31,11 @@ test('UI-21/UI-02: phần dưới trang chủ dùng đủ câu chữ đã duyệ
   }
 })
 
-test('UI-21/PUB-01: phòng nổi bật giữ dữ liệu API, tiền qua formatMoney và CTA tới chi tiết phòng', () => {
-  assert.match(page, /listFeaturedRooms/)
-  assert.match(page, /ctaLabel=\{t\('home\.featured\.viewing'\)\}/)
-  assert.match(card, /formatMoney\(room\.price\)/)
-  assert.match(card, /to={`\/phong\/\${room\.id}`}/)
-  assert.match(card, /t\('room\.area'\)/)
-  assert.match(card, /t\('room\.floor'\)/)
-  assert.match(card, /t\('room\.noPhoto'\)/)
+test('UI-21/PUB-01: phòng trống dùng danh sách công khai và các định dạng dùng chung của Rooms', () => {
+  assert.doesNotMatch(page, /listFeaturedRooms/)
+  assert.match(vacancies, /listPublicRooms/)
+  assert.match(vacancies, /formatMoney\(room\.price\)/)
+  assert.match(vacancies, /useSavedRooms\(\)/)
 })
 
 test('UI-21/BLD-05/KIT-11: khu vực có id đích, số phòng API, ảnh minh họa đúng ba quận và URL lọc', () => {

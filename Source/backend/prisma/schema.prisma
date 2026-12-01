@@ -160,6 +160,12 @@ enum RequestStatus {
   CANCELLED
 }
 
+enum ServiceInquiryStatus {
+  NEW
+  CONTACTED
+  DONE
+}
+
 enum NotificationKind {
   ANNOUNCEMENT
   INVOICE_ISSUED
@@ -208,6 +214,7 @@ model User {
   bankTxHandled       BankTransaction[]
   settlements         Settlement[]
   requestsCreated     Request[]            @relation("RequestCreator")
+  serviceInquiriesHandled ServiceInquiry[]
   requestsHandled     Request[]            @relation("RequestHandler")
   reviewsHidden       Request[]            @relation("RequestReviewModerator")
   announcements       Announcement[]
@@ -289,6 +296,7 @@ model Building {
   ratePlans     RatePlan[]
   contracts     Contract[]
   announcements Announcement[]
+  serviceInquiries ServiceInquiry[]
 
   @@index([district, ward])
   @@index([managerId])
@@ -516,6 +524,7 @@ model Contract {
   invoices         Invoice[]
   settlement       Settlement?
   requests         Request[]
+  serviceInquiries ServiceInquiry[]
   depositCancelledViewings Viewing[] @relation("ViewingDepositCancellation")
 
   @@unique([id, buildingId])
@@ -769,6 +778,31 @@ model Request {
   @@index([contractId])
   @@index([status, type])
   @@map("requests")
+}
+
+// SVC-01..04: callback requests verified against a current resident's room.
+model ServiceInquiry {
+  id           Int                  @id @default(autoincrement())
+  buildingId   Int                  @map("building_id")
+  contractId   Int                  @map("contract_id")
+  serviceKey   String               @map("service_key") @db.VarChar(20)
+  customerName String               @map("customer_name") @db.VarChar(100)
+  phone        String               @db.VarChar(10)
+  roomLabel    String               @map("room_label") @db.VarChar(10)
+  note         String               @db.VarChar(2000)
+  status       ServiceInquiryStatus @default(NEW)
+  handledById  Int?                 @map("handled_by_id")
+  contactedAt  DateTime?            @map("contacted_at") @db.Timestamptz
+  completedAt  DateTime?            @map("completed_at") @db.Timestamptz
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime             @updatedAt @map("updated_at") @db.Timestamptz
+
+  building  Building @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  contract  Contract @relation(fields: [contractId, buildingId], references: [id, buildingId], onDelete: Restrict)
+  handledBy User?    @relation(fields: [handledById], references: [id], onDelete: SetNull)
+
+  @@index([buildingId, status, createdAt])
+  @@map("service_inquiries")
 }
 
 model Announcement {

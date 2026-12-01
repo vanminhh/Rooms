@@ -1,29 +1,16 @@
 import { InternalServerErrorException } from '@nestjs/common';
 import { ErrorCode } from '../../common/errors/error-code.js';
+import { DEFAULT_CONTRACT_TEMPLATE } from './contract-template.js';
 
+export { DEFAULT_CONTRACT_TEMPLATE };
 export const CONTRACT_DRAFT_LABEL = 'BẢN NHÁP – chưa dùng để ký';
-export const DRAFT_CONTRACT_TEMPLATE = `${CONTRACT_DRAFT_LABEL}
-
-THÔNG TIN HỢP ĐỒNG {{contract.code}}
-Tòa nhà: {{building.name}} ({{building.code}})
-Địa chỉ: {{building.address}}, {{building.ward}}, {{building.district}}
-Phòng: {{room.code}}
-Người thuê: {{tenant.fullName}}
-Số điện thoại: {{tenant.phone}}
-Ngày sinh: {{tenant.dateOfBirth}}
-CCCD (4 số cuối): {{tenant.idNumberLast4}}
-Từ ngày {{contract.startDate}} đến ngày {{contract.endDate}}
-Thời hạn: {{contract.termMonths}} tháng
-Tiền phòng: {{contract.rent}}
-Tiền cọc: {{contract.deposit}}
-Ghi chú/thỏa thuận: {{contract.terms}}
-`;
 
 export const CONTRACT_PRINT_KEYS = [
   'contract.code', 'contract.startDate', 'contract.endDate', 'contract.termMonths',
   'contract.rent', 'contract.deposit', 'contract.terms',
+  'contract.signedDate', 'contract.rentInWords', 'contract.depositInWords',
   'building.name', 'building.code', 'building.address', 'building.ward', 'building.district',
-  'room.code', 'tenant.fullName', 'tenant.phone', 'tenant.dateOfBirth', 'tenant.idNumberLast4',
+  'room.code', 'room.areaM2', 'landlord.fullName', 'tenant.fullName', 'tenant.phone', 'tenant.dateOfBirth', 'tenant.idNumberLast4',
 ] as const;
 export type ContractPrintValues = Record<(typeof CONTRACT_PRINT_KEYS)[number], string>;
 const invalidTemplate = () => new InternalServerErrorException(ErrorCode.INTERNAL_ERROR);
@@ -33,8 +20,9 @@ export function renderContractPrint(setting: unknown, values: ContractPrintValue
   let template: string;
   let isDraft: boolean;
   if (setting === undefined || setting === null) {
-    template = DRAFT_CONTRACT_TEMPLATE;
-    isDraft = true;
+    // Q-15 closed (owner 01/12/2026): the built-in template is the official form.
+    template = DEFAULT_CONTRACT_TEMPLATE;
+    isDraft = false;
   } else if (typeof setting === 'string') {
     template = setting;
     isDraft = true;

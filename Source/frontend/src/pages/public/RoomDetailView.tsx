@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { Link } from 'react-router'
-import { RoomsButton } from '../../components'
 import { BookingJumpBar } from '../../features/public/BookingJumpBar'
+import { RoomEquipment } from '../../features/public/RoomEquipment'
 import { useI18n } from '../../shared/i18n'
 import type { DictKey } from '../../shared/i18n'
 import '../../features/public/public-room-detail.css'
@@ -79,61 +79,59 @@ export function RoomDetailView({ room, statusBadge, estimatePanel, rateTable, co
     }
   }
 
+  const facts = [
+    { label: t('room.area'), value: `${room.areaM2.toLocaleString('vi-VN')} m²`, icon: 'M4 4h16v16H4zM4 10h5m-5 5h3M10 4v5m5-5v3' },
+    { label: t('room.floor'), value: String(room.floor), icon: 'M5 21V3h14v18M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1M10 21v-3h4v3' },
+    { label: t('room.detail.people'), value: t('room.detail.personUnit', { count: room.maxOccupants }), icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 4a4 4 0 0 1 0 8m6 9v-2a4 4 0 0 0-3-3M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0' },
+    ...(attributeFacts ?? []).slice(0, 2).map(fact => ({ ...fact, icon: 'M3 11 12 3l9 8M5 10v11h14V10M10 21v-7h4v7' })),
+  ]
   return <article className="public-detail public-room-detail">
-    <nav className="public-detail-breadcrumb" aria-label={t('room.detail.breadcrumb')}>
-      <Link to="/timphong">{t('room.detail.home')}</Link><span aria-hidden="true">›</span>
-      <Link to={`/phong?district=${encodeURIComponent(building.district)}`}>{building.district}</Link><span aria-hidden="true">›</span>
-      <Link to={`/toa/${building.id}`}>{building.name}</Link><span aria-hidden="true">›</span>
-      <span aria-current="page">{t('room.name', { code: room.code })}</span>
-    </nav>
-
-    <RoomGallery key={room.id} room={room}>
-      <header className="public-detail-header">
-        <div className="public-detail-title">
-          <div className="public-detail-kicker">
-            <span className="public-detail-code">{t('room.detail.code', { code: room.code })}</span>
-            {statusBadge}
-          </div>
-          <h1>{t('room.name', { code: room.code })} <span>· {building.name}</span></h1>
-          <p>{building.address}, {building.ward}, {building.district} · {t('room.floor')} {room.floor}</p>
-        </div>
-        <p className="public-summary-price">{formatMoney(room.price)}</p>
-        <RoomsButton onClick={() => bookingCard.current?.focus()}>{t('room.jump.book', { code: room.code })}</RoomsButton>
-        <div className="public-detail-share">
-          <button type="button" className="public-share-button" onClick={() => void shareRoom()} aria-describedby="public-share-message">
-            <span aria-hidden="true">↗</span> {t('room.detail.share')}
-          </button>
-          <span id="public-share-message" className="public-share-message" aria-live="polite">{shareMessage && t(shareMessage)}</span>
-        </div>
-      </header>
-    </RoomGallery>
-
-    <dl className="public-detail-facts" aria-label={t('room.detail.facts')}>
-      <div><dt>{t('room.area')}</dt><dd>{room.areaM2.toLocaleString('vi-VN')} m²</dd></div>
-      <div><dt>{t('room.detail.people')}</dt><dd>{t('room.detail.personUnit', { count: room.maxOccupants })}</dd></div>
-      <div><dt>{t('room.floor')}</dt><dd>{room.floor}</dd></div>
-      {attributeFacts?.map(fact => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
-      <div><dt>{t('room.detail.furniture')}</dt><dd>{room.furniture.length > 0 ? room.furniture.join(', ') : t('room.detail.noInfo')}</dd></div>
-    </dl>
-
-    <div className="public-detail-grid public-booking-layout">
+    <div className="public-detail-topbar">
+      <nav className="public-detail-breadcrumb" aria-label={t('room.detail.breadcrumb')}>
+        <Link to="/timphong">{t('room.detail.home')}</Link><span aria-hidden="true">›</span>
+        <Link to={`/phong?district=${encodeURIComponent(building.district)}`}>{building.district}</Link><span aria-hidden="true">›</span>
+        <Link to={`/toa/${building.id}`}>{building.name}</Link><span aria-hidden="true">›</span>
+        <span aria-current="page">{t('room.name', { code: room.code })}</span>
+      </nav>
+      <div className="public-detail-share">
+        <button type="button" className="public-share-button" onClick={() => void shareRoom()} aria-describedby="public-share-message">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4" /></svg>
+          {t('room.detail.share')}
+        </button>
+        <span id="public-share-message" className="public-share-message" aria-live="polite">{shareMessage && t(shareMessage)}</span>
+      </div>
+    </div>
+    <div className="public-detail-grid public-booking-layout public-room-composition">
       <div className="public-detail-main">
-        {(room.description || building.description || building.amenities.length > 0) && <section className="public-detail-description">
-          <p className="rooms-eyebrow">{t('room.detail.living')}</p>
+        <header className="public-detail-header">
+          <div className="public-detail-title">
+            <div className="public-detail-kicker"><span className="public-detail-code">{t('room.detail.code', { code: room.code })}</span>{statusBadge}</div>
+            <h1>{t('room.name', { code: room.code })} <span>· {building.name}</span></h1>
+            <p className="public-room-address"><span>{t('room.floor')} {room.floor}</span><span>{building.address}, {building.ward}, {building.district}</span></p>
+          </div>
+        </header>
+        <RoomGallery key={room.id} room={room} />
+        <dl className="public-detail-facts" aria-label={t('room.detail.facts')}>
+          {facts.map(fact => <div key={fact.label}>
+            <dt>{fact.label}</dt><dd>
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={fact.icon} /></svg>
+              <span>{fact.value}</span>
+            </dd>
+          </div>)}
+        </dl>
+        <RoomEquipment furniture={room.furniture} amenities={building.amenities} />
+        <section className="public-detail-costs" aria-label={t('room.detail.costs')}>{rateTable}{estimatePanel}</section>
+        {(room.description || building.description || (attributeFacts?.length ?? 0) > 2) && <section className="public-detail-description">
           <h2>{t('room.detail.description')}</h2>
           {room.description && <p>{room.description}</p>}
           {building.description && <p>{building.description}</p>}
-          {building.amenities.length > 0 && <ul className="public-tags">{building.amenities.map(item => <li key={item}>{item}</li>)}</ul>}
+          {(attributeFacts?.length ?? 0) > 2 && <dl className="public-extra-facts">{attributeFacts?.slice(2).map(fact => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>}
         </section>}
-        <section className="public-detail-costs" aria-label={t('room.detail.costs')}>
-          {estimatePanel}
-          {rateTable}
-        </section>
       </div>
-      <aside ref={bookingCard} tabIndex={-1} className="public-detail-aside public-booking-card" aria-label={t('room.detail.booking', { code: room.code })}>
+      <aside ref={bookingCard} id="dat-lich-xem" tabIndex={-1} className="public-detail-aside public-booking-card" aria-label={t('room.detail.booking', { code: room.code })}>
         <div className="public-booking-price">
           <p className="rooms-eyebrow">{t('room.detail.listedRent')}</p>
-          <p><strong>{formatMoney(room.price)}</strong></p>
+          <p><strong>{formatMoney(room.price)}</strong><span>{t('rooms.price.month')}</span></p>
           <dl>
             {typeof room.deposit === 'number' && <div><dt>{t('room.detail.deposit')}</dt><dd>{formatMoney(room.deposit)}</dd></div>}
             <div><dt>{t('room.detail.term')}</dt><dd>{t('room.detail.minTerm')}</dd></div>
@@ -142,7 +140,7 @@ export function RoomDetailView({ room, statusBadge, estimatePanel, rateTable, co
         {viewingForm}
         <div className="public-booking-promises" aria-label={t('room.detail.bookingInfo')}>
           <p><span aria-hidden="true">✓</span> {t('room.detail.confirm')}</p>
-          <p><span aria-hidden="true">✓</span> {t('room.detail.noHold')}</p>
+          <p><span aria-hidden="true">◇</span> {t('room.detail.noHold')}</p>
         </div>
         {contactCard}
       </aside>
@@ -151,12 +149,13 @@ export function RoomDetailView({ room, statusBadge, estimatePanel, rateTable, co
   </article>
 }
 
-function RoomGallery({ room, children }: { room: RoomDetailViewData; children: ReactNode }) {
+function RoomGallery({ room }: { room: RoomDetailViewData }) {
   const { t } = useI18n()
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [isOpen, setOpen] = useState(false)
-  const activeIndex = Math.max(0, room.images.findIndex(image => image.id === selectedId))
-  const active = room.images[activeIndex]
+  const images = [...room.images].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
+  const activeIndex = Math.max(0, images.findIndex(image => image.id === selectedId))
+  const active = images[activeIndex]
   const opener = useRef<HTMLButtonElement | null>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
   const previousButton = useRef<HTMLButtonElement>(null)
@@ -173,12 +172,12 @@ function RoomGallery({ room, children }: { room: RoomDetailViewData; children: R
     setOpen(false)
   }
 
-  const hasMany = room.images.length > 1
+  const hasMany = images.length > 1
 
   function step(delta: number) {
     setSelectedId(current => {
-      const index = Math.max(0, room.images.findIndex(image => image.id === current))
-      return room.images[(index + delta + room.images.length) % room.images.length].id
+      const index = Math.max(0, images.findIndex(image => image.id === current))
+      return images[(index + delta + images.length) % images.length].id
     })
   }
 
@@ -209,12 +208,13 @@ function RoomGallery({ room, children }: { room: RoomDetailViewData; children: R
   return <div className="public-room-overview">
     {active ? <button ref={opener} type="button" className="public-gallery-item" aria-haspopup="dialog" onClick={() => setOpen(true)}
       aria-label={t('room.gallery.view', { index: activeIndex + 1, code: room.code })}>
-      <img className="public-room-image" src={active.url} alt={t('room.gallery.photoAlt', { code: room.code, building: room.building.name, index: activeIndex + 1, total: room.images.length })} />
+      <img className="public-room-image" src={active.url} alt={t('room.gallery.photoAlt', { code: room.code, building: room.building.name, index: activeIndex + 1, total: images.length })} />
+      <span className="public-gallery-expand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" /></svg></span>
     </button> : <div className="public-gallery--empty" role="img" aria-label={t('room.gallery.emptyAlt', { code: room.code })}>{t('room.noPhoto')}</div>}
     <div className="public-room-summary">
-      {children}
+
       {hasMany && <div className="public-room-thumbnails" role="group" aria-label={t('room.gallery.label', { code: room.code })}>
-        {room.images.map((image, index) => <button key={image.id} type="button" aria-pressed={index === activeIndex}
+        {images.map((image, index) => <button key={image.id} type="button" aria-pressed={index === activeIndex}
           aria-label={t('room.gallery.view', { index: index + 1, code: room.code })} onClick={() => setSelectedId(image.id)}>
           <img src={image.url} alt="" loading="lazy" />
         </button>)}
@@ -223,9 +223,9 @@ function RoomGallery({ room, children }: { room: RoomDetailViewData; children: R
     {isOpen && active && <div className="public-lightbox" role="dialog" aria-modal="true" aria-label={t('room.gallery.large', { code: room.code })} onKeyDown={handleDialogKeyDown}>
       <button ref={closeButton} type="button" className="public-lightbox-close" onClick={closeImage} aria-label={t('room.gallery.close')}>×</button>
       {hasMany && <button ref={previousButton} type="button" className="public-lightbox-nav public-lightbox-nav--prev" onClick={() => step(-1)} aria-label={t('room.gallery.previous')}>‹</button>}
-      <img src={active.url} alt={t('room.gallery.largeAlt', { code: room.code, index: activeIndex + 1, total: room.images.length })} />
+      <img src={active.url} alt={t('room.gallery.largeAlt', { code: room.code, index: activeIndex + 1, total: images.length })} />
       {hasMany && <button ref={nextButton} type="button" className="public-lightbox-nav public-lightbox-nav--next" onClick={() => step(1)} aria-label={t('room.gallery.next')}>›</button>}
-      <p>{activeIndex + 1} / {room.images.length}</p>
+      <p>{activeIndex + 1} / {images.length}</p>
     </div>}
   </div>
 }

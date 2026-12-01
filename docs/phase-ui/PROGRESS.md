@@ -294,3 +294,121 @@
 - The owner's inquiry form takes name, phone/Zalo and one of the three mapped buildings. It opens an addressed, prefilled email for the visitor to review and send. General phone and Zalo links use the configured public contacts. The homepage footer has four columns with the existing FAQ in a disclosure.
 - Manual review: open `/timphong#khu-vuc`, follow the map and district links, then compare the steps and stories on desktop and mobile. Open `/timphong#dat-lich`, enter a name and phone, choose a building and inspect the email draft. Verify the footer anchors, FAQ and English version.
 - Frontend lint exited 0. Production build transformed 1385 modules in 15.59 s, with Vite's bundle-size advisory. Git whitespace checks passed. The owner is running the functional tests. Live visual verification is pending because the browser could not connect to localhost from this session.
+
+## 01/12/2026 - Public home, interactive buildings and vacant rooms (UI-21, ROOM-05, PUB-01, PUB-02, LOC-01)
+
+- Replaced the featured-room strip on `/timphong` with the two sections in `public-home_02(1).png`. The header and hero now link to `#mo-hinh-3d`. The viewer uses the owner's v14 geometry for Đống Đa, Hoàng Mai and Cầu Giấy, including the two ground-floor rooms in Cầu Giấy. The owner approved leaving the existing untracked draft directory in place.
+- The model supports rotation, individual floors, clickable room labels, a whole-building view and a three-building overview. Public availability is matched by mapped building, floor and room code. Public rooms without a matching model slot have separate links. Unlisted slots carry no occupancy claim. Both languages use the same data and controls.
+- The three-card vacancy preview at `#phong-trong` uses public rooms, district counts, room detail links and the shared saved-room list. The link to the full catalog retains the selected district.
+- Frontend lint passed for the application, excluding the archived drafts. Production build passed (1395 modules, 21.89 s) with Vite's bundle-size advisory. Syntax checks passed for all six updated test files. The owner is running the functional tests. A live browser comparison was unavailable in this session.
+- Manual check: open `/timphong#mo-hinh-3d`, switch to Cầu Giấy, choose the ground floor and inspect both rooms. Switch to the whole building and select a room pin. Under `#phong-trong`, filter by district, save a room and follow its viewing link.
+
+## 01/12/2026 - Room photo and information popup (UI-21, PUB-02, LOC-01)
+
+- Owner requested room selection to open a popup. The model's room pins, floor controls, selected-room button and off-plan public rooms now open the kit modal. Homepage vacancy cards use the same preview and retain modified-click navigation and independent saved-room controls.
+- The preview fetches the selected public room by its real ID, sorts its gallery by image order, and shows price, deposit, area, floor, occupancy limit, room attributes, furniture and building amenities. Thumbnail and previous/next controls select the main image. Its actions lead to the existing detail and viewing page.
+- Unlisted model slots and public endpoint 404 responses show an unavailable message. Other failures provide retry. Loading and no-photo states are localized. The kit handles modal focus, Escape and page scroll locking.
+- Manual check: select a listed room on the 3D model, inspect its photos and room information, switch images, close with Escape, and reopen through its room control or vacancy card. Select an unlisted model slot and check the message. Test both languages and a phone width.
+- Functional tests remain with the owner as requested. Validation results are recorded below.
+- Verification: frontend lint exited 0. Production build exited 0 (1397 modules, 21.94 s), with the existing bundle-size advisory. Git whitespace check passed. Live browser verification was unavailable in this session.
+
+## 01/12/2026 - Publish inventory for the three homepage buildings (UI-21, ROOM-05, PRC-04, RATE-01)
+
+- Owner requested the building-list button to open the room catalog already filtered by building and authorized reasonable sample specifications and reuse of old photographs. Verified the existing link `/phong?buildingId=<id>`, URL parsing and API filter already implement that navigation.
+- Added `Source/backend/scripts/publish-model-rooms.mjs` to publish the existing DD01, HM01 and CG01 buildings against the exact 55 slots in the homepage model catalog (12, 21 and 22 respectively). Existing HOLD/ACTIVE rooms are skipped. Existing prices and photos are retained. Missing specifications and approved prices are filled. Missing electricity/water rates are supplied with approval records and audit logs, superseding pending and future plans where required. Existing Rooms room photography is copied to separate verified Cloudinary assets per room.
+- The sample values use studio/loft layouts, 24–32 square metres, 2–3 occupants and new room rents roughly 3.2–4.9 million VND. Rooms with established data retain that data. Model photography is identified as temporary in the sample descriptions.
+- Execution was attempted using the configured environment, but Prisma returned DATABASE_UNREACHABLE before any data was applied. Localhost HTTP reads also failed with EACCES. Publishing and verification of all three buildings therefore remain blocked by connectivity.
+- Node syntax check passed. Backend lint exited 0 with 0 errors and four existing array-sort warnings in pricing/notification tests. Owner retains functional verification.
+- Manual continuation from Source/backend: `node --env-file=.env scripts/publish-model-rooms.mjs`, then refresh `/timphong` and check each building list link, preselected building filter and room popup photos. The script prints created/occupied/public counts for each building and can resume after partial photo uploads.
+
+Reviewer report for the publishing script — DUYỆT về mã nguồn
+
+- Mỗi tòa được cập nhật trong transaction, khóa tòa và phòng trước khi thay đổi. Phòng có hợp đồng HOLD/ACTIVE được bỏ qua.
+- Giá phòng và đơn giá mới thay thế các đề xuất đang chờ cùng các giá tương lai theo PRC-04/08 và RATE-01.
+- Ảnh được sao chép thành asset riêng cho từng phòng. Chạy lại tiếp tục ảnh thứ hai còn thiếu, giữ ảnh hiện có.
+- Điều kiện công khai dùng lại publicRoomWhere, áp dụng ROOM-05 cho cả ba tòa.
+- Chưa xác minh trên database hoặc Cloudinary. Lần chạy báo DATABASE_UNREACHABLE trước khi áp dụng dữ liệu. Không còn phát hiện chặn trong mã nguồn được rà soát.
+
+## 01/12/2026 - Compact transparent room gallery controls (UI-21)
+
+- Owner requested smaller, transparent image navigation in the room popup. Removed the opaque caption panel and outlined circular buttons. Previous/next controls are 28 px with an 11 px counter, transparent surfaces and a text shadow over the photograph.
+- Changed only `room-preview-dialog.css`. Manual check: open a room popup with multiple photos, inspect the small controls over the main image, then switch photos in both directions.
+- Verification: frontend lint and production build exited 0 (1397 modules, 24.03 s), with the existing bundle-size advisory. Git whitespace check passed. Direct visual verification remains with the owner.
+- Follow-up: owner requested a darker color. The transparent gallery controls now use the shared deep-green text token and a bold counter, with a subtle light shadow for contrast over photos (UI-21).
+- Darker-control verification: lint and build exited 0 (1397 modules, 21.17 s), with the existing bundle-size advisory. Whitespace check passed.
+
+## 01/12/2026 - Header language and display currency (UI-21, LOC-01)
+
+- Owner requested the globe/divider/VND control in place of the homepage model navigation item, between contact navigation and account. The public header now has one compact preference popup for Vietnamese/English and VND/USD. It closes on Escape or an outside click. On narrow screens the account retains its icon while the preference control stays on the header row.
+- Owner selected an illustrative fixed exchange rate of 1 USD = 26,000 VND. Currency choice persists locally and updates price displays in public cards, the homepage search budget choices, 3D building information, room preview, room details, public rate tables, estimated costs and chatbot public-room cards. API values and numeric catalog filters use VND. The popup discloses the sample exchange rate in both languages.
+- Added feature files DisplayPreferences.tsx, display-preferences.css and display-currency.ts. Public price components use the display hook. CostBreakdown accepts an optional formatter so its public caller can use USD. The established default remains available to other callers.
+- Verification: frontend lint and production build exited 0 (1400 modules, 19.56 s), with the existing bundle-size advisory. Three focused currency tests passed, covering approved rate, small rates, zero, invalid amounts and VND formatting. Full functional checks remain with the owner. Browser rendering was not verified directly.
+- Manual check: open /timphong, inspect the globe control before account, change language and currency independently, check the vacancy and room popup prices, refresh and confirm the choice persists. Check Escape, click outside and the header at phone width.
+- Suggested commit: feat(public): add language and currency preferences (UI-21, LOC-01).
+
+## 01/12/2026 - Room detail reference layout (UI-23, UI-24, ROOM-07, VIEW-01/08/21)
+
+- Applied the owner's room-detail image to `/phong/:id`. The room title and actual address are above the main photo. A vertical thumbnail rail sits beside it, with the facts strip and description below. The booking card starts at the room heading in the right column. Its rent, deposit, minimum term and contact come from existing data. Mobile stacks the columns and retains the booking jump button.
+- The header uses the homepage proportions and language/currency control with account. Its 3D navigation item is absent. The schedule action points at the room booking panel. The main photo exposes a fullscreen affordance; existing keyboard, focus restoration and image selection behavior are retained. Photo order follows sortOrder.
+- Today, tomorrow and weekend shortcut buttons use API availability. Another-date disclosure exposes the complete month calendar. Whole-hour choices, sign-in, overlap handling and booking confirmation continue through the existing form.
+- The screenshot also includes Video Call. A single question about viewing method was sent to the owner and remains pending. No video-call flow has been added. Reference-only directions, furniture sizes, update timestamps and marketing guarantees were not inserted as room facts.
+- Functional testing remains with the owner. Manual check: open a public room, compare desktop and phone layouts, select thumbnails, open/close fullscreen with keyboard, use the date shortcuts and choose another date. Inspect rent in both currencies and the header schedule jump.
+- Verification: frontend lint exited 0 and production build passed (1400 modules, 19.14 s), with the existing bundle-size advisory. Final targeted ESLint and whitespace checks passed after the room header and semantic facts markup adjustments. Direct browser comparison is pending.
+
+## 01/12/2026 - Room equipment and monthly fee reference (UI-23, ROOM-08/10, PUB-03)
+
+- Owner requested the room-information reference image. Added RoomEquipment.tsx and the three-column icon grid for actual room furniture and labelled building amenities. Secondary labels distinguish room equipment from shared facilities. Card names remain the entered values. The grid becomes two and then one column on smaller screens.
+- Room details pass the actual rent into RateTable to enable a four-column monthly fee table. Rent, all electricity tiers, water unit and each service unit are shown with measurement and effective-date notes. Future rate notices and the API's monthly estimate remain visible. RateTable callers without a rent continue using the established list.
+- The equipment grid and table replace the previous comma-separated furniture and amenity tags. The description section appears only when it has content. Both language dictionaries include the new labels, and the existing display-currency formatter applies to the table.
+- Reference-only brand specifications, new-item and contract guarantees, free-vehicle quotas and example prices were not added to room data. The owner's data supplies the displayed entries.
+- Manual check: open /phong/636 and inspect the equipment cards and four table columns below the gallery. Compare current electricity tiers and water/service units with the published rate data, switch currency, and check the table's contained horizontal scroll on a phone. Functional testing remains with the owner.
+- Verification: frontend lint and production build exited 0 (1401 modules, 17.96 s), with the existing bundle-size advisory. Final targeted ESLint and git whitespace checks passed. The visual comparison on localhost remains for the owner.
+
+## 01/12/2026 - Site-wide visual reference, excluding entry (UI-21, KIT-16, LOC-01)
+
+- Owner selected the current /timphong as the visual reference for every application page and explicitly retained the entry screen. Added the common kit stylesheet site-theme.css, imported from the official components entry point. Public/authentication, guest, tenant and staff layout roots opt in through data-rooms-ui. Startup/error guards use the same surfaces.
+- Shared controls now use the homepage's deep-green primary actions, ivory/sage surfaces and four-pixel control corners. Working-area headings use Taviraj and body copy uses Manrope. Cards, input surfaces, tables, dialogs, account panels, reports and meter cards share padding, border treatment and typography. Selection and late-meter indicators remain explicit. Public and portal gutters align header and content edges with the homepage reference.
+- Every public route uses the reference header and four-column footer. Language/currency controls and account navigation appear in the common public header. Footer links to the process and inquiry form use /timphong anchors from other pages. Guest and tenant portals keep their role destinations, and the staff workspace uses the sage navigation rail with the common controls and typography.
+- The entry root has no design marker. Git diff against HEAD confirms EntryScreen.tsx, entry-screen.css and the original functional.css are unchanged. The common stylesheet is scoped to screen media and marked layout roots, covering detail and error routes through the same layout boundaries.
+- Static review covered the public/auth routes and the /toi, /thue and /ql route trees, including the screen and print boundaries. Functional verification remains with the owner. Native browser connection failed with a missing pipe, so screenshots and computed-layout checks could not be completed in this session.
+- Manual review: compare /phong, /khu-vuc, /dang-nhap, /dang-ky and /phong/636 with /timphong. With each role, review /toi, /thue, /thue/hoa-don, /thue/yeu-cau, /ql, /ql/phong, /ql/hop-dong, /ql/bao-cao and account pages at desktop and phone widths. Reopen / and compare its entry screenshot.
+- Suggested commit: style(app): unify screens with public home reference (UI-21, KIT-16).
+- Final verification: frontend lint exited 0. Production build exited 0 (1402 modules, 14.63 s), with the existing bundle-size advisory. Git whitespace check passed.
+
+Reviewer report — DUYỆT về mã nguồn
+
+- Không có phát hiện chặn trong phạm vi rà soát.
+- Các layout public, guest, tenant, staff và màn hình kiểm tra phiên đều nhận data-rooms-ui. CSS dùng chung giới hạn theo marker và media screen.
+- Entry tại / không nhận marker. EntryScreen.tsx, entry-screen.css và functional.css không có thay đổi nội dung so với HEAD.
+- Header/footer công khai dùng quy tắc của /timphong. Menu theo vai trò và các guard gọi luồng hiện có.
+- CSS có xử lý màn hình nhỏ, hàng điều hướng người thuê ở chiều rộng trung gian, trạng thái phòng được chọn và cảnh báo chốt số muộn.
+- Chưa xác minh ảnh chụp hoặc kích thước tính toán trên trình duyệt vì kết nối native pipe không khả dụng.
+
+## 01/12/2026 - Consultation CTA and header text feedback (UI-21, KIT-15, LOC-01)
+
+- Owner requested the header scheduling CTA to become Tư vấn ngay and open the quick inquiry section in the supplied image. The CTA now points to /timphong#dat-lich from all public pages, including room details, with the English label Get advice.
+- Owner clarified that header interaction feedback should change text color. Added shared text feedback for hover, press, current section and expanded menus. Menu labels use a contrasting shade derived from the current tomato/deep-green tokens. The dark consultation CTA uses sage text for interaction feedback.
+- PublicLayout passes the current fragment to RoomsHeader. Contact navigation uses the current page's footer fragment through the SPA link handler. Fragment selection is reflected in aria-current, and duplicate page destinations mark one navigation item as current.
+- Three focused behavior tests passed for full-path fragment selection, fragment-only links and unique current-page indication. Manual review: hover the header items, click Contact, open the account and currency menus, then click Tư vấn ngay from /phong/636 and confirm the page scrolls to the consultation form. Check the English labels too. Direct browser validation remains unavailable in this session.
+- Suggested commit: feat(header): link consultation CTA and add text feedback (UI-21, KIT-15).
+- Verification: frontend lint exited 0; production build passed (1402 modules, 22.83 s) with the existing bundle-size advisory. All three navigation-state tests passed. Final CSS parser and git whitespace checks passed.
+
+## 01/12/2026 - Public at-home services layout (UI-21, LOC-01)
+
+- Owner requested replacing the duplicate viewing header link with Dịch vụ tại nhà and a new layout based on the supplied service reference. Added public route /dich-vu and a footer service link. The route uses the shared public header/footer and current palette.
+- Added PublicServicesPage.tsx and public-services.css. The introduction has a left text/actions column and right photo. The catalog shows five cards in a three-column desktop grid and two/one columns at smaller widths. Filters select cleaning, drains, curtains, mattress or furniture, with an accessible result count. Existing Rooms imagery carries illustration labels.
+- Asked the owner in one batch about inquiry delivery and pricing. [ASSUMPTION] The reviewable first version uses contact-for-quote and the established email-draft approach. These choices remain editable when the owner replies. Each card opens the kit dialog with its service selected. The hero dialog starts with an empty service choice. Contact name/phone are required; building, room and description are optional. Submission opens an encoded mailto draft addressed to Roomsviet@gmail.com for the visitor to review and send.
+- Manual check: open /dich-vu from the header, compare its hero and five-card layout to the reference, select each filter and return to All. Open the general inquiry and a specific card, inspect the selected service, complete name/phone and inspect the email draft. Check Vietnamese/English and a phone width.
+- Build initially caught an incorrect illustration translation key, corrected to the existing home.illustration key before the final verification. Functional testing remains with the owner; direct browser comparison is unavailable in this session.
+- Suggested commit: feat(public): add at-home services page (UI-21, LOC-01).
+- Final verification: frontend lint and targeted ESLint passed. Production build exited 0 (1404 modules, 15.11 s), with the existing bundle-size advisory. Services CSS parser and git whitespace checks passed.
+
+## 2026-12-01 - SVC-01..06 service callback flow
+
+The public at-home services popup now requires full contact/building/room/service details and matches the phone against the ACTIVE contract signer or a current registered roommate. Verified requests persist in a dedicated table and appear for the scoped manager/Boss at /ql/yeu-cau?group=services, with call links and NEW/CONTACTED/DONE handling. No email is sent. Existing entry, home consultation email and unrelated contract/settings work remain intact.
+
+Checks: backend 42/42 focused tests, frontend 21/21 focused tests, embedded DB constraints 138/138, migration replay of all 16 prior migrations plus the new one passed with existing data preserved, lint/typecheck/frontend build passed. Reviewer approved after the concurrent residency recheck fix. The configured DB connection is denied in this environment, so its migration and live verification remain pending. Full report, files, assumptions and deployment/manual steps are in docs/change-service-inquiries/PROGRESS.md.
+
+### 2026-12-02 - SVC migration owner confirmation
+
+The owner reported successful deployment of the service inquiry migration using the backend's installed Prisma 6 CLI. The database deployment blocker is cleared by that report. No additional agent-run live checks or functional acceptance are claimed. The owner will verify public submission and the scoped staff service inbox. Documentation-only update; no tests rerun.

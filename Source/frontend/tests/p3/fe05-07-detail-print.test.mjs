@@ -57,7 +57,8 @@ test('FE-P3-05/CON-22/Q-15: print renders server content as text, mandatory draf
   const app = await mountContractPage(ContractPrintPage, { path: '/ql/hop-dong/31/in', routePath: '/ql/hop-dong/:id/in', rules: [{ prefix: '/contracts/31/print', handler: () => ok({ content, isDraft: true }) }] })
   try {
     await until(() => app.container.textContent.includes('BẢN NHÁP – chưa dùng để ký'), 'draft')
-    assert.equal(find(app.container, node => node.tagName === 'PRE')[0].textContent, content)
+    const body = find(app.container, node => node.attributes.class === 'contracts-print-body')[0]
+    assert.equal(find(body, node => node.tagName === 'P').map(node => node.textContent).join('\n'), content)
     assert.equal(find(app.container, node => node.tagName === 'SCRIPT').length, 0)
     dispatch(app.container, buttonByText(app.container, 'In / Lưu PDF'), 'click')
     assert.equal(printed, 1)
@@ -216,5 +217,22 @@ test('FE-P3-07/CON-16/AUD-01: ID photos are fetched only on click and signed lin
     await wait(130)
     assert.equal(find(app.container, n => n.getAttribute('href') === privateUrl).length, 0)
     assert.match(app.container.textContent, /Liên kết đã hết hạn/)
+  } finally { await app.stop() }
+})
+
+test('CON-22/Q-15: print line markers render centered, bold and two-column text without HTML or a draft banner', async () => {
+  const content = '= HỢP ĐỒNG THUÊ NHÀ\n~ Số: HD000031\n* Điều 1. Phòng cho thuê\n\n| BÊN A|BÊN B|x\n= <b>không phải HTML</b>'
+  const app = await mountContractPage(ContractPrintPage, { path: '/ql/hop-dong/31/in', routePath: '/ql/hop-dong/:id/in', rules: [{ prefix: '/contracts/31/print', handler: () => ok({ content, isDraft: false }) }] })
+  try {
+    await until(() => app.container.textContent.includes('HỢP ĐỒNG THUÊ NHÀ'), 'printed')
+    const body = find(app.container, node => node.attributes.class === 'contracts-print-body')[0]
+    const lines = find(body, node => node.tagName === 'P')
+    assert.deepEqual(lines.map(node => node.textContent), ['HỢP ĐỒNG THUÊ NHÀ', 'Số: HD000031', 'Điều 1. Phòng cho thuê', ' ', 'BÊN A', 'BÊN B|x', '<b>không phải HTML</b>'])
+    assert.equal(lines[0].attributes.class, 'contracts-print-center contracts-print-bold')
+    assert.equal(lines[1].attributes.class, 'contracts-print-center')
+    assert.equal(lines[2].attributes.class, 'contracts-print-bold')
+    assert.equal(lines[4].parentNode.attributes.class, 'contracts-print-cols')
+    assert.equal(find(body, node => node.tagName === 'B').length, 0)
+    assert.ok(!app.container.textContent.includes('BẢN NHÁP'))
   } finally { await app.stop() }
 })

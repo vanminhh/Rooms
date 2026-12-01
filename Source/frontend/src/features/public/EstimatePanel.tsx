@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { CostBreakdown } from '../../components'
-import { formatMoney } from '../../shared/formatters'
+import { usePublicMoney } from './display-currency'
 import { useI18n } from '../../shared/i18n'
 import type { PublicEstimate } from './api'
 
@@ -11,9 +11,10 @@ export function EstimatePanel({ monthlyEstimate, deposit, estimate }: {
   estimate: PublicEstimate
 }): ReactElement {
   const { t } = useI18n()
+  const { formatMoney } = usePublicMoney()
   return <section className="public-estimate">
     <p className="rooms-eyebrow">{t('room.estimate.title')}</p>
-    <CostBreakdown items={estimate.items} total={monthlyEstimate} note={estimate.meteredNote}
+    <CostBreakdown items={estimate.items} total={monthlyEstimate} note={estimate.meteredNote} formatAmount={formatMoney}
       title={t('room.estimate.tableTitle')} totalLabel={t('room.estimate.total')} />
     {estimate.missing.map(line => <p key={line} className="public-detail-note">{line}</p>)}
     <dl className="public-room-facts">

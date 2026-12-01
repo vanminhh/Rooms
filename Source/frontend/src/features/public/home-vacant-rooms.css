@@ -1,0 +1,198 @@
+.layout-public-home .home-vacancies {
+  margin-inline: calc(0px - var(--page-gutter));
+  padding: clamp(40px, 3.13vw, 80px) var(--home-gutter);
+  scroll-margin-top: 1rem;
+  color: var(--rooms-text);
+  background: color-mix(in srgb, var(--rooms-paper) 92%, var(--rooms-ink));
+}
+.home-vacancies-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 30px;
+  margin-bottom: clamp(28px, 3.1vw, 80px);
+}
+.home-vacancies-heading .rooms-section-heading { flex: 1 1 420px; margin: 0; }
+.home-vacancies-heading .rooms-eyebrow {
+  margin-bottom: .45em;
+  color: var(--rooms-text);
+  font-size: clamp(12px, .86vw, 22px);
+  line-height: 1.4;
+  letter-spacing: .08em;
+}
+.layout-public-home .home-vacancies-heading h2 {
+  max-width: none;
+  color: var(--rooms-text);
+  font: 600 clamp(30px, 2.55vw, 66px)/1.2 Taviraj, Georgia, serif;
+  letter-spacing: -.025em;
+}
+.home-vacancies-heading .rooms-section-description {
+  max-width: none;
+  margin: .35em 0 0 !important;
+  color: var(--rooms-muted);
+  font-size: clamp(15px, 1.08vw, 28px);
+  line-height: 1.5;
+}
+.home-vacancies-filters { display: flex; flex-wrap: wrap; gap: 5px; }
+.home-vacancies-filters .rooms-filter-chip {
+  min-height: 44px;
+  padding: 6px clamp(12px, 1vw, 26px);
+  gap: .3em;
+  border: 1px solid var(--home-soft-line);
+  background: white;
+  color: var(--rooms-text);
+  font-size: clamp(13px, .85vw, 21px);
+}
+.home-vacancies-filters .rooms-filter-chip[aria-pressed="true"] {
+  border-color: var(--rooms-text);
+  background: var(--rooms-text);
+  color: var(--rooms-paper);
+}
+.home-vacancies-filters .rooms-filter-chip-count {
+  display: inline; min-width: 0; min-height: 0; padding: 0;
+  color: inherit; background: transparent; font-size: inherit;
+}
+.home-vacancies-filters .rooms-filter-chip-count::before { content: '('; }
+.home-vacancies-filters .rooms-filter-chip-count::after { content: ')'; }
+.home-vacancies-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 1.875vw, 48px);
+}
+.home-vacancy-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+  background: color-mix(in srgb, white 83%, var(--rooms-paper));
+  border-radius: var(--rooms-radius-card);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--rooms-text) 12%, transparent);
+}
+.home-vacancy-media { position: relative; aspect-ratio: 1.48; }
+.home-vacancy-media img { width: 100%; height: 100%; object-fit: cover; }
+.home-vacancy-no-photo {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  height: 100%;
+  color: var(--rooms-text);
+  background: color-mix(in srgb, var(--rooms-ink) 22%, var(--rooms-paper));
+  font-size: clamp(13px, .9vw, 22px);
+}
+.home-vacancy-no-photo svg { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.home-vacancy-status, .home-vacancy-price {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  max-width: 92%;
+  gap: .4em;
+}
+.home-vacancy-status {
+  top: 6%; left: 4.2%;
+  padding: .22em 1em;
+  border-radius: var(--rooms-radius-chip);
+  background: var(--rooms-paper);
+  color: var(--rooms-text);
+  font-size: clamp(12px, .82vw, 21px);
+  font-weight: 700;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.home-vacancy-status::before {
+  content: ''; flex: none; width: .85em; aspect-ratio: 1; border-radius: 50%; background: var(--rooms-ink);
+}
+.home-vacancy-price {
+  right: 4.2%; bottom: 6%;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 .25em;
+  padding: .4em .8em;
+  border-radius: 3px;
+  background: var(--rooms-text);
+  color: var(--rooms-paper);
+}
+.home-vacancy-price strong { font: 600 clamp(18px, 1.4vw, 36px)/1.4 Taviraj, Georgia, serif; font-variant-numeric: tabular-nums; }
+.home-vacancy-price small { font-size: clamp(12px, .85vw, 21px); }
+.home-vacancy-copy { display: flex; flex: 1; flex-direction: column; padding: clamp(16px, 1.875vw, 48px); }
+.home-vacancy-building {
+  font-size: clamp(12px, .83vw, 21px);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+.layout-public-home .home-vacancy-copy h3 {
+  margin-block: .3em .55em;
+  color: var(--rooms-text);
+  font: 700 clamp(18px, 1.34vw, 35px)/1.3 Manrope, sans-serif;
+}
+.home-vacancy-facts {
+  display: flex;
+  margin: 0;
+  padding-block: clamp(8px, .72vw, 18px);
+  border-block: 1px solid var(--home-soft-line);
+  text-align: center;
+}
+.home-vacancy-facts > div { flex: 1; min-width: 0; padding: 0 .35em; }
+.home-vacancy-facts > div + div { border-inline-start: 1px solid var(--home-soft-line); }
+.home-vacancy-facts dt { color: var(--rooms-muted); font-size: clamp(12px, .84vw, 21px); }
+.home-vacancy-facts dd { margin: .1em 0 0; font-size: clamp(14px, .96vw, 24px); font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
+.home-vacancy-tags {
+  display: flex;
+  align-content: start;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  margin: clamp(16px, 1.25vw, 30px) 0 0;
+  list-style: none;
+}
+.home-vacancy-tags li {
+  border-radius: 3px;
+  padding: .24em .65em;
+  background: color-mix(in srgb, var(--rooms-ink) 12%, var(--rooms-paper));
+  font-size: clamp(12px, .84vw, 21px);
+}
+.home-vacancy-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: clamp(18px, 2.1vw, 52px);
+}
+.home-vacancy-actions > * {
+  display: grid; place-items: center;
+  min-height: clamp(44px, 3vw, 76px);
+  border: 0;
+  border-radius: 3px;
+}
+.home-vacancy-actions > a {
+  flex: 1;
+  padding: .6em;
+  background: var(--rooms-text);
+  color: var(--rooms-paper);
+  font-weight: 600;
+  font-size: clamp(14px, .9vw, 23px);
+  text-align: center;
+}
+.home-vacancy-actions > a::after { content: ''; position: absolute; inset: 0; border-radius: var(--rooms-radius-card); }
+.home-vacancy-actions > button {
+  position: relative;
+  width: clamp(44px, 3vw, 76px);
+  background: color-mix(in srgb, var(--rooms-ink) 18%, var(--rooms-paper));
+  color: var(--rooms-text);
+}
+.home-vacancy-actions svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.home-vacancy-actions [aria-pressed="true"] svg { fill: currentColor; }
+.home-vacancies-more { display: flex; justify-content: flex-end; margin-top: 18px !important; }
+.home-vacancies-more a, .home-vacancies .rooms-empty a { display: inline-flex; align-items: center; min-height: 44px; gap: .4em; color: var(--rooms-text); font-weight: 700; text-decoration: underline; text-underline-offset: .23em; }
+@media (hover: hover) and (pointer: fine) {
+  .home-vacancy-actions > a:hover, .home-vacancy-actions > button:hover { box-shadow: inset 0 0 0 2px var(--rooms-ink); }
+}
+@media (max-width: 930px) {
+  .home-vacancies-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .home-vacancies-grid { grid-template-columns: minmax(0, 1fr); }
+  .home-vacancies-heading { align-items: flex-start; }
+}

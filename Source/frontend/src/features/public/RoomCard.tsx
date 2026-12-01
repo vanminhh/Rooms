@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 import { Link } from 'react-router'
 import { StatusBadge } from '../../components'
-import { formatMoney } from '../../shared/formatters'
+import { usePublicMoney } from './display-currency'
 import { useI18n } from '../../shared/i18n'
 import type { PublicRoomListItem } from './api'
 import './public.css'
@@ -15,6 +15,7 @@ interface RoomCardProps {
 // One room in a public list; the whole card links to the room detail (PUB-02).
 export function RoomCard({ room, ctaLabel, listing }: RoomCardProps): ReactElement {
   const { t } = useI18n()
+  const { formatMoney } = usePublicMoney()
   const photo = room.imageUrl
       ? <img className="public-room-image" src={room.imageUrl} alt={t('room.imageAlt', { code: room.code, building: room.buildingName })} />
       : <span className="public-room-media">{t('room.noPhoto')}</span>

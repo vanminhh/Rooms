@@ -1,6 +1,7 @@
 // Error codes of 01-architecture#error-codes, plus INVALID_CREDENTIALS (AUTH-01),
 // ACCOUNT_LOCKED (AUTH-02) and INTERNAL_ERROR (API-04, 500).
 export enum ErrorCode {
+  SERVICE_ROOM_PHONE_MISMATCH = 'SERVICE_ROOM_PHONE_MISMATCH',
   VALIDATION_FAILED = 'VALIDATION_FAILED',
   UNAUTHENTICATED = 'UNAUTHENTICATED',
   PASSWORD_CHANGE_REQUIRED = 'PASSWORD_CHANGE_REQUIRED',
@@ -43,6 +44,7 @@ export enum ErrorCode {
 
 // [ASSUMPTION] wording outside AUTH-01/AUTH-02 is proposed; the owner may edit it.
 export const ERRORS: Record<ErrorCode, { status: number; message: string }> = {
+  [ErrorCode.SERVICE_ROOM_PHONE_MISMATCH]: { status: 400, message: 'Số điện thoại không khớp với phòng' },
   [ErrorCode.VALIDATION_FAILED]: { status: 400, message: 'Dữ liệu không hợp lệ' },
   [ErrorCode.UNAUTHENTICATED]: { status: 401, message: 'Bạn cần đăng nhập để tiếp tục' },
   [ErrorCode.PASSWORD_CHANGE_REQUIRED]: {
