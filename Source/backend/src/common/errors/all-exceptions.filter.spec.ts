@@ -6,11 +6,11 @@ import { ErrorCode } from './error-code.js';
 // Unit test of the filter itself: no real HTTP server, no DB. The only outside edges
 // (the HTTP response object and the Logger) are faked/mocked; AllExceptionsFilter.catch
 // and mapDbError (imported, not mocked) run for real.
-function fakeHost(): { host: ArgumentsHost; status: ReturnType<typeof vi.fn>; json: ReturnType<typeof vi.fn> } {
+function fakeHost(path?: string): { host: ArgumentsHost; status: ReturnType<typeof vi.fn>; json: ReturnType<typeof vi.fn> } {
   const json = vi.fn();
   const status = vi.fn(() => ({ json }));
   const host = {
-    switchToHttp: () => ({ getRequest: () => ({}), getResponse: () => ({ status }) }),
+    switchToHttp: () => ({ getRequest: () => ({ path }), getResponse: () => ({ status }) }),
   } as unknown as ArgumentsHost;
   return { host, status, json };
 }
@@ -26,6 +26,16 @@ describe('BE-P2-01 / BE-P2-02: AllExceptionsFilter.catch, body per PLAN 2.2 scen
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it.each([
+    '/api/v1/me/chat/manager/4/messages',
+    '/api/v1/STAFF/chat/conversations/4/messages/2/image',
+  ])('CHAT-62: unexpected manager-chat errors at %s log no provider details or stack', (path) => {
+    const { host, status } = fakeHost(path);
+    filter.catch(new Error('Provider failed while saving a private message'), host);
+    expect(status).toHaveBeenCalledWith(500);
+    expect(loggerError.mock.calls).toEqual([['Manager chat request failed']]);
   });
 
   it('scenario 1: P2002 users_phone_key -> 409 PHONE_TAKEN', () => {

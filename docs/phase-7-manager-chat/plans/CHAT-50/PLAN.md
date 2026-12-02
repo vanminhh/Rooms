@@ -10,7 +10,7 @@ Phase 7 · manager chat. Kế hoạch cho một chuỗi checkpoint; mỗi CP là
 - Hai cửa vào: nút "Liên hệ trực tiếp với quản lý" trong panel chat của tenant, và handoff từ trợ lý tenant CHAT-30 ("Chuyển cho quản lý") (CHAT-58).
 - Realtime bằng socket.io (push), kèm fallback REST khi socket chết (Render Free ngủ) (CHAT-54).
 - Ảnh riêng tư qua luồng Cloudinary `authenticated` đã có trong `files` module; xoá cùng hội thoại (CHAT-55).
-- Tự xoá sau 90 ngày kể từ lần trao đổi người–người cuối, bằng cron; dòng chữ cảnh báo trong panel (CHAT-56, CHAT-62).
+- Tự xoá khi chuyển toà theo CHAT-50 hoặc sau 90 ngày kể từ lần trao đổi người-người cuối; dòng chữ cảnh báo trong panel (CHAT-56, CHAT-62).
 - Thông báo in-app mỗi tin nhắn; email chỉ lần liên hệ đầu (và đầu "phiên" sau — xem Q1) (CHAT-57).
 - Màn hình: panel tenant trong bubble hiện có (link từ `/thue`), trang hộp thư nhân viên `/ql/tin-nhan` (CHAT-61).
 - Sửa spec `docs/spec/21-chatbot.md` (mục mới "Chat với quản lý", D-53, CHAT-50..62) + `00-overview.md` (D-53) + `02-database.md` (2 bảng mới, ngoại lệ hard-delete) — việc của CP-1, main session làm.
@@ -101,21 +101,21 @@ Nguyên tắc tiết kiệm code: **gửi tin đi bằng REST, socket chỉ đ�
 
 `@@index([conversationId, id])`.
 
-Không có `contract_id`: hội thoại gắn (tenant, toà); quyền gửi tính lại mỗi lần từ hợp đồng HOLD/ACTIVE ở toà (CHAT-50, A-36).
+Schema CP-1 lưu từng phiên theo (tenant, toà) và không có `contract_id`. API chỉ hiển thị một hội thoại hiện tại cho tài khoản. Backend xác định toà và quyền gửi từ trạng thái hợp đồng (CHAT-50, A-36). Việc giữ dữ liệu để thử lại xoá ảnh phải tách khỏi quyền xem hoặc gửi ở hội thoại cũ sau khi chuyển toà.
 
 ### HTTP (tất cả `Cache-Control: no-store`, bọc `{ data }`)
 
-**Đã đổi ở CP-1:** route tenant theo `docs/spec/21-chatbot.md` (dòng "Routes"): `POST /me/chat/manager` nhận `{ buildingId, source }`, các route con có `:id` của hội thoại (`/me/chat/manager/:id/messages`, `/:id/read`, `/:id/photo-sign`, `/:id/messages/:messageId/image`), vì một tenant có thể có hội thoại ở 2 toà; staff có thêm `photo-sign`. Spec thắng bảng dưới nếu khác.
+**Đã đổi ở CP-2:** `POST /me/chat/manager` nhận `{ source }`. Backend tự xác định toà đang thuê. GET trạng thái trả một hội thoại hoặc `null`. Các route con giữ `:id` để yêu cầu cũ từ tab đang mở không bị áp dụng vào hội thoại mới khi chuyển toà. Routes theo `docs/spec/21-chatbot.md`.
 
 | Route | Vai | Body / Query | Trả về | Lỗi |
 |---|---|---|---|---|
 | `GET /api/v1/me/chat/manager` | TENANT | — | `{ conversation: ConversationView \| null; manager: { name: string; isBoss: boolean } \| null; canChat: boolean; purgeAt: string \| null }` | `UNAUTHENTICATED`, `FORBIDDEN`, `PASSWORD_CHANGE_REQUIRED` |
-| `POST /api/v1/me/chat/manager` | TENANT | `{ source: 'DIRECT' \| 'BOT_HANDOFF' }` | `{ conversation: ConversationView }` (idempotent) | `FORBIDDEN` (không hợp đồng), `TOO_MANY_REQUESTS` |
-| `GET /api/v1/me/chat/manager/messages` | TENANT | `beforeId?: int`, `limit? ≤ 50` | `{ messages: MessageView[]; hasMore: boolean }` | `NOT_FOUND` |
-| `POST /api/v1/me/chat/manager/messages` | TENANT | `{ body?: string(1..2000), image?: ChatPhotoRef, clientMsgId: uuid }` | `{ message: MessageView }` | `VALIDATION_FAILED`, `CONFLICT_STATE` (Q7 read-only), `TOO_MANY_REQUESTS` |
-| `POST /api/v1/me/chat/manager/read` | TENANT | `{ upToId: int }` | `{ ok: true }` | |
-| `POST /api/v1/me/chat/manager/photo-sign` | TENANT | — | `SignedContractUpload`-dạng (`type:'authenticated'`, folder `chat/<conversationId>`) | `UPLOAD_NOT_CONFIGURED` |
-| `GET /api/v1/me/chat/manager/messages/:id/image` | TENANT | — | `{ url: string; expiresAt: string }` (≤ 5 phút) | `NOT_FOUND` |
+| `POST /api/v1/me/chat/manager` | TENANT | `{ source: 'DIRECT' \| 'BOT_HANDOFF' }` | `{ conversation: ConversationView }` (tạo hội thoại idempotent) | `FORBIDDEN` (không có hợp đồng đủ điều kiện), `CONFLICT_STATE` (hội thoại cũ tại toà đang chờ xoá) |
+| `GET /api/v1/me/chat/manager/:id/messages` | TENANT | `beforeId?: int`, `limit? ≤ 50` | `{ messages: MessageView[]; hasMore: boolean }` | `NOT_FOUND` |
+| `POST /api/v1/me/chat/manager/:id/messages` | TENANT | `{ body?: string(1..2000), image?: ChatPhotoRef }` (CP-2 tin chữ, CP-3 ảnh) | `{ message: MessageView }` | `VALIDATION_FAILED`, `CONFLICT_STATE` (Q7 read-only), `TOO_MANY_REQUESTS` |
+| `POST /api/v1/me/chat/manager/:id/read` | TENANT | `{ upToId: int }` | `{ ok: true }` | `NOT_FOUND` |
+| `POST /api/v1/me/chat/manager/:id/photo-sign` | TENANT | — | `SignedContractUpload`-dạng (`type:'authenticated'`, folder `chat/<conversationId>`) | `UPLOAD_NOT_CONFIGURED` |
+| `GET /api/v1/me/chat/manager/:id/messages/:messageId/image` | TENANT | — | `{ url: string; expiresAt: string }` (≤ 5 phút) | `NOT_FOUND` |
 | `GET /api/v1/staff/chat/conversations` | BOSS, MANAGER | `buildingId?`, `unread?`, `page`, `limit` | `Paginated<ConversationListItem>` (dùng `new Paginated(...)`, LESSONS) | `FORBIDDEN` |
 | `GET /api/v1/staff/chat/conversations/:id/messages` | BOSS, MANAGER | như trên | như trên | `NOT_FOUND` nếu ngoài tầm thấy |
 | `POST /api/v1/staff/chat/conversations/:id/messages` | BOSS, MANAGER | như tenant | như tenant | `NOT_FOUND`, `FORBIDDEN` (Q4 Boss) |
@@ -148,7 +148,7 @@ FE: nếu socket không kết nối được trong 5 s hoặc bị ngắt (Rende
 
 ### Cron (CHAT-56)
 
-`chat-purge.job.ts`: `@Cron('30 3 * * *', { name: 'chat-purge', timeZone: 'Asia/Ho_Chi_Minh' })` + chạy một lần khi khởi động (catch-up, idempotent). Mỗi lượt: lấy hội thoại `last_exchange_at < now - 90 ngày`, destroy từng `image_asset_id` trên Cloudinary (`type=authenticated`), rồi `delete` hội thoại (messages cascade). Ảnh destroy lỗi → giữ hội thoại lại cho lượt sau, ghi log không chứa nội dung tin nhắn.
+`chat-purge.job.ts`: `@Cron('30 3 * * *', { name: 'chat-purge', timeZone: 'Asia/Ho_Chi_Minh' })` + chạy một lần khi khởi động (catch-up, idempotent). Mỗi lượt xử lý hội thoại `last_exchange_at < now - 90 ngày` và hội thoại cũ còn chờ xoá sau khi chuyển toà. Destroy từng `image_asset_id` trên Cloudinary (`type=authenticated`), rồi `delete` hội thoại (messages cascade). Ảnh destroy lỗi → thử lại ở lượt sau, ghi log không chứa nội dung tin nhắn. Khi hợp đồng làm phát sinh chuyển toà, chặn truy cập hội thoại cũ và bắt đầu xoá; cron xử lý các lần thử lại.
 
 ### Phụ thuộc mới (cần chủ nhà đồng ý trước khi cài)
 
@@ -163,7 +163,7 @@ Câu hỏi Q1..Q12 đã được trả lời; giữ nguyên số để tra cứu
 - **Q3 = a** Thấy hội thoại: người phụ trách toà hiện tại (manager active, không có thì Boss, SCOPE-04) + mọi manager đã từng gửi tin trong hội thoại + Boss. Suy ra từ `chat_messages.sender_id`, **bỏ cột `manager_id`**.
 - **Q4 = a** Boss trả lời được như một người tham gia.
 - **Q5 = b** Handoff: câu hỏi cuối của tenant với bot được điền sẵn vào ô soạn; tenant tự sửa và bấm gửi. Bot vẫn không lưu gì.
-- **Q6 = a** Một hội thoại cho mỗi (tenant, toà): `@@unique([tenantId, buildingId])`.
+- **Q6 = a (CP-1)** Lưu theo (tenant, toà): `@@unique([tenantId, buildingId])`. Quyết định về một hội thoại hiện tại của tài khoản nằm ở mục cập nhật CP-2 bên dưới.
 - **Q7 = a** Không còn hợp đồng HOLD/ACTIVE ở toà đó → chỉ đọc (`canChat:false`, gửi → `CONFLICT_STATE`).
 - **Q8 = a** Xoá cứng hội thoại + tin + ảnh sau 90 ngày; ghi ngoại lệ có chủ đích của G-05 vào `CLAUDE.md`, `00-overview.md` G-05 và `02-database.md`.
 - **Q9 = a** 1 ảnh / tin, JPG/PNG/WebP ≤ 5 MB, ≤ 20 ảnh / hội thoại; Cloudinary `authenticated`, chỉ lưu `image_asset_id` (như `signedScanAssetId`, xem bằng `signedContractAssetUrl`).
@@ -172,6 +172,12 @@ Câu hỏi Q1..Q12 đã được trả lời; giữ nguyên số để tra cứu
 - **Q12 = a** Gộp: 1 thông báo chưa đọc cho mỗi (người nhận, hội thoại); tin mới cập nhật row đó.
 
 `[ASSUMPTION]`: A-36 mở hội thoại cần hợp đồng HOLD/ACTIVE ở toà; A-37 `body` 1..2000 ký tự sau trim; A-38 link thông báo `/thue?chat=<conversationId>` (tenant; nhân viên không có row thông báo, chỉ badge + email) và `/ql/tin-nhan?c=<id>` (staff); A-39 panel tenant hiện tên người phụ trách (Boss hiện "Quản lý toà nhà"), không hiện SĐT; A-40 "đã đọc" phía nhân viên dùng chung một mốc `staff_last_read_at` cho hội thoại.
+
+### Cập nhật của chủ nhà trong CP-2
+
+- Chat tính theo tài khoản, backend định tuyến đến toà đang thuê và UI hiển thị một hội thoại. Chuyển phòng hoặc gia hạn cùng toà giữ lịch sử.
+- Giữ chỗ ở toà B vẫn chat theo toà A. Khi B đã ACTIVE, chat vẫn theo A cho tới khi hợp đồng đang thuê ở A kết thúc. Khi đã kết thúc A và B đang ACTIVE, chuyển sang B và xoá hội thoại A cùng tin, ảnh. Trong khoảng chờ B ACTIVE sau khi A kết thúc, lịch sử A ở chế độ chỉ đọc theo Q7 và hạn 90 ngày.
+- Chủ nhà chốt bốn điểm CP-2: nếu người thuê lần đầu có nhiều HOLD, lấy toà có ngày nhận phòng sớm nhất; mở lại giữ mốc 90 ngày; thêm một tin SYSTEM mỗi lần handoff; bỏ `clientMsgId` khỏi payload.
 
 ## 4. Checkpoints
 
@@ -201,6 +207,7 @@ Task `BE-CHAT-51..53`. Files: `manager-chat.service.ts`, `tenant-manager-chat.co
 - CHAT-50 happy: tenant có hợp đồng ACTIVE `POST /me/chat/manager` → tạo 1 hội thoại, gọi lại → cùng `id` (idempotent).
 - CHAT-50 quyền: GUEST/MANAGER/BOSS → `FORBIDDEN`; không token → `UNAUTHENTICATED`; `mustChangePassword` → `PASSWORD_CHANGE_REQUIRED`.
 - CHAT-50 trạng thái: tenant chỉ có hợp đồng ENDED → theo Q7 (read-only: `GET` 200 + `canChat:false`, `POST messages` → `CONFLICT_STATE`).
+- CHAT-50 chuyển toà: A ACTIVE + B HOLD giữ chat A; A ACTIVE + B ACTIVE vẫn giữ chat A; A ENDED + B HOLD giữ A ở chế độ chỉ đọc. A ENDED + B ACTIVE hiển thị chat B, ID cũ ở A trả `NOT_FOUND`. Gia hạn và chuyển phòng trong A giữ cùng hội thoại.
 - CHAT-52 validate: `body` rỗng/chỉ khoảng trắng, 2001 ký tự, chứa NUL, thiếu cả ảnh → `VALIDATION_FAILED` kèm `fields`.
 - CHAT-52 phân trang: 60 tin, `limit=50` → 50 tin mới nhất + `hasMore:true`; `beforeId` lấy trang trước.
 - CHAT-53 SCOPE-03: tenant A đọc `conversationId` của tenant B → `NOT_FOUND` (không bao giờ 403).
@@ -277,6 +284,8 @@ Task `BE-CHAT-59`, `QA-CHAT-50`. Files: `jobs/chat-purge.job.ts` (+ spec), `app.
 **Kịch bản test**
 
 - CHAT-56 happy: hội thoại `last_exchange_at` = 91 ngày trước → bị xoá, messages cascade, Cloudinary destroy được gọi cho từng `image_asset_id` với `type=authenticated`.
+- CHAT-50/56 chuyển toà: kết thúc thuê tại A khi B đã ACTIVE làm hội thoại A mất quyền truy cập cho tenant và staff, và xoá cứng các tin, ảnh cùng hội thoại. Nếu xoá ảnh lỗi, lần chạy sau thử lại và quyền đọc chat cũ vẫn đóng.
+- CHAT-59 chuyển toà: khi xoá tin ở A, bộ đếm của tài khoản vẫn giữ số lượt gửi còn trong cửa sổ một giờ. Hoàn tất phần này trước khi bật xoá cứng do chuyển toà.
 - CHAT-56 biên: đúng 90 ngày (giờ Hà Nội, 00:00 và 23:59) → **chưa** xoá; 90 ngày + 1 phút → xoá.
 - CHAT-56 biên: tin `SYSTEM` ở ngày 85 không gia hạn; tin tenant ở ngày 80 gia hạn tới ngày 170.
 - CHAT-56 idempotent: chạy job hai lần liên tiếp → lần hai không lỗi, không gọi destroy lại.

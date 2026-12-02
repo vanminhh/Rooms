@@ -40,7 +40,7 @@ Source files (verified): [schema.prisma](../../Source/backend/prisma/schema.pris
 | | `settlements` | Termination statement | UK contract_id; net = deposit − parts; final invoice iff net < 0 |
 | Messages | `announcements` | Staff announcements | room must be in building |
 | | `notifications` | Per-user inbox | 1 per (announcement, user) |
-| | `chat_conversations` | Tenant ↔ building staff chat (D-53) | UK (tenant_id, building_id); purged 90 days after `last_exchange_at` (CHAT-56, G-05 exception) |
+| | `chat_conversations` | Tenant ↔ building staff chat (D-53) | UK (tenant_id, building_id); the application exposes one current chat per account (CHAT-50); purge on transfer or 90 days after `last_exchange_at` (CHAT-56, G-05 exceptions) |
 | | `chat_messages` | Messages of a chat conversation | cascade with conversation; TEXT ⇔ sender; TEXT needs body or image; SYSTEM has no image |
 | System | `settings` | Key/value config (no secrets) | |
 | | `audit_logs` | Who did what | |

@@ -8,15 +8,17 @@ import { RequestsModule } from '../requests/requests.module.js';
 import { RoomsModule } from '../rooms/rooms.module.js';
 import { anthropicProvider } from './anthropic.provider.js';
 import { ChatbotService } from './chatbot.service.js';
+import { ManagerChatService } from './manager-chat.service.js';
 import { PublicChatController } from './public-chat.controller.js';
 import { StaffChatController } from './staff-chat.controller.js';
 import { StaffChatService } from './staff-chat.service.js';
 import { TenantChatController } from './tenant-chat.controller.js';
 import { TenantChatService } from './tenant-chat.service.js';
+import { TenantManagerChatController } from './tenant-manager-chat.controller.js';
 
 @Module({
   imports: [RoomsModule, BuildingsModule, ReportsModule, NotificationsModule, BillingModule, ContractsModule, RequestsModule],
-  controllers: [PublicChatController, StaffChatController, TenantChatController],
-  providers: [ChatbotService, StaffChatService, TenantChatService, anthropicProvider],
+  controllers: [PublicChatController, StaffChatController, TenantChatController, TenantManagerChatController],
+  providers: [ChatbotService, StaffChatService, TenantChatService, ManagerChatService, anthropicProvider],
 })
 export class ChatbotModule {}

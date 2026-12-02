@@ -42,6 +42,7 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Backend rules that reviewers had to catch
 
+- Use the records returned by the locking query for routing writes. A separate unlocked read could select a new HOLD that was inserted after the lock query [BE-CHAT-51..53, 02/12/2026].
 - Cleanup protection must follow VEHICLE services through vehicles as well as contract_services, including inactive history; a protected contract otherwise kept its room/users but lost its parking catalog service [BE-P3-27, 20/11/2026].
 - Reject NUL in text search DTOs before Prisma. PostgreSQL rejects U+0000 in text parameters even though the value passes string validation [BE-P3-10, 17/11/2026].
 - Match the Prisma SELECT in fixtures when a shared serializer reads dates from the returned row. The POST smoke fixture needed its selected dates before exercising the new serializer [BE-P3-10, 17/11/2026].
@@ -61,6 +62,7 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Commands and environment
 
+- Finish the baseline test run before editing the same worktree. Vitest picked up new chat privacy assertions alongside pre-edit modules, and both assertions needed a fresh run [BE-CHAT-51..53, 02/12/2026].
 - Python is not installed on this machine (`python` opens the Microsoft Store stub and changes nothing); script file edits with `node` or use the Edit tool [ROOM-11, 27/11/2026].
 
 - When generating Prisma from an isolated temp schema to avoid loading the real .env, use the installed generator's absolute path and client output; the default provider could not resolve @prisma/client from the temp directory [BE-P3-20, 20/11/2026].

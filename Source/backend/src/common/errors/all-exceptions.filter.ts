@@ -25,6 +25,9 @@ const STATUS_TO_CODE: Record<number, ErrorCode> = {
   429: ErrorCode.TOO_MANY_REQUESTS,
 };
 
+// CHAT-62: Prisma errors can include the original query arguments.
+const MANAGER_CHAT_PATH = /^\/api\/v1\/(?:me\/chat\/manager|staff\/chat\/conversations)(?:\/|$)/i;
+
 const isErrorCode = (value: unknown): value is ErrorCode =>
   typeof value === 'string' && Object.hasOwn(ERRORS, value);
 
@@ -69,15 +72,18 @@ export class AllExceptionsFilter implements ExceptionFilter {
       }
     }
 
+    const req = host.switchToHttp().getRequest<Request>();
     if (code === ErrorCode.INTERNAL_ERROR) {
-      // The raw error stays in the server log; the response never carries it.
-      this.logger.error(
-        exception instanceof Error ? exception.message : String(exception),
-        exception instanceof Error ? exception.stack : undefined,
-      );
+      if (MANAGER_CHAT_PATH.test(req?.path ?? '')) {
+        this.logger.error('Manager chat request failed');
+      } else {
+        this.logger.error(
+          exception instanceof Error ? exception.message : String(exception),
+          exception instanceof Error ? exception.stack : undefined,
+        );
+      }
     }
 
-    const req = host.switchToHttp().getRequest<Request>();
     const lang = isTranslatedPath(req?.path) ? localeOf(req) : 'vi';
     const { status } = ERRORS[code];
     const message = exception instanceof SignedRenewalConflict ? exception.publicMessage : errorMessage(code, lang);
