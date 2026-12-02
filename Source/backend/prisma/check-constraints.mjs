@@ -264,6 +264,7 @@ cases.push(
 );
 
 const CHAT_CONV = `INSERT INTO chat_conversations (id, building_id, tenant_id, last_exchange_at, updated_at) VALUES (900,1,4,now(),now());`;
+const BOSS_CHAT = `INSERT INTO chat_conversations (building_id, tenant_id, last_exchange_at, updated_at) VALUES (NULL,4,now(),now());`;
 const CHAT_MSG = `${CHAT_CONV} INSERT INTO chat_messages (conversation_id, kind, sender_id, body, image_asset_id) VALUES`;
 cases.push(
   ['CHAT-51', 'A tenant text message is stored', `${CHAT_MSG} (900,'TEXT',4,'Phòng em bị dột',NULL)`, 'ok'],
@@ -277,6 +278,13 @@ cases.push(
   ['CHAT-60', 'A system message has no image', `${CHAT_MSG} (900,'SYSTEM',NULL,'x','a1')`, 'chat_messages_kind_shape'],
   ['CHAT-55', 'One image asset is stored once', `${CHAT_MSG} (900,'TEXT',4,NULL,'a1'),(900,'TEXT',2,NULL,'a1')`, 'chat_messages_image_asset_id_key'],
   ['CHAT-50', 'One conversation per tenant and building', `${CHAT_CONV} INSERT INTO chat_conversations (building_id, tenant_id, last_exchange_at, updated_at) VALUES (1,4,now(),now())`, 'chat_conversations_tenant_id_building_id_key'],
+  ['CHAT-50', 'Boss and building conversations can coexist', CHAT_CONV + BOSS_CHAT, 'ok'],
+  ['CHAT-50', 'Handing the Boss thread to a previous building preserves both histories',
+    CHAT_CONV + BOSS_CHAT + `UPDATE chat_conversations SET archived_at=now() WHERE id=900;
+      UPDATE chat_conversations SET building_id=1 WHERE building_id IS NULL AND tenant_id=4;
+      DO $$ BEGIN IF (SELECT count(*) FROM chat_conversations WHERE tenant_id=4 AND building_id=1) <> 2
+      THEN RAISE EXCEPTION 'lost_handoff_history'; END IF; END $$`, 'ok'],
+  ['CHAT-50', 'One private Boss conversation per account', BOSS_CHAT + BOSS_CHAT, 'chat_conversations_one_boss_thread'],
   ['CHAT-50', 'The same tenant may chat with another building', `${CHAT_CONV} INSERT INTO chat_conversations (building_id, tenant_id, last_exchange_at, updated_at) VALUES (2,4,now(),now())`, 'ok'],
   ['CHAT-56', 'Deleting a conversation deletes its messages', `${CHAT_MSG} (900,'TEXT',4,'x',NULL); DELETE FROM chat_conversations WHERE id=900; DO $$ BEGIN IF (SELECT count(*) FROM chat_messages) <> 0 OR (SELECT count(*) FROM users WHERE id=4) <> 1 THEN RAISE EXCEPTION 'chat_cascade_failed'; END IF; END $$`, 'ok'],
   ['CHAT-56', 'A building with a conversation cannot be deleted', `INSERT INTO chat_conversations (building_id, tenant_id, last_exchange_at, updated_at) VALUES (3,4,now(),now()); DELETE FROM buildings WHERE id=3`, 'chat_conversations_building_id_fkey'],

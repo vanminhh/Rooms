@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import ts from 'typescript'
-import { draftFirst } from '../draft-root.mjs'
+import { draftFirst, loadModule } from '../draft-root.mjs'
 
 // CP-2 (FE-P2-02/03): status-labels, StaffLayout menu/building-selector wiring, and the building-selection
 // logic (BuildingSelector, BuildingSelectionProvider, building-selection.ts). Spec: PLAN.md CP-2,
@@ -89,7 +89,10 @@ function loadStaffLayout(user) {
     'react/jsx-runtime': jsxRuntime,
     'react-router': { Outlet: fakes.Outlet, useLocation: () => ({ pathname: '/ql' }), useNavigate: () => to => navigations.push(to) },
     '../components': fakes,
-    '../app/auth-context': { useAuth: () => ({ user }) },
+    '../app/auth-context': { useAuth: () => ({ user }), authScopeKey: () => 'staff' },
+    '../features/public/staff-chat': loadModule(draftFirst('src/features/public/staff-chat.ts')),
+    '../features/public/use-staff-chat': { useStaffChat: () => ({ connection: 'offline', unread: 0 }) },
+    '../shared/i18n/vi': loadModule(draftFirst('src/shared/i18n/vi.ts')),
     '../shared/i18n': { useI18n: () => ({ lang: 'vi', t: key => key }) },
     '../shared/i18n/staff': { useStaffText: () => text => text },
     '../features/buildings/BuildingSelector': { BuildingSelector: fakes.BuildingSelector },
@@ -134,20 +137,21 @@ const BOSS_MENU = [
     { label: 'Nhật ký', href: '/ql/nhat-ky' },
     { label: 'Cài đặt', href: '/ql/cai-dat' },
   ] },
+  { label: 'Tin nhắn', href: '/ql/tin-nhan' }, // CHAT-61
   { label: 'Tài khoản của tôi', href: '/ql/tai-khoan' }, // D-52
 ]
 const MANAGER_MENU = BOSS_MENU.map(item => item.links ? { ...item, links: item.links.filter(link => !BOSS_ONLY.includes(link.label)) } : item)
 const flat = menu => menu.flatMap(item => item.links ?? [item])
 
-test('FE-P2-02/FE-P3-01/FE-P4-01/KIT-15: the Boss navigation model holds 19 links across overview, 4 groups and account', () => {
+test('FE-P2-02/FE-P3-01/FE-P4-01/KIT-15/CHAT-61: Boss sees the inbox alongside the 4 navigation groups', () => {
   assert.deepEqual(loadStaffLayout({ role: 'BOSS', buildings: [] }), BOSS_MENU)
-  assert.equal(BOSS_MENU.length, 6)
-  assert.equal(flat(BOSS_MENU).length, 19)
+  assert.equal(BOSS_MENU.length, 7)
+  assert.equal(flat(BOSS_MENU).length, 20)
 })
 
-test('FE-P2-02/FE-P3-01/FE-P4-01/KIT-15: a manager sees the same groups minus the 6 Boss-only links (13 links)', () => {
+test('FE-P2-02/FE-P3-01/FE-P4-01/KIT-15/CHAT-61: a manager sees inbox and the same menu minus the 6 Boss-only links', () => {
   assert.deepEqual(loadStaffLayout({ role: 'MANAGER', buildings: [] }), MANAGER_MENU)
-  assert.equal(flat(MANAGER_MENU).length, 13)
+  assert.equal(flat(MANAGER_MENU).length, 14)
   assert.ok(!flat(MANAGER_MENU).some(item => BOSS_ONLY.includes(item.label)))
 })
 

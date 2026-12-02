@@ -29,6 +29,9 @@ Before you start: root `CLAUDE.md`, `Source/frontend/CLAUDE.md`, `docs/LESSONS.m
 | [x] | FE-CHAT-50 | Tenant overview and widget open one manager conversation, with read-only history and notification deep links (CHAT-50, CHAT-52, CHAT-56, CHAT-57) | manager-chat UI tests |
 | [x] | FE-CHAT-51 | Handoff leaves the latest tenant question as an editable draft and displays the retention notice in VI/EN (CHAT-56, CHAT-58, CHAT-60, LOC-01) | manager-chat UI tests |
 | [x] | FE-CHAT-52 | REST composer and private photos, Socket.IO refresh and reconnect, and 15-second REST fallback (CHAT-52, CHAT-54, CHAT-55, CHAT-62) | manager-chat UI tests and Vite proxy config check |
+| [x] | FE-CHAT-53 | Staff inbox, filters and unread navigation badge (CHAT-53, CHAT-57, CHAT-61) | staff-chat and route tests |
+| [x] | FE-CHAT-54 | Staff thread, private photos and socket updates (CHAT-52, CHAT-54, CHAT-55, CHAT-62) | staff-chat and tenant regression tests |
+| [x] | FE-CHAT-55 | Full chat page with channel search and role-specific navigation. Expand and restore the existing chat with its current draft and conversation (CHAT-09, CHAT-50, CHAT-58, LOC-01). | route, widget, manager handoff and staff chat checks |
 
 ## Issues log
 

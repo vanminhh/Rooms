@@ -818,7 +818,10 @@ model ServiceInquiry {
 // CHAT-50..62 (D-53): tenant ↔ building staff chat, purged 90 days after the last exchange (CHAT-56, G-05 exception).
 model ChatConversation {
   id               Int       @id @default(autoincrement())
-  buildingId       Int       @map("building_id")
+  /// Null is a private account-to-Boss conversation (CHAT-50).
+  buildingId       Int?      @map("building_id")
+  /// Set on a prior building thread when a returning customer's Boss thread takes its place.
+  archivedAt       DateTime? @map("archived_at") @db.Timestamptz
   tenantId         Int       @map("tenant_id")
   lastExchangeAt   DateTime  @map("last_exchange_at") @db.Timestamptz // only people's messages move it (CHAT-56)
   tenantLastReadAt DateTime? @map("tenant_last_read_at") @db.Timestamptz
@@ -826,11 +829,11 @@ model ChatConversation {
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
-  building Building      @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  building Building?     @relation(fields: [buildingId], references: [id], onDelete: Restrict)
   tenant   User          @relation("ChatTenant", fields: [tenantId], references: [id], onDelete: Restrict)
   messages ChatMessage[]
 
-  @@unique([tenantId, buildingId])
+  // Unique current building and Boss threads are enforced by partial SQL indexes.
   @@index([buildingId, lastExchangeAt])
   @@index([lastExchangeAt])
   @@map("chat_conversations")

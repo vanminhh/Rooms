@@ -204,3 +204,8 @@ ALTER TABLE chat_messages
     (kind = 'TEXT' AND sender_id IS NOT NULL AND (body IS NOT NULL OR image_asset_id IS NOT NULL))
     OR (kind = 'SYSTEM' AND sender_id IS NULL AND image_asset_id IS NULL AND body IS NOT NULL)
   );
+-- CHAT-50: preserve older threads when a Boss conversation takes over at the same building.
+CREATE UNIQUE INDEX IF NOT EXISTS "chat_conversations_tenant_id_building_id_key"
+  ON "chat_conversations" ("tenant_id", "building_id") WHERE "archived_at" IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS "chat_conversations_one_boss_thread"
+  ON "chat_conversations" ("tenant_id") WHERE "building_id" IS NULL;

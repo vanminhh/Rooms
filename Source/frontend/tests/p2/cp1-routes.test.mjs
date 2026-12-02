@@ -63,11 +63,13 @@ function compileRoutes() {
     '../pages/public/PlaceholderPage': stub('PlaceholderPage'),
     '../pages/public/PublicRoomsPage': stub('PublicRoomsPage'),
     '../pages/public/PublicAreasPage': stub('PublicAreasPage'),
+    '../pages/public/PublicServicesPage': stub('PublicServicesPage'),
     '../pages/public/PublicBuildingPage': stub('PublicBuildingPage'),
     '../pages/public/PublicRoomPage': stub('PublicRoomPage'),
     '../pages/public/NotFoundPage': stub('NotFoundPage'),
     '../pages/tenant/TenantHomePage': stub('TenantHomePage'),
     '../pages/staff/StaffHomePage': stub('StaffHomePage'),
+    '../pages/staff/StaffChatInboxPage': stub('StaffChatInboxPage'),
     '../pages/tenant/TenantAccountPage': stub('TenantAccountPage'),
     '../pages/staff/StaffAccountPage': stub('StaffAccountPage'),
     '../pages/staff/BuildingsPage': stub('BuildingsPage'),
@@ -113,6 +115,7 @@ function compileRoutes() {
     '../pages/public/GoogleProfilePage': stub('GoogleProfilePage'), // AUTH-18
     '../pages/public/LoginCodePage': stub('LoginCodePage'), // AUTH-21
     './RequireAuth': { ...stub('RequireAuth'), ...stub('GuestOnly') },
+    './chat-host': stub('ChatPageMount'),
   }
   const { routes } = compile('../../src/app/routes.tsx', id => { if (id in mods) return mods[id]; throw new Error(`unexpected import ${id}`) })
   return { routes, mods }
@@ -194,7 +197,7 @@ test('FE-P4-01/AUTH-06/BANK-05: money pages sit in the staff area; /ql/giao-dich
   assert.equal(Object.fromEntries(bossGroup.children.map(r => [r.path, r.element.type]))['giao-dich'], mods['../pages/staff/BankTransactionsPage'].BankTransactionsPage)
 })
 
-test('FE-P5-01: direct URLs are reachable only by the intended roles', () => {
+test('FE-P5-01/CHAT-61: direct URLs are reachable only by the intended roles', () => {
   const { routes } = compileRoutes()
   const tenant = routes.find(r => r.path === '/thue')
   const staff = routes.find(r => r.path === '/ql')
@@ -202,7 +205,7 @@ test('FE-P5-01: direct URLs are reachable only by the intended roles', () => {
   const homes = { TENANT: '/thue', BOSS: '/ql', MANAGER: '/ql', GUEST: '/toi' }
   for (const [area, group, paths, allowed] of [
     [tenant, tenant.children[0], ['thong-bao', 'yeu-cau', 'yeu-cau/:id'], ['TENANT']],
-    [staff, staff.children[0], ['thong-bao', 'yeu-cau', 'bao-cao'], ['MANAGER', 'BOSS']],
+    [staff, staff.children[0], ['thong-bao', 'yeu-cau', 'bao-cao', 'tin-nhan'], ['MANAGER', 'BOSS']],
     [staff, boss, ['nhat-ky', 'cai-dat', 'tai-khoan-nguoi-dung'], ['BOSS']], // + ACC-01
   ]) {
     for (const path of paths) {

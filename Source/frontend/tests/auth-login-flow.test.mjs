@@ -105,6 +105,7 @@ fakeDocument.documentElement.appendChild(fakeDocument.body)
 fakeDocument.defaultView = null
 class FakeIFrame {}
 const fakeWindow = {
+  setTimeout, clearTimeout, setInterval, clearInterval,
   document: fakeDocument, event: undefined, HTMLIFrameElement: FakeIFrame, HTMLElement: FakeElement, Element: FakeElement, Node: FakeNode,
   addEventListener() {}, removeEventListener() {},
   location: { href: 'http://localhost/', origin: 'http://localhost', pathname: '/', search: '', hash: '' },
@@ -751,8 +752,8 @@ test('FE-LOGIN-10, FE-P3-01, Q2-A: TenantLayout menu includes "Hợp đồng" al
   await app.stop()
 })
 
-test('UI-13/KIT-15: staff rail opens the four sections and renders only the tabs available to the signed-in role', async () => {
-  const rail = [['Tổng quan', '/ql'], ['Nhà & phòng', '/ql/toa-nha'], ['Khách thuê', '/ql/lich-hen'], ['Thu tiền', '/ql/hoa-don'], ['Quản trị', '/ql/bao-cao']]
+test('UI-13/KIT-15/CHAT-61: staff rail opens the four sections and Tin nhắn for both staff roles', async () => {
+  const rail = [['Tổng quan', '/ql'], ['Nhà & phòng', '/ql/toa-nha'], ['Khách thuê', '/ql/lich-hen'], ['Thu tiền', '/ql/hoa-don'], ['Quản trị', '/ql/bao-cao'], ['Tin nhắn', '/ql/tin-nhan']]
   for (const session of ['manager', 'managerEmpty', 'bossThree', 'boss']) {
     const app = await mount('/ql', { session })
     try {

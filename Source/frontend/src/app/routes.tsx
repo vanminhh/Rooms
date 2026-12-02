@@ -31,6 +31,7 @@ import { GuestAccountPage } from '../pages/guest/GuestAccountPage'
 import { TenantHomePage } from '../pages/tenant/TenantHomePage'
 import { TenantAccountPage } from '../pages/tenant/TenantAccountPage'
 import { StaffHomePage } from '../pages/staff/StaffHomePage'
+import { StaffChatInboxPage } from '../pages/staff/StaffChatInboxPage'
 import { StaffAccountPage } from '../pages/staff/StaffAccountPage'
 import { BuildingsPage } from '../pages/staff/BuildingsPage'
 import { BuildingDetailPage } from '../pages/staff/BuildingDetailPage'
@@ -55,6 +56,7 @@ import { TenantContractPrintPage } from '../pages/tenant/TenantContractPrintPage
 import { TenantInvoicesPage } from '../pages/tenant/TenantInvoicesPage'
 import { TenantInvoiceDetailPage } from '../pages/tenant/TenantInvoiceDetailPage'
 import { GuestOnly, RequireAuth } from './RequireAuth'
+import { ChatPageMount } from './chat-host'
 
 export const routes: RouteObject[] = [
   {
@@ -65,6 +67,7 @@ export const routes: RouteObject[] = [
       { path: '/phong', element: <PublicRoomsPage /> },
       { path: '/khu-vuc', element: <PublicAreasPage /> },
       { path: '/dich-vu', element: <PublicServicesPage /> },
+      { path: '/tro-chuyen', element: <ChatPageMount /> },
       { path: '/toa/:id', element: <PublicBuildingPage /> },
       { path: '/phong/:id', element: <PublicRoomPage /> },
       { element: <GuestOnly />, children: [
@@ -106,6 +109,7 @@ export const routes: RouteObject[] = [
       children: [
         { index: true, element: <StaffHomePage /> },
         { path: 'tai-khoan', element: <StaffAccountPage /> },
+        { path: 'tin-nhan', element: <StaffChatInboxPage /> },
         { path: 'toa-nha', element: <BuildingsPage /> },
         { path: 'toa-nha/:id', element: <BuildingDetailPage /> },
         { path: 'phong', element: <RoomsPage /> },

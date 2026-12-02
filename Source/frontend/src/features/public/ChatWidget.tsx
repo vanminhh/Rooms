@@ -16,6 +16,7 @@ import type { ChatImage, ChatMessage, ChatMode } from './chat'
 import { ManagerChatPanel } from './ManagerChatPanel'
 import type { ManagerChatEntry } from './ManagerChatPanel'
 import './chat-widget.css'
+import './chat-page.css'
 
 const GENERAL_SUGGESTIONS = ['chat.suggest.cheap', 'chat.suggest.areas', 'chat.suggest.pets', 'chat.suggest.booking'] as const
 const ROOM_SUGGESTIONS = ['chat.suggest.roomCost', 'chat.suggest.roomUtilities', 'chat.suggest.roomBooking'] as const
@@ -50,6 +51,9 @@ const ICON_RESTORE = icon('M5 3h8v8M3 5h8v8H3z')
 const ICON_CLOSE = icon('M3.5 3.5l9 9M12.5 3.5l-9 9')
 const ICON_SEND = icon('M2.5 8L13.5 2.5 10 13.5 7.5 8.5zM7.5 8.5L13.5 2.5')
 const ICON_STOP = <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><rect x="3" y="3" width="10" height="10" rx="1.5" fill="currentColor" /></svg>
+const ASSISTANT_LOGO = <img src="/images/chat-assistant.png" alt="" />
+const ICON_BUILDING = icon('M3 14V2h9v12M1 14h14M6 5h1m2 0h1M6 8h1m2 0h1M7 14v-3h2v3')
+const directEntry: ManagerChatEntry = { source: 'DIRECT', draft: '' }
 
 /*
  * The attach control is a small folder that opens on hover, adapted from:
@@ -93,9 +97,12 @@ function BackToTop() {
 // CHAT-01..12: public room-advice bubble. Nothing is fetched until the visitor sends a question,
 // and the conversation lives only in this component (gone on reload, CHAT-07).
 // CHAT-20..25 / CHAT-30..37: `mode` staff (Boss, manager) or tenant turns the same bubble into a read-only assistant.
-export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page, tenantId, linkedEntry, closeLinkedChat }: {
+export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page, tenantId, linkedEntry, closeLinkedChat,
+  fullPage = false, pageManager = false, pageConversationId, showPage, leavePage, inDialog, signedOut }: {
   host?: HTMLElement | null; roomId?: number; fallbackPhone?: string | null; mode?: ChatMode; page?: string
   tenantId?: number; linkedEntry?: ManagerChatEntry; closeLinkedChat?: () => void
+  fullPage?: boolean; pageManager?: boolean; pageConversationId?: number; inDialog?: boolean; signedOut?: boolean
+  showPage?: (manager: boolean, id?: number) => void; leavePage?: () => void
 }) {
   const staff = mode === 'staff'
   const { lang, t } = useI18n()
@@ -107,15 +114,16 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
   const abortRef = useRef<AbortController | null>(null)
   const [open, setOpen] = useState(false)
   const [managerEntry, setManagerEntry] = useState<ManagerChatEntry>()
-  const entry = tenantId ? linkedEntry ?? managerEntry : undefined
+  const pageEntry = pageConversationId ? { conversationId: pageConversationId } : managerEntry ?? directEntry
+  const entry = tenantId ? (fullPage ? (pageManager ? pageEntry : undefined) : linkedEntry ?? managerEntry) : undefined
   const managerKey = entry && ('conversationId' in entry ? entry.conversationId : entry.source)
   const isManager = Boolean(entry)
-  const panelOpen = open || isManager
+  const panelOpen = open || isManager || fullPage
   const panelTitle = t(isManager ? 'chat.manager.title' : 'chat.title')
   useEffect(() => {
     if (managerKey !== undefined) managerHeading.current?.focus()
   }, [managerKey])
-  const [expanded, setExpanded] = useState(false)
+  const [filter, setFilter] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState('')
   const [image, setImage] = useState<ChatImage | null>(null)
@@ -168,6 +176,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
     }
   }
   function close() {
+    if (fullPage) { leavePage?.(); return }
     setOpen(false)
     setManagerEntry(undefined)
     if (linkedEntry) closeLinkedChat?.()
@@ -176,7 +185,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
     trigger?.focus()
   }
   function onKeyDown(event: KeyboardEvent) {
-    if (event.key === 'Escape') close()
+    if (!fullPage && event.key === 'Escape') close()
   }
 
   const errorKey = chat.isError && !isAbortError(chat.error) ? chatErrorKey(chat.error) : null
@@ -184,19 +193,59 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
   const roomPhone = roomId === undefined ? undefined : queryClient.getQueryData<PublicRoomDetail>([...publicQueryKeys.room(roomId), lang])?.contact?.phone
   const phone = roomPhone ?? fallbackPhone ?? null
 
-  const panel = <div className="chat-widget">
-    {panelOpen && <section id={panelId} className={`chat-widget-panel${expanded ? ' chat-widget-panel--wide' : ''}${isManager ? ' manager-chat-panel' : ''}`} aria-label={panelTitle} onKeyDown={onKeyDown}>
+  const assistantLabel = t('chat.page.assistant')
+  const managerLabel = t('chat.page.manager')
+  const hotlineLabel = t('chat.contactHotline')
+  const hotlineHref = fallbackPhone ? `tel:${fallbackPhone}` : '/timphong#lien-he'
+  const channels = [
+    { manager: false, label: assistantLabel, description: t('chat.page.botHint') },
+    ...(tenantId || staff ? [{ manager: true, label: staff ? t('chat.page.staffInbox') : managerLabel,
+      description: t(staff ? 'chat.page.staffHint' : 'chat.page.managerHint') }] : []),
+  ]
+  const normalize = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/đ/g, 'd')
+  const visibleChannels = channels.filter(item => normalize(item.label + ' ' + item.description).includes(normalize(filter.trim())))
+  const panel = <div className={fullPage ? 'chat-widget support-chat' : 'chat-widget'}>
+    {fullPage && <header className="support-intro">
+      <span>{t('chat.page.eyebrow')}</span><h1>{t('chat.page.heading')}</h1>
+      <p>{t(tenantId ? 'chat.page.tenantIntro' : staff ? 'chat.page.staffIntro' : 'chat.page.intro')}</p>
+    </header>}
+    {fullPage && <aside className="support-sidebar" aria-label={t('chat.page.channels')}>
+      <TextField label={t('chat.page.search')} name="chatFilter" value={filter} placeholder={t('chat.page.search')}
+        onChange={event => setFilter(event.target.value)} autoComplete="off" />
+      <div className="support-channels">{visibleChannels.map(item => {
+        const content = <><span className="support-avatar">{item.manager ? ICON_BUILDING : ASSISTANT_LOGO}</span><span><strong>{item.label}</strong><small>{item.description}</small></span></>
+        return item.manager && staff ? <Link key="manager-link" className="support-channel"
+          to="/ql/tin-nhan">{content}</Link>
+          : <button key={item.label} type="button" className="support-channel" aria-current={isManager === item.manager ? 'true' : undefined}
+            onClick={() => {
+              if (isManager === item.manager) return
+              setManagerEntry(undefined)
+              showPage?.(item.manager)
+            }}>{content}</button>
+      })}{!visibleChannels.length && <p>{t('chat.page.noMatch')}</p>}</div>
+      {(signedOut || fallbackPhone) && <a className="support-hotline" href={hotlineHref}><span>{signedOut ? hotlineLabel : t('chat.page.hotline')}</span><strong>{fallbackPhone}</strong></a>}
+    </aside>}
+    {panelOpen && <section id={panelId} className={`chat-widget-panel${isManager ? ' manager-chat-panel' : ''}`} aria-label={panelTitle} onKeyDown={onKeyDown}>
       <div className="chat-widget-head">
-        <h2 ref={managerHeading} tabIndex={isManager ? -1 : undefined}>{panelTitle}</h2>
+        <span className="support-avatar">{isManager ? ICON_BUILDING : ASSISTANT_LOGO}</span>
+        <h2 ref={managerHeading} tabIndex={isManager ? -1 : undefined}>{isManager ? (fullPage ? managerLabel : panelTitle) : assistantLabel}</h2>
         <div className="chat-widget-actions">
-          {/* CHAT-09: bigger floating panel, the conversation stays. */}
-          <RoomsButton variant="outline" magnetic={false} className="chat-widget-icon" aria-label={t(expanded ? 'chat.shrink' : 'chat.expand')}
-            onClick={() => setExpanded(value => !value)}>{expanded ? ICON_RESTORE : ICON_EXPAND}</RoomsButton>
-          <RoomsButton variant="outline" magnetic={false} className="chat-widget-icon" aria-label={t(isManager ? 'chat.manager.close' : 'chat.close')} onClick={close}>{ICON_CLOSE}</RoomsButton>
+          <RoomsButton variant="outline" magnetic={false} className="chat-widget-icon" aria-label={t(fullPage ? 'chat.shrink' : 'chat.expand')}
+            onClick={() => {
+              if (fullPage) { leavePage?.(); return }
+              if (entry) setManagerEntry(entry)
+              showPage?.(isManager, entry && 'conversationId' in entry ? entry.conversationId : undefined)
+            }}>{fullPage ? ICON_RESTORE : ICON_EXPAND}</RoomsButton>
+          {!fullPage && <RoomsButton variant="outline" magnetic={false} className="chat-widget-icon" aria-label={t(isManager ? 'chat.manager.close' : 'chat.close')} onClick={close}>{ICON_CLOSE}</RoomsButton>}
         </div>
       </div>
+      {fullPage && <nav className="support-links" aria-label={t('chat.page.shortcuts')}>
+        {tenantId ? <><Link to="/thue/hop-dong">{t('chat.page.contract')}</Link><Link to="/thue/yeu-cau">{t('chat.page.request')}</Link></>
+          : staff ? <Link to="/ql/tin-nhan">{t('chat.page.staffInbox')}</Link> : <Link to="/phong">{t('nav.findRoom')}</Link>}
+      </nav>}
       {entry && tenantId ? <ManagerChatPanel key={managerKey} entry={entry} tenantId={tenantId} /> : <>
-      {tenantId && <RoomsButton variant="outline" magnetic={false} className="manager-chat-direct"
+      {signedOut && !fullPage && <a className="manager-chat-direct" href={hotlineHref}>{hotlineLabel}{fallbackPhone && ` · ${fallbackPhone}`}</a>}
+      {tenantId && !fullPage && <RoomsButton variant="outline" magnetic={false} className="manager-chat-direct"
         onClick={() => setManagerEntry({ source: 'DIRECT', draft: '' })}>{t('chat.manager.direct')}</RoomsButton>}
       <div className="chat-widget-body">
         <ol className="chat-widget-log" aria-live="polite">
@@ -210,6 +259,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
               onClick={() => {
                 const lastQuestion = (chat.isPending ? chat.variables.next : messages).findLast(message => message.role === 'user')
                 setManagerEntry({ source: 'BOT_HANDOFF', draft: lastQuestion?.content ?? '' })
+                if (fullPage) showPage?.(true)
               }}>{t('chat.manager.handoff')}</RoomsButton>}
           </li>)}
         </ol>
@@ -253,10 +303,10 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
       </>}
     </section>}
     {/* Always mounted, so Escape / close can give focus back to it (KIT-05). */}
-    <span ref={toggleRef} className="chat-widget-toggle">
+    {!fullPage && <span ref={toggleRef} className="chat-widget-toggle">
       <RoomsButton aria-expanded={panelOpen} aria-controls={panelOpen ? panelId : undefined} onClick={() => (panelOpen ? close() : setOpen(true))}><span className="rooms-visually-hidden">{t('chat.open')}</span></RoomsButton>
-    </span>
-    {!panelOpen && !host && <BackToTop />}
+    </span>}
+    {!panelOpen && !inDialog && <BackToTop />}
   </div>
   return host ? createPortal(panel, host) : panel
 }

@@ -191,7 +191,7 @@ export async function apiRequest<T>(path: string, options: { method?: Method; bo
 }
 
 // A list keeps its meta (page, limit, total) so the page can show pagination controls.
-export async function apiRequestPage<T>(path: string, options?: { method: 'POST'; body: unknown }): Promise<ListPage<T>> {
+export async function apiRequestPage<T>(path: string, options?: { method?: 'POST'; body?: unknown; signal?: AbortSignal }): Promise<ListPage<T>> {
   const { data, meta } = await request<T[]>(path, options)
   if (!meta) throw new ApiError({ code: 'NETWORK_ERROR', message: t('common.apiGeneric', undefined, messageLang(path)), status: 200 })
   return { data, meta }

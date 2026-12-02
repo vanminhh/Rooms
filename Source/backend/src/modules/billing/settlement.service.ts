@@ -14,6 +14,7 @@ import { ratesAt } from '../../common/rates/rates-at.js';
 import { scopeWhere } from '../../common/scope/scope.js';
 import { lockViewingMapping } from '../../common/viewings/viewing-lock.js';
 import { AuditService } from '../audit/audit.service.js';
+import { afterChatTenancyChange } from '../../jobs/chat-purge.job.js';
 import { depositInvoiceView } from '../contracts/deposit-invoice.js';
 import { MailerService, type Mail } from '../mailer/mailer.service.js';
 import { sendWithRetry } from '../mailer/send-mail.js';
@@ -51,6 +52,7 @@ export class SettlementService {
     if (!moveOutDate) throw invalid('moveOutDate', 'Ngày dọn đi không hợp lệ');
     let mail: Mail | null = null;
     let finalId = 0;
+    let settledTenant: number | undefined;
     const result = await this.prisma.$transaction(async tx => {
       const roomId = await this.assertScope(tx, actor, contractId);
       // Same lock order as move-in and cancel: room, then contract (no deadlock).
@@ -63,10 +65,12 @@ export class SettlementService {
         const q = await this.quote(tx, contractId, moveOutDate, dto);
         const written = await this.write(tx, actor, q, dto, ip);
         mail = written.mail;
+        settledTenant = q.contract.tenantId;
         finalId = written.finalInvoice?.id ?? 0;
         return this.view(q, false, written.settlementId, written.finalInvoice);
       });
     });
+    if (settledTenant !== undefined) afterChatTenancyChange(this.prisma, settledTenant);
     if (mail) {
       try { await sendWithRetry(this.mailer, mail, `settlement-${contractId}`); }
       catch { this.logger.warn(`Settlement of contract ${contractId} (FINAL TT${finalId}): email failed after retry`); }

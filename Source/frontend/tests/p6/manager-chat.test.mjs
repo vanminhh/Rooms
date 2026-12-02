@@ -13,6 +13,7 @@ const h = require('react').createElement
 const { MemoryRouter, Routes, Route } = require('react-router')
 const { QueryClient, QueryClientProvider } = require('@tanstack/react-query')
 const { AppChatLayout } = loadModule(draftFirst('src/app/AppChatLayout.tsx'))
+const { ChatPageMount } = loadModule(draftFirst('src/app/chat-host.ts'))
 const { AuthContext } = loadModule(draftFirst('src/app/auth-context.ts'))
 const { TenantHomePage } = loadModule(draftFirst('src/pages/tenant/TenantHomePage.tsx'))
 const { I18nProvider } = loadModule(draftFirst('src/shared/i18n/index.ts'))
@@ -69,7 +70,8 @@ async function boot(t, { path = '/thue', user = tenant, lang = 'vi', home = fals
   ])
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   const page = h(Route, { path: '*', element: home ? h(TenantHomePage) : h('main') })
-  const router = h(MemoryRouter, { initialEntries: [path] }, h(Routes, null, h(Route, { element: h(AppChatLayout) }, page)))
+  const router = h(MemoryRouter, { initialEntries: [path] }, h(Routes, null, h(Route, { element: h(AppChatLayout) },
+    h(Route, { path: '/tro-chuyen', element: h(ChatPageMount) }), page)))
   const auth = h(AuthContext.Provider, { value: { status: 'ready', user } }, router)
   const app = await mount(h(QueryClientProvider, { client }, h(I18nProvider, { locale: lang }, auth)))
   return { ...app, calls, client, live, edge, stop: async () => { await app.stop(); client.clear(); setAccessToken(null) } }
@@ -117,6 +119,11 @@ test('CHAT-58/60/62: handoff displays the system message and the latest question
     assert.equal(text(app).includes('Câu trả lời chỉ thuộc trợ lý.'), false)
     fill(app.container, holder(app), 'Câu hỏi đã sửa')
     assert.equal(holder(app).value, 'Câu hỏi đã sửa')
+    const expand = find(app.container, n => n.attributes['aria-label'] === 'Phóng to')[0]
+    dispatch(app.container, expand, 'click')
+    await until(() => find(app.container, n => n.attributes.class === 'support-chat-host' && n.textContent.includes('Ban quản lý tòa nhà')).length, 'manager chat page')
+    assert.equal(holder(app).value, 'Câu hỏi đã sửa')
+    assert.equal(requests(app, PATH, 'POST').length, 1, 'expansion does not repeat the handoff')
   } finally { await app.stop() }
 })
 

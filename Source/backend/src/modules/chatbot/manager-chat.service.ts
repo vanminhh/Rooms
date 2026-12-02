@@ -11,12 +11,14 @@ import {
   MANAGER_CHAT_HISTORY_LIMIT, type ManagerChatHistoryQuery, type ManagerChatInboxQuery,
   type OpenManagerChatDto, type SendManagerChatDto,
 } from './dto/manager-chat.dto.js';
+import { lockChatAccount, lockTenantChatWrite } from './manager-chat-locks.js';
 import type { ChatContract } from './manager-chat-building.js';
 import { ManagerChatEvents, type ManagerChatMessageView } from './manager-chat.events.js';
 import { ManagerChatNotices, notifyTenantOfReply } from './manager-chat-notices.js';
-import { CHAT_CONTRACTS_WHERE, CHAT_CONTRACT_SELECT, CHAT_RETENTION_MS, currentThread, type ManagerChatActor, staffChatWhere } from './manager-chat.visibility.js';
+import { CHAT_SEND_WINDOW_MS, recentChatSends } from './manager-chat-quota.js';
+import { CHAT_CONTRACTS_WHERE, CHAT_CONTRACT_SELECT, CHAT_RETENTION_MS, chatWithoutUploadKey, currentThread, type ManagerChatActor, staffChatWhere } from './manager-chat.visibility.js';
+import { purgeTenantChats } from '../../jobs/chat-purge.job.js';
 
-const CHAT_SEND_WINDOW_MS = 60 * 60 * 1000;
 const CHAT_SEND_LIMIT = 60;
 const CHAT_PHOTO_LIMIT = 20;
 const NEW_SESSION_MS = 7 * 24 * 60 * 60 * 1000;
@@ -75,25 +77,6 @@ type TenantScope = Awaited<ReturnType<typeof tenantScope>>;
 function requireConversation(scope: TenantScope, id: number) {
   if (scope.conversation?.id !== id) throw new NotFoundException();
   return scope.conversation;
-}
-
-async function lockChatAccount(tx: Prisma.TransactionClient, id: number) {
-  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext('rooms.manager-chat'), ${id}::integer)`;
-}
-
-async function lockTenantChatWrite(tx: Prisma.TransactionClient, tenantId: number) {
-  await lockChatAccount(tx, tenantId);
-  // Read the routing inputs under the same row locks used by contract lifecycle writes.
-  // A concurrently inserted HOLD is only considered by the next routing check.
-  return tx.$queryRaw<ChatContract[]>`
-    SELECT c.id, c.building_id AS "buildingId", c.status, c.start_date AS "startDate",
-           c.moved_in_at AS "movedInAt", c.ended_at AS "endedAt", json_build_object('code', r.code) AS room
-    FROM contracts c
-    JOIN rooms r ON r.id = c.room_id
-    WHERE c.tenant_id = ${tenantId} AND c.status IN ('HOLD', 'ACTIVE', 'ENDED')
-    ORDER BY c.id
-    FOR SHARE OF c
-  `;
 }
 
 async function participantScope(
@@ -176,19 +159,20 @@ export class ManagerChatService {
     }, { isolationLevel: 'RepeatableRead' });
   }
 
-  async openTenantChat(tenantId: number, source: OpenManagerChatDto['source']) {
-    const result = await this.db.$transaction(async tx => {
+  private tryOpen(tenantId: number, source: OpenManagerChatDto['source']) {
+    return this.db.$transaction(async tx => {
       const contracts = await lockTenantChatWrite(tx, tenantId);
       const scope = await tenantScope(tx, tenantId, contracts);
       if (!scope.contract) throw new ForbiddenException();
       // The purge owns asset destruction and deletion before the unique tenant/building slot can be reused.
-      if (scope.retired) throw new ConflictException();
+      if (scope.retired) return null;
       const { buildingId } = scope.contract;
       const now = new Date();
       const conversation = scope.conversation ?? await tx.chatConversation.create({
         data: { tenantId, buildingId, createdAt: now, lastExchangeAt: now },
         select: CONVERSATION_SELECT,
       });
+      if (!scope.conversation) await tx.setting.create({ data: { key: chatWithoutUploadKey(conversation.id), value: true } });
       const handoff = source === 'BOT_HANDOFF'
         ? await tx.chatMessage.create({
           data: { conversationId: conversation.id, kind: 'SYSTEM', body: HANDOFF_MESSAGE, createdAt: now },
@@ -202,6 +186,15 @@ export class ManagerChatService {
         handoff,
       };
     });
+  }
+
+  async openTenantChat(tenantId: number, source: OpenManagerChatDto['source']) {
+    let result = await this.tryOpen(tenantId, source);
+    if (!result && process.env.CHAT_PURGE_ENABLED === 'true') {
+      await purgeTenantChats(this.db, tenantId);
+      result = await this.tryOpen(tenantId, source);
+    }
+    if (!result) throw new ConflictException();
     const conversationId = result.conversation.id;
     if (result.handoff) {
       this.events.publish({ type: 'message', conversationId, senderId: null, message: messageView(result.handoff, tenantId) });
@@ -232,9 +225,7 @@ export class ManagerChatService {
       if (imageAssetId) await assertPhotoCapacity(tx, conversationId);
 
       const now = new Date();
-      const recent = await tx.chatMessage.count({
-        where: { senderId: actor.id, kind: 'TEXT', createdAt: { gt: new Date(now.getTime() - CHAT_SEND_WINDOW_MS) } },
-      });
+      const recent = await recentChatSends(tx, actor.id, new Date(now.getTime() - CHAT_SEND_WINDOW_MS));
       if (recent >= CHAT_SEND_LIMIT) {
         throw new HttpException(ErrorCode.TOO_MANY_REQUESTS, HttpStatus.TOO_MANY_REQUESTS);
       }
@@ -327,7 +318,16 @@ export class ManagerChatService {
       if (!scope.contract) throw new ConflictException();
       await assertPhotoCapacity(tx, id);
     }, { isolationLevel: 'RepeatableRead' });
-    return signChatPhoto(id, actor.id);
+    const signed = await signChatPhoto(id, actor.id);
+    // A signed upload may arrive even if no message is ever sent. Commit this
+    // fact before returning the signature, after rechecking access under lock.
+    await this.db.$transaction(async tx => {
+      const scope = await participantScope(tx, actor, id, 'write');
+      if (!scope.contract) throw new ConflictException();
+      await assertPhotoCapacity(tx, id);
+      await tx.setting.deleteMany({ where: { key: chatWithoutUploadKey(id) } });
+    });
+    return signed;
   }
 
   photoUrl(actor: AuthUser, id: number, messageId: number) {

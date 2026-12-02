@@ -1,33 +1,43 @@
 import { useStaffText } from '../shared/i18n/staff'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import '../components'
-import { AccountMenu, LanguageSwitch, RoomsHeader } from '../components'
+import { AccountMenu, LanguageSwitch, RoomsHeader, StatusBadge } from '../components'
 import type { RoomsLinkGroup, RoomsNavItem } from '../components'
-import { useAuth } from '../app/auth-context'
+import { authScopeKey, useAuth } from '../app/auth-context'
 import { BuildingSelector } from '../features/buildings/BuildingSelector'
 import { BuildingSelectionProvider } from '../features/buildings/BuildingSelectionProvider'
 import { useSignOut } from '../features/auth/useSignOut'
 import { NotificationBell } from '../features/notifications/NotificationBell'
-import { useI18n } from '../shared/i18n'
+import { I18nProvider, useI18n } from '../shared/i18n'
+import { staffChatVi } from '../shared/i18n/vi'
+import { STAFF_CHAT_ROUTE, staffChatId } from '../features/public/staff-chat'
+import { useStaffChat } from '../features/public/use-staff-chat'
+import type { StaffChatContext } from '../features/public/use-staff-chat'
 import { handleInternalLinkClick } from './internal-links'
 import { StaffIcon, StaffQuickNav } from './StaffQuickNav'
 import './layouts.css'
 
 export function StaffLayout() {
-  const tr = useStaffText()
+  const translate = useStaffText()
+  const { pathname, search } = useLocation()
+  const chatPage = pathname.replace(/\/$/, '') === STAFF_CHAT_ROUTE
+  const tr = chatPage ? (text: string) => text : translate
   const sectionIcons = {
     [tr('Tổng quan')]: <StaffIcon name="overview" />,
     [tr('Nhà & phòng')]: <StaffIcon name="building" />,
     [tr('Khách thuê')]: <StaffIcon name="people" />,
     [tr('Thu tiền')]: <StaffIcon name="wallet" />,
     [tr('Quản trị')]: <StaffIcon name="settings" />,
+    [staffChatVi.title]: <StaffIcon name="chat" />,
   }
   const { user } = useAuth()
   const navigate = useNavigate()
-  const { pathname } = useLocation()
   const { lang, setLang, t } = useI18n()
   const { signOut, signingOut } = useSignOut()
   const isBoss = user?.role === 'BOSS'
+  const scope = authScopeKey(user)
+  const { connection, unread } = useStaffChat(scope, Boolean(user && !user.mustChangePassword && (isBoss || user.role === 'MANAGER')), chatPage ? staffChatId(search) : null)
+  const chatContext: StaffChatContext = { scope, connection }
   // Menu only: the Boss-only routes are also guarded in the router, so a manager who types the URL is redirected (AUTH-06).
   // Grouped by task (owner 27/11/2026, KIT-15). Bank transactions are Boss only (BANK-05).
   const links: RoomsNavItem[] = [
@@ -59,13 +69,15 @@ export function StaffLayout() {
         { label: tr('Cài đặt'), href: '/ql/cai-dat' },
       ] : []),
     ] },
+    { label: staffChatVi.title, href: STAFF_CHAT_ROUTE,
+      ...(unread ? { badge: <StatusBadge tone="reserved"><span aria-label={staffChatVi.unreadConversations(unread)}>{unread}</span></StatusBadge> } : {}) },
     { label: tr('Tài khoản của tôi'), href: '/ql/tai-khoan' },
   ]
   const pageRoot = pathname.split('/').slice(0, 3).join('/').replace(/\/$/, '')
   const section = links.find((item): item is RoomsLinkGroup => 'links' in item && item.links.some(link => link.href === pageRoot))
   const home = pageRoot === '/ql'
 
-  return <div className="rooms-theme layout-staff" data-rooms-ui={pathname.endsWith('/in') ? undefined : ''} data-functional={pathname.endsWith('/in') ? undefined : ''} lang={lang} onClick={event => handleInternalLinkClick(event, navigate)}>
+  const layout = <div className="rooms-theme layout-staff" data-rooms-ui={pathname.endsWith('/in') ? undefined : ''} data-functional={pathname.endsWith('/in') ? undefined : ''} lang={chatPage ? 'vi' : lang} onClick={event => handleInternalLinkClick(event, navigate)}>
     <a className="workspace-skip" href="#workspace-main">{tr("Đến nội dung chính")}</a>
     <RoomsHeader
       key={pathname}
@@ -76,9 +88,9 @@ export function StaffLayout() {
       links={links}
       currentPath={pathname}
       accountHref="/ql/tai-khoan"
-      closeLabel={t('nav.close')} mainNavLabel={t('nav.main')}
+      closeLabel={chatPage ? staffChatVi.close : t('nav.close')} mainNavLabel={chatPage ? staffChatVi.navigation : t('nav.main')}
       workspace={{ icons: sectionIcons, search: <StaffQuickNav links={links} /> }}
-      action={<><LanguageSwitch value={lang} toggle onChange={setLang} viLabel={t('nav.vietnamese')} enLabel={t('nav.english')} groupLabel={t('nav.language')} /><NotificationBell />
+      action={<>{!chatPage && <LanguageSwitch value={lang} toggle onChange={setLang} viLabel={t('nav.vietnamese')} enLabel={t('nav.english')} groupLabel={t('nav.language')} />}<NotificationBell />
         <AccountMenu label={tr('Tài khoản')} name={user?.fullName} detail={isBoss ? 'Boss' : tr('Quản lý')} items={[
           { label: tr('Tài khoản của tôi'), href: '/ql/tai-khoan' },
           { label: tr('Đăng xuất'), disabled: signingOut, onSelect: () => void signOut() },
@@ -92,9 +104,10 @@ export function StaffLayout() {
           <nav className="workspace-tabs" aria-label={`${tr("Chức năng ")}${section.label}`}>
             {section.links.map(link => <a key={link.href} href={link.href} aria-current={pageRoot === link.href ? (pathname === link.href ? 'page' : 'location') : undefined}>{link.label}</a>)}
           </nav>
-        </> : <BuildingSelector />}
-        <Outlet />
+        </> : !chatPage && <BuildingSelector />}
+        <Outlet context={chatContext} />
       </BuildingSelectionProvider>
     </main>
   </div>
+  return chatPage ? <I18nProvider locale="vi">{layout}</I18nProvider> : layout
 }

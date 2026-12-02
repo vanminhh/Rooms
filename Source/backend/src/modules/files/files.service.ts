@@ -330,6 +330,33 @@ export async function verifyChatPhoto(
   return image.assetId;
 }
 
+// Inventory first, then destroy. A page cursor must never traverse a list we're mutating.
+export async function listChatPhotoAssets(conversationId: number, env = process.env): Promise<string[]> {
+  const cfg = cloudinaryConfig(env);
+  const url = new URL(`https://api.cloudinary.com/v1_1/${cfg.cloudName}/resources/image/tags/rooms-manager-chat-${conversationId}`);
+  url.searchParams.set('max_results', '500');
+  const cursors = new Set<string>();
+  const ids: string[] = [];
+  for (;;) {
+    const response = await fetch(url, {
+      headers: { authorization: `Basic ${Buffer.from(`${cfg.apiKey}:${cfg.apiSecret}`).toString('base64')}` },
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!response.ok) throw cloudinaryFailure();
+    const data = await response.json() as { resources?: { asset_id?: unknown; public_id?: string; type?: string }[]; next_cursor?: string };
+    if (!Array.isArray(data.resources)) throw cloudinaryFailure();
+    for (const asset of data.resources) {
+      if (!isContractAssetId(asset.asset_id) || asset.type !== 'authenticated'
+          || !asset.public_id?.startsWith(`chat/${conversationId}/photo-`)) throw cloudinaryFailure();
+      ids.push(asset.asset_id);
+    }
+    if (!data.next_cursor) return ids;
+    if (typeof data.next_cursor !== 'string' || cursors.has(data.next_cursor)) throw cloudinaryFailure();
+    cursors.add(data.next_cursor);
+    url.searchParams.set('next_cursor', data.next_cursor);
+  }
+}
+
 // CHAT-56: immutable asset ID makes a retried purge safe even after a partial delete.
 export async function destroyAuthenticatedAsset(
   assetId: string, env: NodeJS.ProcessEnv = process.env, now = new Date(),

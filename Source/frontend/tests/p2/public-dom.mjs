@@ -132,6 +132,7 @@ fakeDocument.activeElement = fakeDocument.body
 fakeDocument.defaultView = null
 class FakeIFrame {}
 export const fakeWindow = {
+  setTimeout, clearTimeout, setInterval, clearInterval,
   document: fakeDocument, event: undefined, HTMLIFrameElement: FakeIFrame, HTMLElement: FakeElement, Element: FakeElement, Node: FakeNode,
   addEventListener() {}, removeEventListener() {},
   location: { href: 'http://localhost/', origin: 'http://localhost', pathname: '/', search: '', hash: '' },
@@ -159,6 +160,10 @@ export const alerts = container => find(container, n => n.attributes.role === 'a
 export const isDisabled = el => el?.disabled === true || el?.hasAttribute('disabled')
 
 export function dispatch(container, target, type, extra = {}) {
+  // The browser reaches the chat portal's delegated listener before the outer root.
+  for (let node = target; node && node !== container; node = node.parentNode) {
+    if (node.hasAttribute?.('data-chat-surface')) { container = node; break }
+  }
   const rootListeners = container.listeners.filter(l => l.type === type && !l.capture)
   assert.ok(rootListeners.length > 0, `no root listener for ${type}`)
   const event = { type, target, srcElement: target, currentTarget: container, bubbles: true, cancelable: true, defaultPrevented: false, button: 0, timeStamp: Date.now(), preventDefault() { this.defaultPrevented = true }, stopPropagation() {}, ...extra }

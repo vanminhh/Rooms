@@ -29,6 +29,7 @@ function loadRoutes() {
   const { routes } = compile('src/app/routes.tsx', id => {
     if (id === 'react/jsx-runtime') return jsxRuntime
     if (id === './RequireAuth') return guards
+    if (id === './chat-host') return { ChatPageMount: () => null }
     if (id.startsWith('../pages/') || id.startsWith('../layouts/')) {
       const name = id.split('/').at(-1)
       return { [name]: stub(name) }
@@ -41,6 +42,7 @@ function loadRoutes() {
 const { guardRedirect } = loadModule(draftFirst('src/app/guards.ts'))
 const { t } = loadModule(draftFirst('src/shared/i18n/core.ts'))
 const routeCases = [
+  ['/ql/tin-nhan', 'StaffChatInboxPage', 'StaffLayout', ['MANAGER', 'BOSS']],
   ['/ql/hop-dong', 'ContractsPage', 'StaffLayout', ['MANAGER', 'BOSS']],
   ['/ql/hop-dong/moi', 'ContractCreatePage', 'StaffLayout', ['MANAGER', 'BOSS']],
   ['/ql/hop-dong/42', 'ContractDetailPage', 'StaffLayout', ['MANAGER', 'BOSS']],
@@ -52,7 +54,7 @@ const routeCases = [
 ]
 
 for (const [path, page, layout, roles] of routeCases) {
-  test(`FE-P3-01/AUTH-05/06: ${path} matches its page inside the correct role guard and layout`, () => {
+  test(`${path === '/ql/tin-nhan' ? 'CHAT-61' : 'FE-P3-01'}/AUTH-05/06: ${path} matches its page inside the correct role guard and layout`, () => {
     const { routes, components, guards } = loadRoutes()
     const matches = matchRoutes(routes, path)
     assert.ok(matches, path)
@@ -89,7 +91,10 @@ function loadLayout(name, role, initialLanguage = 'vi') {
     'react/jsx-runtime': jsxRuntime,
     'react-router': { Outlet: () => null, useLocation: () => ({ pathname: '/ql' }), useNavigate: () => value => navigations.push(value) },
     '../components': kit,
-    '../app/auth-context': { useAuth: () => ({ user: { role } }) },
+    '../app/auth-context': { useAuth: () => ({ user: { role } }), authScopeKey: () => 'staff' },
+    '../features/public/staff-chat': loadModule(draftFirst('src/features/public/staff-chat.ts')),
+    '../features/public/use-staff-chat': { useStaffChat: () => ({ connection: 'offline', unread: 0 }) },
+    '../shared/i18n/vi': loadModule(draftFirst('src/shared/i18n/vi.ts')),
     '../features/auth/useSignOut': { useSignOut: () => ({ signOut() {}, signingOut: false }) },
     '../features/notifications/NotificationBell': { NotificationBell: function NotificationBell() { return null } }, // NOTI-11, tested in tests/p4
     '../features/buildings/BuildingSelector': { BuildingSelector: () => null },

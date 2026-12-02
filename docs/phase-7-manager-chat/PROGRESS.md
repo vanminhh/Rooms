@@ -176,3 +176,85 @@ Diff frontend, toàn bộ bốn tệp mới, luồng refresh JWT, API gửi/đ�
 #### Xử lý sau rà soát
 
 - Đã kiểm tin sau trim theo ký tự Unicode, từ chối 2.001 ký tự hoặc NUL và kiểm tra payload giữ nguyên 2.000 emoji. Fixture đặt hạn tương đối và có ca mất REST lúc qua hạn. Ca reconnect kích hoạt timer 15 giây thật của hook, kiểm tra REST refresh JWT sau lỗi 401 rồi xác nhận socket dùng token mới khi join và tải bù.
+
+## 02/12/2026 · CP-6 hộp thư nhân viên (FE-CHAT-53..54)
+
+- CP-5 đã được chủ nhà commit ở `ad8cd14`. CP-6 thêm `/ql/tin-nhan` và huy hiệu vào điều hướng của Boss và quản lý. Trang dùng tiếng Việt. Danh sách hiển thị tên, tòa, phòng, tin cuối và số tin chưa đọc. Bộ lọc tòa và “Chưa đọc” gửi trực tiếp qua API.
+- `StaffChatInboxPage.tsx`, `staff-chat.css`, `StaffLayout.tsx`, `StaffQuickNav.tsx`, `Navigation.tsx`, `routes.tsx` và `vi.ts` nối giao diện. `staff-chat.ts`, `use-staff-chat.ts`, `ManagerChatPanel.tsx`, `manager-chat.ts`, `use-manager-chat-socket.ts`, `use-manager-chat-expiry.ts` và `api.ts` nối REST, socket, ảnh ký và hạn lưu. Test mới ở `tests/p6/staff-chat.test.mjs`, test menu và route ở `tests/p2`, `tests/p3` và `tests/auth-guards.test.mjs`.
+- Link email `?c=<id>` xác minh metadata qua danh sách không lọc trong phạm vi BE trả về. Dữ liệu này độc lập với trang đang xem, nên mở được hội thoại ở trang sau, giữ hội thoại sau khi dòng rời bộ lọc “Chưa đọc” và đưa cả tòa cũ còn quyền vào bộ lọc. API hiện tại cung cấp metadata qua phân trang, giao diện lấy tối đa 100 dòng mỗi lượt cho phần này và giữ riêng danh sách hiển thị 20 dòng mỗi trang.
+- Socket nhận cập nhật huy hiệu cả khi staff đang ở trang khác. REST đánh dấu đã đọc rồi làm mới danh sách và huy hiệu. Nếu `join` phòng tạm lỗi, thử lại sau 15 giây trong khi vẫn nhận sự kiện inbox. Dữ liệu hội thoại đã biết hạn được ẩn khi hết hạn kể cả lúc REST mất mạng. Tin và ảnh gửi qua REST và Cloudinary ký sẵn như CP-5.
+- Test nhóm chat, route và menu đạt 82/82 sau rà soát, gồm 11 ca mới của inbox. Test `CHAT-61/AUTH-05/06` trong `tests/p3/fe01-skeleton.test.mjs` cũng đạt. Các ca mới bao phủ link ngoài trang đầu và tòa cũ, thread giữ nguyên sau khi rời bộ lọc chưa đọc, hết hạn offline, ký ảnh theo từng thread và retry `join` riêng.
+- `npm run build` thoát 0, Vite xử lý 1.444 module và build trong 12,08 giây, có cảnh báo chunk lớn hơn 500 kB. `npm run lint` thoát 0. `git diff --check` thoát 0.
+- Kiểm tra tay với Boss, quản lý đang phụ trách, quản lý đã tham gia hội thoại và một tài khoản không có quyền. Vào `/ql/tin-nhan`, thử lọc tòa và “Chưa đọc”, mở link email và trả lời bằng chữ và ảnh. Mở cùng hội thoại ở hai tài khoản staff có quyền, đánh dấu đọc ở một bên rồi kiểm tra huy hiệu bên kia. Ngắt riêng `/socket.io` nhưng vẫn giữ REST, gửi thêm tin, xác nhận làm mới sau 15 giây và tự kết nối lại. Chưa xác minh luồng này trên Vercel/Render hay Cloudinary dev thật.
+- `[ASSUMPTION]` áp dụng A-37 về độ dài tin, A-38 về link email và A-40 về mốc đã đọc chung. Không có lựa chọn nghiệp vụ mới. Không đụng schema, migration, `.env*` hoặc dependency.
+- Commit đề xuất `feat(chat): add staff inbox and shared unread badges (CP-6, FE-CHAT-53..54, D-53, CHAT-52/53/54/55/56/57/61/62)`.
+
+### Báo cáo rà soát độc lập CP-6 trước khi sửa
+
+**KẾT LUẬN · CHẶN**
+
+Phạm vi CP-6 trên `ad8cd14` gồm 20 tệp chưa commit, +549/−104 dòng tại thời điểm rà soát.
+
+#### Lỗi chặn
+
+1. `Source/frontend/src/pages/staff/StaffChatInboxPage.tsx:34–36,84–87` · Metadata của hội thoại đang mở phụ thuộc vào trang inbox đã lọc. Khi mở từ email một hội thoại ngoài trang đầu, đổi bộ lọc hoặc đánh dấu đã đọc khiến dòng biến khỏi bộ lọc “Chưa đọc”, giao diện mất `purgeAt`, tên, tòa và phòng, rồi mặc định `canChat: true`. Hội thoại chỉ đọc có thể hiện ô gửi, còn lịch sử ngoài trang không có mốc để ẩn khi offline. Cần tải metadata theo ID, độc lập với trang và bộ lọc. CHAT-50/56/61.
+2. `Source/frontend/src/pages/staff/StaffChatInboxPage.tsx:34,67–74` · Danh sách hiện nội dung tin cuối từ cache mà không kiểm hạn của từng hội thoại. Nếu trình duyệt offline và refetch tạm dừng, dòng cũ vẫn có thể hiện sau `purgeAt`. Cần áp dụng mốc hết hạn cho cả danh sách và kiểm thử khi refetch chưa trả kết quả. CHAT-56.
+3. `Source/frontend/src/pages/staff/StaffChatInboxPage.tsx:37–42` · Bộ lọc tòa chỉ biết các tòa đang phân công và các tòa có mặt ở trang hiện tại. Quản lý cũ vẫn được xem hội thoại đã tham gia, nhưng không lọc được theo tòa cũ nếu hội thoại nằm ở trang sau. Cần lấy danh sách tòa có hội thoại trong toàn bộ phạm vi được phép, trước khi phân trang và áp dụng bộ lọc. CHAT-53/61.
+4. `Source/frontend/src/features/public/use-manager-chat-socket.ts:40–46,59–61` · Khi staff `join` timeout hoặc lỗi tạm thời, socket vẫn kết nối để nhận cập nhật badge. Timer chỉ gọi `connect()` khi socket không còn active, nên không thử lại thao tác `join` cho hội thoại. History rơi về polling cho đến khi đổi route hoặc đứt kết nối. Cần thử lại `join` riêng và kiểm thử hồi phục sau timeout. CHAT-54.
+
+#### Nên sửa
+
+- `Source/frontend/tests/p6/staff-chat.test.mjs:71–75` · Fixture luôn trả trang 1 và chỉ có hai hội thoại, nên không bắt được các lỗi phân trang trên. Bổ sung ca deep link ngoài trang đầu, hội thoại rời bộ lọc sau khi đọc, và đổi `c=` trong lúc tải ảnh.
+- `Source/frontend/src/shared/i18n/vi.ts:985` · `git diff --check HEAD` báo dòng trắng thừa cuối tệp.
+
+#### Ghi chú
+
+Đã kiểm tra khóa cache theo tài khoản, role và tòa được phân công. Đổi scope remount inbox và tách cache lịch sử. Ca kiểm thử hiện có xác nhận phản hồi `NOT_FOUND` ẩn ô gửi, gửi tin qua REST và sự kiện inbox làm mới badge ở trang staff khác. Reviewer chưa chạy lại test hoặc kiểm tra socket qua trình duyệt thật.
+
+#### Đã kiểm
+
+Diff frontend, toàn bộ năm tệp mới, route guard, cache xác thực, đường REST và Socket.IO dùng chung, hợp đồng API staff và CHAT-50/52–57/61–62.
+
+#### Xử lý sau rà soát
+
+- Đã tách metadata và bộ lọc tòa khỏi trang đang chọn, trì hoãn mở thread đến khi BE xác nhận trong danh sách có quyền, chuyển timer hết hạn thành hook dùng chung cho hàng inbox và cuộc hội thoại, và thử lại `join` khi namespace vẫn còn kết nối. Đã thêm ca trang 2, đổi thread khi chờ URL ký, lọc chưa đọc và hết hạn khi offline. Đã bỏ dòng trắng cuối `vi.ts`.
+
+## 03/12/2026 — CP-7, dọn lịch sử chat và ảnh riêng tư
+
+Chủ dự án yêu cầu làm xong CP-6 và CP-7 trước khi test tay. Hai phần nằm trong cùng working tree, chờ chủ dự án nghiệm thu và commit.
+
+- `chat-purge.job.ts` và `app.module.ts` đăng ký cron 03:30 giờ Hà Nội và một lượt khi khởi động. Luồng nhận phòng và quyết toán kiểm tra lại chat sau khi giao dịch thành công. Khi mở lại hội thoại cùng tòa đã quá hạn, backend cũng thử dọn và mở lại ngay nếu thành công.
+- `manager-chat-locks.ts`, `manager-chat.visibility.ts` và `manager-chat.service.ts` dùng chung khóa, quy tắc chuyển tòa và mốc 90 ngày. `manager-chat-quota.ts` giữ các thời điểm gửi còn hiệu lực trong `settings` của từng người gửi và hội thoại cũ, cùng giao dịch xóa. Bộ đếm bỏ qua bản trùng nếu việc dọn vừa diễn ra trong lúc đọc. Job dọn các khóa tạm.
+- `files.service.ts` lấy đủ các trang ảnh theo tag đã ký, đối chiếu thư mục và loại ảnh, rồi xóa theo asset ID. Lỗi dịch vụ giữ bản ghi để thử lại. Sau khi xóa, một lượt kiểm kê sau ít nhất 24 giờ thu hồi ảnh tải muộn. Hội thoại mới lưu dấu chưa từng cấp chữ ký và có thể xóa hoàn toàn ngoại tuyến nếu chỉ nhắn chữ. Hội thoại cũ thiếu dấu này cần Cloudinary để kiểm kê. Không thay schema hoặc cài gói.
+- `chat-purge.job.spec.ts` và `manager-chat.http.spec.ts` kiểm tra các nhánh mới. Hai cấu hình Vitest đặt cờ dọn dữ liệu thật ở trạng thái tắt. Tệp nghiệm thu là `p7-qa-checklist.md`.
+- Kết quả cuối cho 5 tệp backend liên quan gồm chat, ảnh và quyết toán là **100/100**. Backend lint 0 lỗi, 4 cảnh báo có sẵn. Kiểm tra kiểu production `tsc --noEmit -p tsconfig.build.json` đạt. Frontend lint đạt. `git diff --check` đạt.
+- Lượt toàn backend trước khi bổ sung các ca CP-7 kết thúc với 1.724/3.290 đạt, 1.566 lỗi và 9 lỗi bất đồng bộ. Các ca HTTP gặp `connect EACCES 127.0.0.1`; kết quả này không xác nhận toàn bộ backend đạt. Kiểm tra kiểu mở rộng gồm cả test cũng báo lỗi ở các fixture dự án. Bộ frontend toàn dự án bị kẹt ở ca kiểm tra tiêu điểm trang chi tiết phòng UI-23. Lượt đầu ghi nhận 882 ca đạt và 28 lỗi đến UI-22. Lượt riêng cho các tệp còn lại sau UI-23 đạt 276/280, 4 lỗi thuộc kích thước chữ điều hướng, tiêu đề hợp đồng và form tạo hợp đồng. Hai tệp test UI chat người thuê và quản lý đã đạt 25/25.
+- Cờ vận hành `CHAT_PURGE_ENABLED=true` thuộc môi trường backend. Chủ dự án bật trong dev để kiểm tra bằng ảnh dùng thử, sau đó mới bật ở môi trường thật. Chưa thao tác xóa trên DB hay Cloudinary thật. Các quyết định nghiệp vụ theo D-53 và A-36 đến A-40. Không thêm giả định nghiệp vụ.
+- Commit đề xuất cho nhóm đã gộp: `feat(chat): finish staff inbox and chat retention (CP-6/7, FE-CHAT-53/54, BE-CHAT-59, CHAT-50/55/56/59/61)`.
+
+### Báo cáo reviewer trước sửa và kết quả xử lý
+
+**Kết luận ban đầu: CHẶN.** Reviewer rà soát backend CP-7, 11 tệp tại thời điểm đọc, +352/−28 dòng. Rà soát chỉ đọc, chưa chạy thao tác trên DB hoặc Cloudinary thật.
+
+1. **Lỗi chặn, CHAT-56 / FILE-01.** `chat-purge.job.ts:27,38` luôn gọi Cloudinary cho cả hội thoại chỉ có chữ. Khi chưa cấu hình dịch vụ, bản ghi không được xóa và lần mở mới tại cùng tòa gặp xung đột. Reviewer yêu cầu theo dõi bền vững khả năng đã cấp chữ ký. Đã sửa bằng dấu chưa từng cấp chữ ký, được ghi lúc tạo và gỡ trong giao dịch có khóa trước khi trả chữ ký thành công. Với hội thoại cũ hoặc có ảnh, job vẫn kiểm kê; khi mất kết nối, giữ bản ghi để thử lại. Test đã xác nhận dấu được giữ khi ký thất bại, được gỡ khi ký thành công và chat mới chỉ có chữ được dọn khi không cấu hình Cloudinary.
+2. **Nên sửa.** Fixture chỉ trả một trang Cloudinary. Đã thêm ca trang thứ hai trả lỗi rồi phục hồi, kiểm tra không xóa tài sản nào trước khi kiểm kê xong và xóa đủ sau khi thử lại.
+3. **Ghi chú.** Reviewer rút nhận định ban đầu về cú pháp sau khi xác minh dấu nháy Unicode trong tên test. Đã đổi cách viết tên test cho dễ đọc. Cờ kích hoạt purge thật chờ nghiệm thu ảnh dev theo các checkpoint trước.
+4. **Đã kiểm.** Diff backend, bốn tệp mới tại thời điểm review, luồng chuyển vào và quyết toán, quy tắc chọn hội thoại và phân quyền dùng chung REST/socket, quota sau xóa, cấu trúc Setting và đặc tả CHAT-50..62.
+
+### Đối chiếu cuối
+
+Frontend build thoát 0. Chạy lại đúng hai tệp UI chat đạt 25/25. Kiểm tra độc lập trên bản nguồn của commit `ad8cd14` tái hiện 10 ca frontend lỗi sẵn: sáu ca PublicLayout và bốn ca kích thước chữ, tiêu đề hợp đồng và tạo hợp đồng đã nêu ở trên. Các lỗi còn lại của toàn dự án chưa được phân loại hết. Không đánh dấu phần kiểm tra tay hoặc môi trường thật là đã đạt.
+
+## 03/12/2026 — FE-CHAT-55, trang trò chuyện
+
+- Nút Phóng to trên chatbox mở `/tro-chuyen`. Trang dùng header và footer công khai, cột chọn kênh và khung chat bên phải. Trên điện thoại danh sách kênh nằm phía trên. Người thuê chọn trợ lý hoặc quản lý tòa. Khách chưa đăng nhập có đường vào cổng người thuê. Nhân viên có liên kết giữa trợ lý và hộp thư thật.
+- Thay đổi chính ở `AppChatLayout.tsx`, `chat-host.ts`, `routes.tsx`, `ChatWidget.tsx`, `chat-page.css`, `chat-widget.css`, `StaffChatInboxPage.tsx`, CSS hộp thư, hai từ điển VI/EN và đặc tả CHAT-09. Test cập nhật ở `tests/p6`, bộ mô phỏng DOM và các fixture định tuyến.
+- Đã kiểm tra bằng trình duyệt ở localhost: từ chatbox nổi gõ bản nháp rồi bấm Phóng to, URL sang trang mới và bản nháp giữ nguyên. Tìm “quan ly” lọc được kênh quản lý. Ca tích hợp người thuê kiểm tra bản nháp đã sửa sau handoff còn nguyên khi mở rộng, backend chỉ nhận một lần mở từ trợ lý.
+- Nhóm frontend chat và route đạt 63/63. Frontend lint và build đạt. Lượt này chưa gửi tin qua hai tài khoản thật. Nội dung dùng hai kênh thực có trong hệ thống; phòng, giờ phản hồi và các phòng ban minh họa trong ảnh mẫu không được đưa vào bằng dữ liệu giả.
+- Kiểm tra tay: vào `/tro-chuyen` bằng tài khoản người thuê, chọn từng kênh, sau đó từ một trang khác mở chatbox, gõ tin nháp và thử Phóng to / Thu nhỏ. Commit đề xuất `feat(chat): open conversations in a full-page workspace (FE-CHAT-55, CHAT-09/50/58)`.
+- FE-CHAT-55 / CHAT-09 (03/12/2026) — Reused the ROOMS favicon in ChatWidget.tsx and chat-widget.css for the launcher and assistant avatars. Chat tests passed 58/58 and frontend lint passed. Both expanded assistant avatars loaded at 22 px in the browser.
+- FE-CHAT-55 / CHAT-09 follow-up: Restored chat-assistant.png on the floating widget and used it for both expanded assistant avatars in ChatWidget.tsx and chat-page.css. Verified in the local browser that both loaded at about 32 px.
+- CHAT-09 / FE-CHAT-55: Styled the floating header in chat-widget.css and ChatWidget.tsx with the ROOMS green, original assistant avatar and visible conversation title. Browser check on /timphong confirmed the dark green header and white title and controls. Widget and manager-chat tests passed 47/47.
+
+- FE-CHAT-55 / CHAT-50: anonymous visitors see the configured hotline in the floating widget and expanded page; missing phone falls back to the contact section. Added a regression test on both surfaces. Widget 34/34, frontend lint passed.
+- BE-CHAT-50 / CHAT-51 schema checkpoint: prepared 20261203000000_boss_chat, the nullable building and optional archive timestamp, two partial unique indexes and checker scenarios. Approved continuity: on renting, the same Boss conversation and its retained messages/photos become available to the responsible building manager. Runtime routing, authorization and the two-account walkthrough are pending. Prisma compiled model to PostgreSQL DDL. The embedded DB checker lacks @electric-sql/pglite locally. No project DB migration applied.

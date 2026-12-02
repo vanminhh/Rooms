@@ -8,6 +8,7 @@ import { assertOccupantCapacity } from '../../common/rooms/occupant-capacity.js'
 import { scopeWhere } from '../../common/scope/scope.js';
 import { lockViewingMapping } from '../../common/viewings/viewing-lock.js';
 import { AuditService } from '../audit/audit.service.js';
+import { afterChatTenancyChange } from '../../jobs/chat-purge.job.js';
 import { assertViewingScope } from '../viewings/viewing-reservations.js';
 import type { MoveInContractDto } from './dto/move-in-contract.dto.js';
 
@@ -29,7 +30,7 @@ export class ContractMoveInService {
     if (!readOn) throw fieldError('readOn', 'Ngày đọc chỉ số không hợp lệ');
     const note = dto.note?.trim();
 
-    return this.prisma.$transaction(async tx => {
+    const result = await this.prisma.$transaction(async tx => {
       // Coordinate with contract and assignment writers. Lock the room before its contract.
       await lockViewingMapping(tx);
       const pointer = await tx.contract.findUnique({ where: { id, ...scopeWhere(actor) }, select: { roomId: true } });
@@ -42,7 +43,7 @@ export class ContractMoveInService {
       await tx.$queryRaw`SELECT id FROM rooms WHERE id = ${pointer.roomId} FOR UPDATE`;
       await tx.$queryRaw`SELECT id FROM contracts WHERE id = ${id} FOR UPDATE`;
       const contract = await tx.contract.findUnique({ where: { id, ...scopeWhere(actor) }, select: {
-        id: true, code: true, roomId: true, status: true, signedAt: true, movedInAt: true,
+        id: true, code: true, tenantId: true, roomId: true, status: true, signedAt: true, movedInAt: true,
         startDate: true, deposit: true, previousContractId: true,
         room: { select: { maxOccupants: true } },
         building: { select: { isActive: true, managerId: true, manager: { select: { isActive: true } } } },
@@ -81,8 +82,10 @@ export class ContractMoveInService {
         status: 'ACTIVE', movedInAt: movedInAt.toISOString(), readOn: dto.readOn,
         electricReadingId: electric.id, waterReadingId: water.id,
       }, ip, tx);
-      return { id, code: contract.code, status: 'ACTIVE', movedInAt: movedInAt.toISOString(), readings: { electric, water } };
+      return { tenantId: contract.tenantId, view: { id, code: contract.code, status: 'ACTIVE', movedInAt: movedInAt.toISOString(), readings: { electric, water } } };
     });
+    afterChatTenancyChange(this.prisma, result.tenantId);
+    return result.view;
   }
 
   private async opening(

@@ -7,22 +7,19 @@ import { useI18n } from '../../shared/i18n'
 import type { RoomImageAsset } from '../rooms/api'
 import { CHAT_IMAGE_TYPES, pickImageError } from './chat'
 import {
-  getManagerChat, getManagerMessages, getManagerPhoto, MANAGER_HISTORY_REFETCH_MS, MANAGER_MESSAGE_MAX_CHARS,
+  accessDenied, getManagerChat, getManagerMessages, getManagerPhoto, MANAGER_HISTORY_REFETCH_MS, MANAGER_MESSAGE_MAX_CHARS,
   markManagerChatRead, openManagerChat, sendManagerMessage, uploadManagerPhoto,
 } from './manager-chat'
-import type { ManagerChatSource, ManagerChatState, ManagerConversation } from './manager-chat'
+import type { ManagerChatAudience, ManagerChatSource, ManagerChatState, ManagerConversation } from './manager-chat'
+import { useChatExpired } from './use-manager-chat-expiry'
 import { useManagerChatSocket } from './use-manager-chat-socket'
+import type { ManagerChatConnection } from './use-manager-chat-socket'
 
 export type ManagerChatEntry = { source: ManagerChatSource; draft: string } | { conversationId: number }
-
-function accessDenied(error: Error | null): boolean {
-  return error instanceof ApiError && ([401, 403, 404].includes(error.status) || error.code === 'SESSION_CHANGED')
-}
 
 export function ManagerChatPanel({ entry, tenantId }: { entry: ManagerChatEntry; tenantId: number }) {
   const { t } = useI18n()
   const started = useRef(false)
-  const [expiredAt, setExpiredAt] = useState<string | null>(null)
   const stateKey = ['manager-chat', tenantId, 'state'] as const
   const state = useQuery({
     queryKey: stateKey, queryFn: ({ signal }) => getManagerChat(signal), gcTime: 0, retry: false,
@@ -47,63 +44,51 @@ export function ManagerChatPanel({ entry, tenantId }: { entry: ManagerChatEntry;
   }, [source, state.isFetchedAfterMount, state.isSuccess, state.data, open])
 
   const conversation = state.data?.conversation
-  const purgeAt = conversation?.purgeAt
-  useEffect(() => {
-    if (!purgeAt) return
-    const expiry = purgeAt
-    const deadline = Date.parse(expiry)
-    let timeout: number
-    function checkExpiry() {
-      window.clearTimeout(timeout)
-      const remaining = deadline - Date.now()
-      if (remaining <= 0) {
-        setExpiredAt(expiry)
-        void refetch()
-      } else {
-        timeout = window.setTimeout(checkExpiry, Math.min(remaining, 2_147_483_647))
-      }
-    }
-    timeout = window.setTimeout(checkExpiry, Math.min(Math.max(0, deadline - Date.now()), 2_147_483_647))
-    document.addEventListener('visibilitychange', checkExpiry)
-    return () => {
-      window.clearTimeout(timeout)
-      document.removeEventListener('visibilitychange', checkExpiry)
-    }
-  }, [purgeAt, refetch])
+  const expired = useChatExpired(conversation?.purgeAt, () => void refetch())
 
   const targetId = 'conversationId' in entry ? entry.conversationId : openedId
-  const available = state.isFetchedAfterMount && !accessDenied(state.error) && conversation && conversation.id === targetId && purgeAt !== expiredAt
+  const available = state.isFetchedAfterMount && !accessDenied(state.error) && conversation && conversation.id === targetId && !expired
   const loading = state.isPending || opening || (source !== null && targetId === undefined && !openError && !state.isError)
   return <>
     <p className="chat-widget-note manager-chat-retention">{t('chat.manager.retention')}</p>
     {loading && <Spinner block label={t('chat.manager.loading')} />}
     {!loading && !available && <FormError>{openError?.message ?? state.error?.message ?? t('chat.manager.unavailable')}</FormError>}
-    {available && <ManagerThread key={conversation.id} conversation={conversation} tenantId={tenantId}
+    {available && <TenantThread key={conversation.id} conversation={conversation} tenantId={tenantId}
       managerName={state.data?.manager?.isBoss ? t('chat.manager.buildingManager') : state.data?.manager?.name}
       canChat={state.data?.canChat === true} initialDraft={'draft' in entry ? entry.draft : ''} />}
   </>
 }
 
-function ManagerThread({ conversation, tenantId, managerName, canChat, initialDraft }: {
+function TenantThread({ conversation, tenantId, managerName, canChat, initialDraft }: {
   conversation: ManagerConversation; tenantId: number; managerName?: string; canChat: boolean; initialDraft: string
+}) {
+  const client = useQueryClient()
+  const connection = useManagerChatSocket(conversation.id, () => {
+    void client.invalidateQueries({ queryKey: ['manager-chat', tenantId] })
+  })
+  return <ManagerThread id={conversation.id} unread={conversation.unread} scope={tenantId} audience="tenant"
+    caption={[conversation.buildingName, conversation.roomCode].filter(Boolean).join(' · ')} contactName={managerName}
+    canChat={canChat} initialDraft={initialDraft} connection={connection} />
+}
+
+export function ManagerThread({ id, unread, scope, audience, contactName, caption, canChat, initialDraft = '', connection, purgeAt }: {
+  id: number; unread?: number; scope: number | string; audience: ManagerChatAudience; contactName?: string; caption?: string
+  canChat: boolean; initialDraft?: string; connection: ManagerChatConnection; purgeAt?: string
 }) {
   const { lang, t } = useI18n()
   const client = useQueryClient()
-  const id = conversation.id
-  const historyKey = ['manager-chat', tenantId, 'messages', id] as const
-  const stateKey = ['manager-chat', tenantId, 'state'] as const
-  const noticeKey = ['notifications', 'me'] as const
-  const connection = useManagerChatSocket(id, () => {
-    void client.invalidateQueries({ queryKey: historyKey })
-    void client.invalidateQueries({ queryKey: stateKey })
-  })
+  const staff = audience === 'staff'
+  const historyKey = [staff ? 'staff-chat' : 'manager-chat', scope, 'messages', id] as const
+  const stateKey = staff ? ['staff-chat', scope, 'inbox'] as const : ['manager-chat', scope, 'state'] as const
+  const noticeKey = staff ? stateKey : ['notifications', 'me'] as const
+  const expired = useChatExpired(purgeAt, () => { void client.invalidateQueries({ queryKey: stateKey }) })
   const history = useInfiniteQuery({
     queryKey: historyKey,
-    queryFn: ({ pageParam, signal }) => getManagerMessages(id, pageParam, signal),
+    queryFn: ({ pageParam, signal }) => getManagerMessages(id, pageParam, signal, audience),
     initialPageParam: undefined as number | undefined,
     getNextPageParam: page => page.hasMore ? page.messages.at(-1)?.id : undefined,
     gcTime: 0, retry: false,
-    refetchInterval: connection === 'offline' ? MANAGER_HISTORY_REFETCH_MS : false,
+    refetchInterval: staff || connection === 'offline' ? MANAGER_HISTORY_REFETCH_MS : false,
   })
   const [draft, setDraft] = useState(initialDraft)
   const [photo, setPhoto] = useState<{ file: File; asset?: RoomImageAsset } | null>(null)
@@ -125,7 +110,7 @@ function ManagerThread({ conversation, tenantId, managerName, canChat, initialDr
 
   const { mutate: read, error: readError } = useMutation({
     gcTime: 0,
-    mutationFn: (upToId: number) => markManagerChatRead(id, upToId),
+    mutationFn: (upToId: number) => markManagerChatRead(id, upToId, audience),
     onSuccess: () => { void client.invalidateQueries({ queryKey: noticeKey }) },
     onError: (_, upToId) => { if (lastRead.current === upToId) lastRead.current = 0 },
   })
@@ -134,16 +119,17 @@ function ManagerThread({ conversation, tenantId, managerName, canChat, initialDr
     mutationFn: async ({ body, signal }: { body: string; signal: AbortSignal }) => {
       let asset = photo?.asset
       if (photo && !asset) {
-        asset = await uploadManagerPhoto(id, photo.file, t('chat.manager.uploadFailed'), signal)
+        asset = await uploadManagerPhoto(id, photo.file, t('chat.manager.uploadFailed'), signal, audience)
         setPhoto({ file: photo.file, asset })
       }
       signal.throwIfAborted()
-      return sendManagerMessage(id, body, asset, signal)
+      return sendManagerMessage(id, body, asset, signal, audience)
     },
     onSuccess: () => {
       setDraft('')
       setPhoto(null)
       void client.invalidateQueries({ queryKey: historyKey })
+      if (staff) void client.invalidateQueries({ queryKey: stateKey })
     },
     onError: error => {
       if (accessDenied(error) || (error instanceof ApiError && error.code === 'CONFLICT_STATE')) {
@@ -154,10 +140,10 @@ function ManagerThread({ conversation, tenantId, managerName, canChat, initialDr
   const newest = history.data?.pages[0]?.messages[0]?.id
   const accessError = [history.error, readError, send.error].find(accessDenied)
   useEffect(() => {
-    if (accessError || history.isFetching || !newest || !conversation.unread || lastRead.current >= newest || document.visibilityState === 'hidden') return
+    if (expired || accessError || history.isFetching || !newest || unread === 0 || lastRead.current >= newest || document.visibilityState === 'hidden') return
     lastRead.current = newest
     read(newest)
-  }, [accessError, conversation.unread, history.dataUpdatedAt, history.isFetching, newest, read])
+  }, [accessError, expired, unread, history.dataUpdatedAt, history.isFetching, newest, read])
   useEffect(() => {
     const list = messageList.current
     if (list && newest) list.scrollTop = list.scrollHeight
@@ -165,7 +151,8 @@ function ManagerThread({ conversation, tenantId, managerName, canChat, initialDr
   const body = draft.trim()
   // Count Unicode code points like the database text column. HTML maxlength counts UTF-16 units.
   const bodyError = [...body].length > MANAGER_MESSAGE_MAX_CHARS ? t('chat.manager.tooLong') : body.includes('\0') ? t('chat.manager.invalidText') : null
-  const canSend = canChat && !send.isPending && Boolean(body || photo) && !bodyError
+  const readOnly = !canChat
+  const canSend = !readOnly && !send.isPending && Boolean(body || photo) && !bodyError
   function submit(event: FormEvent) {
     event.preventDefault()
     const signal = lifetime.current?.signal
@@ -181,13 +168,14 @@ function ManagerThread({ conversation, tenantId, managerName, canChat, initialDr
   }
 
   if (accessError) return <FormError>{accessError.message}</FormError>
+  if (expired) return <FormError>{t('chat.manager.unavailable')}</FormError>
   const messages = history.data?.pages.flatMap(page => page.messages).reverse() ?? []
   const dateTime = new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' })
   return <>
-    <div className="manager-chat-contact">
-      {managerName && <strong>{managerName}</strong>}
-      <span>{[conversation.buildingName, conversation.roomCode].filter(Boolean).join(' · ')}</span>
-    </div>
+    {(contactName || caption) && <div className="manager-chat-contact">
+      {contactName && <strong>{contactName}</strong>}
+      {caption && <span>{caption}</span>}
+    </div>}
     {connection === 'offline' && <p className="chat-widget-note manager-chat-status" role="status">{t('chat.manager.offline')}</p>}
     <div className="chat-widget-body" ref={messageList}>
       {history.isPending && <Spinner block label={t('chat.manager.loading')} />}
@@ -201,13 +189,13 @@ function ManagerThread({ conversation, tenantId, managerName, canChat, initialDr
             <div className="manager-chat-message-meta"><strong>{message.mine ? t('chat.you') : message.senderName}</strong>
               <time dateTime={message.createdAt}>{dateTime.format(new Date(message.createdAt))}</time></div>
             {message.body && <div>{message.body}</div>}
-            {message.hasImage && <ManagerPhoto conversationId={id} messageId={message.id} />}
+            {message.hasImage && <ManagerPhoto conversationId={id} messageId={message.id} audience={audience} />}
           </li>)}
       </ol>
       <FormError>{history.error?.message}</FormError>
     </div>
     <FormError>{bodyError || photoError || send.error?.message}</FormError>
-    {canChat ? <form className="chat-widget-form" onSubmit={submit}>
+    {(!staff || history.data) && (!readOnly ? <form className="chat-widget-form" onSubmit={submit}>
       {photo && <div className="chat-widget-attached manager-chat-attachment">
         <span>{photo.file.name}</span><RoomsButton variant="outline" magnetic={false} disabled={send.isPending}
           onClick={() => { setPhoto(null); setPhotoError(null) }}>{t('chat.removeImage')}</RoomsButton>
@@ -220,14 +208,14 @@ function ManagerThread({ conversation, tenantId, managerName, canChat, initialDr
           autoComplete="off" placeholder={t('chat.manager.message')} disabled={send.isPending} onChange={event => setDraft(event.target.value)} />
         <RoomsButton type="submit" magnetic={false} disabled={!canSend}>{send.isPending ? <Spinner label={t('chat.sending')} /> : t('chat.send')}</RoomsButton>
       </div>
-    </form> : <p className="chat-widget-note">{t('chat.manager.readOnly')}</p>}
+    </form> : <p className="chat-widget-note">{t('chat.manager.readOnly')}</p>)}
   </>
 }
 
-function ManagerPhoto({ conversationId, messageId }: { conversationId: number; messageId: number }) {
+function ManagerPhoto({ conversationId, messageId, audience }: { conversationId: number; messageId: number; audience: ManagerChatAudience }) {
   const { t } = useI18n()
   const [photo, setPhoto] = useState<{ url: string; expiresAt: string } | null>(null)
-  const request = useMutation({ gcTime: 0, mutationFn: () => getManagerPhoto(conversationId, messageId) })
+  const request = useMutation({ gcTime: 0, mutationFn: () => getManagerPhoto(conversationId, messageId, undefined, audience) })
   useEffect(() => {
     if (!photo) return
     const remaining = Math.min(300_000, Date.parse(photo.expiresAt) - Date.now())

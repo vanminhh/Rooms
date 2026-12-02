@@ -13,6 +13,7 @@ const { MemoryRouter, Routes, Route } = require('react-router')
 const { QueryClient, QueryClientProvider } = require('@tanstack/react-query')
 const mod = path => loadModule(draftFirst(`src/${path}`))
 const { AppChatLayout } = mod('app/AppChatLayout.tsx')
+const { ChatPageMount } = mod('app/chat-host.ts')
 const { PublicLayout } = mod('layouts/PublicLayout.tsx')
 const { AuthContext } = mod('app/auth-context.ts')
 const { roomIdOfPath, splitRoomLinks, chatErrorKey, pickImageError } = mod('features/public/chat.ts')
@@ -46,7 +47,8 @@ async function boot(path, chatHandler = () => ok({ reply: 'Có phòng A101 giá 
   const app = await mount(h(QueryClientProvider, { client },
     h(AuthContext.Provider, { value: { status: 'ready', user } },
       h(MemoryRouter, { initialEntries: [path] }, h(Routes, null,
-        h(Route, { element: h(AppChatLayout) }, h(Route, { element: h(Layout) }, h(Route, { path: '*', element: h('p', null, 'page') }))))))))
+        h(Route, { element: h(AppChatLayout) }, h(Route, { element: h(Layout) },
+          h(Route, { path: '/tro-chuyen', element: h(ChatPageMount) }), h(Route, { path: '*', element: h('p', null, 'page') }))))))))
   return { ...app, calls, stop: async () => { await app.stop(); client.clear() } }
 }
 async function openAndAsk(app, text) {
@@ -319,18 +321,35 @@ test('CHAT-10: each distinct linked room (first 3) gets a card with its first ph
   } finally { await app.stop() }
 })
 
-test('CHAT-09: the expand button widens the floating panel and keeps the conversation; shrink restores it', async () => {
+test('CHAT-50: a signed-out visitor can call the configured hotline from the widget and the expanded chat', async () => {
+  storage()
+  const app = await boot('/phong')
+  const hotline = () => find(app.container, n => n.tagName === 'A' && n.textContent.includes('Liên hệ hotline')
+    && n.getAttribute('href') === 'tel:0900000000')[0]
+  try {
+    dispatch(app.container, toggle(app), 'click')
+    await until(hotline, 'floating hotline')
+    dispatch(app.container, byLabel(app, 'Phóng to'), 'click')
+    await until(() => byLabel(app, 'Thu nhỏ') && hotline(), 'expanded hotline')
+    assert.equal(app.calls.some(call => String(call.url).includes('/me/chat/manager')), false)
+  } finally { await app.stop() }
+})
+
+test('CHAT-09: expanding opens the chat page with the same conversation and draft; shrink returns to the launcher', async () => {
   storage()
   const app = await boot('/phong')
   try {
     await openAndAsk(app, 'Xin chào')
     await until(() => logText(app).includes('3.000.000'), 'reply')
     const button = label => byLabel(app, label)
+    fill(app.container, input(app), 'Bản nháp')
     dispatch(app.container, button('Phóng to'), 'click')
-    await until(() => panel(app).attributes.class.includes('chat-widget-panel--wide'), 'wide')
+    await until(() => find(app.container, n => n.attributes.class === 'support-chat-host' && n.textContent.includes('Trò chuyện cùng ROOMS')).length, 'full page')
+    assert.equal(input(app).value, 'Bản nháp')
     assert.ok(logText(app).includes('Xin chào') && logText(app).includes('3.000.000'))
     dispatch(app.container, button('Thu nhỏ'), 'click')
-    await until(() => !panel(app).attributes.class.includes('chat-widget-panel--wide'), 'normal')
+    await until(() => toggle(app) && input(app), 'normal')
+    assert.equal(input(app).value, 'Bản nháp')
   } finally { await app.stop() }
 })
 
@@ -374,6 +393,8 @@ test('CHAT-09: the head has icon buttons named Phóng to / Thu nhỏ and Đóng 
     assert.equal(byLabel(app, 'Đóng trợ lý').textContent, '')
     dispatch(app.container, byLabel(app, 'Phóng to'), 'click')
     await until(() => byLabel(app, 'Thu nhỏ'), 'restore icon')
+    dispatch(app.container, byLabel(app, 'Thu nhỏ'), 'click')
+    await until(() => byLabel(app, 'Đóng trợ lý'), 'floating panel restored')
     dispatch(app.container, byLabel(app, 'Đóng trợ lý'), 'click')
     await until(() => panel(app) === undefined, 'closed')
   } finally { await app.stop() }

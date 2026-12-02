@@ -214,3 +214,9 @@ Read this before the first task of any part. Each line is a mistake that really 
 - `python` is not on PATH here; script with node. In `String.replace(a, b)` a string `b` turns `$$` into `$` (breaks SQL `DO $$`); pass a function or use split/join (CHAT-50, 02/12/2026).
 - Match the database character count on manager messages. HTML `maxlength` counts UTF-16 units and can truncate valid emoji before submission (CHAT-52, 02/12/2026).
 - Select `input.type` in the chat photo DOM fixture. The fake input stores the type as a property and may omit the attribute (CHAT-55, 02/12/2026).
+- Load staff chat permissions, building options and retention dates independently of the filtered inbox page. Opening a thread can remove its row from the unread filter (CHAT-53/56/57/61, 02/12/2026).
+- Use the fake DOM `check` helper for a controlled checkbox. Assigning `checked` before dispatch changes React's tracked value and bypasses the `onChange` under test (CHAT-61, 02/12/2026).
+- When a socket starts in the staff layout, include browser timers in the login-flow fake window as well as the shared test DOM (CHAT-54, 02/12/2026).
+- Record whether a chat upload signature has ever been returned before relying on Cloudinary inventory for retention. An unconditional tag listing kept text-only chats forever on a deployment without image credentials [BE-CHAT-59, 03/12/2026].
+- On Node 24 pass test concurrency to the test runner directly. NODE_OPTIONS rejected --test-concurrency before loading a single test [QA-CHAT-50, 03/12/2026].
+- When matching the expanded assistant avatar to the chatbox, reuse the launcher artwork. The site favicon is a separate asset [CHAT-09].

@@ -262,7 +262,10 @@ function loadLayout(file, { auth = { status: 'ready', user: null }, contact = {}
     '../features/public/ChatWidget': { ChatWidget: () => null }, // CHAT-01, tested in tests/p6
     '../features/public/chat': { roomIdOfPath: () => undefined },
     '../components': fakes,
-    '../app/auth-context': { useAuth: () => auth },
+    '../app/auth-context': { useAuth: () => auth, authScopeKey: () => 'staff' },
+    '../features/public/staff-chat': loadModule(draftFirst('src/features/public/staff-chat.ts')),
+    '../features/public/use-staff-chat': { useStaffChat: () => ({ connection: 'offline', unread: 0 }) },
+    '../shared/i18n/vi': loadModule(draftFirst('src/shared/i18n/vi.ts')),
     '../shared/i18n/staff': { useStaffText: () => text => text },
     '../shared/i18n': { I18nProvider: () => null, useI18n: () => ({ lang: 'vi', setLang() {}, t: key => loadModule(draftFirst('src/shared/i18n/index.ts')).t(key, undefined, 'vi') }) },
     '../app/guards': guards,
@@ -417,6 +420,7 @@ const staffMenu = boss => [
     ...(boss ? [{ label: 'Nhân sự', href: '/ql/nhan-su' }, { label: 'Tài khoản', href: '/ql/tai-khoan-nguoi-dung' }] : []), // D-52
     ...(boss ? [{ label: 'Nhật ký', href: '/ql/nhat-ky' }, { label: 'Cài đặt', href: '/ql/cai-dat' }] : []),
   ] },
+  { label: 'Tin nhắn', href: '/ql/tin-nhan' }, // CHAT-61
   { label: 'Tài khoản của tôi', href: '/ql/tai-khoan' }, // D-52
 ]
 
@@ -446,7 +450,7 @@ test('Q2-A, FE-P3-01, KIT-15: StaffLayout grouped menu follows role (manager: no
   assert.ok(find(find(root, n => n.type === 'main'), n => n.type === fakes.Outlet))
 })
 
-test('Q2-A, FE-P3-01, FE-P4-01, KIT-15: a Boss gets all 19 links in the 4 groups, including Nhân sự, Duyệt giá and Giao dịch ngân hàng', () => {
+test('Q2-A, FE-P3-01, FE-P4-01, KIT-15, CHAT-61: Boss gets all 20 links, including Tin nhắn and the Boss-only groups', () => {
   const { exports, fakes } = loadLayout('../src/layouts/StaffLayout.tsx', { auth: { status: 'ready', user: { role: 'BOSS', buildings: [] } } })
   const header = headerOf(exports.StaffLayout(), fakes)
   assert.deepEqual(header.props.links, staffMenu(true))
@@ -622,11 +626,13 @@ test('AUTH-06 / T3 / FE-P2-01: routes wire guards and layouts (tenant area TENAN
     '../pages/public/PlaceholderPage': stub('PlaceholderPage'),
     '../pages/public/PublicRoomsPage': stub('PublicRoomsPage'),
     '../pages/public/PublicAreasPage': stub('PublicAreasPage'),
+    '../pages/public/PublicServicesPage': stub('PublicServicesPage'),
     '../pages/public/PublicBuildingPage': stub('PublicBuildingPage'),
     '../pages/public/PublicRoomPage': stub('PublicRoomPage'),
     '../pages/public/NotFoundPage': stub('NotFoundPage'),
     '../pages/tenant/TenantHomePage': stub('TenantHomePage'),
     '../pages/staff/StaffHomePage': stub('StaffHomePage'),
+    '../pages/staff/StaffChatInboxPage': stub('StaffChatInboxPage'),
     '../pages/tenant/TenantAccountPage': stub('TenantAccountPage'),
     '../pages/staff/StaffAccountPage': stub('StaffAccountPage'),
     '../pages/staff/BuildingsPage': stub('BuildingsPage'),
@@ -672,6 +678,7 @@ test('AUTH-06 / T3 / FE-P2-01: routes wire guards and layouts (tenant area TENAN
     '../pages/public/GoogleProfilePage': stub('GoogleProfilePage'), // AUTH-18
     '../pages/public/LoginCodePage': stub('LoginCodePage'), // AUTH-21
     './RequireAuth': { ...stub('RequireAuth'), ...stub('GuestOnly') },
+    './chat-host': stub('ChatPageMount'),
   }
   const { routes } = compile('../src/app/routes.tsx', id => { if (id in mods) return mods[id]; throw new Error(`unexpected import ${id}`) })
   const [pub, tenantArea, staffArea] = routes
@@ -714,6 +721,7 @@ test('AUTH-06 / T3 / FE-P2-01: routes wire guards and layouts (tenant area TENAN
   assert.equal(byStaffPath['phong'], mods['../pages/staff/RoomsPage'].RoomsPage)
   assert.equal(byStaffPath['don-gia'], mods['../pages/staff/PricesPage'].PricesPage)
   assert.equal(byStaffPath['lich-hen'], mods['../pages/staff/ViewingsPage'].ViewingsPage)
+  assert.equal(byStaffPath['tin-nhan'], mods['../pages/staff/StaffChatInboxPage'].StaffChatInboxPage)
   // AUTH-06/UI-08: nhan-su and duyet-gia must redirect a manager who types the URL directly, not just hide the menu
   const bossGroup = staffChildren.find(r => r.element?.type === RequireAuth)
   assert.ok(bossGroup, 'expected a nested RequireAuth group for Boss-only staff pages')

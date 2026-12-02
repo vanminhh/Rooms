@@ -130,7 +130,7 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
     const row = conversations.find(item => item.id === where.id && item.tenantId === where.tenantId);
     const field = data.staffLastReadAt ? 'staffLastReadAt' : 'tenantLastReadAt';
     const newTime = data[field];
-    if (!row || (where.OR && !where.OR.some(clause => {
+    if (!row || !newTime || (where.OR && !where.OR.some(clause => {
       const condition = clause[field];
       const old = row[field] ?? null;
       return condition === null ? old === null : Boolean(condition && old && old < condition.lt);
@@ -164,6 +164,7 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
     messages.push(row);
     return Promise.resolve(row);
   });
+  const uploadMarkers = new Set<string>();
   const countMessages = vi.fn(({ where }: {
     where: {
       conversationId?: number; kind?: 'TEXT'; senderId?: number | { not: number }; createdAt?: { gt: Date };
@@ -208,7 +209,10 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
           Object.assign(conversations.find(row => row.id === where.id)!, data);
         },
       },
-      chatMessage: { findFirst: findMessage, create: createMessage, count: countMessages },
+      chatMessage: { findFirst: findMessage, create: createMessage, count: countMessages,
+        findMany: ({ where }: { where: { senderId: number; kind: string; createdAt: { gt: Date } } }) =>
+          messages.filter(row => row.senderId === where.senderId && row.kind === where.kind && row.createdAt > where.createdAt.gt),
+      },
       building: {
         findMany: ({ where }: { where: { id?: { in: number[] }; managerId?: number } }) => where.id
           ? where.id.in.map(id => ({ id, managerId: assignments.get(id)?.id ?? null, manager: assignments.get(id) }))
@@ -224,7 +228,10 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
         },
         create: ({ data }: { data: Omit<Notice, 'readAt'> }) => notifications.push({ ...data, readAt: null }),
       },
-      setting: { findUnique: () => null },
+      setting: { findUnique: () => null, findMany: () => [],
+        create: ({ data }: { data: { key: string } }) => uploadMarkers.add(data.key),
+        deleteMany: ({ where }: { where: { key: string } }) => uploadMarkers.delete(where.key),
+      },
     };
     const locks = new Map<number, Promise<void>>();
     type Tx = typeof delegates & { $queryRaw: (sql: TemplateStringsArray, key?: number | Prisma.Sql) => Promise<unknown[]> };
@@ -289,6 +296,7 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
     vi.unstubAllEnvs();
   });
   beforeEach(() => {
+    uploadMarkers.clear();
     vi.clearAllMocks();
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
@@ -660,6 +668,19 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
     } finally {
       logger.mockRestore();
     }
+  });
+
+  it('CHAT-55/56: first successful photo signature marks a new thread for cloud inventory', async () => {
+    conversations = [];
+    messages = [];
+    expect((await call('POST', '', TENANT, { source: 'DIRECT' })).status).toBe(200);
+    expect(uploadMarkers.has('chat-no-upload:100')).toBe(true);
+    vi.stubEnv('CLOUDINARY_URL', '');
+    expect((await call('POST', '/100/photo-sign')).status).toBe(503);
+    expect(uploadMarkers.has('chat-no-upload:100')).toBe(true);
+    vi.stubEnv('CLOUDINARY_URL', 'cloudinary://chat-key:chat-secret@chat-cloud');
+    expect((await call('POST', '/100/photo-sign')).status).toBe(200);
+    expect(uploadMarkers.has('chat-no-upload:100')).toBe(false);
   });
 
   it('CHAT-55: attach one authorized image up to 5 MB and read it through a signed URL', async () => {

@@ -5,6 +5,7 @@ import { currentChatBuilding, type ChatContract } from './manager-chat-building.
 
 export type ManagerChatActor = Pick<AuthUser, 'id' | 'role'>;
 export const CHAT_RETENTION_MS = 90 * 24 * 60 * 60 * 1000; // Asia/Ho_Chi_Minh has no DST.
+export const chatWithoutUploadKey = (id: number) => `chat-no-upload:${id}`;
 export const CHAT_CONTRACTS_WHERE = { status: { in: ['HOLD', 'ACTIVE', 'ENDED'] } } satisfies Prisma.ContractWhereInput;
 export const CHAT_CONTRACT_SELECT = {
   id: true, buildingId: true, status: true, startDate: true, movedInAt: true, endedAt: true,
