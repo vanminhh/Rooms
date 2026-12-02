@@ -30,6 +30,7 @@ function TenantOverview({ scope, name, enabled }: { scope: string; name?: string
         {query.data.map(contract => <option key={contract.id} value={contract.id}>{contract.building.name} · {contract.room.code} · {t(`contract.status.${contract.status}`)}</option>)}
       </SelectField>}
     </header>
+    {enabled && <p><Link id="tenant-manager-chat-link" className="rooms-button rooms-button--outline" to="?chat=manager" preventScrollReset>{t('chat.manager.direct')}</Link></p>}
     {query.isPending && enabled && <Spinner block label={t('contracts.loading')} />}
     {query.isError && <div className="tenant-panel"><FormError>{query.error.message}</FormError><RoomsButton onClick={() => void query.refetch()}>{t('contracts.retry')}</RoomsButton></div>}
     {query.isSuccess && !contract && <ElevatedCard className="tenant-panel tenant-empty">

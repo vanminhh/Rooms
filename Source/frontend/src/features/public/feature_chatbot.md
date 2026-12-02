@@ -26,6 +26,9 @@ Before you start: root `CLAUDE.md`, `Source/frontend/CLAUDE.md`, `docs/LESSONS.m
 | [x] | FE-CHAT-31 | `ChatWidget` `mode`: tenant intro + 4 suggestions, room cards kept, tenant limit text with /thue link | `tests/p6` CHAT-30/31 cases |
 | [x] | FE-CHAT-32 | `AppChatLayout`: TENANT → tenant mode (vi/en), GUEST → public, BOSS/MANAGER → staff | `tests/p6` 32/32 |
 | [x] | FE-CHAT-33 | `chat.tenant.*` texts in vi.ts + en.ts | build + ex3-i18n |
+| [x] | FE-CHAT-50 | Tenant overview and widget open one manager conversation, with read-only history and notification deep links (CHAT-50, CHAT-52, CHAT-56, CHAT-57) | manager-chat UI tests |
+| [x] | FE-CHAT-51 | Handoff leaves the latest tenant question as an editable draft and displays the retention notice in VI/EN (CHAT-56, CHAT-58, CHAT-60, LOC-01) | manager-chat UI tests |
+| [x] | FE-CHAT-52 | REST composer and private photos, Socket.IO refresh and reconnect, and 15-second REST fallback (CHAT-52, CHAT-54, CHAT-55, CHAT-62) | manager-chat UI tests and Vite proxy config check |
 
 ## Issues log
 

@@ -212,3 +212,5 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Do not emit `\n` or `\u00a0` through a heredoc into a JS template literal (it becomes a real newline/char); use the Edit tool. The FE test DOM has no `classList`/`className`, read `node.attributes.class` (CON-22, 01/12/2026).
 - When loopback sockets are denied, exercise Nest/Express through an in-process HTTP transport; mark IncomingMessage.complete before ending its stream so body-bearing requests are not treated as aborted (SVC-01/05).
 - `python` is not on PATH here; script with node. In `String.replace(a, b)` a string `b` turns `$$` into `$` (breaks SQL `DO $$`); pass a function or use split/join (CHAT-50, 02/12/2026).
+- Match the database character count on manager messages. HTML `maxlength` counts UTF-16 units and can truncate valid emoji before submission (CHAT-52, 02/12/2026).
+- Select `input.type` in the chat photo DOM fixture. The fake input stores the type as a property and may omit the attribute (CHAT-55, 02/12/2026).

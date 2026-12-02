@@ -83,6 +83,11 @@ export function setAccessToken(token: string | null) {
   refreshing = null
 }
 
+// Socket.IO authenticates with the same in-memory access token as REST.
+export function getAccessToken(): string | null {
+  return accessToken
+}
+
 export function setAuthHandlers(next: AuthHandlers) {
   handlers = next
 }

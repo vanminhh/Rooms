@@ -137,3 +137,42 @@ Không còn lỗi chặn trong gateway đã rà soát. Bản hiện tại xếp 
 #### Đã kiểm
 
 Diff backend và manifest hai app, toàn bộ gateway và bài kiểm thử mới, JWT guard, phân quyền hội thoại, lifecycle của adapter Nest/Socket.IO, cấu hình Vite/Vercel và D-53, CHAT-53/54/62, AUTH-T1/T3, DEP-01.
+
+## 02/12/2026 · CP-5 giao diện chat người thuê (FE-CHAT-50..52)
+
+- `ManagerChatPanel.tsx`, `manager-chat.ts` và `use-manager-chat-socket.ts` nối hội thoại duy nhất của người thuê với REST và Socket.IO. Lịch sử phân trang 50 tin, hiển thị từ cũ đến mới. Panel chỉ đọc khi BE trả `canChat: false`, ẩn dữ liệu cũ khi mất quyền hoặc đến hạn xóa. Tin và ảnh gửi qua REST. Ảnh đi qua upload `authenticated` bằng chữ ký BE và chỉ lấy URL ký khi mở ảnh.
+- `ChatWidget.tsx`, `chat-widget.css`, `AppChatLayout.tsx` và `TenantHomePage.tsx` nối hành động liên hệ trực tiếp, handoff và link thông báo `/thue?chat=<id>`. Handoff giữ câu hỏi cuối ở bản nháp, chỉ POST nguồn handoff. `vi.ts` và `en.ts` thêm bản dịch. `upload.ts` dùng chung helper upload, `shared/api.ts` chia sẻ access JWT trong bộ nhớ với socket.
+- Socket xuống thì lịch sử polling mỗi 15 giây và kết nối lại bằng JWT của phiên hiện tại. Trạng thái hội thoại được kiểm tra lại mỗi 15 giây khi panel mở để cập nhật hợp đồng đổi tòa kể cả khi socket chưa nhận tin mới. `vite.config.ts` chuyển tiếp `/socket.io` qua BE localhost trong dev và preview. Build chạy trên Vercel (`VERCEL=1`) lấy origin từ đích rewrite REST trong `vercel.json`.
+- Kiểm tra phạm vi chat qua `node --test --test-concurrency=1 tests/p6/manager-chat.test.mjs tests/p6/chat-widget.test.mjs` đạt 47/47, gồm 14 ca CP-5. `npm run lint` thoát 0. Kiểm tra cấu hình Vite trả về `ws: true` cho dev và preview, origin trống ở build local và `https://rooms-demo-api.onrender.com` ở build Vercel mô phỏng.
+- Kiểm tra tay với tài khoản dev của người thuê. Mở `/thue` và thử cả nút liên hệ lẫn nút trong bubble. Hỏi trợ lý rồi bấm “Chuyển cho quản lý”, sửa bản nháp, tự bấm gửi. Gửi JPG/PNG/WebP hợp lệ và mở ảnh từ lịch sử. Chặn riêng `/socket.io` trong DevTools, giữ `/api` thông suốt, xác nhận gửi được và tải lịch sử mỗi 15 giây. Bỏ chặn để xem kết nối lại. Thử đổi VI/EN và nhấn Escape. Với tài khoản hết hợp đồng hoặc link thông báo thuộc tòa cũ, lần lượt kiểm tra chế độ chỉ đọc và mất quyền truy cập lịch sử cũ.
+- `[ASSUMPTION]` dùng A-36, A-37, A-38, A-39 đã ghi trong spec. Giới hạn 2.000 ký tự được kiểm theo Unicode sau khi trim vì `maxlength` gốc của HTML sẽ cắt emoji theo UTF-16. Chưa kiểm tra phiên Vercel/Render hoặc Cloudinary bằng tài khoản thật. Không thay đổi schema, migration, `.env*` hoặc dependency.
+- Commit đề xuất `feat(chat): add tenant manager chat UI (CP-5, FE-CHAT-50..52, D-53, CHAT-50/52/54–58/62)`.
+
+### Báo cáo rà soát độc lập CP-5 trước khi sửa
+
+**KẾT LUẬN · CHẶN**
+
+Phạm vi CP-5 giao diện người thuê trên `b934196` gồm 13 tệp chưa commit, +839/−16 dòng tại thời điểm rà soát.
+
+#### Lỗi chặn
+
+1. `Source/frontend/src/features/public/ManagerChatPanel.tsx:166,217` · Giao diện đếm UTF-16 bằng `body.length` và `maxLength={2000}`, nên 1.001 emoji đơn đã bị cắt hoặc chặn gửi. BE dùng `@Length` đếm cặp surrogate là một ký tự, và PostgreSQL chấp nhận nội dung này. CHAT-52 yêu cầu tối đa 2.000 ký tự sau khi trim. Cần bỏ giới hạn UTF-16 của input, đếm ký tự Unicode phù hợp với cột lưu trữ và thêm ca kiểm thử emoji.
+2. `Source/frontend/tests/p6/manager-chat.test.mjs:23`, `Source/frontend/src/features/public/ManagerChatPanel.tsx:50–75` · Fixture dùng hạn cố định `2027-03-02T13:30:00.000Z`. Sau mốc đó, bộ test sẽ ẩn hội thoại trước khi kiểm tra gửi tin, ảnh và reconnect. Cần kiểm soát đồng hồ của fixture và thêm ca CHAT-56 cho tab mở qua hạn khi REST mất kết nối.
+
+#### Nên sửa
+
+- `Source/frontend/tests/p6/manager-chat.test.mjs:266–310`, `Source/frontend/src/features/public/use-manager-chat-socket.ts:39–49` · Test gọi `app.edge.connect()` trực tiếp. Nó xác nhận tải bù sau khi kết nối lại, nhưng vẫn qua nếu bỏ nhịp reconnect 15 giây của hook. Nên kiểm thử một lần ngắt chủ động từ server và kích hoạt đúng timer của hook.
+
+#### Ghi chú
+
+- Bản rà soát cuối đã chặn hiển thị lịch sử khi API trả lỗi quyền, khóa chat khi tài khoản phải đổi mật khẩu và ẩn lịch sử đã tới hạn ngay cả khi chưa tải lại được dữ liệu.
+- Bản build Vercel lấy socket origin từ chính đích rewrite API. Build thường dùng proxy cùng origin, khắc phục trường hợp Vite preview nhận JWT từ localhost nhưng gửi sang Render. Vite preview kế thừa proxy của dev server theo mặc định. [Vite Preview Options](https://vite.dev/config/preview-options#preview-proxy)
+- `git diff --check HEAD` qua. Reviewer không chạy lại bộ test hay kiểm tra trình duyệt qua Vercel/Render.
+
+#### Đã kiểm
+
+Diff frontend, toàn bộ bốn tệp mới, luồng refresh JWT, API gửi/đọc tin và ảnh, query cache, cấu hình proxy, D-53, CHAT-50/52/54–58/62, LOC-01 và KIT-05.
+
+#### Xử lý sau rà soát
+
+- Đã kiểm tin sau trim theo ký tự Unicode, từ chối 2.001 ký tự hoặc NUL và kiểm tra payload giữ nguyên 2.000 emoji. Fixture đặt hạn tương đối và có ca mất REST lúc qua hạn. Ca reconnect kích hoạt timer 15 giây thật của hook, kiểm tra REST refresh JWT sau lỗi 401 rồi xác nhận socket dùng token mới khi join và tải bù.

@@ -33,6 +33,12 @@ export interface SignedContractUpload extends Omit<SignedUpload, 'transformation
   overwrite: false
 }
 
+export interface SignedChatUpload extends SignedContractUpload {
+  folderParameter: 'folder' | 'asset_folder'
+  backup: false
+  tags: string
+}
+
 interface CloudinaryUploadResponse {
   asset_id?: unknown
   public_id?: unknown
@@ -76,7 +82,7 @@ function isPrivateSignature(signed: unknown): signed is SignedContractUpload {
 }
 
 // Sent straight to Cloudinary: no Bearer header and no cookie (credentials omitted), only the fields the BE signed.
-export async function uploadToCloudinary(signed: SignedUpload | SignedContractUpload, file: File): Promise<RoomImageAsset> {
+export async function uploadToCloudinary(signed: SignedUpload | SignedContractUpload | SignedChatUpload, file: File, signal?: AbortSignal): Promise<RoomImageAsset> {
   if (!signed || typeof signed !== 'object') throw new Error(staffText(UPLOAD_FAILED))
   const privateUpload = 'type' in signed || 'publicId' in signed || 'overwrite' in signed
   const failure = staffText(privateUpload ? PRIVATE_UPLOAD_FAILED : UPLOAD_FAILED)
@@ -84,21 +90,26 @@ export async function uploadToCloudinary(signed: SignedUpload | SignedContractUp
     throw new Error(failure)
   }
   const form = new FormData()
+  const chatFields = 'folderParameter' in signed ? signed : null
   form.append('file', file)
   form.append('api_key', signed.apiKey)
   form.append('timestamp', String(signed.timestamp))
-  form.append('folder', signed.folder)
+  form.append(chatFields?.folderParameter ?? 'folder', signed.folder)
   form.append('allowed_formats', signed.allowedFormats)
   if (isPrivateSignature(signed)) {
     form.append('type', signed.type)
     form.append('public_id', signed.publicId)
     form.append('overwrite', String(signed.overwrite))
   } else if ('transformation' in signed) form.append('transformation', signed.transformation)
+  if (chatFields) {
+    form.append('backup', String(chatFields.backup))
+    form.append('tags', chatFields.tags)
+  }
   form.append('signature', signed.signature)
 
   let response: Response
   try {
-    response = await fetch(signed.uploadUrl, { method: 'POST', body: form, credentials: 'omit' })
+    response = await fetch(signed.uploadUrl, { method: 'POST', body: form, credentials: 'omit', signal })
   } catch {
     throw new Error(failure)
   }

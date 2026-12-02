@@ -118,6 +118,33 @@
   background: url('/images/chat-assistant.png') center / contain no-repeat;
 }
 
+.manager-chat-panel .chat-widget-head h2 {
+  flex: 1;
+  width: auto;
+  height: auto;
+  font-size: 1.125rem;
+  background: none;
+}
+
+.manager-chat-retention,
+.manager-chat-status,
+.manager-chat-message-meta {
+  font-size: .8125rem;
+}
+
+.manager-chat-contact { display: grid; gap: 2px; }
+.manager-chat-contact span { color: var(--rooms-muted); font-size: .875rem; }
+.manager-chat-message-meta { display: flex; flex-wrap: wrap; gap: 2px 8px; }
+.manager-chat-message-meta time { opacity: .85; }
+.manager-chat-system { text-align: center; color: var(--rooms-muted); font-size: .875rem; }
+.manager-chat-direct { align-self: flex-start; }
+.manager-chat-handoff { display: flex; margin-top: 8px; }
+.manager-chat-composer .rooms-field { min-width: 0; }
+.manager-chat-composer input.rooms-field-input { width: 100%; }
+.manager-chat-composer .rooms-button[type='submit'] { flex: none; padding-inline: 12px; }
+.manager-chat-attachment span { min-width: 0; overflow-wrap: anywhere; }
+.manager-chat-panel .chat-widget-msg-image { max-width: 100%; }
+
 .chat-widget-body {
   min-height: 0;
   overflow-y: auto;

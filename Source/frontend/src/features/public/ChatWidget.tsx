@@ -13,6 +13,8 @@ import {
   roomIdsOfReply, sendChat, splitRoomLinks,
 } from './chat'
 import type { ChatImage, ChatMessage, ChatMode } from './chat'
+import { ManagerChatPanel } from './ManagerChatPanel'
+import type { ManagerChatEntry } from './ManagerChatPanel'
 import './chat-widget.css'
 
 const GENERAL_SUGGESTIONS = ['chat.suggest.cheap', 'chat.suggest.areas', 'chat.suggest.pets', 'chat.suggest.booking'] as const
@@ -91,15 +93,28 @@ function BackToTop() {
 // CHAT-01..12: public room-advice bubble. Nothing is fetched until the visitor sends a question,
 // and the conversation lives only in this component (gone on reload, CHAT-07).
 // CHAT-20..25 / CHAT-30..37: `mode` staff (Boss, manager) or tenant turns the same bubble into a read-only assistant.
-export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page }: { host?: HTMLElement | null; roomId?: number; fallbackPhone?: string | null; mode?: ChatMode; page?: string }) {
+export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page, tenantId, linkedEntry, closeLinkedChat }: {
+  host?: HTMLElement | null; roomId?: number; fallbackPhone?: string | null; mode?: ChatMode; page?: string
+  tenantId?: number; linkedEntry?: ManagerChatEntry; closeLinkedChat?: () => void
+}) {
   const staff = mode === 'staff'
   const { lang, t } = useI18n()
   const queryClient = useQueryClient()
   const panelId = useId()
   const toggleRef = useRef<HTMLSpanElement>(null)
+  const managerHeading = useRef<HTMLHeadingElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const abortRef = useRef<AbortController | null>(null)
   const [open, setOpen] = useState(false)
+  const [managerEntry, setManagerEntry] = useState<ManagerChatEntry>()
+  const entry = tenantId ? linkedEntry ?? managerEntry : undefined
+  const managerKey = entry && ('conversationId' in entry ? entry.conversationId : entry.source)
+  const isManager = Boolean(entry)
+  const panelOpen = open || isManager
+  const panelTitle = t(isManager ? 'chat.manager.title' : 'chat.title')
+  useEffect(() => {
+    if (managerKey !== undefined) managerHeading.current?.focus()
+  }, [managerKey])
   const [expanded, setExpanded] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState('')
@@ -154,7 +169,11 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page 
   }
   function close() {
     setOpen(false)
-    toggleRef.current?.querySelector('button')?.focus()
+    setManagerEntry(undefined)
+    if (linkedEntry) closeLinkedChat?.()
+    const pageTrigger = linkedEntry && 'source' in linkedEntry ? document.getElementById('tenant-manager-chat-link') : null
+    const trigger = pageTrigger ?? toggleRef.current?.querySelector('button')
+    trigger?.focus()
   }
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === 'Escape') close()
@@ -166,16 +185,19 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page 
   const phone = roomPhone ?? fallbackPhone ?? null
 
   const panel = <div className="chat-widget">
-    {open && <section id={panelId} className={`chat-widget-panel${expanded ? ' chat-widget-panel--wide' : ''}`} aria-label={t('chat.title')} onKeyDown={onKeyDown}>
+    {panelOpen && <section id={panelId} className={`chat-widget-panel${expanded ? ' chat-widget-panel--wide' : ''}${isManager ? ' manager-chat-panel' : ''}`} aria-label={panelTitle} onKeyDown={onKeyDown}>
       <div className="chat-widget-head">
-        <h2>{t('chat.title')}</h2>
+        <h2 ref={managerHeading} tabIndex={isManager ? -1 : undefined}>{panelTitle}</h2>
         <div className="chat-widget-actions">
           {/* CHAT-09: bigger floating panel, the conversation stays. */}
           <RoomsButton variant="outline" magnetic={false} className="chat-widget-icon" aria-label={t(expanded ? 'chat.shrink' : 'chat.expand')}
             onClick={() => setExpanded(value => !value)}>{expanded ? ICON_RESTORE : ICON_EXPAND}</RoomsButton>
-          <RoomsButton variant="outline" magnetic={false} className="chat-widget-icon" aria-label={t('chat.close')} onClick={close}>{ICON_CLOSE}</RoomsButton>
+          <RoomsButton variant="outline" magnetic={false} className="chat-widget-icon" aria-label={t(isManager ? 'chat.manager.close' : 'chat.close')} onClick={close}>{ICON_CLOSE}</RoomsButton>
         </div>
       </div>
+      {entry && tenantId ? <ManagerChatPanel key={managerKey} entry={entry} tenantId={tenantId} /> : <>
+      {tenantId && <RoomsButton variant="outline" magnetic={false} className="manager-chat-direct"
+        onClick={() => setManagerEntry({ source: 'DIRECT', draft: '' })}>{t('chat.manager.direct')}</RoomsButton>}
       <div className="chat-widget-body">
         <ol className="chat-widget-log" aria-live="polite">
           <li className="chat-widget-msg chat-widget-msg--assistant"><span className="rooms-visually-hidden">{t('chat.bot')}: </span>{t(staff ? 'chat.staff.intro' : mode === 'tenant' ? 'chat.tenant.intro' : 'chat.intro')}</li>
@@ -184,6 +206,11 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page 
             {m.imageUrl && <img className="chat-widget-msg-image" src={m.imageUrl} alt={t('chat.imageAlt')} />}
             {splitRoomLinks(m.content).map((part, j) => part.href ? <a key={j} href={part.href}>{part.text}</a> : part.text)}
             {m.role === 'assistant' && !staff && roomIdsOfReply(m.content).map(id => <ChatRoomCard key={id} roomId={id} />)}
+            {m.role === 'assistant' && tenantId && <RoomsButton variant="outline" magnetic={false} className="manager-chat-handoff"
+              onClick={() => {
+                const lastQuestion = (chat.isPending ? chat.variables.next : messages).findLast(message => message.role === 'user')
+                setManagerEntry({ source: 'BOT_HANDOFF', draft: lastQuestion?.content ?? '' })
+              }}>{t('chat.manager.handoff')}</RoomsButton>}
           </li>)}
         </ol>
         {suggestions.length > 0 && <ul className="chat-widget-suggest" aria-label={t('chat.suggest.label')}>
@@ -223,12 +250,13 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page 
               : <RoomsButton type="submit" magnetic={false} className="chat-widget-round" aria-label={t('chat.send')} disabled={!canSend}>{ICON_SEND}</RoomsButton>}
           </div>
         </form>}
+      </>}
     </section>}
     {/* Always mounted, so Escape / close can give focus back to it (KIT-05). */}
     <span ref={toggleRef} className="chat-widget-toggle">
-      <RoomsButton aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => (open ? close() : setOpen(true))}><span className="rooms-visually-hidden">{t('chat.open')}</span></RoomsButton>
+      <RoomsButton aria-expanded={panelOpen} aria-controls={panelOpen ? panelId : undefined} onClick={() => (panelOpen ? close() : setOpen(true))}><span className="rooms-visually-hidden">{t('chat.open')}</span></RoomsButton>
     </span>
-    {!open && !host && <BackToTop />}
+    {!panelOpen && !host && <BackToTop />}
   </div>
   return host ? createPortal(panel, host) : panel
 }
