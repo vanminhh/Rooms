@@ -114,22 +114,26 @@ Schema CP-1 lưu từng phiên theo (tenant, toà) và không có `contract_id`.
 | `GET /api/v1/me/chat/manager/:id/messages` | TENANT | `beforeId?: int`, `limit? ≤ 50` | `{ messages: MessageView[]; hasMore: boolean }` | `NOT_FOUND` |
 | `POST /api/v1/me/chat/manager/:id/messages` | TENANT | `{ body?: string(1..2000), image?: ChatPhotoRef }` (CP-2 tin chữ, CP-3 ảnh) | `{ message: MessageView }` | `VALIDATION_FAILED`, `CONFLICT_STATE` (Q7 read-only), `TOO_MANY_REQUESTS` |
 | `POST /api/v1/me/chat/manager/:id/read` | TENANT | `{ upToId: int }` | `{ ok: true }` | `NOT_FOUND` |
-| `POST /api/v1/me/chat/manager/:id/photo-sign` | TENANT | — | `SignedContractUpload`-dạng (`type:'authenticated'`, folder `chat/<conversationId>`) | `UPLOAD_NOT_CONFIGURED` |
+| `POST /api/v1/me/chat/manager/:id/photo-sign` | TENANT | — | `SignedChatPhotoUpload` (`type:'authenticated'`, folder `chat/<conversationId>`) | `UPLOAD_NOT_CONFIGURED` |
 | `GET /api/v1/me/chat/manager/:id/messages/:messageId/image` | TENANT | — | `{ url: string; expiresAt: string }` (≤ 5 phút) | `NOT_FOUND` |
 | `GET /api/v1/staff/chat/conversations` | BOSS, MANAGER | `buildingId?`, `unread?`, `page`, `limit` | `Paginated<ConversationListItem>` (dùng `new Paginated(...)`, LESSONS) | `FORBIDDEN` |
 | `GET /api/v1/staff/chat/conversations/:id/messages` | BOSS, MANAGER | như trên | như trên | `NOT_FOUND` nếu ngoài tầm thấy |
 | `POST /api/v1/staff/chat/conversations/:id/messages` | BOSS, MANAGER | như tenant | như tenant | `NOT_FOUND`, `FORBIDDEN` (Q4 Boss) |
 | `POST /api/v1/staff/chat/conversations/:id/read` | BOSS, MANAGER | `{ upToId }` | `{ ok: true }` | |
+| `POST /api/v1/staff/chat/conversations/:id/photo-sign` | BOSS, MANAGER | — | Như tenant | `NOT_FOUND`, `UPLOAD_NOT_CONFIGURED` |
 | `GET /api/v1/staff/chat/conversations/:id/messages/:mid/image` | BOSS, MANAGER | — | như tenant | |
 
 Kiểu dùng chung (chỉ chữ ký):
 
 ```ts
-interface ConversationView { id: number; buildingName: string; roomCode: string | null; lastExchangeAt: string; purgeAt: string; unread: number }
+interface ConversationView { id: number; buildingId: number; buildingName: string; roomCode: string | null; lastExchangeAt: string; purgeAt: string; unread: number }
 interface MessageView { id: number; kind: 'TEXT' | 'SYSTEM'; mine: boolean; senderName: string | null; body: string | null; hasImage: boolean; createdAt: string }
-interface ConversationListItem extends ConversationView { tenantName: string; tenantPhone: string; lastBody: string | null }
+interface ConversationListItem extends ConversationView { tenantName: string; lastBody: string | null; lastHasImage: boolean; canChat: boolean }
 interface ChatPhotoRef { assetId: string; publicId: string; version: number; format: string }
+interface SignedChatPhotoUpload extends SignedContractUpload { folderParameter: 'folder' | 'asset_folder'; backup: false; tags: string }
 ```
+
+Upload ảnh chat gửi tên tham số thư mục theo `folderParameter`, giá trị là `folder`. Gửi nguyên `publicId` dưới tên `public_id`, `tags` và `backup=false` cùng các trường chuẩn của chữ ký. Sau upload, dùng `public_id` thực tế Cloudinary trả về cho `ChatPhotoRef`.
 
 Không thêm error code mới (giữ nguyên test đếm code trong `app.setup.spec.ts`).
 
@@ -226,7 +230,7 @@ Task `BE-CHAT-54..57`. Files: `staff-manager-chat.controller.ts`, `manager-chat.
 - CHAT-53 happy: manager của toà thấy hội thoại trong inbox, trả lời được; manager đã gửi tin vẫn thấy hội thoại sau khi rời toà (Q3).
 - CHAT-53 scope: manager toà khác → `NOT_FOUND`; BOSS thấy mọi hội thoại; theo Q3, manager mới của toà (hoặc không) thấy lịch sử; theo Q4 Boss trả lời được / chỉ đọc.
 - CHAT-53: toà không có manager active → Boss là người phụ trách (SCOPE-04, dùng `responsibleStaffIds`).
-- CHAT-57 in-app: tin của manager → 1 `notifications` row cho tenant (`kind=CHAT_MESSAGE`, link theo A-38, gộp theo Q12); tin của tenant → row cho người phụ trách toà.
+- CHAT-57 in-app: tin của staff → 1 `notifications` row cho tenant (`kind=CHAT_MESSAGE`, link theo A-38, gộp theo Q12); tin của tenant cập nhật badge hộp thư staff theo CHAT-57. Thông báo staff về chat dùng email và badge theo A-38.
 - CHAT-57 email: lần mở hội thoại đầu → gửi 1 email; gửi lại trong 7 ngày → **không** gửi; tin tenant sau ≥ 7 ngày im → gửi (Q1); MailerService lỗi không làm fail request (chỉ log, không log nội dung tin nhắn).
 - CHAT-55 ảnh: `photo-sign` trả `type:'authenticated'`, folder `chat/<conversationId>`, signature cố định folder/format/public_id; `publicId` ngoài folder → `VALIDATION_FAILED`; `GET …/image` trả URL hết hạn ≤ 5 phút; tenant khác xin URL → `NOT_FOUND`; không có `CLOUDINARY_URL` → `UPLOAD_NOT_CONFIGURED`.
 - CHAT-23-kiểu: không log nội dung tin nhắn, không gửi nội dung ra ngoài BE (test quét logger).
@@ -285,6 +289,7 @@ Task `BE-CHAT-59`, `QA-CHAT-50`. Files: `jobs/chat-purge.job.ts` (+ spec), `app.
 
 - CHAT-56 happy: hội thoại `last_exchange_at` = 91 ngày trước → bị xoá, messages cascade, Cloudinary destroy được gọi cho từng `image_asset_id` với `type=authenticated`.
 - CHAT-50/56 chuyển toà: kết thúc thuê tại A khi B đã ACTIVE làm hội thoại A mất quyền truy cập cho tenant và staff, và xoá cứng các tin, ảnh cùng hội thoại. Nếu xoá ảnh lỗi, lần chạy sau thử lại và quyền đọc chat cũ vẫn đóng.
+- CHAT-55/56 kiểm kê cả upload chưa gắn tin bằng tag đã ký `rooms-manager-chat-<id>`, gồm trường hợp hoàn tất upload sau khi hội thoại bị xoá trong thời gian chữ ký còn hiệu lực. Kiểm tay chế độ folder, upload, tải bằng URL ký và thao tác xoá ảnh thử nghiệm trên Cloudinary dev trước khi bật purge thật.
 - CHAT-59 chuyển toà: khi xoá tin ở A, bộ đếm của tài khoản vẫn giữ số lượt gửi còn trong cửa sổ một giờ. Hoàn tất phần này trước khi bật xoá cứng do chuyển toà.
 - CHAT-56 biên: đúng 90 ngày (giờ Hà Nội, 00:00 và 23:59) → **chưa** xoá; 90 ngày + 1 phút → xoá.
 - CHAT-56 biên: tin `SYSTEM` ở ngày 85 không gia hạn; tin tenant ở ngày 80 gia hạn tới ngày 170.

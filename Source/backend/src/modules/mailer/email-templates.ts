@@ -5,7 +5,7 @@ import type { Mail } from './mailer.service.js';
 type Text = Pick<Mail, 'subject' | 'text'>;
 type Kind = 'emailCode' | 'passwordReset' | 'viewingNew' | 'viewingConfirmed' | 'invoiceIssued'
   | 'lateReadings' | 'invoiceDueTomorrow' | 'invoiceOverdue' | 'contractExpiringTenant' | 'contractExpiringStaff'
-  | 'invoiceReminder' | 'paymentReceived';
+  | 'invoiceReminder' | 'paymentReceived' | 'managerChat';
 interface TemplateReader {
   setting: { findUnique(args: { where: { key: string }; select: { value: true } }): Promise<{ value: unknown } | null> };
 }
@@ -54,9 +54,13 @@ const defaults: Record<Kind, Partial<Record<Lang, Text>>> = {
     vi: { subject: 'Đã nhận {total} cho hóa đơn {code} – Trọ Thông Minh', text: 'Trọ Thông Minh đã nhận {total} cho hóa đơn {code} phòng {room}. Cảm ơn bạn.' },
     en: { subject: 'Received {total} for invoice {code} – Trọ Thông Minh', text: 'Trọ Thông Minh received {total} for invoice {code}, room {room}. Thank you.' },
   },
+  managerChat: { vi: {
+    subject: 'Người thuê liên hệ quản lý – Rooms',
+    text: 'Có người thuê liên hệ với quản lý tòa nhà qua Rooms. Mở hộp thư để xem và trả lời:\n{url}',
+  } },
 };
 // LOC-06: mails to staff are always Vietnamese.
-const STAFF_ONLY: ReadonlySet<Kind> = new Set(['viewingNew', 'lateReadings', 'contractExpiringStaff']);
+const STAFF_ONLY: ReadonlySet<Kind> = new Set(['viewingNew', 'lateReadings', 'contractExpiringStaff', 'managerChat']);
 const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const placeholders = /\{([a-zA-Z]+)\}/g;
@@ -74,6 +78,7 @@ const requiredPlaceholders: Record<Kind, readonly string[]> = {
   contractExpiringStaff: ['count', 'list'],
   invoiceReminder: ['code', 'total', 'dueDate'],
   paymentReceived: ['code', 'total'],
+  managerChat: ['url'],
 };
 
 export function validEmailTemplates(value: unknown): boolean {

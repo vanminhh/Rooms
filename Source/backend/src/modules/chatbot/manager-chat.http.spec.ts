@@ -1,14 +1,17 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import type { Role } from '@prisma/client';
+import type { Prisma, Role } from '@prisma/client';
 import { inProcessHttp } from '../../../test/fixtures/in-process-http.js';
 import { AppModule } from '../../app.module.js';
 import { configureApp } from '../../app.setup.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { TokenService } from '../auth/token.service.js';
+import type { Mail } from '../mailer/mailer.service.js';
+import { MailerService } from '../mailer/mailer.service.js';
 import type { ChatContract } from './manager-chat-building.js';
 
 const ROOT = '/api/v1/me/chat/manager';
+const STAFF_ROOT = '/api/v1/staff/chat/conversations';
 const OWN_CONVERSATION = 11;
 const OTHER_CONVERSATION = 12;
 const TENANT = 4;
@@ -17,6 +20,7 @@ const BUILDING_B = 22;
 const NOW = new Date('2026-12-02T12:00:00.000Z');
 const users = new Map<number, Role>([
   [1, 'BOSS'], [2, 'MANAGER'], [3, 'GUEST'], [TENANT, 'TENANT'], [5, 'TENANT'], [6, 'TENANT'],
+  [7, 'MANAGER'], [8, 'MANAGER'],
 ]);
 const time = (id: number) => new Date(Date.UTC(2026, 11, 2, 12, id));
 const date = (day: string) => new Date(`${day}T00:00:00.000Z`);
@@ -31,6 +35,7 @@ interface Conversation {
   createdAt: Date;
   lastExchangeAt: Date;
   tenantLastReadAt: Date | null;
+  staffLastReadAt?: Date | null;
 }
 type StoredMessage = {
   id: number;
@@ -38,7 +43,7 @@ type StoredMessage = {
   kind: 'TEXT' | 'SYSTEM';
   senderId: number | null;
   sender: { fullName: string } | null;
-  body: string;
+  body: string | null;
   imageAssetId: string | null;
   createdAt: Date;
 };
@@ -57,36 +62,78 @@ const initialMessages: StoredMessage[] = Array.from({ length: 60 }, (_, index) =
   };
 });
 
-describe('CP-2 tenant manager chat over HTTP', () => {
+type Notice = { userId: number; kind: 'CHAT_MESSAGE'; link: string; title: string; createdAt: Date; readAt: Date | null };
+type Assignment = { id: number; isActive: boolean; fullName: string };
+type ChatWhere = {
+  id?: number | { in: number[] }; tenantId?: number; buildingId?: number; lastExchangeAt?: { gte: Date };
+  OR?: Array<{
+    building?: { manager: { id: number; role: 'MANAGER'; isActive: boolean } };
+    messages?: { some: { senderId: number; kind: string; sender: { role: 'MANAGER'; isActive: boolean } } };
+  }>;
+};
+
+describe('CP-2 and CP-3 manager chat over HTTP', () => {
   let app: INestApplication;
   let tokens: TokenService;
   let conversations: Conversation[];
   let messages: StoredMessage[];
   let contracts: ChatContract[];
+  let assignments: Map<number, Assignment>;
+  let notifications: Notice[];
+  let disabled: Set<number>;
+  let disableAtMappingLock: number | undefined;
+  const sendMail = vi.fn<(mail: Mail) => Promise<void>>().mockResolvedValue(undefined);
+
+  function matchesChat(row: Conversation, where: ChatWhere) {
+    if (typeof where.id === 'number' && where.id !== row.id) return false;
+    if (typeof where.id === 'object' && !where.id.in.includes(row.id)) return false;
+    if (where.tenantId !== undefined && where.tenantId !== row.tenantId) return false;
+    if (where.buildingId !== undefined && where.buildingId !== row.buildingId) return false;
+    if (where.lastExchangeAt && row.lastExchangeAt < where.lastExchangeAt.gte) return false;
+    const manager = assignments.get(row.buildingId);
+    return !where.OR || where.OR.some(rule => {
+      if (rule.building) return manager?.id === rule.building.manager.id
+        && users.get(manager.id) === rule.building.manager.role
+        && (manager.isActive && !disabled.has(manager.id)) === rule.building.manager.isActive;
+      return messages.some(message => rule.messages && message.conversationId === row.id
+        && message.senderId === rule.messages.some.senderId && message.kind === rule.messages.some.kind
+        && users.get(message.senderId) === rule.messages.some.sender.role
+        && !disabled.has(message.senderId) === rule.messages.some.sender.isActive);
+    });
+  }
+
+  const buildingName = (id: number) => id === BUILDING_A ? 'Cầu Giấy' : 'Đống Đa';
 
   const findConversation = vi.fn((args: {
-    where: { id: number; tenantId: number };
-    select: { messages: { where: { id?: { lt: number } }; orderBy: { id: 'desc' }; take: number } };
+    where: ChatWhere;
+    select: { messages?: { where: { id?: { lt: number } }; orderBy: { id: 'desc' }; take: number } };
   }) => {
-    const { id, tenantId } = args.where;
-    if (!conversations.some(row => row.id === id && row.tenantId === tenantId)) return null;
+    const match = conversations.find(row => matchesChat(row, args.where));
+    if (!match || !args.select.messages) return match ?? null;
     const { where, orderBy, take } = args.select.messages;
-    const rows = messages.filter(row => row.conversationId === id && (where.id === undefined || row.id < where.id.lt));
+    const rows = messages.filter(row => row.conversationId === match.id && (where.id === undefined || row.id < where.id.lt));
     return { messages: (orderBy.id === 'desc' ? rows.reverse() : rows).slice(0, take) };
   });
   const findMessage = vi.fn(({ where }: {
-    where: { id: number; conversationId: number; conversation: { tenantId: number } };
+    where: { id: number; conversationId: number; conversation?: { tenantId: number } };
   }) => {
-    if (!conversations.some(row => row.id === where.conversationId && row.tenantId === where.conversation.tenantId)) return null;
+    const tenantId = where.conversation?.tenantId;
+    if (tenantId !== undefined && !conversations.some(row => row.id === where.conversationId && row.tenantId === tenantId)) return null;
     return messages.find(row => row.id === where.id && row.conversationId === where.conversationId) ?? null;
   });
   const updateMark = vi.fn(({ where, data }: {
-    where: { id: number; tenantId: number; OR: [{ tenantLastReadAt: null }, { tenantLastReadAt: { lt: Date } }] };
-    data: { tenantLastReadAt: Date };
+    where: { id: number; tenantId: number; OR?: Array<Partial<Record<'tenantLastReadAt' | 'staffLastReadAt', null | { lt: Date }>>> };
+    data: Partial<Pick<Conversation, 'tenantLastReadAt' | 'staffLastReadAt'>>;
   }) => {
     const row = conversations.find(item => item.id === where.id && item.tenantId === where.tenantId);
-    if (!row || (row.tenantLastReadAt && row.tenantLastReadAt >= where.OR[1].tenantLastReadAt.lt)) return { count: 0 };
-    row.tenantLastReadAt = data.tenantLastReadAt;
+    const field = data.staffLastReadAt ? 'staffLastReadAt' : 'tenantLastReadAt';
+    const newTime = data[field];
+    if (!row || (where.OR && !where.OR.some(clause => {
+      const condition = clause[field];
+      const old = row[field] ?? null;
+      return condition === null ? old === null : Boolean(condition && old && old < condition.lt);
+    }))) return { count: 0 };
+    row[field] = newTime;
     return { count: 1 };
   });
   const findContracts = vi.fn(({ where }: { where: { tenantId: number } }) => where.tenantId === TENANT ? contracts : []);
@@ -99,41 +146,60 @@ describe('CP-2 tenant manager chat over HTTP', () => {
     return row;
   });
   const createMessage = vi.fn(({ data }: {
-    data: Pick<StoredMessage, 'conversationId' | 'kind' | 'body' | 'createdAt'> & { senderId?: number };
+    data: Pick<StoredMessage, 'conversationId' | 'kind' | 'createdAt'> & { body?: string; senderId?: number; imageAssetId?: string };
   }) => {
-    const row = {
+    if (data.imageAssetId && messages.some(row => row.imageAssetId === data.imageAssetId)) {
+      return Promise.reject(Object.assign(new Error('Duplicate image'), { code: 'P2002', meta: { target: ['image_asset_id'] } }));
+    }
+    const row: StoredMessage = {
       id: (messages.at(-1)?.id ?? 0) + 1,
-      imageAssetId: null,
+      imageAssetId: data.imageAssetId ?? null,
+      body: data.body ?? null,
       senderId: data.senderId ?? null,
       sender: data.senderId ? { fullName: 'Tenant' } : null,
-      ...data,
+      conversationId: data.conversationId, kind: data.kind, createdAt: data.createdAt,
     };
     messages.push(row);
-    return row;
+    return Promise.resolve(row);
   });
   const countMessages = vi.fn(({ where }: {
     where: {
-      conversationId?: number; kind: 'TEXT'; senderId: number | { not: number }; createdAt?: { gt: Date };
+      conversationId?: number; kind?: 'TEXT'; senderId?: number | { not: number }; createdAt?: { gt: Date };
+      imageAssetId?: { not: null };
     };
   }) => {
     const createdAfter = where.createdAt?.gt;
     const senderId = where.senderId;
     return messages.filter(row => (
-      row.kind === where.kind
+      (where.kind === undefined || row.kind === where.kind)
       && (where.conversationId === undefined || where.conversationId === row.conversationId)
-      && (typeof senderId === 'number' ? row.senderId === senderId : row.senderId !== senderId.not)
+      && (senderId === undefined || (typeof senderId === 'number' ? row.senderId === senderId : row.senderId !== senderId.not))
       && (createdAfter === undefined || row.createdAt > createdAfter)
+      && (where.imageAssetId === undefined || row.imageAssetId !== null)
     )).length;
   });
 
   beforeAll(async () => {
     vi.stubEnv('JWT_SECRET', 'manager-chat-test-only-separate-from-runtime-key');
+    vi.stubEnv('APP_URL', 'https://rooms.example.test');
+    vi.stubEnv('CLOUDINARY_URL', 'cloudinary://chat-key:chat-secret@chat-cloud');
     const delegates = {
       contract: { findMany: findContracts },
       chatConversation: {
         findFirst: findConversation,
-        findMany: ({ where }: { where: { tenantId: number } }) => conversations.filter(row => row.tenantId === where.tenantId)
-          .sort((a, b) => b.id - a.id),
+        findMany: ({ where, select }: { where: ChatWhere; select: { tenant?: unknown; messages?: unknown } }) => {
+          const matches = conversations.filter(row => matchesChat(row, where));
+          if (select.tenant) return matches.sort((a, b) => b.lastExchangeAt.getTime() - a.lastExchangeAt.getTime() || b.id - a.id)
+            .map(row => ({ ...row, building: { name: buildingName(row.buildingId) }, tenant: {
+              fullName: `Tenant ${row.tenantId}`,
+              contracts: row.tenantId === TENANT ? contracts : [],
+              chatConversations: conversations.filter(item => item.tenantId === row.tenantId).sort((a, b) => b.id - a.id),
+            } }));
+          if (select.messages) return matches.map(row => ({
+            id: row.id, messages: messages.filter(item => item.conversationId === row.id).slice(-1),
+          }));
+          return matches.sort((a, b) => b.id - a.id);
+        },
         create: createConversation,
         updateMany: updateMark,
         update: ({ where, data }: { where: { id: number }; data: { lastExchangeAt: Date } }) => {
@@ -142,23 +208,45 @@ describe('CP-2 tenant manager chat over HTTP', () => {
       },
       chatMessage: { findFirst: findMessage, create: createMessage, count: countMessages },
       building: {
-        findMany: () => [],
-        findUnique: ({ where }: { where: { id: number } }) => where.id === BUILDING_A
-          ? { name: 'Cầu Giấy', manager: { fullName: 'Manager', isActive: true } }
-          : { name: 'Đống Đa', manager: { fullName: 'Inactive manager', isActive: false } },
+        findMany: ({ where }: { where: { id?: { in: number[] }; managerId?: number } }) => where.id
+          ? where.id.in.map(id => ({ id, managerId: assignments.get(id)?.id ?? null, manager: assignments.get(id) }))
+          : [...assignments].filter(([, manager]) => manager.id === where.managerId).map(([id]) => ({ id })),
+        findUnique: ({ where }: { where: { id: number } }) => ({ name: buildingName(where.id), manager: assignments.get(where.id) }),
       },
+      notification: {
+        updateMany: ({ where, data }: { where: Pick<Notice, 'userId' | 'kind' | 'link'>; data: Partial<Notice> }) => {
+          const rows = notifications.filter(row => row.userId === where.userId && row.kind === where.kind
+            && row.link === where.link && row.readAt === null);
+          rows.forEach(row => Object.assign(row, data));
+          return { count: rows.length };
+        },
+        create: ({ data }: { data: Omit<Notice, 'readAt'> }) => notifications.push({ ...data, readAt: null }),
+      },
+      setting: { findUnique: () => null },
     };
     const locks = new Map<number, Promise<void>>();
-    type Tx = typeof delegates & { $queryRaw: (sql: TemplateStringsArray, key: number) => Promise<ChatContract[]> };
+    type Tx = typeof delegates & { $queryRaw: (sql: TemplateStringsArray, key?: number | Prisma.Sql) => Promise<unknown[]> };
     const db = {
       ...delegates,
       async $transaction(callback: (tx: Tx) => Promise<unknown>) {
-        let release: (() => void) | undefined;
+        const releases: Array<() => void> = [];
         try {
           return await callback({
             ...delegates,
             async $queryRaw(sql, key) {
               const statement = sql.join('');
+              if (statement.includes('viewing-responsibility-map')) {
+                if (disableAtMappingLock !== undefined) disabled.add(disableAtMappingLock);
+                return [];
+              }
+              if (typeof key !== 'number') {
+                if (!key) throw new Error('Missing chat query parameters');
+                return conversations.filter(row => key.values.includes(row.id)).flatMap(row => {
+                  const count = messages.filter(item => item.conversationId === row.id && item.senderId === row.tenantId
+                    && item.kind === 'TEXT' && (!row.staffLastReadAt || item.createdAt > row.staffLastReadAt)).length;
+                  return count ? [{ id: row.id, count }] : [];
+                });
+              }
               if (statement.includes('FOR SHARE OF c')) {
                 return structuredClone(findContracts({ where: { tenantId: key } }));
               }
@@ -166,25 +254,27 @@ describe('CP-2 tenant manager chat over HTTP', () => {
                 throw new Error('Unexpected SQL in chat fixture');
               }
               const previous = locks.get(key);
-              const current = new Promise<void>(resolve => { release = resolve; });
+              const current = new Promise<void>(resolve => { releases.push(resolve); });
               locks.set(key, current);
               await previous;
               return [];
             },
           });
         } finally {
-          release?.();
+          releases.reverse().forEach(release => release());
         }
       },
       user: {
         findUnique: ({ where }: { where: { id: number } }) => ({
-          id: where.id, role: users.get(where.id), isActive: true,
-          mustChangePassword: where.id === 6, passwordHash: '',
+          id: where.id, role: users.get(where.id), isActive: !disabled.has(where.id),
+          mustChangePassword: where.id === 6, passwordHash: '', email: `user${where.id}@rooms.example.test`,
         }),
+        findFirst: () => ({ id: 1 }),
       },
     };
     const module = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(PrismaService).useValue(db).compile();
+      .overrideProvider(PrismaService).useValue(db)
+      .overrideProvider(MailerService).useValue({ send: sendMail }).compile();
     app = module.createNestApplication();
     configureApp(app);
     await app.init();
@@ -198,6 +288,18 @@ describe('CP-2 tenant manager chat over HTTP', () => {
     vi.clearAllMocks();
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
+    vi.stubGlobal('fetch', vi.fn((url: string) => {
+      if (!url.endsWith('/config?settings=true')) throw new Error('Unexpected Cloudinary test request');
+      return Response.json({ settings: { folder_mode: 'fixed' } });
+    }));
+    sendMail.mockReset().mockResolvedValue(undefined);
+    assignments = new Map([
+      [BUILDING_A, { id: 2, fullName: 'Manager', isActive: true }],
+      [BUILDING_B, { id: 7, fullName: 'Inactive manager', isActive: false }],
+    ]);
+    notifications = [];
+    disabled = new Set();
+    disableAtMappingLock = undefined;
     conversations = [
       { id: OWN_CONVERSATION, buildingId: BUILDING_A, tenantId: TENANT, createdAt: date('2026-09-13'),
         lastExchangeAt: date('2026-09-13'), tenantLastReadAt: null },
@@ -207,11 +309,11 @@ describe('CP-2 tenant manager chat over HTTP', () => {
     messages = [...initialMessages];
     contracts = [lease(1, BUILDING_A)];
   });
-  afterEach(() => { vi.useRealTimers(); });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-  async function call(method: string, path: string, id = TENANT, body?: unknown) {
+  async function call(method: string, path: string, id = TENANT, body?: unknown, root = ROOT) {
     const authorization = id ? `Bearer ${await tokens.signAccessToken({ id, role: users.get(id)!, passwordHash: '' })}` : '';
-    const result = await inProcessHttp(app, method, ROOT + path, body, { authorization, 'Accept-Language': 'en' });
+    const result = await inProcessHttp(app, method, root + path, body, { authorization, 'Accept-Language': 'en' });
     expect(result.headers['cache-control']).toBe('no-store');
     return result;
   }
@@ -451,5 +553,174 @@ describe('CP-2 tenant manager chat over HTTP', () => {
     expect(createMessage).toHaveBeenCalledOnce();
     vi.setSystemTime(new Date('2026-12-02T12:30:00.000Z'));
     expect((await send()).status).toBe(201);
+  });
+
+  it('CHAT-53/61: current and participating former managers see a thread, and Boss can answer', async () => {
+    const staff = (method: string, path: string, id: number, body?: unknown) => call(method, path, id, body, STAFF_ROOT);
+    expect((await staff('GET', '/11/messages', 0)).status).toBe(401);
+    expect((await staff('GET', '/11/messages', TENANT)).status).toBe(403);
+    expect((await staff('GET', '/11/messages', 8)).status).toBe(404);
+    const inbox = await staff('GET', '?buildingId=21&unread=true', 2);
+    expect(inbox.status).toBe(200);
+    expect(inbox.body).toMatchObject({
+      data: [{ id: 11, tenantName: 'Tenant 4', buildingName: 'Cầu Giấy', roomCode: '203', lastBody: 'Message 60', unread: 30 }],
+      meta: { total: 1, unreadCount: 1 },
+    });
+    expect((await staff('GET', '?buildingId=22', 2)).body).toMatchObject({ meta: { total: 0 } });
+    expect((await staff('POST', '/11/read', 2, { upToId: 60 })).status).toBe(200);
+    expect((await staff('GET', '?unread=true', 1)).body).toMatchObject({ data: [], meta: { unreadCount: 0 } });
+    assignments.set(BUILDING_A, { id: 7, isActive: true, fullName: 'New manager' });
+    expect((await staff('GET', '/11/messages', 2)).status).toBe(200);
+    expect((await staff('GET', '/11/messages', 7)).status).toBe(200);
+    expect((await staff('POST', '/11/messages', 8, { body: 'Wrong manager' })).status).toBe(404);
+    expect((await staff('POST', '/11/messages', 1, { body: 'Boss reply' })).status).toBe(201);
+    expect(notifications).toHaveLength(1);
+  });
+
+  it('CHAT-50/53/56: old threads leave the staff inbox and deny access after a transfer', async () => {
+    conversations = conversations.filter(row => row.tenantId === TENANT);
+    contracts = [
+      lease(1, BUILDING_A, { status: 'ENDED', endedAt: date('2026-12-01') }),
+      lease(2, BUILDING_B, { movedInAt: date('2026-11-29') }),
+    ];
+    expect((await call('GET', '', 1, undefined, STAFF_ROOT)).body).toMatchObject({ data: [], meta: { total: 0 } });
+    expect((await call('GET', '/11/messages', 1, undefined, STAFF_ROOT)).status).toBe(404);
+    expect((await call('GET', '/11/messages/59/image', 2, undefined, STAFF_ROOT)).status).toBe(404);
+  });
+
+  it('CHAT-53: manager deactivation between JWT validation and the write cannot add participation', async () => {
+    disableAtMappingLock = 2;
+    const response = await call('POST', '/11/messages', 2, { body: 'Stale staff session' }, STAFF_ROOT);
+    expect(response.status).toBe(404);
+    expect(createMessage).not.toHaveBeenCalled();
+    expect(notifications).toEqual([]);
+  });
+
+  it('CHAT-50/53: staff can read retained threads without a current contract and cannot reply', async () => {
+    contracts = [lease(1, BUILDING_A, { status: 'ENDED', endedAt: date('2026-12-01') })];
+    expect((await call('GET', '/11/messages', 2, undefined, STAFF_ROOT)).status).toBe(200);
+    expect((await call('POST', '/11/messages', 1, { body: 'Read-only thread' }, STAFF_ROOT)).status).toBe(409);
+  });
+
+  it('CHAT-57/62: staff replies update only one unread tenant notice with a link and no message text', async () => {
+    const reply = (id: number) => call('POST', '/11/messages', id, { body: 'Private conversation text' }, STAFF_ROOT);
+    const responses = await Promise.all([reply(1), reply(2)]);
+    expect(responses.map(response => response.status)).toEqual([201, 201]);
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0]).toEqual({
+      userId: TENANT, kind: 'CHAT_MESSAGE', title: 'Tin nhắn mới từ quản lý tòa Cầu Giấy',
+      link: '/thue?chat=11', createdAt: new Date(NOW.getTime() + 1), readAt: null,
+    });
+    expect(sendMail).not.toHaveBeenCalled();
+    notifications[0].readAt = NOW;
+    expect((await reply(1)).status).toBe(201);
+    expect(notifications).toHaveLength(2);
+    expect(notifications.filter(row => row.readAt === null)).toHaveLength(1);
+    await call('POST', '/11/messages', TENANT, { body: 'Tenant reply' });
+    expect(notifications).toHaveLength(2);
+  });
+
+  it('CHAT-57/62: email goes out on first opening and after seven days of silence with a link only', async () => {
+    conversations = [];
+    messages = [];
+    const open = () => call('POST', '', TENANT, { source: 'DIRECT' });
+    expect((await open()).status).toBe(200);
+    expect((await open()).status).toBe(200);
+    expect(sendMail).toHaveBeenCalledOnce();
+    expect(sendMail.mock.calls[0][0]).toMatchObject({ to: 'user2@rooms.example.test' });
+    expect(sendMail.mock.calls[0][0].text).toContain('https://rooms.example.test/ql/tin-nhan?c=100');
+    const beforeSevenDays = new Date(NOW.getTime() + 7 * 86_400_000 - 1);
+    vi.setSystemTime(beforeSevenDays);
+    const send = () => call('POST', '/100/messages', TENANT, { body: 'Do not email my text' });
+    expect((await send()).status).toBe(201);
+    expect(sendMail).toHaveBeenCalledOnce();
+    vi.setSystemTime(new Date(beforeSevenDays.getTime() + 7 * 86_400_000));
+    assignments.get(BUILDING_A)!.isActive = false;
+    expect((await send()).status).toBe(201);
+    expect(sendMail).toHaveBeenCalledTimes(2);
+    expect(sendMail.mock.calls[1][0].to).toBe('user1@rooms.example.test');
+    expect(sendMail.mock.calls[1][0].text).not.toContain('Do not email my text');
+    expect(notifications).toEqual([]);
+  });
+
+  it('CHAT-57/62: mail failure does not fail the committed send or log the provider error', async () => {
+    const logger = vi.spyOn((await import('@nestjs/common')).Logger.prototype, 'warn').mockImplementation(() => {});
+    try {
+      sendMail.mockRejectedValue(new Error('provider echo containing private content'));
+      const response = await call('POST', '/11/messages', TENANT, { body: 'Send even if mail fails' });
+      expect(response.status).toBe(201);
+      expect(sendMail).toHaveBeenCalledTimes(2);
+      expect(logger.mock.calls.flat().join(' ')).toContain('CHAT-57: manager chat email failed');
+      expect(logger.mock.calls.flat().join(' ')).not.toContain('private content');
+    } finally {
+      logger.mockRestore();
+    }
+  });
+
+  it('CHAT-55: attach one authorized image up to 5 MB and read it through a signed URL', async () => {
+    const signed = await call('POST', '/11/photo-sign');
+    expect(signed.status).toBe(200);
+    const { data: upload } = signed.body as { data: { folder: string; publicId: string } };
+    expect(upload).toMatchObject({ folder: 'chat/11', type: 'authenticated', backup: false, overwrite: false });
+    const image = { assetId: 'attached-photo', publicId: `${upload.folder}/${upload.publicId}`, version: 10, format: 'jpg' };
+    let bytes = 5 * 1024 * 1024 + 1;
+    const metadata = vi.fn(() => Response.json({
+      asset_id: image.assetId, public_id: image.publicId, resource_type: 'image', type: 'authenticated',
+      asset_folder: upload.folder, version: image.version, format: image.format, bytes,
+    }));
+    vi.stubGlobal('fetch', metadata);
+    expect((await call('POST', '/11/messages', TENANT, { image: [image] })).status).toBe(400);
+    expect((await call('POST', '/11/messages', TENANT, { image: { ...image, publicId: image.publicId.replace('chat/11', 'chat/12') } })).status).toBe(400);
+    expect(metadata).not.toHaveBeenCalled();
+    expect((await call('POST', '/11/messages', TENANT, { image })).body).toMatchObject({
+      error: { code: 'VALIDATION_FAILED', fields: { image: 'The image must be at most 5 MB' } },
+    });
+    bytes--;
+    const sent = await call('POST', '/11/messages', TENANT, { image });
+    expect(sent.status).toBe(201);
+    expect(sent.body).toMatchObject({ data: { message: { id: 61, hasImage: true, body: null } } });
+    expect(JSON.stringify(sent.body)).not.toContain(image.assetId);
+    expect((await call('POST', '/11/messages', TENANT, { image })).status).toBe(400);
+    const url = await call('GET', '/11/messages/61/image');
+    expect(url.status).toBe(200);
+    expect(url.body).toMatchObject({ data: { expiresAt: '2026-12-02T12:05:00.000Z', url: expect.stringContaining('/asset/download?') } });
+    expect((await call('GET', '/11/messages/61/image', 5)).status).toBe(404);
+    expect((await call('GET', '/11/messages/61/image', 8, undefined, STAFF_ROOT)).status).toBe(404);
+    expect((await call('GET', '/11/messages/61/image', 2, undefined, STAFF_ROOT)).status).toBe(200);
+  });
+
+  it('CHAT-55: enforces the 20-photo cap while two participants send the last slot', async () => {
+    messages = messages.map((row, i) => ({ ...row, imageAssetId: i < 19 ? `asset-${i}` : null }));
+    const sendPhoto = async (id: number, root: string) => {
+      const signed = await call('POST', '/11/photo-sign', id, undefined, root);
+      expect(signed.status).toBe(200);
+      const { data } = signed.body as { data: { folder: string; publicId: string } };
+      return { assetId: `photo-${id}`, publicId: `${data.folder}/${data.publicId}`, version: 10, format: 'png' };
+    };
+    const tenant = await sendPhoto(TENANT, ROOT);
+    const staff = await sendPhoto(2, STAFF_ROOT);
+    const files = new Map([[tenant.assetId, tenant], [staff.assetId, staff]]);
+    vi.stubGlobal('fetch', vi.fn((url: string) => {
+      const image = files.get(url.split('/').pop()!)!;
+      return Response.json({ asset_id: image.assetId, public_id: image.publicId, version: 10,
+        format: 'png', resource_type: 'image', type: 'authenticated', bytes: 10 });
+    }));
+    const results = await Promise.all([
+      call('POST', '/11/messages', TENANT, { image: tenant }),
+      call('POST', '/11/messages', 2, { image: staff }, STAFF_ROOT),
+    ]);
+    expect(results.map(item => item.status).sort((a, b) => a - b)).toEqual([201, 400]);
+    expect((await call('POST', '/11/photo-sign')).status).toBe(400);
+  });
+
+  it('CHAT-55: an authorized upload without Cloudinary config yields UPLOAD_NOT_CONFIGURED', async () => {
+    vi.stubEnv('CLOUDINARY_URL', '');
+    try {
+      const response = await call('POST', '/11/photo-sign');
+      expect(response.status).toBe(503);
+      expect(response.body).toMatchObject({ error: { code: 'UPLOAD_NOT_CONFIGURED' } });
+    } finally {
+      vi.stubEnv('CLOUDINARY_URL', 'cloudinary://chat-key:chat-secret@chat-cloud');
+    }
   });
 });

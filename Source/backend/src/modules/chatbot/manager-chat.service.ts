@@ -1,13 +1,24 @@
-import { ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { isUniqueOn } from '../../common/errors/db-errors.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
+import type { AuthUser } from '../../common/guards/auth.decorators.js';
+import { pageParams, Paginated } from '../../common/pagination.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
-import { MANAGER_CHAT_HISTORY_LIMIT, type ManagerChatHistoryQuery, type OpenManagerChatDto } from './dto/manager-chat.dto.js';
-import { currentChatBuilding, type ChatContract } from './manager-chat-building.js';
+import { lockViewingMapping } from '../../common/viewings/viewing-lock.js';
+import { signChatPhoto, signedContractAssetUrl, verifyChatPhoto } from '../files/files.service.js';
+import {
+  MANAGER_CHAT_HISTORY_LIMIT, type ManagerChatHistoryQuery, type ManagerChatInboxQuery,
+  type OpenManagerChatDto, type SendManagerChatDto,
+} from './dto/manager-chat.dto.js';
+import type { ChatContract } from './manager-chat-building.js';
+import { ManagerChatNotices, notifyTenantOfReply } from './manager-chat-notices.js';
+import { CHAT_CONTRACTS_WHERE, CHAT_CONTRACT_SELECT, CHAT_RETENTION_MS, currentThread, staffChatWhere } from './manager-chat.visibility.js';
 
-const CHAT_RETENTION_MS = 90 * 24 * 60 * 60 * 1000; // Asia/Ho_Chi_Minh has no DST.
 const CHAT_SEND_WINDOW_MS = 60 * 60 * 1000;
 const CHAT_SEND_LIMIT = 60;
+const CHAT_PHOTO_LIMIT = 20;
+const NEW_SESSION_MS = 7 * 24 * 60 * 60 * 1000;
 const HANDOFF_MESSAGE = 'Đã chuyển từ trợ lý ảo';
 
 const CONVERSATION_SELECT = {
@@ -46,11 +57,8 @@ function messageView(row: MessageRow, viewerId: number) {
 async function tenantScope(tx: Prisma.TransactionClient, tenantId: number, lockedContracts?: ChatContract[]) {
   const [contracts, conversations] = await Promise.all([
     lockedContracts ?? tx.contract.findMany({
-      where: { tenantId, status: { in: ['HOLD', 'ACTIVE', 'ENDED'] } },
-      select: {
-        id: true, buildingId: true, status: true, startDate: true, movedInAt: true, endedAt: true,
-        room: { select: { code: true } },
-      },
+      where: { tenantId, ...CHAT_CONTRACTS_WHERE },
+      select: CHAT_CONTRACT_SELECT,
     }),
     tx.chatConversation.findMany({
       where: { tenantId },
@@ -58,13 +66,7 @@ async function tenantScope(tx: Prisma.TransactionClient, tenantId: number, locke
       select: CONVERSATION_SELECT,
     }),
   ]);
-  const { buildingId, transferredAt, contract } = currentChatBuilding(contracts, conversations[0]?.buildingId);
-  const inBuilding = conversations.find(row => row.buildingId === buildingId);
-  const retired = inBuilding != null && (
-    (transferredAt !== undefined && inBuilding.createdAt.getTime() < transferredAt)
-    || inBuilding.lastExchangeAt.getTime() < Date.now() - CHAT_RETENTION_MS
-  );
-  return { buildingId, contract, conversation: retired ? undefined : inBuilding, retired };
+  return currentThread(contracts, conversations);
 }
 
 type TenantScope = Awaited<ReturnType<typeof tenantScope>>;
@@ -74,8 +76,12 @@ function requireConversation(scope: TenantScope, id: number) {
   return scope.conversation;
 }
 
+async function lockChatAccount(tx: Prisma.TransactionClient, id: number) {
+  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext('rooms.manager-chat'), ${id}::integer)`;
+}
+
 async function lockTenantChatWrite(tx: Prisma.TransactionClient, tenantId: number) {
-  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext('rooms.manager-chat'), ${tenantId}::integer)`;
+  await lockChatAccount(tx, tenantId);
   // Read the routing inputs under the same row locks used by contract lifecycle writes.
   // A concurrently inserted HOLD is only considered by the next routing check.
   return tx.$queryRaw<ChatContract[]>`
@@ -87,6 +93,30 @@ async function lockTenantChatWrite(tx: Prisma.TransactionClient, tenantId: numbe
     ORDER BY c.id
     FOR SHARE OF c
   `;
+}
+
+async function participantScope(
+  tx: Prisma.TransactionClient, actor: AuthUser, id: number, operation: 'read' | 'write' | 'send' = 'read',
+) {
+  const staff = actor.role !== 'TENANT';
+  if (staff && operation !== 'read') await lockViewingMapping(tx);
+  if (staff && operation === 'send') await lockChatAccount(tx, actor.id);
+  const where = staff ? { id, ...staffChatWhere(actor) } : undefined;
+  const pointer = where ? await tx.chatConversation.findFirst({ where, select: { tenantId: true } }) : null;
+  if (staff && !pointer) throw new NotFoundException();
+  const tenantId = pointer?.tenantId ?? actor.id;
+  const locked = operation !== 'read' ? await lockTenantChatWrite(tx, tenantId) : undefined;
+  const scope = await tenantScope(tx, tenantId, locked);
+  return { tenantId, contract: scope.contract, conversation: requireConversation(scope, id) };
+}
+
+function invalidPhoto(message: string) {
+  return new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { image: message } });
+}
+
+async function assertPhotoCapacity(tx: Prisma.TransactionClient, conversationId: number) {
+  const count = await tx.chatMessage.count({ where: { conversationId, imageAssetId: { not: null } } });
+  if (count >= CHAT_PHOTO_LIMIT) throw invalidPhoto('Mỗi hội thoại chỉ có tối đa 20 ảnh');
 }
 
 async function chatBuilding(tx: Prisma.TransactionClient, id: number) {
@@ -120,7 +150,7 @@ async function conversationView(
 
 @Injectable()
 export class ManagerChatService {
-  constructor(private readonly db: PrismaService) {}
+  constructor(private readonly db: PrismaService, private readonly notices: ManagerChatNotices) {}
 
   tenantState(tenantId: number) {
     return this.db.$transaction(async tx => {
@@ -137,8 +167,8 @@ export class ManagerChatService {
     }, { isolationLevel: 'RepeatableRead' });
   }
 
-  openTenantChat(tenantId: number, source: OpenManagerChatDto['source']) {
-    return this.db.$transaction(async tx => {
+  async openTenantChat(tenantId: number, source: OpenManagerChatDto['source']) {
+    const result = await this.db.$transaction(async tx => {
       const contracts = await lockTenantChatWrite(tx, tenantId);
       const scope = await tenantScope(tx, tenantId, contracts);
       if (!scope.contract) throw new ForbiddenException();
@@ -156,45 +186,78 @@ export class ManagerChatService {
         });
       }
       const building = await chatBuilding(tx, buildingId);
-      return { conversation: await conversationView(tx, conversation, tenantId, building.name, scope.contract) };
+      return {
+        conversation: await conversationView(tx, conversation, tenantId, building.name, scope.contract),
+        newlyOpened: !scope.conversation,
+      };
     });
+    if (result.newlyOpened) {
+      await this.notices.emailResponsible(result.conversation.buildingId, result.conversation.id, 'open');
+    }
+    return { conversation: result.conversation };
   }
 
-  sendTenantMessage(tenantId: number, conversationId: number, body: string) {
-    return this.db.$transaction(async tx => {
-      const contracts = await lockTenantChatWrite(tx, tenantId);
-      const scope = await tenantScope(tx, tenantId, contracts);
-      const conversation = requireConversation(scope, conversationId);
-      if (!scope.contract) throw new ConflictException();
+  async sendMessage(actor: AuthUser, conversationId: number, dto: SendManagerChatDto) {
+    // Provider I/O stays outside the locks. Recheck scope and the photo cap in the write transaction.
+    let imageAssetId: string | undefined;
+    if (dto.image) {
+      await this.db.$transaction(async tx => {
+        const scope = await participantScope(tx, actor, conversationId);
+        if (!scope.contract) throw new ConflictException();
+        await assertPhotoCapacity(tx, conversationId);
+      }, { isolationLevel: 'RepeatableRead' });
+      imageAssetId = await verifyChatPhoto(conversationId, actor.id, dto.image);
+    }
+    const tenantSending = actor.role === 'TENANT';
+    const result = await this.db.$transaction(async tx => {
+      const { tenantId, contract, conversation } = await participantScope(tx, actor, conversationId, 'send');
+      if (!contract) throw new ConflictException();
+      if (imageAssetId) await assertPhotoCapacity(tx, conversationId);
 
       const now = new Date();
       const recent = await tx.chatMessage.count({
-        where: { senderId: tenantId, kind: 'TEXT', createdAt: { gt: new Date(now.getTime() - CHAT_SEND_WINDOW_MS) } },
+        where: { senderId: actor.id, kind: 'TEXT', createdAt: { gt: new Date(now.getTime() - CHAT_SEND_WINDOW_MS) } },
       });
       if (recent >= CHAT_SEND_LIMIT) {
         throw new HttpException(ErrorCode.TOO_MANY_REQUESTS, HttpStatus.TOO_MANY_REQUESTS);
       }
+      const newSession = tenantSending && now.getTime() - conversation.lastExchangeAt.getTime() >= NEW_SESSION_MS;
       const createdAt = new Date(Math.max(now.getTime(), conversation.lastExchangeAt.getTime() + 1));
       const row = await tx.chatMessage.create({
-        data: { conversationId, kind: 'TEXT', senderId: tenantId, body, createdAt },
+        data: { conversationId, kind: 'TEXT', senderId: actor.id, body: dto.body, imageAssetId, createdAt },
         select: MESSAGE_SELECT,
+      }).catch((error: unknown) => {
+        if (isUniqueOn(error, 'chat_messages_image_asset_id_key', 'image_asset_id', 'imageAssetId')) {
+          throw invalidPhoto('Ảnh này đã được dùng trong tin nhắn');
+        }
+        throw error;
       });
       await tx.chatConversation.update({
         where: { id: conversationId }, data: { lastExchangeAt: createdAt },
       });
-      return { message: messageView(row, tenantId) };
+      if (!tenantSending) {
+        const building = await chatBuilding(tx, conversation.buildingId);
+        await notifyTenantOfReply(tx, tenantId, conversationId, building.name, createdAt);
+      }
+      return {
+        message: messageView(row, actor.id),
+        buildingId: conversation.buildingId,
+        newSession,
+      };
     });
+    if (result.newSession) await this.notices.emailResponsible(result.buildingId, conversationId, String(result.message.id));
+    return { message: result.message };
   }
 
-  async tenantHistory(tenantId: number, conversationId: number, query: ManagerChatHistoryQuery) {
+  history(actor: AuthUser, conversationId: number, query: ManagerChatHistoryQuery) {
     return this.db.$transaction(async tx => {
-      requireConversation(await tenantScope(tx, tenantId), conversationId);
-      return this.historyPage(tx, tenantId, conversationId, query);
+      const { tenantId } = await participantScope(tx, actor, conversationId);
+      return this.historyPage(tx, tenantId, actor.id, conversationId, query);
     }, { isolationLevel: 'RepeatableRead' });
   }
 
   private async historyPage(
-    tx: Prisma.TransactionClient, tenantId: number, conversationId: number, query: ManagerChatHistoryQuery,
+    tx: Prisma.TransactionClient, tenantId: number, viewerId: number, conversationId: number, query: ManagerChatHistoryQuery,
   ) {
     const limit = query.limit ?? MANAGER_CHAT_HISTORY_LIMIT;
     const conversation = await tx.chatConversation.findFirst({
@@ -210,31 +273,107 @@ export class ManagerChatService {
     });
     if (!conversation) throw new NotFoundException();
     return {
-      messages: conversation.messages.slice(0, limit).map(row => messageView(row, tenantId)),
+      messages: conversation.messages.slice(0, limit).map(row => messageView(row, viewerId)),
       hasMore: conversation.messages.length > limit,
     };
   }
 
-  async markTenantRead(tenantId: number, conversationId: number, upToId: number) {
+  async markRead(actor: AuthUser, conversationId: number, upToId: number) {
     await this.db.$transaction(async tx => {
-      const contracts = await lockTenantChatWrite(tx, tenantId);
-      requireConversation(await tenantScope(tx, tenantId, contracts), conversationId);
+      const { tenantId } = await participantScope(tx, actor, conversationId, 'write');
       const message = await tx.chatMessage.findFirst({
         where: { id: upToId, conversationId, conversation: { tenantId } },
         select: { createdAt: true },
       });
       if (!message) throw new NotFoundException();
 
-      // An older tab cannot move a newer read mark backwards.
+      const field = actor.role === 'TENANT' ? 'tenantLastReadAt' : 'staffLastReadAt';
       await tx.chatConversation.updateMany({
         where: {
           id: conversationId,
           tenantId,
-          OR: [{ tenantLastReadAt: null }, { tenantLastReadAt: { lt: message.createdAt } }],
+          OR: [{ [field]: null }, { [field]: { lt: message.createdAt } }],
         },
-        data: { tenantLastReadAt: message.createdAt },
+        data: { [field]: message.createdAt },
       });
     });
     return { ok: true };
+  }
+
+  async signPhoto(actor: AuthUser, id: number) {
+    await this.db.$transaction(async tx => {
+      const scope = await participantScope(tx, actor, id);
+      if (!scope.contract) throw new ConflictException();
+      await assertPhotoCapacity(tx, id);
+    }, { isolationLevel: 'RepeatableRead' });
+    return signChatPhoto(id, actor.id);
+  }
+
+  photoUrl(actor: AuthUser, id: number, messageId: number) {
+    return this.db.$transaction(async tx => {
+      await participantScope(tx, actor, id);
+      const image = await tx.chatMessage.findFirst({
+        where: { id: messageId, conversationId: id }, select: { imageAssetId: true },
+      });
+      if (!image?.imageAssetId) throw new NotFoundException();
+      return signedContractAssetUrl(image.imageAssetId);
+    }, { isolationLevel: 'RepeatableRead' });
+  }
+
+  staffInbox(actor: AuthUser, query: ManagerChatInboxQuery) {
+    return this.db.$transaction(async tx => {
+      const now = Date.now();
+      const candidates = await tx.chatConversation.findMany({
+        where: {
+          ...staffChatWhere(actor), buildingId: query.buildingId,
+          lastExchangeAt: { gte: new Date(now - CHAT_RETENTION_MS) },
+        },
+        orderBy: [{ lastExchangeAt: 'desc' }, { id: 'desc' }],
+        select: {
+          ...CONVERSATION_SELECT,
+          building: { select: { name: true } },
+          tenant: { select: {
+            fullName: true,
+            contracts: { where: CHAT_CONTRACTS_WHERE, select: CHAT_CONTRACT_SELECT },
+            chatConversations: { orderBy: { id: 'desc' }, select: CONVERSATION_SELECT },
+          } },
+        },
+      });
+      const visible = candidates.flatMap(row => {
+        const { contract, conversation } = currentThread(row.tenant.contracts, row.tenant.chatConversations, now);
+        return conversation?.id === row.id ? [{ row, contract }] : [];
+      });
+      const { page, limit, skip, take } = pageParams(query);
+      if (visible.length === 0) return new Paginated([], { page, limit, total: 0, unreadCount: 0 });
+
+      const counts = await tx.$queryRaw<Array<{ id: number; count: number }>>`
+        SELECT c.id, COUNT(*)::integer AS count
+        FROM chat_conversations c
+        JOIN chat_messages m ON m.conversation_id = c.id AND m.sender_id = c.tenant_id AND m.kind = 'TEXT'
+        WHERE c.id IN (${Prisma.join(visible.map(({ row }) => row.id))})
+          AND (c.staff_last_read_at IS NULL OR m.created_at > c.staff_last_read_at)
+        GROUP BY c.id
+      `;
+      const unread = new Map(counts.map(item => [item.id, item.count]));
+      const filtered = query.unread ? visible.filter(({ row }) => unread.has(row.id)) : visible;
+      const requested = filtered.slice(skip, skip + take);
+      const previews = requested.length === 0 ? [] : await tx.chatConversation.findMany({
+        where: { id: { in: requested.map(({ row }) => row.id) } },
+        select: { id: true, messages: { take: 1, orderBy: { id: 'desc' }, select: { body: true, imageAssetId: true } } },
+      });
+      const latest = new Map(previews.map(row => [row.id, row.messages[0]]));
+      const data = requested.map(({ row, contract }) => {
+        const message = latest.get(row.id);
+        return {
+          id: row.id, buildingId: row.buildingId, buildingName: row.building.name,
+          roomCode: contract?.room.code ?? null, tenantName: row.tenant.fullName,
+          lastBody: message?.body ?? null, lastHasImage: Boolean(message?.imageAssetId),
+          lastExchangeAt: row.lastExchangeAt.toISOString(),
+          purgeAt: new Date(row.lastExchangeAt.getTime() + CHAT_RETENTION_MS).toISOString(),
+          unread: unread.get(row.id) ?? 0, canChat: Boolean(contract),
+        };
+      });
+      return new Paginated(data, { page, limit, total: filtered.length, unreadCount: unread.size });
+    }, { isolationLevel: 'RepeatableRead' });
   }
 }

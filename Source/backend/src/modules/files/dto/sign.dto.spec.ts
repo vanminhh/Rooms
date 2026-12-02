@@ -1,6 +1,6 @@
 import { Body, Controller, INestApplication, Post } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import request from 'supertest';
+import { inProcessHttp } from '../../../../test/fixtures/in-process-http.js';
 import { configureApp } from '../../../app.setup.js';
 import { SignUploadDto } from './sign.dto.js';
 
@@ -31,46 +31,49 @@ describe('CP-5 / BE-P2-07 / API-04: SignUploadDto validated by the real app pipe
     await app.close();
   });
 
-  const http = () => request(app.getHttpServer());
+  async function post(body: Record<string, unknown>) {
+    const response = await inProcessHttp(app, 'POST', '/api/v1/t/sign', body);
+    return { ...response, body: response.body as { data?: unknown; error: { code: string; fields: Record<string, string> } } };
+  }
 
   it('scenario 8 (happy path): purpose=ROOM_IMAGE, roomId=42 (string from the wire) -> transform:true turns it into a number', async () => {
-    const res = await http().post('/api/v1/t/sign').send({ purpose: 'ROOM_IMAGE', roomId: '42' });
+    const res = await post({ purpose: 'ROOM_IMAGE', roomId: '42' });
     expect(res.status).toBe(201);
     expect(res.body.data).toEqual({ purpose: 'ROOM_IMAGE', roomId: 42 });
   });
 
   it('scenario 14: purpose=CCCD (not ROOM_IMAGE) -> 400 VALIDATION_FAILED, Vietnamese message', async () => {
-    const res = await http().post('/api/v1/t/sign').send({ purpose: 'CCCD', roomId: 1 });
+    const res = await post({ purpose: 'CCCD', roomId: 1 });
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_FAILED');
     expect(res.body.error.fields.purpose).toBe('Mục đích tải ảnh không hợp lệ');
   });
 
   it('scenario 14: missing purpose -> 400 VALIDATION_FAILED + fields.purpose', async () => {
-    const res = await http().post('/api/v1/t/sign').send({ roomId: 1 });
+    const res = await post({ roomId: 1 });
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_FAILED');
     expect(res.body.error.fields.purpose).toBe('Mục đích tải ảnh không hợp lệ');
   });
 
   it('scenario 14: roomId=0 -> 400 VALIDATION_FAILED + fields.roomId (Min(1))', async () => {
-    const res = await http().post('/api/v1/t/sign').send({ purpose: 'ROOM_IMAGE', roomId: 0 });
+    const res = await post({ purpose: 'ROOM_IMAGE', roomId: 0 });
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_FAILED');
     expect(res.body.error.fields.roomId).toBe('Mã phòng không hợp lệ');
   });
 
   it('scenario 14: roomId="x" (not a number) -> 400 VALIDATION_FAILED + fields.roomId', async () => {
-    const res = await http().post('/api/v1/t/sign').send({ purpose: 'ROOM_IMAGE', roomId: 'x' });
+    const res = await post({ purpose: 'ROOM_IMAGE', roomId: 'x' });
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_FAILED');
     expect(res.body.error.fields.roomId).toBe('Mã phòng không hợp lệ');
   });
 
   it('scenario 24: every validation message on SignUploadDto is Vietnamese (same per-property style as auth.dto.ts: one message per decorator)', async () => {
-    const res = await http().post('/api/v1/t/sign').send({});
+    const res = await post({});
     expect(res.status).toBe(400);
-    const fields = res.body.error.fields as Record<string, string>;
+    const fields = res.body.error.fields;
     for (const message of Object.values(fields)) {
       expect(message).toMatch(/[À-ỹ]/); // contains a Vietnamese diacritic
     }

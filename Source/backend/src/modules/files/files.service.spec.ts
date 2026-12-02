@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { BadRequestException, ForbiddenException, InternalServerErrorException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { signContractUpload, signedContractAssetUrl, signRoomImageUpload, verifyContractAsset, verifyRoomImage } from './files.service.js';
+import { destroyAuthenticatedAsset, signChatPhoto, signContractUpload, signedContractAssetUrl, signRoomImageUpload, verifyContractAsset, verifyRoomImage } from './files.service.js';
 import { signParams } from './cloudinary.js';
 
 const env = { CLOUDINARY_URL: 'cloudinary://test-key:test-secret@rooms-demo' };
@@ -29,6 +29,62 @@ function cloudinaryResponse(body: unknown, status = 200): Response {
 }
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe('Private manager chat assets', () => {
+  const now = new Date('2026-12-02T12:00:00.000Z');
+
+  it('CHAT-55/56: signs the chat folder, uploader, delivery type and backup policy', async () => {
+    const config = vi.fn().mockResolvedValue(cloudinaryResponse({ settings: { folder_mode: 'fixed' } }));
+    vi.stubGlobal('fetch', config);
+    const result = await signChatPhoto(21, 14, env, now);
+    expect(result).toMatchObject({
+      folder: 'chat/21', folderParameter: 'folder', publicId: expect.stringMatching(/^photo-14-[a-f0-9-]{36}$/),
+      allowedFormats: 'jpg,png,webp', type: 'authenticated', overwrite: false, backup: false, tags: 'rooms-manager-chat-21',
+    });
+    const payload = [
+      'allowed_formats=jpg,png,webp', 'backup=false', 'folder=chat/21', 'overwrite=false',
+      `public_id=${result.publicId}`, 'tags=rooms-manager-chat-21', `timestamp=${Math.floor(now.getTime() / 1_000)}`, 'type=authenticated',
+    ].join('&');
+    expect(result.signature).toBe(createHash('sha1').update(payload + 'test-secret').digest('hex'));
+    expect(config).toHaveBeenCalledWith('https://api.cloudinary.com/v1_1/rooms-demo/config?settings=true', expect.any(Object));
+  });
+
+  it('CHAT-55: dynamic folders sign the asset folder and a full scoped public ID', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(cloudinaryResponse({ settings: { folder_mode: 'dynamic' } })));
+    const result = await signChatPhoto(21, 14, { CLOUDINARY_URL: 'cloudinary://test-key:test-secret@dynamic-chat' }, now);
+    expect(result).toMatchObject({
+      folder: 'chat/21', folderParameter: 'asset_folder', publicId: expect.stringMatching(/^chat\/21\/photo-14-[a-f0-9-]{36}$/),
+    });
+    expect(result.signature).toBe(signParams({
+      asset_folder: 'chat/21', type: 'authenticated', public_id: result.publicId, timestamp: result.timestamp,
+      allowed_formats: 'jpg,png,webp', overwrite: 'false', backup: 'false', tags: 'rooms-manager-chat-21',
+    }, 'test-secret'));
+  });
+
+  it('CHAT-56: destroys by immutable asset ID and succeeds again if the asset is gone', async () => {
+    const provider = vi.fn().mockResolvedValueOnce(cloudinaryResponse({ result: 'ok' }))
+      .mockResolvedValueOnce(cloudinaryResponse({ result: 'not found' }));
+    vi.stubGlobal('fetch', provider);
+    await destroyAuthenticatedAsset('chat-asset-id', env, now);
+    await destroyAuthenticatedAsset('chat-asset-id', env, now);
+    expect(provider).toHaveBeenCalledTimes(2);
+    const [url, options] = provider.mock.calls[0] as [string, { method: string; body: URLSearchParams }];
+    expect(url).toBe('https://api.cloudinary.com/v1_1/rooms-demo/image/destroy');
+    expect(options.method).toBe('POST');
+    const timestamp = String(Math.floor(now.getTime() / 1_000));
+    const signature = createHash('sha1')
+      .update(`asset_id=chat-asset-id&invalidate=true&timestamp=${timestamp}&type=authenticatedtest-secret`)
+      .digest('hex');
+    expect(Object.fromEntries(options.body)).toEqual({
+      asset_id: 'chat-asset-id', type: 'authenticated', invalidate: 'true', signature, timestamp, api_key: 'test-key',
+    });
+  });
+
+  it('CHAT-56: does not report a successful delete when the provider returns an unknown result', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(cloudinaryResponse({ result: 'pending' })));
+    await expect(destroyAuthenticatedAsset('chat-asset-id', env, now)).rejects.toBeInstanceOf(InternalServerErrorException);
+  });
+});
 
 const contract = { id: 42, buildingId: 7 };
 const contractDb = (row: typeof contract | null = contract) => ({

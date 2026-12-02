@@ -42,6 +42,8 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Backend rules that reviewers had to catch
 
+- Recheck active status under the shared assignment lock for both current-manager and former-participant chat access; the JWT guard can run before account deactivation commits [BE-CHAT-54..57, 02/12/2026].
+- Make read-mark fixtures enforce the actual update predicate. Deriving the cutoff solely from update data hid loss of the stale-tab guard [BE-CHAT-54..57, 02/12/2026].
 - Use the records returned by the locking query for routing writes. A separate unlocked read could select a new HOLD that was inserted after the lock query [BE-CHAT-51..53, 02/12/2026].
 - Cleanup protection must follow VEHICLE services through vehicles as well as contract_services, including inactive history; a protected contract otherwise kept its room/users but lost its parking catalog service [BE-P3-27, 20/11/2026].
 - Reject NUL in text search DTOs before Prisma. PostgreSQL rejects U+0000 in text parameters even though the value passes string validation [BE-P3-10, 17/11/2026].

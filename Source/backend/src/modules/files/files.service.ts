@@ -32,6 +32,8 @@ export interface SignedContractUpload extends Omit<SignedUpload, 'transformation
   overwrite: false;
 }
 
+export const CHAT_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+
 function cloudinaryConfig(env: NodeJS.ProcessEnv): CloudinaryConfig {
   const cfg = parseCloudinaryUrl(env.CLOUDINARY_URL);
   if (!cfg) throw new ServiceUnavailableException(ErrorCode.UPLOAD_NOT_CONFIGURED);
@@ -247,6 +249,108 @@ export async function verifyImageInFolder(folder: string, image: RoomImageUpload
 
 function isContractAssetId(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && !/[^A-Za-z0-9_-]/.test(value);
+}
+
+function chatPhotoPrefix(conversationId: number, uploaderId: number) {
+  return { folder: `chat/${conversationId}`, leaf: `photo-${uploaderId}-` };
+}
+
+type CloudinaryFolderMode = 'fixed' | 'dynamic';
+let cachedChatFolderMode: { key: string; until: number; mode: Promise<CloudinaryFolderMode> } | undefined;
+
+function chatFolderMode(cfg: CloudinaryConfig): Promise<CloudinaryFolderMode> {
+  const key = `${cfg.cloudName}/${cfg.apiKey}`;
+  if (cachedChatFolderMode?.key === key && cachedChatFolderMode.until > Date.now()) return cachedChatFolderMode.mode;
+
+  const mode = (async () => {
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${cfg.cloudName}/config?settings=true`, {
+      headers: { authorization: `Basic ${Buffer.from(`${cfg.apiKey}:${cfg.apiSecret}`).toString('base64')}` },
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!response.ok) throw cloudinaryFailure();
+    const data = await response.json() as { settings?: { folder_mode?: unknown } } | null;
+    const result = data?.settings?.folder_mode;
+    if (result !== 'fixed' && result !== 'dynamic') throw cloudinaryFailure();
+    return result;
+  })().catch(() => {
+    if (cachedChatFolderMode?.mode === mode) cachedChatFolderMode = undefined;
+    throw cloudinaryFailure();
+  });
+  cachedChatFolderMode = { key, until: Date.now() + 10 * 60_000, mode };
+  return mode;
+}
+
+// CHAT-55: call after authorization. Bind the conversation and uploader to the signed upload.
+export async function signChatPhoto(
+  conversationId: number, uploaderId: number, env: NodeJS.ProcessEnv = process.env, now = new Date(),
+): Promise<SignedContractUpload & { backup: false; tags: string; folderParameter: 'folder' | 'asset_folder' }> {
+  const cfg = cloudinaryConfig(env);
+  const mode = await chatFolderMode(cfg);
+  const timestamp = Math.floor(now.getTime() / 1_000);
+  const { folder, leaf } = chatPhotoPrefix(conversationId, uploaderId);
+  const folderParameter = mode === 'dynamic' ? 'asset_folder' : 'folder';
+  const name = leaf + randomUUID();
+  const publicId = mode === 'dynamic' ? `${folder}/${name}` : name;
+  const allowedFormats = ALLOWED_FORMATS.join(',');
+  const type = 'authenticated';
+  const tags = `rooms-manager-chat-${conversationId}`;
+  const signature = signParams({
+    timestamp, [folderParameter]: folder, allowed_formats: allowedFormats, type, public_id: publicId,
+    overwrite: 'false', backup: 'false', tags,
+  }, cfg.apiSecret);
+  return {
+    cloudName: cfg.cloudName, apiKey: cfg.apiKey,
+    uploadUrl: `https://api.cloudinary.com/v1_1/${cfg.cloudName}/image/upload`,
+    timestamp, folder, folderParameter, allowedFormats, type, publicId, overwrite: false, backup: false, tags, signature,
+  };
+}
+
+export async function verifyChatPhoto(
+  conversationId: number, uploaderId: number, image: RoomImageUploadMetadata, env: NodeJS.ProcessEnv = process.env,
+): Promise<string> {
+  const { folder, leaf } = chatPhotoPrefix(conversationId, uploaderId);
+  if (!isContractAssetId(image.assetId) || image.assetId.length > 64 || !ALLOWED_FORMATS.includes(image.format)) {
+    throw invalidImage({ image: 'Tài sản Cloudinary riêng tư không hợp lệ' });
+  }
+  const prefix = `${folder}/${leaf}`;
+  if (!image.publicId.startsWith(prefix) || !/^[a-f0-9-]{36}$/.test(image.publicId.slice(prefix.length))) {
+    throw invalidImage({ 'image.publicId': 'Ảnh không thuộc hội thoại này' });
+  }
+  const cfg = cloudinaryConfig(env);
+  const metadata = await fetchAssetMetadata(cfg, image.assetId, 'Không tìm thấy ảnh trên Cloudinary');
+  if (metadata.asset_id !== image.assetId || metadata.resource_type !== 'image' || metadata.type !== 'authenticated'
+      || metadata.public_id !== image.publicId || (metadata.asset_folder !== undefined && metadata.asset_folder !== folder)
+      || metadata.version !== image.version || metadata.format !== image.format) {
+    throw invalidImage({ image: 'Tài sản Cloudinary riêng tư không hợp lệ' });
+  }
+  if (typeof metadata.bytes !== 'number' || !Number.isInteger(metadata.bytes)
+      || metadata.bytes <= 0 || metadata.bytes > CHAT_PHOTO_MAX_BYTES) {
+    throw invalidImage({ image: 'Ảnh phải có dung lượng tối đa 5 MB' });
+  }
+  return image.assetId;
+}
+
+// CHAT-56: immutable asset ID makes a retried purge safe even after a partial delete.
+export async function destroyAuthenticatedAsset(
+  assetId: string, env: NodeJS.ProcessEnv = process.env, now = new Date(),
+): Promise<void> {
+  const cfg = cloudinaryConfig(env);
+  if (!isContractAssetId(assetId)) throw invalidImage({ assetId: 'Mã tài sản Cloudinary không hợp lệ' });
+  const timestamp = String(Math.floor(now.getTime() / 1_000));
+  const params = { asset_id: assetId, timestamp, type: 'authenticated', invalidate: 'true' };
+  try {
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${cfg.cloudName}/image/destroy`, {
+      method: 'POST',
+      body: new URLSearchParams({ ...params, api_key: cfg.apiKey, signature: signParams(params, cfg.apiSecret) }),
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!response.ok) throw cloudinaryFailure();
+    const result: unknown = await response.json();
+    if (typeof result !== 'object' || !result || !('result' in result)
+        || (result.result !== 'ok' && result.result !== 'not found')) throw cloudinaryFailure();
+  } catch {
+    throw cloudinaryFailure();
+  }
 }
 
 // FILE-02 / CON-06: only a verified ID can be stored against a contract.

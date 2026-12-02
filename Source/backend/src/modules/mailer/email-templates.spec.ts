@@ -60,6 +60,7 @@ describe('BE-EX-29 / NOTI-08 / LOC-06: email templates', () => {
     { kind: 'invoiceOverdue', rule: 'NOTI-05', lang: 'en', text: '{code} {total} {days}', values: phase4, keys: ['code', 'total', 'days'] },
     { kind: 'contractExpiringTenant', rule: 'NOTI-05', lang: 'en', text: '{code} {endDate} {days}', values: phase4, keys: ['code', 'endDate', 'days'] },
     { kind: 'contractExpiringStaff', rule: 'NOTI-05', lang: 'vi', text: '{count}\n{list}', values: phase4, keys: ['count', 'list'] },
+    { kind: 'managerChat', rule: 'CHAT-57', lang: 'vi', text: 'Tin nhắn mới: {url}', values: { url: 'https://rooms.example/ql/tin-nhan?c=11' }, keys: ['url'] },
   ] as const;
   for (const row of requiredContent) {
     it(`${row.rule}: a complete stored template is used`, async () => {

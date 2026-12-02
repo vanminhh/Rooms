@@ -62,3 +62,44 @@ Năm tệp mới của manager chat, đăng ký module, bộ lọc lỗi và bà
 #### Xử lý sau rà soát
 
 Đã khóa truy cập và gửi tin khi hội thoại quá hạn, ghi rõ điều kiện người thuê lần đầu, và lấy dữ liệu định tuyến trong cùng câu SQL khóa hợp đồng. Ba ca hồi quy mới kiểm tra các sửa đổi này. Hạng mục giữ hạn mức theo tài khoản xuyên suốt quá trình xoá tin được đưa vào điều kiện CP-7.
+
+## 02/12/2026 · CP-3 staff REST, notices and photos (BE-CHAT-54..57) · ready for owner verification
+
+- Implemented staff inbox paging, building and unread filters, shared read marks, replies, and current/former-manager and Boss scope. Expired and transferred chats are excluded. Staff mutations take the existing shared assignment lock before checking current role and active status. Active former managers who participated retain access.
+- Replies merge a tenant's unread CHAT_MESSAGE notification per conversation and never include chat text in that notification. Staff chat uses the inbox badge and email (CHAT-57, A-38). The current responsible person receives a Vietnamese, link-only email on first open or first tenant send after seven days of silence. Provider failure is logged after commit without message details.
+- Tenant and staff can sign an authenticated JPG/PNG/WebP upload after permission checks. The server selects the signed folder parameter using Cloudinary's product configuration and caches the folder mode for ten minutes. It checks metadata by immutable ID and verifies scope, uploader, delivery type, format and bytes before attaching. The 20-photo cap is enforced in the write transaction. History returns an image marker and authorized image reads return a signed link for at most five minutes. Upload signatures turn off backup and bind a conversation tag for CP-7 discovery.
+- Verification: 205/205 backend tests in 11 files (manager-chat, files, mailer, exception filter and AppModule metadata). Lint exit 0 with four existing warnings, TypeScript build type-check exit 0, DB checker 153/153, embedded PostgreSQL unread-count smoke passed. The first scoped run had six loopback `EACCES` failures in the existing file-sign DTO tests; those tests now use the existing in-process Nest/Express harness with the same assertions.
+- Manual QA: with test JWTs for the tenant, building manager, an unrelated manager and Boss, call `GET /api/v1/staff/chat/conversations?unread=true`, post a staff reply and check the tenant's notice and shared staff read mark. Verify the unrelated manager receives 404 on the thread and image route. Upload a test file using the signed fields in the plan, send its metadata, and check the authorized image link, five-minute expiry and the absence of an asset ID in history. Cloudinary upload/download/destroy and real email were not exercised on provider accounts.
+- Assumptions applied: A-36, A-37, A-38, A-39, A-40. Chat assets that reached Cloudinary without being attached are not yet swept by a job. CP-7 must sweep signed chat tags, including late uploads after deletion, and verify live provider cleanup before enabling purge. No schema, migration, dependency, production or real database write.
+- Suggested commit: `feat(chat): add staff inbox, notices and private photos (CP-3, BE-CHAT-54..57, D-53, CHAT-52/53/55/57/59/61/62)`.
+
+### Báo cáo rà soát độc lập CP-3 trước khi sửa
+
+**KẾT LUẬN · CHẶN**
+
+Phạm vi rà soát là thay đổi CP-3 chưa commit trên `910b8e9`, gồm 14 tệp và +791/−100 dòng tại thời điểm kiểm tra.
+
+#### Lỗi chặn
+
+1. `Source/backend/src/modules/files/files.service.ts:259–300`, `Source/backend/src/modules/chatbot/manager-chat.service.ts:200–215,303–308` · Ảnh tải thẳng lên Cloudinary có thể tồn tại sau khi người dùng bỏ dở, gửi quá 5 MB hoặc mất lượt cuối trong giới hạn 20 ảnh. Backend chỉ lưu `assetId` khi tin nhắn được ghi thành công, nên purge dựa vào `chat_messages` bỏ sót các ảnh này. CHAT-55/56 cần cơ chế dọn cả ảnh chưa gắn, gồm upload hoàn tất sau thời điểm chuyển tòa. Chữ ký upload của Cloudinary có hiệu lực một giờ. [Upload API](https://cloudinary.com/documentation/image_upload_api_reference)
+2. `Source/backend/src/modules/chatbot/manager-chat.service.ts:98–108`, `Source/backend/src/modules/chatbot/manager-chat.visibility.ts:13–20` · Sau khi bổ sung khóa chung với luồng đổi phân công, vẫn còn đường ghi của quản lý đã từng gửi tin. Nếu JWT guard đọc tài khoản khi còn active, rồi thao tác khóa tài khoản commit trước khi request lấy khóa chung, điều kiện `messages.some` vẫn cấp quyền ghi. Cần kiểm tra lại trạng thái active và role trong giao dịch, sau khi lấy khóa, và kiểm thử riêng quản lý cũ còn active và quản lý cũ vừa bị khóa. CHAT-53, AUTH-08.
+3. `Source/backend/src/modules/chatbot/manager-chat.http.spec.ts:115–124`, `Source/backend/src/modules/chatbot/manager-chat.service.ts:290–297` · Fixture tự ngăn lùi mốc đã đọc dựa trên `data`, kể cả khi truy vấn thực tế mất điều kiện `where.OR`. Ca hồi quy tab cũ vì thế vẫn xanh khi bỏ điều kiện cần kiểm thử. Cần để fixture thực thi điều kiện `where` hoặc xác nhận trực tiếp điều kiện truy vấn.
+
+#### Nên sửa
+
+- `Source/backend/src/modules/files/files.service.ts:259–295` · Xác nhận chế độ thư mục của Cloudinary triển khai. `folder` là tham số của chế độ fixed folders cũ. Ở chế độ dynamic, Cloudinary hướng dẫn dùng `asset_folder` cùng cơ chế thêm tiền tố public ID. Fixture mô phỏng sẵn cả hai giá trị khớp nhau. [Folder modes](https://cloudinary.com/documentation/dam_folder_modes)
+- `Source/backend/src/modules/files/files.service.ts:304–322`, `Source/backend/src/modules/files/files.service.spec.ts:50–65` · Trước khi bật purge, cần xác nhận thao tác xóa theo `asset_id` trên Cloudinary dev. Ví dụ cURL trong tài liệu dùng `/image/destroy`, còn collection Postman chính thức dùng `/asset/destroy`. Unit test hiện chỉ xác nhận URL do ứng dụng tạo và phản hồi giả lập. [Upload API](https://cloudinary.com/documentation/image_upload_api_reference) · [Postman](https://www.postman.com/cloudinaryteam/programmable-media/request/u8w5hjn/destroy-file-by-asset-id)
+
+#### Ghi chú
+
+Rà soát tĩnh xác nhận các lượt trả lời của nhân viên cùng đi qua khóa theo người thuê trước khi cập nhật thông báo, giữ một dòng chưa đọc cho mỗi hội thoại. Email được gọi sau commit và chỉ chứa lời báo cùng liên kết. Đường đọc ảnh kiểm tra quyền hội thoại và ID tin nhắn trước khi ký URL. Cloudinary xác nhận `/asset/download` hỗ trợ asset `authenticated` và `expires_at`. [Upload API](https://cloudinary.com/documentation/image_upload_api_reference)
+
+`git diff --check HEAD` qua. Chưa chạy lại bộ kiểm thử hoặc gọi Cloudinary bằng tài khoản triển khai.
+
+#### Đã kiểm
+
+Diff CP-3, toàn bộ ba tệp mới, JWT guard, khóa phân công/quản lý, service gửi mail, notification, schema Prisma và tài liệu Cloudinary. Đối chiếu D-53, CHAT-50..62, SCOPE-04, AUTH-08, FILE-01/02 và NOTI-07.
+
+#### Xử lý sau rà soát
+
+Đã kiểm tra role và active trong cả nhánh người đang quản lý và nhánh đã tham gia, sau khi lấy khóa chung. Fixture mốc đã đọc giờ thực thi `where.OR`. Cả fixed và dynamic đều có ca kiểm tra chữ ký. Tag upload được ký và jobs dọn ảnh chưa gắn thuộc CP-7. Việc nghiệm thu nhà cung cấp thật còn ở checklist CP-7.

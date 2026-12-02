@@ -1,7 +1,8 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { CurrentUser, TenantMeRoles, type AuthUser } from '../../common/guards/auth.decorators.js';
 import {
-  ManagerChatHistoryQuery, ManagerChatIdParams, OpenManagerChatDto, ReadManagerChatDto, SendManagerChatDto,
+  ManagerChatHistoryQuery, ManagerChatIdParams, ManagerChatImageParams, OpenManagerChatDto,
+  ReadManagerChatDto, SendManagerChatDto,
 } from './dto/manager-chat.dto.js';
 import { ManagerChatService } from './manager-chat.service.js';
 
@@ -27,7 +28,7 @@ export class TenantManagerChatController {
     @Param() params: ManagerChatIdParams,
     @Query() query: ManagerChatHistoryQuery,
   ) {
-    return this.chat.tenantHistory(user.id, params.id, query);
+    return this.chat.history(user, params.id, query);
   }
 
   @Post(':id/messages')
@@ -36,7 +37,7 @@ export class TenantManagerChatController {
     @Param() params: ManagerChatIdParams,
     @Body() dto: SendManagerChatDto,
   ) {
-    return this.chat.sendTenantMessage(user.id, params.id, dto.body);
+    return this.chat.sendMessage(user, params.id, dto);
   }
 
   @HttpCode(200)
@@ -46,6 +47,17 @@ export class TenantManagerChatController {
     @Param() params: ManagerChatIdParams,
     @Body() dto: ReadManagerChatDto,
   ) {
-    return this.chat.markTenantRead(user.id, params.id, dto.upToId);
+    return this.chat.markRead(user, params.id, dto.upToId);
+  }
+
+  @HttpCode(200)
+  @Post(':id/photo-sign')
+  signPhoto(@CurrentUser() user: AuthUser, @Param() params: ManagerChatIdParams) {
+    return this.chat.signPhoto(user, params.id);
+  }
+
+  @Get(':id/messages/:messageId/image')
+  photoUrl(@CurrentUser() user: AuthUser, @Param() params: ManagerChatImageParams) {
+    return this.chat.photoUrl(user, params.id, params.messageId);
   }
 }
