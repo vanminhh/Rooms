@@ -9,6 +9,7 @@ import { TokenService } from '../auth/token.service.js';
 import type { Mail } from '../mailer/mailer.service.js';
 import { MailerService } from '../mailer/mailer.service.js';
 import type { ChatContract } from './manager-chat-building.js';
+import { ManagerChatEvents, type ManagerChatEvent } from './manager-chat.events.js';
 
 const ROOT = '/api/v1/me/chat/manager';
 const STAFF_ROOT = '/api/v1/staff/chat/conversations';
@@ -80,6 +81,7 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
   let contracts: ChatContract[];
   let assignments: Map<number, Assignment>;
   let notifications: Notice[];
+  let beforeWriteCommit: (() => void) | undefined;
   let disabled: Set<number>;
   let disableAtMappingLock: number | undefined;
   const sendMail = vi.fn<(mail: Mail) => Promise<void>>().mockResolvedValue(undefined);
@@ -231,7 +233,7 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
       async $transaction(callback: (tx: Tx) => Promise<unknown>) {
         const releases: Array<() => void> = [];
         try {
-          return await callback({
+          const result = await callback({
             ...delegates,
             async $queryRaw(sql, key) {
               const statement = sql.join('');
@@ -260,6 +262,8 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
               return [];
             },
           });
+          if (releases.length) beforeWriteCommit?.();
+          return result;
         } finally {
           releases.reverse().forEach(release => release());
         }
@@ -300,6 +304,7 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
     notifications = [];
     disabled = new Set();
     disableAtMappingLock = undefined;
+    beforeWriteCommit = undefined;
     conversations = [
       { id: OWN_CONVERSATION, buildingId: BUILDING_A, tenantId: TENANT, createdAt: date('2026-09-13'),
         lastExchangeAt: date('2026-09-13'), tenantLastReadAt: null },
@@ -721,6 +726,23 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
       expect(response.body).toMatchObject({ error: { code: 'UPLOAD_NOT_CONFIGURED' } });
     } finally {
       vi.stubEnv('CLOUDINARY_URL', 'cloudinary://chat-key:chat-secret@chat-cloud');
+    }
+  });
+
+  it('CHAT-54: REST changes publish after commit and a rejected write does not publish', async () => {
+    const received: ManagerChatEvent[] = [];
+    const subscription = app.get(ManagerChatEvents).changes.subscribe(event => received.push(event));
+    try {
+      beforeWriteCommit = () => { throw new Error('Simulated failed commit'); };
+      expect((await call('POST', '/11/messages', TENANT, { body: 'Rolled back' })).status).toBe(500);
+      expect(received).toEqual([]);
+
+      beforeWriteCommit = () => { expect(received).toEqual([]); };
+      expect((await call('POST', '/11/messages', TENANT, { body: 'Committed message' })).status).toBe(201);
+      expect(received).toEqual([expect.objectContaining({ type: 'message', conversationId: 11, senderId: TENANT,
+        message: expect.objectContaining({ body: 'Committed message' }) })]);
+    } finally {
+      subscription.unsubscribe();
     }
   });
 });

@@ -11,6 +11,34 @@ import { type AuthUser, IS_PUBLIC_KEY } from './auth.decorators.js';
 const POSITIVE_INT = /^[1-9][0-9]*$/;
 const MAX_INT4 = 2147483647; // users.id is a Postgres integer
 
+// AUTH-T1 and CHAT-54 share authentication. The caller supplies transport-specific authorization.
+export async function loadAccessActor(
+  tokens: TokenService, prisma: Pick<PrismaService, 'user'>, token: string,
+): Promise<Omit<AuthUser, 'buildingIds'>> {
+  let sub: unknown;
+  let credential: unknown;
+  try {
+    const payload = await tokens.verifyAccessToken(token);
+    sub = payload.sub;
+    credential = payload.cv;
+  } catch {
+    throw new UnauthorizedException(ErrorCode.UNAUTHENTICATED);
+  }
+  if (typeof sub !== 'string' || !POSITIVE_INT.test(sub) || Number(sub) > MAX_INT4) {
+    throw new UnauthorizedException(ErrorCode.UNAUTHENTICATED);
+  }
+
+  // Role and flags come from the DB, not the token (AUTH-T1, P5).
+  const user = await prisma.user.findUnique({
+    where: { id: Number(sub) },
+    select: { id: true, role: true, mustChangePassword: true, isActive: true, passwordHash: true },
+  });
+  if (!user?.isActive || !matchesCredentialVersion(credential, user.id, user.passwordHash ?? '')) {
+    throw new UnauthorizedException(ErrorCode.UNAUTHENTICATED);
+  }
+  return { id: user.id, role: user.role, mustChangePassword: user.mustChangePassword };
+}
+
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
@@ -26,30 +54,9 @@ export class JwtAuthGuard implements CanActivate {
     const token = /^Bearer (\S+)$/.exec(req.headers.authorization ?? '')?.[1];
     if (!token) throw new UnauthorizedException(ErrorCode.UNAUTHENTICATED);
 
-    let sub: unknown;
-    let credential: unknown;
-    try {
-      const payload = await this.tokens.verifyAccessToken(token);
-      sub = payload.sub;
-      credential = payload.cv;
-    } catch {
-      throw new UnauthorizedException(ErrorCode.UNAUTHENTICATED);
-    }
-    if (typeof sub !== 'string' || !POSITIVE_INT.test(sub) || Number(sub) > MAX_INT4) {
-      throw new UnauthorizedException(ErrorCode.UNAUTHENTICATED);
-    }
-
-    // Role and flags come from the DB, not the token (AUTH-T1, P5).
-    const user = await this.prisma.user.findUnique({ where: { id: Number(sub) } });
-    if (!user?.isActive) throw new UnauthorizedException(ErrorCode.UNAUTHENTICATED);
-    if (!matchesCredentialVersion(credential, user.id, user.passwordHash ?? '')) {
-      throw new UnauthorizedException(ErrorCode.UNAUTHENTICATED);
-    }
-
+    const user = await loadAccessActor(this.tokens, this.prisma, token);
     req.user = {
-      id: user.id,
-      role: user.role,
-      mustChangePassword: user.mustChangePassword,
+      ...user,
       buildingIds: await allowedBuildingIds(this.prisma, user),
     };
     return true;

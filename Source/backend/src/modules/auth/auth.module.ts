@@ -18,6 +18,7 @@ import { TokenService } from './token.service.js';
 
 @Module({
   imports: [JwtModule.register({}), AuditModule, MailerModule],
+  exports: [TokenService],
   controllers: [AuthController, ManagersController, AccountsController],
   providers: [
     TokenService,

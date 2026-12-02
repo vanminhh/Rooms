@@ -139,16 +139,17 @@ Không thêm error code mới (giữ nguyên test đếm code trong `app.setup.s
 
 ### Socket (CHAT-54)
 
-Namespace `/chat`, path mặc định `/socket.io`. Handshake: `auth: { token: <access JWT> }` — xác thực bằng cùng `TokenService` + kiểm tra DB như `JwtAuthGuard` (role, `isActive`, credential version). Không có token hợp lệ → `disconnect` ngay.
+Namespace `/chat`, path mặc định `/socket.io`. Handshake: `auth: { token: <access JWT> }` — xác thực bằng cùng `TokenService` và kiểm tra DB như `JwtAuthGuard` (role, `isActive`, credential version). Tài khoản phải đổi mật khẩu và khách cũng bị từ chối. Khi join và trước khi gửi sự kiện, server kiểm tra lại JWT và quyền CHAT-53. Polling của Socket.IO trả `Cache-Control: no-store`. Origin trình duyệt ở production lấy từ `APP_URL`; môi trường ngoài production hỗ trợ thêm localhost.
 
 | Hướng | Event | Payload |
 |---|---|---|
-| C→S | `join` | `{ conversationId: number }` → kiểm quyền bằng service; sai → `ack { error: 'NOT_FOUND' }` |
+| C→S | `join` | `{ conversationId: number }` → `ack { ok: true }` nếu có quyền; hội thoại ngoài phạm vi → `ack { error: 'NOT_FOUND' }` |
+| C→S | `leave` | `{ conversationId: number }` → rời room của hội thoại, `ack { ok: true }` |
 | S→C | `message` | `MessageView` + `conversationId` (phát cho room `conv:<id>`) |
 | S→C | `read` | `{ conversationId, upToId, by: 'TENANT' \| 'STAFF' }` |
-| S→C | `conversation` | `ConversationListItem` cho room `staff:<buildingId>` (badge inbox) |
+| S→C | `conversation` | `ConversationListItem` cho từng staff có quyền hiện tại (badge inbox), kể cả khi chưa mở hội thoại |
 
-FE: nếu socket không kết nối được trong 5 s hoặc bị ngắt (Render ngủ) → ẩn trạng thái "trực tuyến", bật `refetchInterval` 15 s cho query lịch sử; khi reconnect thì `join` lại và refetch một lần. Gửi tin **luôn** đi bằng REST, nên socket chết không chặn gửi.
+FE: nếu socket không kết nối được trong 5 s hoặc bị ngắt (Render ngủ) → ẩn trạng thái "trực tuyến", bật `refetchInterval` 15 s cho query lịch sử; khi reconnect thì `join` lại và refetch một lần. Khi server từ chối JWT hoặc ngắt do JWT hết hiệu lực, cập nhật token và gọi `connect()` sau khi xác thực lại. Gửi tin **luôn** đi bằng REST, nên socket chết không chặn gửi. CP-5/6 kiểm đường nối qua proxy Vite và kết nối từ frontend production đến backend Render.
 
 ### Cron (CHAT-56)
 

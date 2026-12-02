@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { currentChatBuilding, type ChatContract } from './manager-chat-building.js';
 
+export type ManagerChatActor = Pick<AuthUser, 'id' | 'role'>;
 export const CHAT_RETENTION_MS = 90 * 24 * 60 * 60 * 1000; // Asia/Ho_Chi_Minh has no DST.
 export const CHAT_CONTRACTS_WHERE = { status: { in: ['HOLD', 'ACTIVE', 'ENDED'] } } satisfies Prisma.ContractWhereInput;
 export const CHAT_CONTRACT_SELECT = {
@@ -10,7 +11,7 @@ export const CHAT_CONTRACT_SELECT = {
   room: { select: { code: true } },
 } satisfies Prisma.ContractSelect;
 
-export function staffChatWhere(actor: AuthUser): Prisma.ChatConversationWhereInput {
+export function staffChatWhere(actor: ManagerChatActor): Prisma.ChatConversationWhereInput {
   if (actor.role === 'BOSS') return {};
   if (actor.role !== 'MANAGER') throw new NotFoundException();
   return {

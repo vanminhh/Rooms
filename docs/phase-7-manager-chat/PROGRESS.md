@@ -103,3 +103,37 @@ Diff CP-3, toàn bộ ba tệp mới, JWT guard, khóa phân công/quản lý, s
 #### Xử lý sau rà soát
 
 Đã kiểm tra role và active trong cả nhánh người đang quản lý và nhánh đã tham gia, sau khi lấy khóa chung. Fixture mốc đã đọc giờ thực thi `where.OR`. Cả fixed và dynamic đều có ca kiểm tra chữ ký. Tag upload được ký và jobs dọn ảnh chưa gắn thuộc CP-7. Việc nghiệm thu nhà cung cấp thật còn ở checklist CP-7.
+
+## 02/12/2026 · CP-4 Socket.IO gateway (BE-CHAT-58, CHAT-54) · ready for owner verification
+
+- Owner approved and installed `@nestjs/websockets@12.0.1`, `@nestjs/platform-socket.io@12.1.3`, `socket.io@4.8.4`, `socket.io-client@4.8.4`. The backend adapter resolves the same installed Socket.IO version. The frontend lock added seven entries and left existing package versions, tarball URLs and integrity hashes intact. The owner's install output reported 11 backend and 13 frontend audit findings, with one critical in each app; the output did not identify the affected packages.
+- The backend exposes namespace `/chat` on `/socket.io`. HTTP and socket authentication share the JWT and database account verifier. The gateway checks active status, credential version, role and password-change requirement, then checks scope again before joining and delivering content. Polling sends `Cache-Control: no-store`. Production browser origin comes from `APP_URL`; non-production also allows HTTP loopback origins.
+- REST sends, handoffs, opening and read marks publish after successful transactions through an in-process event stream. Delivery is ordered per conversation; join/leave are ordered per connection. The inbox snapshot is sent individually to staff with current CHAT-53 access, including eligible staff who have not opened the thread. A sender's `mine` flag is computed per recipient. Scope loss removes an existing thread subscription.
+- Backend verification: 302/302 across 17 related test files, including 9/9 in `npm run test -- manager-chat.gateway`. Tests use Nest, Engine.IO polling and the actual Socket.IO namespace in-process without listening on a real port. They cover authorization, outgoing payloads, credential revocation, reconnect, racing room changes, event ordering and failed-transaction suppression. Backend lint passed with 4 existing warnings and `tsc --noEmit -p tsconfig.build.json` passed. Browser WebSocket upgrade and deployment routing were not exercised.
+- Frontend build and lint passed; Vite reported chunks exceeding 500 kB. The focused auth API, schema and components tests passed 71/71. The full `test:components` command reported layout and sign-in failures and ran out of memory before printing totals. Two isolated failures were reproduced against a source snapshot of the CP-3 commit `9b6110c`: the PublicLayout fixture rejects the `DisplayPreferences` import and the tenant homepage fixture misses “Tổng quan”. The tracked frontend source and tests match CP-3.
+- Manual QA: on a local backend point a Socket.IO client to namespace `/chat`, provide `auth.token` and send `join { conversationId }`. Send a message over existing REST and check that a participant receives `message`, staff receive the inbox update, and a nonparticipant receives neither. Mark read and check that the socket receives `read`. CP-5/6 will wire application reconnect, REST polling, and local and deployed browser routing. Scope or lease changes without a chat write still need UI cache invalidation when the corresponding flow is wired.
+- Existing decisions applied: D-53, AUTH-T1/AUTH-T3, CHAT-52/53/54/62. The realtime bus is local to the backend instance. Suggested commit `feat(chat): wire authenticated Socket.IO delivery (CP-4, BE-CHAT-58, D-53, CHAT-54)`.
+
+### Báo cáo rà soát độc lập CP-4
+
+**KẾT LUẬN · DUYỆT CP-4 backend**
+
+Phạm vi rà soát là thay đổi chưa commit trên `9b6110c`, gồm 14 tệp và +918/−51 dòng.
+
+#### Lỗi chặn
+
+Không còn lỗi chặn trong gateway đã rà soát. Bản hiện tại xếp hàng phát sự kiện theo hội thoại, xử lý `join` và `leave` theo thứ tự, chặn namespace mặc định và đặt `Cache-Control: no-store` trên phản hồi polling. Các ca hồi quy có điểm chờ điều khiển được để kiểm tra hai tình huống tranh chấp.
+
+#### Nên sửa trước khi nối giao diện
+
+1. `Source/frontend/vite.config.ts:13`, `Source/frontend/vercel.json:3–4`, `Source/backend/src/modules/chatbot/manager-chat.gateway.ts:43–49` · `/socket.io` chưa được chuyển tiếp từ origin giao diện. Vite chỉ proxy `/api`. Vercel chỉ chuyển tiếp `/api` và đưa đường dẫn còn lại về SPA. Cần kiểm tra kết nối qua URL giao diện thực tế trước khi nghiệm thu CHAT-54.
+2. `Source/backend/src/modules/chatbot/manager-chat.gateway.ts:171–184` · Khi một quản lý mất quyền, gateway loại socket khỏi phòng và không gửi nội dung mới. Giao diện đang kết nối vẫn cần tín hiệu làm mới danh sách hoặc đường refetch để bỏ hội thoại cũ. Khi server chủ động ngắt socket hoặc từ chối middleware xác thực, client cần kết nối lại với JWT mới để đáp ứng CHAT-54. [Socket.IO client socket](https://socket.io/docs/v4/client-socket-instance/)
+3. `Source/backend/src/modules/chatbot/manager-chat.gateway.spec.ts:73–79,179–189` · Fixture tự đóng các phiên Engine.IO trước `app.close()` và dùng polling trong tiến trình. Nên có ca nghiệm thu với WebSocket upgrade thật và đóng ứng dụng khi client còn kết nối.
+
+#### Ghi chú
+
+Đã đối chiếu xác thực REST và socket cùng dùng kiểm tra JWT, trạng thái tài khoản và phiên bản mật khẩu. Gateway kiểm tra lại quyền trước khi phát. REST phát sau khi giao dịch trả về thành công, và ca mô phỏng commit thất bại xác nhận sự kiện không được phát. `git diff --check HEAD` qua. Tôi chưa chạy lại bộ kiểm thử hoặc kiểm tra qua proxy triển khai.
+
+#### Đã kiểm
+
+Diff backend và manifest hai app, toàn bộ gateway và bài kiểm thử mới, JWT guard, phân quyền hội thoại, lifecycle của adapter Nest/Socket.IO, cấu hình Vite/Vercel và D-53, CHAT-53/54/62, AUTH-T1/T3, DEP-01.

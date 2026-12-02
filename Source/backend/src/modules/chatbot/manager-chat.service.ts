@@ -12,8 +12,9 @@ import {
   type OpenManagerChatDto, type SendManagerChatDto,
 } from './dto/manager-chat.dto.js';
 import type { ChatContract } from './manager-chat-building.js';
+import { ManagerChatEvents, type ManagerChatMessageView } from './manager-chat.events.js';
 import { ManagerChatNotices, notifyTenantOfReply } from './manager-chat-notices.js';
-import { CHAT_CONTRACTS_WHERE, CHAT_CONTRACT_SELECT, CHAT_RETENTION_MS, currentThread, staffChatWhere } from './manager-chat.visibility.js';
+import { CHAT_CONTRACTS_WHERE, CHAT_CONTRACT_SELECT, CHAT_RETENTION_MS, currentThread, type ManagerChatActor, staffChatWhere } from './manager-chat.visibility.js';
 
 const CHAT_SEND_WINDOW_MS = 60 * 60 * 1000;
 const CHAT_SEND_LIMIT = 60;
@@ -42,7 +43,7 @@ const MESSAGE_SELECT = {
 
 type MessageRow = Prisma.ChatMessageGetPayload<{ select: typeof MESSAGE_SELECT }>;
 
-function messageView(row: MessageRow, viewerId: number) {
+function messageView(row: MessageRow, viewerId: number): ManagerChatMessageView {
   return {
     id: row.id,
     kind: row.kind,
@@ -96,7 +97,7 @@ async function lockTenantChatWrite(tx: Prisma.TransactionClient, tenantId: numbe
 }
 
 async function participantScope(
-  tx: Prisma.TransactionClient, actor: AuthUser, id: number, operation: 'read' | 'write' | 'send' = 'read',
+  tx: Prisma.TransactionClient, actor: ManagerChatActor, id: number, operation: 'read' | 'write' | 'send' = 'read',
 ) {
   const staff = actor.role !== 'TENANT';
   if (staff && operation !== 'read') await lockViewingMapping(tx);
@@ -150,7 +151,15 @@ async function conversationView(
 
 @Injectable()
 export class ManagerChatService {
-  constructor(private readonly db: PrismaService, private readonly notices: ManagerChatNotices) {}
+  constructor(
+    private readonly db: PrismaService,
+    private readonly notices: ManagerChatNotices,
+    private readonly events: ManagerChatEvents,
+  ) {}
+
+  async assertConversationAccess(actor: ManagerChatActor, id: number): Promise<void> {
+    await this.db.$transaction(tx => participantScope(tx, actor, id), { isolationLevel: 'RepeatableRead' });
+  }
 
   tenantState(tenantId: number) {
     return this.db.$transaction(async tx => {
@@ -180,17 +189,25 @@ export class ManagerChatService {
         data: { tenantId, buildingId, createdAt: now, lastExchangeAt: now },
         select: CONVERSATION_SELECT,
       });
-      if (source === 'BOT_HANDOFF') {
-        await tx.chatMessage.create({
+      const handoff = source === 'BOT_HANDOFF'
+        ? await tx.chatMessage.create({
           data: { conversationId: conversation.id, kind: 'SYSTEM', body: HANDOFF_MESSAGE, createdAt: now },
-        });
-      }
+          select: MESSAGE_SELECT,
+        })
+        : null;
       const building = await chatBuilding(tx, buildingId);
       return {
         conversation: await conversationView(tx, conversation, tenantId, building.name, scope.contract),
         newlyOpened: !scope.conversation,
+        handoff,
       };
     });
+    const conversationId = result.conversation.id;
+    if (result.handoff) {
+      this.events.publish({ type: 'message', conversationId, senderId: null, message: messageView(result.handoff, tenantId) });
+    } else if (result.newlyOpened) {
+      this.events.publish({ type: 'conversation', conversationId });
+    }
     if (result.newlyOpened) {
       await this.notices.emailResponsible(result.conversation.buildingId, result.conversation.id, 'open');
     }
@@ -245,6 +262,7 @@ export class ManagerChatService {
         newSession,
       };
     });
+    this.events.publish({ type: 'message', conversationId, senderId: actor.id, message: result.message });
     if (result.newSession) await this.notices.emailResponsible(result.buildingId, conversationId, String(result.message.id));
     return { message: result.message };
   }
@@ -279,7 +297,7 @@ export class ManagerChatService {
   }
 
   async markRead(actor: AuthUser, conversationId: number, upToId: number) {
-    await this.db.$transaction(async tx => {
+    const updated = await this.db.$transaction(async tx => {
       const { tenantId } = await participantScope(tx, actor, conversationId, 'write');
       const message = await tx.chatMessage.findFirst({
         where: { id: upToId, conversationId, conversation: { tenantId } },
@@ -288,7 +306,7 @@ export class ManagerChatService {
       if (!message) throw new NotFoundException();
 
       const field = actor.role === 'TENANT' ? 'tenantLastReadAt' : 'staffLastReadAt';
-      await tx.chatConversation.updateMany({
+      return tx.chatConversation.updateMany({
         where: {
           id: conversationId,
           tenantId,
@@ -297,6 +315,9 @@ export class ManagerChatService {
         data: { [field]: message.createdAt },
       });
     });
+    if (updated.count > 0) {
+      this.events.publish({ type: 'read', conversationId, upToId, by: actor.role === 'TENANT' ? 'TENANT' : 'STAFF' });
+    }
     return { ok: true };
   }
 
@@ -320,12 +341,19 @@ export class ManagerChatService {
     }, { isolationLevel: 'RepeatableRead' });
   }
 
-  staffInbox(actor: AuthUser, query: ManagerChatInboxQuery) {
+  async staffConversationUpdate(actor: ManagerChatActor, id: number) {
+    const response = await this.staffInbox(actor, { limit: 1 }, id);
+    const row = response.data[0];
+    if (!row) throw new NotFoundException();
+    return row;
+  }
+
+  staffInbox(actor: ManagerChatActor, query: ManagerChatInboxQuery, conversationId?: number) {
     return this.db.$transaction(async tx => {
       const now = Date.now();
       const candidates = await tx.chatConversation.findMany({
         where: {
-          ...staffChatWhere(actor), buildingId: query.buildingId,
+          ...staffChatWhere(actor), id: conversationId, buildingId: query.buildingId,
           lastExchangeAt: { gte: new Date(now - CHAT_RETENTION_MS) },
         },
         orderBy: [{ lastExchangeAt: 'desc' }, { id: 'desc' }],
