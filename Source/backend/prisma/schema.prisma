@@ -173,6 +173,13 @@ enum NotificationKind {
   INVOICE_OVERDUE
   CONTRACT_EXPIRING
   REQUEST_UPDATED
+  CHAT_MESSAGE // CHAT-57, one unread row per conversation
+}
+
+// CHAT-51: TEXT is written by a person, SYSTEM by the app (CHAT-60)
+enum ChatMessageKind {
+  TEXT
+  SYSTEM
 }
 
 // ───────────── 1. Tài khoản ─────────────
@@ -224,6 +231,8 @@ model User {
   settingsUpdated     Setting[]
   auditLogs           AuditLog[]
   pricingIdempotencyKeys PricingIdempotencyKey[]
+  chatConversations   ChatConversation[]   @relation("ChatTenant")
+  chatMessagesSent    ChatMessage[]        @relation("ChatSender")
 
   @@map("users")
 }
@@ -297,6 +306,7 @@ model Building {
   contracts     Contract[]
   announcements Announcement[]
   serviceInquiries ServiceInquiry[]
+  chatConversations ChatConversation[]
 
   @@index([district, ward])
   @@index([managerId])
@@ -803,6 +813,43 @@ model ServiceInquiry {
 
   @@index([buildingId, status, createdAt])
   @@map("service_inquiries")
+}
+
+// CHAT-50..62 (D-53): tenant ↔ building staff chat, purged 90 days after the last exchange (CHAT-56, G-05 exception).
+model ChatConversation {
+  id               Int       @id @default(autoincrement())
+  buildingId       Int       @map("building_id")
+  tenantId         Int       @map("tenant_id")
+  lastExchangeAt   DateTime  @map("last_exchange_at") @db.Timestamptz // only people's messages move it (CHAT-56)
+  tenantLastReadAt DateTime? @map("tenant_last_read_at") @db.Timestamptz
+  staffLastReadAt  DateTime? @map("staff_last_read_at") @db.Timestamptz // shared by all staff (A-40)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  building Building      @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  tenant   User          @relation("ChatTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  messages ChatMessage[]
+
+  @@unique([tenantId, buildingId])
+  @@index([buildingId, lastExchangeAt])
+  @@index([lastExchangeAt])
+  @@map("chat_conversations")
+}
+
+model ChatMessage {
+  id             Int             @id @default(autoincrement())
+  conversationId Int             @map("conversation_id")
+  kind           ChatMessageKind
+  senderId       Int?            @map("sender_id") // null ⇔ SYSTEM (CHECK)
+  body           String?         @db.VarChar(2000)
+  imageAssetId   String?         @unique @map("image_asset_id") @db.VarChar(64) // private Cloudinary asset (CHAT-55)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz
+
+  conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User?            @relation("ChatSender", fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([conversationId, id])
+  @@map("chat_messages")
 }
 
 model Announcement {

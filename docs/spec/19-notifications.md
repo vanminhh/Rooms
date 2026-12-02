@@ -17,6 +17,7 @@ Modules: `notifications`, `mailer`. Tables: `announcements`, `notifications`.
 | Contract expiring | `CONTRACT_EXPIRING` | "Hợp đồng {code} hết hạn ngày {end_date}" | `/thue/hop-dong/{id}` |
 | Request updated | `REQUEST_UPDATED` | "Yêu cầu “{title}”: {status}" | `/thue/yeu-cau/{id}` |
 | Announcement | `ANNOUNCEMENT` | announcement title | `/thue/thong-bao` |
+| Manager chat message (merged per conversation while unread, CHAT-57) | `CHAT_MESSAGE` | "Tin nhắn mới từ quản lý tòa {building}" | `/thue?chat={conversationId}` |
 
 ## Email
 

@@ -263,6 +263,26 @@ cases.push(
   ['SVC-04', 'Completion needs contact and completion times', `${SERVICE_INQUIRY.replace('updated_at)', 'updated_at,status)')} VALUES (1,1,'cleaning','Resident','0900000004','203','Please call',now(),'DONE')`, 'service_inquiries_progress'],
 );
 
+const CHAT_CONV = `INSERT INTO chat_conversations (id, building_id, tenant_id, last_exchange_at, updated_at) VALUES (900,1,4,now(),now());`;
+const CHAT_MSG = `${CHAT_CONV} INSERT INTO chat_messages (conversation_id, kind, sender_id, body, image_asset_id) VALUES`;
+cases.push(
+  ['CHAT-51', 'A tenant text message is stored', `${CHAT_MSG} (900,'TEXT',4,'Phòng em bị dột',NULL)`, 'ok'],
+  ['CHAT-51', 'A staff image-only message is stored', `${CHAT_MSG} (900,'TEXT',2,NULL,'a1')`, 'ok'],
+  ['CHAT-60', 'A system message is stored', `${CHAT_MSG} (900,'SYSTEM',NULL,'Đã chuyển từ trợ lý ảo',NULL)`, 'ok'],
+  ['CHAT-51', 'A text message needs a body or an image', `${CHAT_MSG} (900,'TEXT',4,NULL,NULL)`, 'chat_messages_kind_shape'],
+  ['CHAT-52', 'A blank body is refused', `${CHAT_MSG} (900,'TEXT',4,'   ',NULL)`, 'chat_messages_body_not_blank'],
+  ['CHAT-52', 'A body over 2000 characters is refused', `${CHAT_MSG} (900,'TEXT',4,repeat('a',2001),NULL)`, 'value too long'],
+  ['CHAT-51', 'A text message needs a sender', `${CHAT_MSG} (900,'TEXT',NULL,'x',NULL)`, 'chat_messages_kind_shape'],
+  ['CHAT-60', 'A system message has no sender', `${CHAT_MSG} (900,'SYSTEM',2,'x',NULL)`, 'chat_messages_kind_shape'],
+  ['CHAT-60', 'A system message has no image', `${CHAT_MSG} (900,'SYSTEM',NULL,'x','a1')`, 'chat_messages_kind_shape'],
+  ['CHAT-55', 'One image asset is stored once', `${CHAT_MSG} (900,'TEXT',4,NULL,'a1'),(900,'TEXT',2,NULL,'a1')`, 'chat_messages_image_asset_id_key'],
+  ['CHAT-50', 'One conversation per tenant and building', `${CHAT_CONV} INSERT INTO chat_conversations (building_id, tenant_id, last_exchange_at, updated_at) VALUES (1,4,now(),now())`, 'chat_conversations_tenant_id_building_id_key'],
+  ['CHAT-50', 'The same tenant may chat with another building', `${CHAT_CONV} INSERT INTO chat_conversations (building_id, tenant_id, last_exchange_at, updated_at) VALUES (2,4,now(),now())`, 'ok'],
+  ['CHAT-56', 'Deleting a conversation deletes its messages', `${CHAT_MSG} (900,'TEXT',4,'x',NULL); DELETE FROM chat_conversations WHERE id=900; DO $$ BEGIN IF (SELECT count(*) FROM chat_messages) <> 0 OR (SELECT count(*) FROM users WHERE id=4) <> 1 THEN RAISE EXCEPTION 'chat_cascade_failed'; END IF; END $$`, 'ok'],
+  ['CHAT-56', 'A building with a conversation cannot be deleted', `INSERT INTO chat_conversations (building_id, tenant_id, last_exchange_at, updated_at) VALUES (3,4,now(),now()); DELETE FROM buildings WHERE id=3`, 'chat_conversations_building_id_fkey'],
+  ['CHAT-57', 'A chat notification is stored', `INSERT INTO notifications (user_id, kind, title, link) VALUES (4,'CHAT_MESSAGE','Tin nhắn mới','/thue?chat=900')`, 'ok'],
+);
+
 let failed = 0;
 const rows = [];
 for (const [group, name, sql, expect] of cases) {

@@ -196,3 +196,11 @@ ALTER TABLE service_inquiries
     OR (status = 'CONTACTED' AND contacted_at IS NOT NULL AND completed_at IS NULL)
     OR (status = 'DONE' AND contacted_at IS NOT NULL AND completed_at IS NOT NULL AND completed_at >= contacted_at)
   );
+
+-- CHAT-51 (D-53): a TEXT message has a sender and a body or image; a SYSTEM message has neither sender nor image.
+ALTER TABLE chat_messages
+  ADD CONSTRAINT chat_messages_body_not_blank CHECK (body IS NULL OR length(btrim(body)) > 0),
+  ADD CONSTRAINT chat_messages_kind_shape CHECK (
+    (kind = 'TEXT' AND sender_id IS NOT NULL AND (body IS NOT NULL OR image_asset_id IS NOT NULL))
+    OR (kind = 'SYSTEM' AND sender_id IS NULL AND image_asset_id IS NULL AND body IS NOT NULL)
+  );

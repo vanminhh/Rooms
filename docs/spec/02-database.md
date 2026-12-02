@@ -6,7 +6,7 @@ Source files (verified): [schema.prisma](../../Source/backend/prisma/schema.pris
 
 - **DB-01** Primary key `id Int @default(autoincrement())` on every table (`audit_logs` uses BigInt). `contract_services` has composite PK `(contract_id, service_id)`; `settings` PK is `key`.
 - **DB-02** Tables and columns are snake_case in PostgreSQL (`@@map`/`@map`); Prisma fields are camelCase.
-- **DB-03** FKs default to `ON DELETE RESTRICT`. Only pure child data cascades: `sessions`, `password_reset_tokens`, `room_images`, `rate_tiers`, `invoice_lines`, `occupants`, `contract_services`, `notifications`.
+- **DB-03** FKs default to `ON DELETE RESTRICT`. Only pure child data cascades: `sessions`, `password_reset_tokens`, `room_images`, `rate_tiers`, `invoice_lines`, `occupants`, `contract_services`, `notifications`, `chat_messages`.
 - **DB-04** "Same building" is enforced with composite FKs: the child stores `building_id` and references `(id, building_id)` of the parent (`rooms`, `services`, `contracts` each have `@@unique([id, buildingId])`). Applies to `contracts→rooms`, `contract_services→contracts/services`, `vehicles→contracts/services`, `rate_plans→services`, `announcements→rooms`.
 - **DB-05** Money `Int` (đồng). Business dates `@db.Date`. Timestamps `@db.Timestamptz`.
 - **DB-06** Statuses are Postgres enums. Derived states (room status, overdue) are never stored.
@@ -40,6 +40,8 @@ Source files (verified): [schema.prisma](../../Source/backend/prisma/schema.pris
 | | `settlements` | Termination statement | UK contract_id; net = deposit − parts; final invoice iff net < 0 |
 | Messages | `announcements` | Staff announcements | room must be in building |
 | | `notifications` | Per-user inbox | 1 per (announcement, user) |
+| | `chat_conversations` | Tenant ↔ building staff chat (D-53) | UK (tenant_id, building_id); purged 90 days after `last_exchange_at` (CHAT-56, G-05 exception) |
+| | `chat_messages` | Messages of a chat conversation | cascade with conversation; TEXT ⇔ sender; TEXT needs body or image; SYSTEM has no image |
 | System | `settings` | Key/value config (no secrets) | |
 | | `audit_logs` | Who did what | |
 
@@ -65,6 +67,7 @@ The EX-1, EX-5 and EX-6 changes below are included in the owner-accepted Phase E
 | Google login (D-50) | `users` | `google_sub varchar(255) null` unique (`users_google_sub_key`) and `google_email varchar(255) null`; CHECK `users_google_pair` (both null or both set) and CHECK `users_google_sub_not_staff` (`google_sub IS NULL OR role IN ('GUEST','TENANT')`). No backfill. Ask the owner before creating and again before applying the migration | AUTH-17, AUTH-20 |
 
 QA-P5-02 (25/11/2026): 128/128 constraint scenarios passed on embedded PostgreSQL, including M1, M2 and M3. Dev concurrency results are tracked in the [M9 checklist](../phase-5-operations/p5-9-qa-checklist.md).
+| Phase 7 · CHAT-50 | `chat_conversations`, `chat_messages`, enum `NotificationKind` | New tables and enum `ChatMessageKind` (TEXT, SYSTEM); `NotificationKind` gets `CHAT_MESSAGE`; CHECKs in `constraints.sql`. Ask the owner before applying the migration; evidence in `docs/phase-7-manager-chat/PROGRESS.md` | CHAT-51, CHAT-56, D-53 |
 
 ## Enforced by DB (the BE still validates first and returns a friendly code)
 

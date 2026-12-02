@@ -205,3 +205,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Reuse the existing typed illustration translation key when adding public photo cards, and verify the key before starting the build (UI-21 services, 01/12/2026).
 - Do not emit `\n` or `\u00a0` through a heredoc into a JS template literal (it becomes a real newline/char); use the Edit tool. The FE test DOM has no `classList`/`className`, read `node.attributes.class` (CON-22, 01/12/2026).
 - When loopback sockets are denied, exercise Nest/Express through an in-process HTTP transport; mark IncomingMessage.complete before ending its stream so body-bearing requests are not treated as aborted (SVC-01/05).
+- `python` is not on PATH here; script with node. In `String.replace(a, b)` a string `b` turns `$$` into `$` (breaks SQL `DO $$`); pass a function or use split/join (CHAT-50, 02/12/2026).
