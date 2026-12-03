@@ -26,7 +26,7 @@ export function RoomCard({ room, ctaLabel, listing }: RoomCardProps): ReactEleme
         {photo}
         <div className="catalog-card-body">
           <h3>{title}</h3>
-          <p className="catalog-price">{formatMoney(room.price)} <small>{t('rooms.price.month')}</small></p>
+          <p className="catalog-price"><strong>{formatMoney(room.price)}</strong> <small>{t('rooms.price.month')}</small></p>
           <p className="catalog-address">{room.ward}, {room.district}</p>
           <div className="catalog-facts"><span>{room.areaM2.toLocaleString('vi-VN')} m²</span>
             <span>{t('room.floor')} {room.floor}</span>{listing.typeLabel && <span>{listing.typeLabel}</span>}</div>
@@ -48,7 +48,7 @@ export function RoomCard({ room, ctaLabel, listing }: RoomCardProps): ReactEleme
     <p>{room.buildingName}</p>
     <p>{room.ward}, {room.district}</p>
     <dl className="public-room-facts">
-      <div><dt>{t('room.rent')}</dt><dd>{formatMoney(room.price)}</dd></div>
+      <div><dt>{t('room.rent')}</dt><dd className="public-room-rent">{formatMoney(room.price)}</dd></div>
       <div><dt>{t('room.area')}</dt><dd>{room.areaM2.toLocaleString('vi-VN')} m²</dd></div>
       <div><dt>{t('room.floor')}</dt><dd>{room.floor}</dd></div>
     </dl>

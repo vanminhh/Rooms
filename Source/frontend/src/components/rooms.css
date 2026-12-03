@@ -10,6 +10,7 @@
   --rooms-gold-text: #775830; /* text only; --rooms-gold stays for lines and accents */
   --rooms-line: #ddd5c0;
   --rooms-error: #9b2c1f; /* form error text and invalid-field border; 6.8:1 on --rooms-sand */
+  --rooms-price-text: #c13525; /* rental emphasis; 5.06:1 on the current ivory surface */
   --rooms-radius-card: 14px;
   --rooms-radius-button: 999px;
   --rooms-radius-chip: 999px;

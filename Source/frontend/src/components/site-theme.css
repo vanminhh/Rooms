@@ -120,6 +120,24 @@
   .rooms-theme[data-rooms-ui] .workspace-header .workspace-search:is(:hover,:active,:focus-visible),
   .rooms-theme[data-rooms-ui] .workspace-header .notifications-bell > .rooms-button:is(:hover,:active,[aria-expanded="true"]) { color: var(--rooms-nav-feedback); }
   .rooms-theme[data-rooms-ui] .rooms-account-menu-toggle[aria-expanded="true"] .rooms-account-menu-person small { color: inherit; }
+  /* UI-22 / UI-23: give the advertised rent one consistent visual emphasis. */
+  .rooms-theme[data-rooms-ui] :is(
+    .public-booking-price > p strong,.public-fee-rent,.room-preview-price strong,
+    .home-vacancy-price strong,.home-building-facts strong,.catalog-price strong,
+    .public-room-rent,.public-booking-jump strong
+  ) { color: var(--rooms-price-text); font-variant-numeric: tabular-nums; }
+  .rooms-theme[data-rooms-ui] :is(.home-vacancy-price,.catalog-price,.public-room-rent,.public-booking-jump strong) {
+    width: fit-content;
+    max-width: 100%;
+    align-self: flex-start;
+    padding: .3em .55em;
+    border-radius: 4px;
+    background: var(--rooms-paper);
+    color: var(--rooms-muted);
+    overflow-wrap: anywhere;
+  }
+  .rooms-theme[data-rooms-ui] :is(.home-vacancy-price,.catalog-price) small { color: var(--rooms-muted); }
+  .rooms-theme[data-rooms-ui] :is(.public-room-rent,.public-booking-jump strong) { color: var(--rooms-price-text); }
 }
 @media screen and (hover: hover) and (pointer: fine) {
   .rooms-theme[data-rooms-ui] :is(.public-header,.workspace-header) :is(

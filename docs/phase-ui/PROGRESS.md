@@ -508,3 +508,17 @@ Không có đề nghị sửa thêm bắt buộc từ lượt rà soát này.
 - Final production build and whitespace results are appended after completion below.
 
 - Final production build exited 0 after every code/review fix: 1448 modules, 19.40 s, existing bundle-size advisory only. Generated main-ZKFBY0G1.css keeps the shared typography after the legacy functional layer (194354 after 92955). Final git diff --check exited 0. The 78-case focused run, visual limitation and unresolved UI-23 case above are the final verification status.
+
+
+## 2026-12-03 - public rent price emphasis (KIT-09, UI-22, UI-23)
+
+- Owner requested more obvious information hierarchy, especially a red advertised price on the supplied room-detail screenshot. Git was clean at task start.
+- Added the shared --rooms-price-text (#C13525) token in components/rooms.css. Screen rules in components/site-theme.css apply it to room-detail rent, the base-rent fee row, preview dialogs, catalog/generic room cards, homepage room/building prices and the mobile booking price. Sage/photo price areas receive an ivory backing; the monthly unit, deposit and utility amounts stay secondary. RoomCard.tsx wraps catalog rent in strong and identifies the generic rent amount without changing its data or formatter.
+- Red-to-ivory contrast calculated at 5.06:1 (#F7F5EF) and 5.21:1 (#FCF8EE). This is a numerical contrast check, not a browser screenshot check. Entry, print, staff/tenant financial amounts and header colors are outside the changed selectors. No dependency, schema or business-rule changes; no new business assumptions.
+- SEO audit: the current frontend index.html has a shared title and meta description; the inspected public source has no per-room canonical/JSON-LD or dynamic metadata. This checkpoint changes visual hierarchy and semantic strong markup, not technical SEO metadata, and claims no ranking benefit.
+- Files: Source/frontend/src/components/rooms.css, site-theme.css, features/public/RoomCard.tsx; docs/spec/31-ui-kit.md and this log.
+- Checks: npm run lint exited 0. node --test --test-force-exit --test-concurrency=1 tests/p2/display-currency.test.mjs tests/p2/ui-22-building-filter.test.mjs tests/p2/fe-p2-15-search.test.mjs passed 26/26, failed 0, skipped 0 (6982.8299 ms). Final build result is recorded below.
+- Manual review: refresh /phong and a room detail, open the room preview, compare the homepage room/building price cards, and check the narrow-screen booking bar. Confirm that only advertised rent is red, its unit is quieter, it remains readable on sage/photos, VND/USD displays still agree, and long amounts wrap within the price area. Direct browser verification is still unavailable in this session.
+- Suggested commit: style(public): emphasise advertised room rent (KIT-09, UI-22, UI-23). Owner verifies and commits; no commit or push was made.
+
+- Final build exited 0: 1448 modules, 17.91 s; existing bundle-size advisory only. Final git diff --check exited 0.
