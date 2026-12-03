@@ -766,8 +766,36 @@ test('ROOM-09: a 409 CONFLICT_STATE on lock (open contract) keeps the dialog ope
 })
 
 // ======================================================================================
-// RoomInspector — "Đề xuất giá" opens RoomPriceDialog (CP-2, PRC-07/10, [ASSUMPTION FE8B-13])
+// RoomInspector — room members (ROOM-11, CON-13) and price proposals (PRC-07/10)
 // ======================================================================================
+
+test('ROOM-11/CON-13: the room inspector opens the roster and the add-member form for its current contract', async () => {
+  const occupantsPath = '/contracts/31/occupants'
+  const calls = fakeFetch([{ prefix: occupantsPath, method: 'GET', handler: () => ok([{
+    id: 5, fullName: 'Nguyễn An', phone: null, isSigner: true, moveInDate: '2026-11-01', moveOutDate: null,
+    idNumberLast4: null, hasIdFront: false, hasIdBack: false,
+  }]) }])
+  const room = baseRoomGridItem({ status: 'Đang thuê', occupancy: {
+    contractId: 31, contractStatus: 'ACTIVE', signerName: 'Nguyễn An', signerPhone: null, occupantCount: 1,
+  } })
+  const app = await mount(withAuthedRouter(React.createElement(RoomInspector, { room })))
+  try {
+    assert.equal(calls.some(call => call.url.includes('/occupants')), false)
+    const opener = buttonByText(app.container, 'Xem / thêm thành viên (1/2)')
+    assert.ok(opener)
+    dispatch(app.container, opener, 'click')
+    const roster = () => find(app.container, n => n.tagName === 'DIALOG' && n.textContent.includes('Nguyễn An'))[0]
+    for (let tries = 0; tries < 100 && !roster(); tries++) await wait(10)
+    const dialog = roster()
+    assert.ok(dialog)
+    assert.ok(dialog.textContent.includes('Thành viên phòng · Phòng A101'))
+    assert.ok(byName(dialog, 'fullName'))
+    assert.ok(buttonByText(dialog, 'Thêm người ở cùng'))
+    assert.equal(calls.filter(call => call.url === `/api/v1${occupantsPath}` && call.method === 'GET').length, 1)
+  } finally {
+    await app.stop()
+  }
+})
 
 test('PRC-10: "Đề xuất giá" renders as a <button> (not a link) when there is no pending proposal; clicking it opens the dialog', async () => {
   const app = await mount(withAuthedRouter(React.createElement(RoomInspector, { room: baseRoomGridItem({ pendingProposal: null }) })))

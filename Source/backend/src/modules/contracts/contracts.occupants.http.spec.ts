@@ -2,7 +2,7 @@ import type { INestApplication, LoggerService } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Role } from '@prisma/client';
 import { createDecipheriv, createHash } from 'node:crypto';
-import request from 'supertest';
+import { inProcessHttp } from '../../../test/fixtures/in-process-http.js';
 import { configureApp } from '../../app.setup.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { TokenService } from '../auth/token.service.js';
@@ -46,11 +46,11 @@ function initialState() {
     users: new Map([...roles].map(([id, role]) => [id, { id, role, isActive: true, mustChangePassword: false,
       passwordHash: `test-only-occupant-hash-${id}`, fullName: `Fixture ${id}`, phone: `090000000${id}`, email: null }])),
     buildings: new Map<number, any>([
-      [7, { id: 7, managerId: 2, isActive: true, waterMode: 'PER_PERSON', code: 'CG01', name: 'Building A' }],
+      [7, { id: 7, managerId: 2, isActive: true, waterMode: 'PER_PERSON', code: 'CG01', name: 'Building A', address: '10 Phố Mẫu' }],
       [8, { id: 8, managerId: 6, isActive: true, waterMode: 'PER_M3', code: 'DD01', name: 'Building B' }],
     ]),
     rooms: new Map<number, any>([
-      [30, { id: 30, buildingId: 7, code: 'P301', maxOccupants: 3, price: 2_500_000, isActive: true }],
+      [30, { id: 30, buildingId: 7, code: 'P301', floor: 3, areaM2: '24.5', maxOccupants: 3, price: 2_500_000, isActive: true }],
       [31, { id: 31, buildingId: 8, code: 'P101', maxOccupants: 2, price: 2_500_000, isActive: true }],
     ]),
     contracts: new Map<number, any>([
@@ -64,6 +64,7 @@ function initialState() {
     ]),
     occupants: [occupant(), occupant({ id: 91, contractId: 43, fullName: 'Other signer', idNumberLast4: '1111' })],
     audits: [] as any[],
+    notices: [] as any[],
   };
 }
 
@@ -149,7 +150,8 @@ describe('BE-P3-23/24 / CON-13/15/16 / DB-B6/B9: occupants over HTTP', () => {
   };
   const db: any = {
     user: { findUnique: vi.fn(async ({ where, select }: any) => project(state.users.get(where.id) ?? null, select)) },
-    building: { findMany: vi.fn(async ({ where, select }: any) => [...state.buildings.values()].filter(row => matches(row, where)).map(row => project(row, select))) },
+    building: { findMany: vi.fn(async ({ where, select }: any) => [...state.buildings.values()].filter(row => matches(row, where))
+      .map(row => project({ ...row, manager: state.users.get(row.managerId) }, select))) },
     room: { findUnique: vi.fn(async ({ where, select }: any) => project(state.rooms.get(where.id) ?? null, select)) },
     contract: { findUnique: vi.fn(lookupContract), findFirst: vi.fn(lookupContract), findUniqueOrThrow: vi.fn(async (args: any) => {
       const row = await lookupContract(args); if (!row) throw new Error('Fixture contract not found'); return row;
@@ -174,6 +176,8 @@ describe('BE-P3-23/24 / CON-13/15/16 / DB-B6/B9: occupants over HTTP', () => {
       }),
     },
     setting: { findUnique: vi.fn(async () => null) },
+    service: { findMany: vi.fn(async () => []) },
+    notification: { create: vi.fn(async ({ data }: any) => { state.notices.push(structuredClone(data)); return data; }) },
     auditLog: { create: vi.fn(async ({ data }: any) => {
       state.audits.push(structuredClone(data));
       if (failAudit) throw new Error('BE-P3-23 simulated failure after audit insert');
@@ -218,8 +222,8 @@ describe('BE-P3-23/24 / CON-13/15/16 / DB-B6/B9: occupants over HTTP', () => {
 
   async function api(method: 'get' | 'post' | 'patch', path: string, actor = 2, body?: unknown, lang = 'vi') {
     const token = await app.get(TokenService).signAccessToken({ id: actor, role: roles.get(actor)! });
-    const call = request(app.getHttpServer())[method](`/api/v1${path}`).set('Authorization', `Bearer ${token}`).set('Accept-Language', lang);
-    return body === undefined ? call : call.send(body as object);
+    const result = await inProcessHttp(app, method.toUpperCase(), `/api/v1${path}`, body, { Authorization: `Bearer ${token}`, 'Accept-Language': lang });
+    return { ...result, body: result.body as any };
   }
   const path = '/contracts/42/occupants';
   const add = (body: unknown = BODY, actor = 2) => api('post', actor === 3 || actor === 4 ? '/me/contracts/42/occupants' : path, actor, body);
@@ -325,7 +329,7 @@ describe('BE-P3-23/24 / CON-13/15/16 / DB-B6/B9: occupants over HTTP', () => {
     });
 
     it('AUTH-01/CON-16: anonymous requests receive 401 without reading photos or auditing a view', async () => {
-      const result = await request(app.getHttpServer()).get(`/api/v1${photoPath}`);
+      const result = await inProcessHttp(app, 'GET', `/api/v1${photoPath}`);
       expect(result.status).toBe(401); expect(db.occupant.findFirst).not.toHaveBeenCalled(); expect(state.audits).toHaveLength(0);
     });
 
@@ -450,11 +454,18 @@ describe('BE-P3-23/24 / CON-13/15/16 / DB-B6/B9: occupants over HTTP', () => {
     expect(state.buildings.get(7).waterMode).toBe('PER_PERSON'); expect(mailer.send).not.toHaveBeenCalled();
     privateOutput(result.body); privateOutput(state.audits);
   });
-  it('CON-15 owner 20/11: owning tenant directly adds a roommate without CCCD or approval', async () => {
+  it('CON-15/NOTI-11: owning tenant directly adds a roommate and notifies the responsible building manager', async () => {
     const result = await add(BODY, 3); expect(result.status).toBe(201);
     expect(result.body.data).toMatchObject({ fullName: BODY.fullName, isSigner: false, idNumberLast4: null });
     expect(state.audits).toHaveLength(1); expect(state.audits[0].actorId).toBe(3);
     expect(state.occupants.filter(row => row.contractId === 42)).toHaveLength(2);
+    expect(state.notices).toEqual([{ userId: 2, kind: 'REQUEST_UPDATED', title: 'Thêm người ở cùng · Phòng P301', body: 'Hợp đồng HD000042', link: '/ql/hop-dong/42' }]);
+  });
+  it('CON-15/NOTI-11: rejecting a roommate above capacity writes no notification or record', async () => {
+    state.rooms.get(30).maxOccupants = 1;
+    const before = structuredClone(state);
+    expect((await add(BODY, 3)).status).toBe(409);
+    expect(state).toEqual(before);
   });
   it('CON-04/13: supplied CCCD is encrypted and only last4 reaches staff response', async () => {
     const result = await add({ ...BODY, idNumber: ID_NUMBER }); expect(result.status).toBe(201);
@@ -470,6 +481,8 @@ describe('BE-P3-23/24 / CON-13/15/16 / DB-B6/B9: occupants over HTTP', () => {
     const result = await add({ ...BODY, idNumber: ID_NUMBER }, 3); expect(result.status).toBe(201);
     expect(result.body.data.idNumberLast4).toBeNull(); privateOutput(result.body);
     const detail = await api('get', '/me/contracts/42', 3); expect(detail.status).toBe(200);
+    expect(detail.body.data.room).toEqual({ id: 30, code: 'P301', floor: 3, areaM2: 24.5, maxOccupants: 3 });
+    expect(detail.body.data.building.address).toBe('10 Phố Mẫu');
     expect(detail.body.data.occupants.find((value: any) => value.id === result.body.data.id).idNumberLast4).toBeNull();
     privateOutput(detail.body);
   });
@@ -615,7 +628,7 @@ describe('BE-P3-23/24 / CON-13/15/16 / DB-B6/B9: occupants over HTTP', () => {
   it('AUTH-01: missing credentials cannot read or write', async () => {
     for (const method of ['get', 'post', 'patch'] as const) {
       const target = method === 'patch' ? `${path}/90` : path;
-      expect((await request(app.getHttpServer())[method](`/api/v1${target}`).send(BODY)).status).toBe(401);
+      expect((await inProcessHttp(app, method.toUpperCase(), `/api/v1${target}`, BODY)).status).toBe(401);
     }
   });
   it.each([

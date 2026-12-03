@@ -3,7 +3,7 @@ import { buildingIdQuery } from '../buildings/api'
 import type {
   CancelContractInput, CancelContractResult, CancelPreview, ContractAsset, ContractDetail, ContractListQuery,
   ContractPrintData, ContractSummary, CreateContractInput, CreateOccupantInput, CreateVehicleInput,
-  MoveInInput, MoveInResult, OccupantChanges, OccupantView, PaymentMethod, PaymentReceipt, RecordDepositInput, SettlementInput, SettlementView,
+  MoveInInput, MoveInResult, OccupantChanges, OccupantView, PaymentMethod, PaymentReceipt, RecordDepositInput, RegisterVehicleInput, SettlementInput, SettlementView,
   SelectedContractService, SignContractResult, SignedDocument, VehicleChanges, VehicleLookupQuery,
   VehicleLookupView, VehicleView,
 } from './types'
@@ -106,6 +106,10 @@ export const listContractVehicles = (id: number) => apiRequest<VehicleView[]>(`/
 export const createContractVehicle = (id: number, input: CreateVehicleInput) =>
   apiRequest<VehicleView>(`/contracts/${id}/vehicles`, { method: 'POST', body: {
     plate: input.plate, type: input.type, serviceId: input.serviceId, registeredAt: input.registeredAt,
+  } })
+export const registerMyVehicle = (id: number, input: RegisterVehicleInput) =>
+  apiRequest<VehicleView>(`/me/contracts/${id}/vehicles`, { method: 'POST', body: {
+    plate: input.plate, type: input.type, serviceId: input.serviceId,
   } })
 export const updateContractVehicle = (id: number, vid: number, input: VehicleChanges) =>
   apiRequest<VehicleView>(`/contracts/${id}/vehicles/${vid}`, { method: 'PATCH', body: {

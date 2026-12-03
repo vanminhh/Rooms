@@ -96,7 +96,9 @@ export interface SettlementView {
 }
 
 export interface ContractDetail extends ContractSummary {
-  parkingServices?: { id: number; name: string }[]
+  room: ContractSummary['room'] & { floor?: number; areaM2?: number; maxOccupants?: number }
+  building: ContractSummary['building'] & { address?: string }
+  parkingServices?: ParkingOption[]
   previousContractId?: number | null
   nextContractId?: number | null
   renewalStartDate?: string | null
@@ -164,6 +166,8 @@ export interface VehicleChanges {
   removedAt?: string
 }
 export interface CreateVehicleInput { plate: string; type: VehicleType; serviceId: number; registeredAt?: string }
+export type RegisterVehicleInput = Omit<CreateVehicleInput, 'registeredAt'>
+export interface ParkingOption { id: number; name: string; unitPrice: number | null }
 export interface VehicleLookupQuery { plate?: string; isActive?: boolean; page?: number; limit?: number }
 
 export interface MoveInInput {

@@ -6,6 +6,7 @@ const { TenantHomePage } = source('pages/tenant/TenantHomePage.tsx')
 const { TenantContractsPage } = source('pages/tenant/TenantContractsPage.tsx')
 const { TenantContractDetailPage } = source('pages/tenant/TenantContractDetailPage.tsx')
 const { TenantContractPrintPage } = source('pages/tenant/TenantContractPrintPage.tsx')
+const { TenantLayout } = source('layouts/TenantLayout.tsx')
 const tenant = { id: 15, role: 'TENANT', fullName: 'Test signer', buildings: [] }
 const mount = (Page, options) => mountContractPage(Page, { user: tenant, ...options })
 
@@ -56,7 +57,7 @@ test('FE-P3-12/API-02: own list separates current/past and uses server paginatio
   } finally { await app.stop() }
 })
 
-test('FE-P3-12/CON-16: tenant detail masks roommates, keeps vehicles read-only, fetches scan only on click', async () => {
+test('FE-P3-12/CON-16: tenant detail masks roommates, restricts editing existing vehicles and fetches scan only on click', async () => {
   const data = detailFixture({ occupants: [...detailFixture().occupants, { ...detailFixture().occupants[0], id: 52, isSigner: false, fullName: 'Roommate', idNumberLast4: '1122' }],
     vehicles: [{ id: 61, plate: '29A12345', type: 'MOTORBIKE', serviceId: 6, registeredAt: '2027-01-31', removedAt: null, isActive: true }] })
   const app = await mount(TenantContractDetailPage, { path: '/thue/hop-dong/31', routePath: '/thue/hop-dong/:id', language: 'en', rules: [
@@ -82,13 +83,19 @@ test('FE-P3-12/CON-13/15: tenant adds a roommate with no ID/photos and clears se
     { prefix: '/me/contracts/31', method: 'GET', handler: () => ok(detailFixture()) },
   ] })
   try {
-    await until(() => byName(app.container, 'fullName'), 'roommate form')
+    await until(() => buttonByText(app.container, 'Add roommate'), 'roommate action')
+    assert.equal(byName(app.container, 'fullName'), undefined)
+    dispatch(app.container, buttonByText(app.container, 'Add roommate'), 'click')
+    await until(() => byName(app.container, 'fullName'), 'roommate dialog')
     fill(app.container, byName(app.container, 'fullName'), 'New roommate')
     fill(app.container, byName(app.container, 'moveInDate'), '2027-02-01')
     dispatch(app.container, formFor(app.container, 'fullName'), 'submit')
     await until(() => app.container.textContent.includes('Roommate added.'), 'saved')
     const body = JSON.parse(app.calls.find(c => c.method === 'POST').body)
     assert.deepEqual(body, { fullName: 'New roommate', phone: null, dateOfBirth: null, moveInDate: '2027-02-01' })
+    assert.equal(byName(app.container, 'fullName'), undefined)
+    dispatch(app.container, buttonByText(app.container, 'Add roommate'), 'click')
+    await until(() => byName(app.container, 'fullName'), 'reopened dialog')
     assert.equal(byName(app.container, 'fullName').value, '')
     assert.equal(byName(app.container, 'idNumber').value, '')
     assert.equal(app.calls.some(c => c.url.includes('/requests') || c.url.includes('/files/sign')), false)
@@ -97,7 +104,11 @@ test('FE-P3-12/CON-13/15: tenant adds a roommate with no ID/photos and clears se
 
 for (const status of ['ENDED', 'CANCELLED']) test(`FE-P3-12/CON-13/15: ${status} detail has no roommate mutation form`, async () => {
   const app = await mount(TenantContractDetailPage, { path: '/thue/hop-dong/31', routePath: '/thue/hop-dong/:id', rules: [{ prefix: '/me/contracts/31', handler: () => ok(detailFixture({ status })) }] })
-  try { await until(() => app.container.textContent.includes('HD000031'), 'history'); assert.equal(byName(app.container, 'fullName'), undefined) }
+  try {
+    await until(() => app.container.textContent.includes('HD000031'), 'history')
+    assert.equal(buttonByText(app.container, 'Thêm người ở cùng'), undefined)
+    assert.equal(buttonByText(app.container, 'Đăng ký gửi xe'), undefined)
+  }
   finally { await app.stop() }
 })
 
@@ -122,7 +133,9 @@ test('FE-P3-13/LOC-01/CON-22: English print controls retain Vietnamese contract 
 test('FE-P3-12/UI-12: switching locale translates roommate client errors without clearing input values', async () => {
   const app = await mount(TenantContractDetailPage, { path: '/thue/hop-dong/31', routePath: '/thue/hop-dong/:id', rules: [{ prefix: '/me/contracts/31', handler: () => ok(detailFixture()) }] })
   try {
-    await until(() => byName(app.container, 'idNumber'), 'form')
+    await until(() => buttonByText(app.container, 'Thêm người ở cùng'), 'roommate action')
+    dispatch(app.container, buttonByText(app.container, 'Thêm người ở cùng'), 'click')
+    await until(() => byName(app.container, 'idNumber'), 'roommate dialog')
     fill(app.container, byName(app.container, 'fullName'), 'Roommate name')
     fill(app.container, byName(app.container, 'idNumber'), '123')
     dispatch(app.container, formFor(app.container, 'fullName'), 'submit')
@@ -132,5 +145,59 @@ test('FE-P3-12/UI-12: switching locale translates roommate client errors without
     assert.equal(byName(app.container, 'idNumber').value, '123')
     assert.equal(byName(app.container, 'fullName').value, 'Roommate name')
     assert.equal(app.calls.some(c => c.method === 'POST'), false)
+  } finally { await app.stop() }
+})
+
+test('CON-14/15, ROOM-11, BIL-07: the overview exposes room facts and registers a vehicle directly for the selected contract', async () => {
+  const detail = detailFixture({
+    status: 'ACTIVE', room: { id: 8, code: 'P101', floor: 1, areaM2: 24.5, maxOccupants: 2 },
+    building: { id: 2, code: 'B2', name: 'Tòa B2', address: '10 Phố Mẫu' },
+    parkingServices: [{ id: 13, name: 'Gửi xe máy', unitPrice: 100_000 }],
+  })
+  const app = await mount(TenantHomePage, { path: '/thue', rules: [
+    { prefix: '/me/contracts/31/vehicles', method: 'POST', handler: () => ok({ id: 62 }) },
+    { prefix: '/me/contracts/31', method: 'GET', handler: () => ok(detail) },
+    { prefix: '/me/contracts?', handler: () => ok([detail], { page: 1, limit: 100, total: 1 }) },
+  ] })
+  try {
+    await until(() => buttonByText(app.container, 'Đăng ký gửi xe'), 'parking action')
+    const roomInfo = find(app.container, node => node.getAttribute('aria-label') === 'Thông tin phòng')[0]
+    for (const label of ['Mã phòng', 'P101', 'Tầng', '24,5 m²', 'Số người tối đa', '10 Phố Mẫu']) {
+      assert.ok(roomInfo.textContent.includes(label), label)
+    }
+    dispatch(app.container, buttonByText(app.container, 'Đăng ký gửi xe'), 'click')
+    await until(() => byName(app.container, 'plate'), 'parking dialog')
+    assert.match(app.container.textContent, /Gửi xe máy · 100\.000 đ\/xe\/tháng/)
+    fill(app.container, byName(app.container, 'plate'), ' 30 f-234.56 ')
+    selectOption(app.container, byName(app.container, 'serviceId'), '13')
+    dispatch(app.container, formFor(app.container, 'plate'), 'submit')
+    await until(() => app.container.textContent.includes('Đã lưu đăng ký gửi xe và báo quản lý tòa.'), 'registration saved')
+    const writes = app.calls.filter(call => call.method === 'POST')
+    assert.deepEqual(writes.map(call => [call.url, JSON.parse(call.body)]), [
+      ['/api/v1/me/contracts/31/vehicles', { plate: '30F-234.56', type: 'MOTORBIKE', serviceId: 13 }],
+    ])
+    assert.equal(byName(app.container, 'plate'), undefined)
+  } finally { await app.stop() }
+})
+
+test('NOTI-01/11: the tenant header groups the unread bell with the account and clears its badge after marking read', async () => {
+  let unread = 2
+  const app = await mount(TenantLayout, { path: '/thue', rules: [
+    { prefix: '/me/notifications/read-all', method: 'POST', handler: () => { unread = 0; return ok({ updated: 2 }) } },
+    { prefix: '/me/notifications?', handler: () => ok([], { page: 1, limit: 10, total: 0, unreadCount: unread }) },
+  ] })
+  try {
+    const bell = () => find(app.container, node => (node.getAttribute('class') ?? '').includes('notifications-toggle'))[0]
+    await until(() => bell()?.getAttribute('aria-label') === 'Thông báo, 2 thông báo chưa đọc', 'unread count')
+    const tools = find(app.container, node => node.getAttribute('class') === 'tenant-header-utilities')[0]
+    assert.ok(find(tools, node => node === bell()).length)
+    assert.ok(find(tools, node => (node.getAttribute('class') ?? '').includes('rooms-account-menu-toggle')).length)
+    assert.equal(find(app.container, node => node.getAttribute('href') === '/thue/thong-bao').length, 0)
+    dispatch(app.container, bell(), 'click')
+    await until(() => buttonByText(app.container, 'Đánh dấu đã đọc hết'), 'open tenant inbox')
+    assert.ok(find(app.container, node => node.getAttribute('href') === '/thue/thong-bao').length)
+    dispatch(app.container, buttonByText(app.container, 'Đánh dấu đã đọc hết'), 'click')
+    await until(() => bell()?.getAttribute('aria-label') === 'Thông báo', 'clear count')
+    assert.equal(find(app.container, node => node.getAttribute('class') === 'notifications-dot').length, 0)
   } finally { await app.stop() }
 })

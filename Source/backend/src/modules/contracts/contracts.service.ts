@@ -25,6 +25,7 @@ import type { CreateContractDto } from './dto/create-contract.dto.js';
 import type { SignContractDto } from './dto/sign-contract.dto.js';
 import type { RenewContractDto } from './dto/renew-contract.dto.js';
 import { DEPOSIT_INVOICE_SELECT, depositInvoiceView } from './deposit-invoice.js';
+import { parkingOptionWhere, parkingPeriodStart, parkingRateWhere } from './parking-registration.js';
 
 const CONTRACT_SUMMARY = {
   id: true, code: true, status: true, startDate: true, endDate: true, termMonths: true, rent: true, deposit: true,
@@ -196,15 +197,33 @@ export class ContractsService {
   async getMine(actor: AuthUser, id: number) {
     if (actor.role !== 'TENANT') throw new ForbiddenException(ErrorCode.FORBIDDEN);
     const contract = await this.prisma.contract.findFirst({ where: { id, tenantId: actor.id }, select: {
-      ...CONTRACT_DETAIL, building: { select: { ...CONTRACT_SUMMARY.building.select,
-        services: { where: { unit: 'VEHICLE', isActive: true }, select: { id: true, name: true }, orderBy: { id: 'asc' } },
-      } },
+      ...CONTRACT_DETAIL,
+      room: { select: { ...CONTRACT_SUMMARY.room.select, floor: true, areaM2: true, maxOccupants: true } },
+      building: { select: { ...CONTRACT_SUMMARY.building.select, address: true } },
     } });
     if (!contract) throw new NotFoundException(ErrorCode.NOT_FOUND);
-    const detail = await this.contractDetail(contract);
-    return { ...detail, building: { id: contract.building.id, code: contract.building.code, name: contract.building.name }, parkingServices: contract.building.services ?? [], occupants: detail.occupants.map(occupant => ({
-      ...occupant, idNumberLast4: occupant.isSigner ? occupant.idNumberLast4 : null,
-    })) };
+    const periodStart = parkingPeriodStart(contract, todayHanoi());
+    const [detail, options] = await Promise.all([
+      this.contractDetail(contract),
+      periodStart ? this.prisma.service.findMany({
+        where: parkingOptionWhere(contract.building.id, periodStart),
+        orderBy: { id: 'asc' },
+        select: { id: true, name: true, ratePlans: {
+          where: parkingRateWhere(periodStart),
+          orderBy: [{ effectiveFrom: 'desc' }, { reviewedAt: 'desc' }, { id: 'desc' }],
+          take: 1, select: { tiers: { where: { tierNo: 1 }, select: { unitPrice: true } } },
+        } },
+      }) : [],
+    ]);
+    return {
+      ...detail,
+      room: { ...contract.room, areaM2: Number(contract.room.areaM2) },
+      building: contract.building,
+      parkingServices: options.map(({ id, name, ratePlans }) => ({
+        id, name, unitPrice: ratePlans[0]?.tiers[0]?.unitPrice ?? null,
+      })),
+      occupants: detail.occupants.map(occupant => ({ ...occupant, idNumberLast4: occupant.isSigner ? occupant.idNumberLast4 : null })),
+    };
   }
 
   private async contractDetail(contract: Prisma.ContractGetPayload<{ select: typeof CONTRACT_DETAIL }>) {

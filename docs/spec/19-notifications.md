@@ -5,6 +5,7 @@ Modules: `notifications`, `mailer`. Tables: `announcements`, `notifications`.
 ## In-app inbox
 
 - **NOTI-01** Every tenant has one inbox (`notifications`) that holds both staff announcements and system events. FE shows unread count; tapping opens `link`. The link's page checks the reader's rights itself. Guests have no inbox (owner 12/11/2026, D-34).
+  - Owner 03/12/2026: the tenant header shows a bell next to the account menu and a red badge when there are unread items. The dropdown can mark items read and links to the full inbox.
 - **NOTI-11** Staff inbox (owner 22/11/2026, Q-P4-18): Boss and managers also have an inbox in the web staff app, like a social-network bell: a red dot with the unread count on the bell icon, a dropdown list, read items dimmed but kept and still openable. In-app and email are separate channels: reading the email does not mark the in-app item read. No push; items are seen after login. Events: contract expiring in 30 or 7 days, invoice overdue (day 1, 4, 7, …), payment received (to the building's current active manager, Boss for buildings without one, SCOPE-04), late readings 2nd→10th (Boss, with the NOTI-10 email). Backend in P4-3, bell in P4-7.
 - **NOTI-02** Announcement scope: one room (`room_id` + its `building_id`), one building, or all buildings (`building_id` null, Boss only). Managers only within scope.
 - **NOTI-03** Sending an announcement inserts one `notifications` row per tenant with an ACTIVE contract in scope (unique per announcement and user). Staff see "đã đọc / tổng".
@@ -16,6 +17,7 @@ Modules: `notifications`, `mailer`. Tables: `announcements`, `notifications`.
 | Invoice overdue | `INVOICE_OVERDUE` | "Hóa đơn TT{id} đã quá hạn {n} ngày" | `/thue/hoa-don/{id}` |
 | Contract expiring | `CONTRACT_EXPIRING` | "Hợp đồng {code} hết hạn ngày {end_date}" | `/thue/hop-dong/{id}` |
 | Request updated | `REQUEST_UPDATED` | "Yêu cầu “{title}”: {status}" | `/thue/yeu-cau/{id}` |
+| Tenant adds a roommate or registers a vehicle | `REQUEST_UPDATED` | "Thêm người ở cùng · Phòng {room}" or "Đăng ký gửi xe mới · Phòng {room}" | `/ql/hop-dong/{id}` (current building manager or Boss, CON-15) |
 | Announcement | `ANNOUNCEMENT` | announcement title | `/thue/thong-bao` |
 | Manager chat message (merged per conversation while unread, CHAT-57) | `CHAT_MESSAGE` | "Tin nhắn mới từ quản lý tòa {building}" | `/thue?chat={conversationId}` |
 

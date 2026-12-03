@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Role } from '@prisma/client';
-import request from 'supertest';
+import { inProcessHttp } from '../../../test/fixtures/in-process-http.js';
 import { configureApp } from '../../app.setup.js';
 import { PENDING_TENANT_PASSWORD_HASH, verifyPassword } from '../../common/crypto/password.js';
 import { todayHanoi } from '../../common/date/today.js';
@@ -47,6 +47,7 @@ describe('BE-P3-13..15: staff signing through HTTP', () => {
       update: vi.fn(async ({ data }: any) => Object.assign(state.tenant, data)),
     },
     building: { findMany: vi.fn(async ({ where }: any) => where.managerId === 2 ? [{ id: 7 }] : []) },
+    service: { findMany: vi.fn(async () => []) },
     contract: {
       count: vi.fn(async ({ where }: any) => where.tenantId === 15 ? 1 : 0),
       findMany: vi.fn(async ({ where, select }: any) => where.tenantId === 15 ? [await db.contract.findUnique({ where: { id: 42 }, select })] : []),
@@ -104,7 +105,11 @@ describe('BE-P3-13..15: staff signing through HTTP', () => {
 
   async function token(id = 2) { return `Bearer ${await app.get(TokenService).signAccessToken({ id, role: roles.get(id)! })}`; }
   async function sign(id = 2, body: unknown = scan) {
-    return request(app.getHttpServer()).post('/api/v1/contracts/42/sign').set('Authorization', await token(id)).send(body);
+    return api('POST', '/contracts/42/sign', id, body);
+  }
+  async function api(method: string, path: string, actor?: number, body?: unknown) {
+    const result = await inProcessHttp(app, method, `/api/v1${path}`, body, { Authorization: await token(actor) });
+    return { ...result, body: result.body as any };
   }
 
   it('CON-06..09/BIL-10/A-02: activates a new signer, creates one deposit and returns a ten-character password once', async () => {
@@ -132,12 +137,12 @@ describe('BE-P3-13..15: staff signing through HTTP', () => {
     expect(repeat.status).toBe(409);
     expect(repeat.body.error.code).toBe('CONFLICT_STATE');
     expect(fetchMetadata).toHaveBeenCalledOnce();
-    const detail = await request(app.getHttpServer()).get('/api/v1/contracts/42').set('Authorization', await token());
+    const detail = await api('GET', '/contracts/42');
     expect(detail.status).toBe(200);
     expect(detail.body.data.depositInvoice).toEqual(deposit);
     expect(detail.body.data).not.toHaveProperty('temporaryPassword');
     expect(detail.body.data).not.toHaveProperty('signedScanAssetId');
-    const requiresChange = await request(app.getHttpServer()).get('/api/v1/me/contracts').set('Authorization', await token(15));
+    const requiresChange = await api('GET', '/me/contracts', 15);
     expect(requiresChange.status).toBe(403);
     expect(requiresChange.body.error.code).toBe('PASSWORD_CHANGE_REQUIRED');
   });
@@ -167,7 +172,7 @@ describe('BE-P3-13..15: staff signing through HTTP', () => {
     fetchMetadata.mockImplementation(async (url: string) => new Response(JSON.stringify(
       url.endsWith(secondScan.assetId) ? { ...metadata(), asset_id: secondScan.assetId, public_id: secondScan.publicId, asset_folder: 'contracts/7/43' } : metadata(),
     )));
-    const other = request(app.getHttpServer()).post('/api/v1/contracts/43/sign').set('Authorization', await token()).send(secondScan);
+    const other = api('POST', '/contracts/43/sign', undefined, secondScan);
     const responses = await Promise.all([sign(), other]);
     expect(responses.map(response => response.status)).toEqual([201, 201]);
     const passwords = responses.flatMap(response => response.body.data.temporaryPassword ? [response.body.data.temporaryPassword] : []);
@@ -182,7 +187,7 @@ describe('BE-P3-13..15: staff signing through HTTP', () => {
     state.tenant.mustChangePassword = false;
     state.tenant.passwordHash = 'existing-password-hash';
     expect((await sign()).status).toBe(201);
-    const getMine = (id: number) => token(id).then(auth => request(app.getHttpServer()).get('/api/v1/me/contracts/42').set('Authorization', auth));
+    const getMine = (id: number) => api('GET', '/me/contracts/42', id);
     const own = await getMine(15);
     expect(own.status).toBe(200);
     expect(own.headers['cache-control']).toBe('no-store');
@@ -190,7 +195,7 @@ describe('BE-P3-13..15: staff signing through HTTP', () => {
     expect(db.contract.findFirst.mock.calls[0][0].where).toEqual({ id: 42, tenantId: 15 });
     expect((await getMine(3)).status).toBe(404);
     expect((await getMine(4)).status).toBe(403);
-    const list = await request(app.getHttpServer()).get('/api/v1/me/contracts?page=1&limit=20').set('Authorization', await token(15));
+    const list = await api('GET', '/me/contracts?page=1&limit=20', 15);
     expect(list.status).toBe(200);
     expect(list.body.meta).toEqual({ page: 1, limit: 20, total: 1 });
     expect(db.contract.count.mock.calls[0][0].where).toEqual({ tenantId: 15 });

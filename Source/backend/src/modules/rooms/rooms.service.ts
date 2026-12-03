@@ -37,6 +37,7 @@ const ROOM_GRID_INCLUDE = {
   contracts: {
     where: { status: { in: ['HOLD', 'ACTIVE'] } },
     select: {
+      id: true,
       status: true,
       occupants: { select: { fullName: true, phone: true, isSigner: true, moveOutDate: true } },
     },
@@ -415,6 +416,7 @@ export class RoomsService {
     const occupants = contract.occupants ?? [];
     const signer = occupants.find((o) => o.isSigner);
     return {
+      contractId: contract.id,
       contractStatus: contract.status === 'ACTIVE' ? 'ACTIVE' : 'HOLD',
       signerName: signer?.fullName ?? null,
       signerPhone: signer?.phone ?? null,

@@ -32,6 +32,9 @@
 .rooms-theme .staff-room-facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--rooms-line); font-size: var(--rooms-copy-small, 12px); }
 .rooms-theme .staff-room-facts dt { font-weight: 500; }
 .rooms-theme .staff-room-facts dd { margin: 0; text-align: right; font-weight: 600; }
+.rooms-theme .staff-room-members { display: grid; gap: 8px; justify-items: start; }
+.rooms-theme .staff-room-members h4 { margin: 0; font-size: var(--rooms-type-control); font-weight: 600; }
+.rooms-theme .staff-room-members > .rooms-button { max-width: 100%; text-align: start; white-space: normal; }
 .rooms-theme .staff-room-notice { display: grid; gap: 10px; padding: 14px 16px; border-left: 2px solid var(--rooms-gold); background: var(--rooms-sand); font-size: var(--rooms-copy-small, 12px); font-weight: 500; }
 .rooms-theme .staff-room-notice p { margin: 0; }
 .rooms-theme .staff-room-actions { display: grid; gap: 12px; justify-items: stretch; }

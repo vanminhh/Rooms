@@ -18,8 +18,8 @@ import { OccupantInformation, VehicleInformation } from './ContractInformation'
 import { OccupantForm } from './OccupantForm'
 import type { ContractDetail, OccupantView, SelectedContractService, VehicleType, VehicleView } from './types'
 
-const writable = (contract: ContractDetail) => contract.status === 'HOLD' || contract.status === 'ACTIVE'
-export function StaffOccupants({ contract, scope }: { contract: ContractDetail; scope: string }) {
+const writable = (contract: Pick<ContractDetail, 'status'>) => contract.status === 'HOLD' || contract.status === 'ACTIVE'
+export function StaffOccupants({ contract, scope }: { contract: Pick<ContractDetail, 'id' | 'status'>; scope: string }) {
   const tr = useStaffText()
   const query = useQuery({ queryKey: ['contracts', 'occupants', scope, contract.id], queryFn: () => listOccupants(contract.id) })
   const [editing, setEditing] = useState<OccupantView | null>(null)

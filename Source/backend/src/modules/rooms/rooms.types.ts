@@ -33,5 +33,5 @@ export interface RoomGridItem extends Omit<RoomView, 'furniture' | 'description'
   pendingProposal: null | { id: number; price: number; effectiveFrom: string; expired: boolean };
   imageCount: number;
   // Current HOLD/ACTIVE contract's signer and people not yet moved out; null when the room has none.
-  occupancy: null | { contractStatus: 'HOLD' | 'ACTIVE'; signerName: string | null; signerPhone: string | null; occupantCount: number };
+  occupancy: null | { contractId: number; contractStatus: 'HOLD' | 'ACTIVE'; signerName: string | null; signerPhone: string | null; occupantCount: number };
 }

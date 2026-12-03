@@ -114,6 +114,28 @@
   .tenant-usage-empty { padding-block-start: 12px; border-top: 1px solid var(--tenant-rule); }
 }
 /* KIT-16: share the available header width between the tenant links and utilities. */
+.layout-tenant .tenant-header-utilities { position: relative; display: flex; align-items: center; gap: 4px; }
+.layout-tenant .tenant-header-utilities .notifications-bell { position: static; }
+.layout-tenant .tenant-header-utilities .notifications-popup { inset-inline-start: auto; inset-inline-end: 0; }
+.layout-tenant .tenant-room-details { display: grid; min-width: 0; gap: 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--tenant-rule); }
+.layout-tenant .tenant-room-facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); margin: 0; }
+.layout-tenant .tenant-room-address { grid-column: 1 / -1; }
+.layout-tenant .tenant-room-actions { margin-top: 0; }
+.layout-tenant .tenant-room-actions > button { scroll-margin-top: 120px; max-width: 100%; white-space: normal; }
+.layout-tenant .tenant-room-saved { font-weight: 600; }
+@media screen and (max-width: 700px) {
+  .layout-tenant[data-rooms-ui] > .rooms-header { gap: 6px; padding-inline: 16px; }
+  .layout-tenant .rooms-header > .rooms-header-account { margin-inline-start: auto; }
+  .layout-tenant .rooms-menu-toggle { min-width: 44px; gap: 8px; padding-inline: 10px; }
+  .layout-tenant .tenant-header-utilities { position: static; }
+  .layout-tenant .tenant-header-utilities .notifications-popup { inset-inline-end: 16px; }
+}
+@media screen and (max-width: 420px) {
+  .layout-tenant[data-rooms-ui] .rooms-brand { gap: 8px; }
+  .layout-tenant[data-rooms-ui] .rooms-brand-mark { width: 36px; }
+  .layout-tenant[data-rooms-ui] .rooms-brand-wordmark strong { font-size: 22px; }
+  .layout-tenant[data-rooms-ui] .rooms-brand-wordmark small { font-size: 8px; }
+}
 @media screen and (min-width: 1121px) {
   .layout-tenant .rooms-header-panel > .rooms-nav {
     display: flex;

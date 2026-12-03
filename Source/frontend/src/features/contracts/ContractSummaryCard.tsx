@@ -1,11 +1,12 @@
 import { Link } from 'react-router'
+import type { ReactNode } from 'react'
 import { ElevatedCard, StatusBadge } from '../../components'
 import { useI18n } from '../../shared/i18n'
 import { formatDate, formatMoney } from '../../shared/formatters'
 import { contractStatusTones } from '../../shared/status-labels'
 import type { ContractSummary } from './types'
 
-export function ContractSummaryCard({ contract, detailHref, tenant = false }: { contract: ContractSummary; detailHref?: string; tenant?: boolean }) {
+export function ContractSummaryCard({ contract, detailHref, tenant = false, children }: { contract: ContractSummary; detailHref?: string; tenant?: boolean; children?: ReactNode }) {
   const { t } = useI18n()
   const room = <>{contract.building.name} · {t('contracts.room')} {contract.room.code}</>
   return <ElevatedCard className={tenant ? 'contracts-card tenant-panel tenant-contract-summary' : 'contracts-card'}>
@@ -23,5 +24,6 @@ export function ContractSummaryCard({ contract, detailHref, tenant = false }: { 
       <div><dt>{t('contracts.deposit')}</dt><dd>{formatMoney(contract.deposit)}</dd></div>
       {tenant && contract.status === 'HOLD' && <div><dt>{t('contracts.moveInDate')}</dt><dd>{formatDate(contract.startDate)}</dd></div>}
     </dl>
+    {children}
   </ElevatedCard>
 }

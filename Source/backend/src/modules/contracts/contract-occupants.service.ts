@@ -11,6 +11,7 @@ import { scopeWhere } from '../../common/scope/scope.js';
 import { lockViewingMapping } from '../../common/viewings/viewing-lock.js';
 import { AuditService } from '../audit/audit.service.js';
 import { createContractUploadSignature, signedContractAssetUrl, verifyContractAsset } from '../files/files.service.js';
+import { notifyBuildingStaff } from '../notifications/notify.js';
 import { assertViewingScope } from '../viewings/viewing-reservations.js';
 import type { CreateOccupantDto, UpdateOccupantDto } from './dto/occupants.dto.js';
 
@@ -20,7 +21,8 @@ const OCCUPANT_SELECT = {
 } satisfies Prisma.OccupantSelect;
 type OccupantRow = Prisma.OccupantGetPayload<{ select: typeof OCCUPANT_SELECT }>;
 const CONTRACT_SELECT = {
-  id: true, roomId: true, status: true, tenantId: true, room: { select: { maxOccupants: true } },
+  id: true, code: true, buildingId: true, roomId: true, status: true, tenantId: true,
+  room: { select: { code: true, maxOccupants: true } },
   building: { select: { managerId: true, isActive: true, manager: { select: { isActive: true } } } },
 } satisfies Prisma.ContractSelect;
 
@@ -144,6 +146,10 @@ export class ContractOccupantsService {
       await assertOccupantCapacity(tx, contract.roomId, contract.room.maxOccupants, row.moveInDate, row.moveOutDate);
       await this.audit.log(actor.id, 'occupant.create', 'occupant', row.id, undefined,
         { contractId: id, moveInDate: formatDateOnly(row.moveInDate), moveOutDate: row.moveOutDate ? formatDateOnly(row.moveOutDate) : null }, ip, tx);
+      if (actor.role === 'TENANT') await notifyBuildingStaff(tx, contract.buildingId, {
+        kind: 'REQUEST_UPDATED', title: `Thêm người ở cùng · Phòng ${contract.room.code}`,
+        body: `Hợp đồng ${contract.code}`, link: `/ql/hop-dong/${id}`,
+      });
       return view(row, actor.role === 'TENANT');
     }, transaction);
   }

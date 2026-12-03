@@ -2,10 +2,10 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Role } from '@prisma/client';
 import { createHash } from 'node:crypto';
-import request from 'supertest';
 import { configureApp } from '../../app.setup.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { TokenService } from '../auth/token.service.js';
+import { inProcessHttp } from '../../../test/fixtures/in-process-http.js';
 
 const DRAFT_LABEL = 'BẢN NHÁP – chưa dùng để ký'; // CON-22 / Q-15.
 const PRIVATE_SCAN = 'private-scan-42';
@@ -92,6 +92,7 @@ describe('BE-P3-18 / CON-16 / CON-22: contract scans and printable documents ove
       count: vi.fn(async ({ where }: any) => Number(matches(state.contract, where))),
       findMany: vi.fn(async ({ where, select, skip = 0 }: any) => matches(state.contract, where) && skip === 0 ? [project(row(), select)] : []),
     },
+    service: { findMany: vi.fn(async () => []) },
     setting: { findUnique: vi.fn(async ({ where }: any) => where.key === 'contract_template' && state.template !== undefined
       ? { value: state.template } : null) },
     auditLog: { create: vi.fn(async ({ data }: any) => { state.audits.push(data); return data; }) },
@@ -131,7 +132,8 @@ describe('BE-P3-18 / CON-16 / CON-22: contract scans and printable documents ove
     return app.get(TokenService).signAccessToken({ id, role: roles.get(id)! });
   }
   async function get(path: string, actor = 2) {
-    return request(app.getHttpServer()).get(`/api/v1${path}`).set('Authorization', `Bearer ${await token(actor)}`);
+    const result = await inProcessHttp(app, 'GET', `/api/v1${path}`, undefined, { Authorization: `Bearer ${await token(actor)}` });
+    return { ...result, body: result.body as any };
   }
 
   it.each([
@@ -377,7 +379,7 @@ describe('BE-P3-18 / CON-16 / CON-22: contract scans and printable documents ove
 
   it('API-07: anonymous document requests fail before any transaction or audit', async () => {
     for (const path of ['/contracts/42/scan', '/me/contracts/42/print']) {
-      const result = await request(app.getHttpServer()).get(`/api/v1${path}`);
+      const result = await inProcessHttp(app, 'GET', `/api/v1${path}`);
       expect(result.status).toBe(401);
     }
     expect(db.$transaction).not.toHaveBeenCalled();

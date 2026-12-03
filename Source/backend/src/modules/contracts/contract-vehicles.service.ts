@@ -9,12 +9,15 @@ import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { scopeWhere } from '../../common/scope/scope.js';
 import { lockViewingMapping } from '../../common/viewings/viewing-lock.js';
 import { AuditService } from '../audit/audit.service.js';
+import { notifyBuildingStaff } from '../notifications/notify.js';
 import { assertViewingScope } from '../viewings/viewing-reservations.js';
-import { normalizePlate, type CreateVehicleDto, type UpdateVehicleDto, type VehiclesQueryDto } from './dto/vehicles.dto.js';
+import { normalizePlate, type CreateVehicleDto, type RegisterVehicleDto, type UpdateVehicleDto, type VehiclesQueryDto } from './dto/vehicles.dto.js';
+import { parkingOptionWhere, parkingPeriodStart } from './parking-registration.js';
 
 const VEHICLE_SELECT = { id: true, plate: true, type: true, serviceId: true, isActive: true,
   registeredAt: true, removedAt: true } satisfies Prisma.VehicleSelect;
-const CONTRACT_SELECT = { id: true, buildingId: true, status: true,
+const CONTRACT_SELECT = { id: true, code: true, buildingId: true, status: true, startDate: true, endDate: true,
+  room: { select: { code: true } },
   building: { select: { managerId: true, isActive: true, manager: { select: { isActive: true } } } },
 } satisfies Prisma.ContractSelect;
 const LOOKUP_SELECT = { ...VEHICLE_SELECT, contract: { select: {
@@ -44,12 +47,14 @@ export class ContractVehiclesService {
   constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
 
   private async contract(tx: Prisma.TransactionClient, actor: AuthUser, id: number) {
-    const row = await tx.contract.findUnique({ where: { id, ...scopeWhere(actor) }, select: CONTRACT_SELECT });
+    const tenant = actor.role === 'TENANT';
+    const scope = tenant ? { tenantId: actor.id } : scopeWhere(actor);
+    const row = await tx.contract.findUnique({ where: { id, ...scope }, select: CONTRACT_SELECT });
     if (!row) {
-      if (await tx.contract.findUnique({ where: { id }, select: { id: true } })) throw new ForbiddenException(ErrorCode.OUT_OF_SCOPE);
+      if (!tenant && await tx.contract.findUnique({ where: { id }, select: { id: true } })) throw new ForbiddenException(ErrorCode.OUT_OF_SCOPE);
       throw new NotFoundException(ErrorCode.NOT_FOUND);
     }
-    assertViewingScope(actor, row);
+    if (!tenant) assertViewingScope(actor, row);
     return row;
   }
 
@@ -83,14 +88,31 @@ export class ContractVehiclesService {
 
   async create(actor: AuthUser, id: number, dto: CreateVehicleDto, ip?: string, transaction?: Prisma.TransactionClient) {
     staff(actor);
+    return this.register(actor, id, dto, ip, transaction);
+  }
+
+  async registerMine(actor: AuthUser, id: number, dto: RegisterVehicleDto, ip?: string) {
+    if (actor.role !== 'TENANT') throw new ForbiddenException(ErrorCode.FORBIDDEN);
+    return this.register(actor, id, dto, ip);
+  }
+
+  private async register(actor: AuthUser, id: number, dto: CreateVehicleDto, ip?: string, transaction?: Prisma.TransactionClient) {
     return this.mutate(actor, id, async (tx, contract) => {
-      const registeredAt = actualDate(dto.registeredAt, 'registeredAt', todayHanoi());
-      await this.service(tx, contract.buildingId, dto.serviceId);
+      const tenant = actor.role === 'TENANT';
+      const today = todayHanoi();
+      const registeredAt = tenant ? today : actualDate(dto.registeredAt, 'registeredAt', today);
+      const periodStart = tenant ? parkingPeriodStart(contract, registeredAt) : null;
+      if (tenant && !periodStart) throw new ConflictException(ErrorCode.CONFLICT_STATE);
+      await this.service(tx, contract.buildingId, dto.serviceId, periodStart);
       const row = await tx.vehicle.create({ data: { contractId: id, buildingId: contract.buildingId,
         plate: normalizePlate(dto.plate), type: dto.type, serviceId: dto.serviceId, registeredAt,
         isActive: true, removedAt: null }, select: VEHICLE_SELECT });
       const response = view(row);
       await this.audit.log(actor.id, 'vehicle.create', 'vehicle', row.id, undefined, { contractId: id, ...response }, ip, tx);
+      if (tenant) await notifyBuildingStaff(tx, contract.buildingId, {
+        kind: 'REQUEST_UPDATED', title: `Đăng ký gửi xe mới · Phòng ${contract.room.code}`,
+        body: `Hợp đồng ${contract.code}`, link: `/ql/hop-dong/${id}`,
+      });
       return response;
     }, transaction);
   }
@@ -129,17 +151,24 @@ export class ContractVehiclesService {
     }, transaction);
   }
 
-  private async service(tx: Prisma.TransactionClient, buildingId: number, id: number) {
-    await tx.$queryRaw`SELECT id FROM services WHERE id = ${id} FOR SHARE`;
-    if (!await tx.service.findFirst({ where: { id, buildingId, unit: 'VEHICLE', isActive: true }, select: { id: true } })) {
-      throw fieldError('serviceId', 'Chọn dịch vụ gửi xe đang hoạt động của tòa');
+  private async service(tx: Prisma.TransactionClient, buildingId: number, id: number, periodStart: Date | null = null) {
+    await tx.$queryRaw`SELECT id FROM services WHERE id = ${id} AND building_id = ${buildingId} FOR SHARE`;
+    const where: Prisma.ServiceWhereInput = periodStart ? parkingOptionWhere(buildingId, periodStart) : { buildingId, unit: 'VEHICLE', isActive: true };
+    if (!await tx.service.findFirst({ where: { ...where, id }, select: { id: true } })) {
+      throw fieldError('serviceId', periodStart
+        ? 'Chọn dịch vụ gửi xe đang hoạt động và có đơn giá cho kỳ này'
+        : 'Chọn dịch vụ gửi xe đang hoạt động của tòa');
     }
   }
 
   private async mutate<T>(actor: AuthUser, id: number,
     action: (tx: Prisma.TransactionClient, contract: Prisma.ContractGetPayload<{ select: typeof CONTRACT_SELECT }>) => Promise<T>, transaction?: Prisma.TransactionClient) {
     return this.transaction(async tx => {
-      await tx.$queryRaw`SELECT id FROM contracts WHERE id = ${id} FOR UPDATE`;
+      if (actor.role === 'TENANT') {
+        await tx.$queryRaw`SELECT id FROM contracts WHERE id = ${id} AND tenant_id = ${actor.id} FOR UPDATE`;
+      } else {
+        await tx.$queryRaw`SELECT id FROM contracts WHERE id = ${id} FOR UPDATE`;
+      }
       const contract = await this.contract(tx, actor, id);
       if (contract.status !== 'HOLD' && contract.status !== 'ACTIVE') throw new ConflictException(ErrorCode.CONFLICT_STATE);
       return action(tx, contract);

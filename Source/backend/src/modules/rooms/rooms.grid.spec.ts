@@ -185,7 +185,7 @@ describe('ROOM-11 · current renter on the staff grid', () => {
 
   it('ROOM-11: an ACTIVE room shows the signer name and phone and counts people not yet moved out, departure today included', async () => {
     const { service } = harness([room({
-      contracts: [{ status: 'ACTIVE', occupants: [
+      contracts: [{ id: 151, status: 'ACTIVE', occupants: [
         person('Nguyễn Văn A', { isSigner: true, phone: '0912345678' }),
         person('Trần Thị B', { moveOutDate: day('2026-11-27') }),
         person('Lê Văn C', { moveOutDate: day('2026-11-26') }),
@@ -194,12 +194,12 @@ describe('ROOM-11 · current renter on the staff grid', () => {
     const [item] = (await service.list(boss, { page: 1, limit: 20 })).data;
 
     expect(item.status).toBe('Đang thuê');
-    expect(item.occupancy).toEqual({ contractStatus: 'ACTIVE', signerName: 'Nguyễn Văn A', signerPhone: '0912345678', occupantCount: 2 });
+    expect(item.occupancy).toEqual({ contractId: 151, contractStatus: 'ACTIVE', signerName: 'Nguyễn Văn A', signerPhone: '0912345678', occupantCount: 2 });
   });
 
   it('ROOM-11: a HOLD room counts the people who will move in later', async () => {
     const { service } = harness([room({
-      contracts: [{ status: 'HOLD', occupants: [
+      contracts: [{ id: 152, status: 'HOLD', occupants: [
         person('Phạm Thị D', { isSigner: true, phone: '0987654321' }),
         person('Phạm Văn E'),
       ] }],
@@ -207,20 +207,20 @@ describe('ROOM-11 · current renter on the staff grid', () => {
     const [item] = (await service.list(boss, { page: 1, limit: 20 })).data;
 
     expect(item.status).toBe('Đã cọc');
-    expect(item.occupancy).toEqual({ contractStatus: 'HOLD', signerName: 'Phạm Thị D', signerPhone: '0987654321', occupantCount: 2 });
+    expect(item.occupancy).toEqual({ contractId: 152, contractStatus: 'HOLD', signerName: 'Phạm Thị D', signerPhone: '0987654321', occupantCount: 2 });
   });
 
   it('ROOM-11: the ACTIVE contract wins over a HOLD renewal, and an empty room has no occupancy', async () => {
     const { service } = harness([
       room({ contracts: [
-        { status: 'HOLD', occupants: [person('Người mới', { isSigner: true })] },
-        { status: 'ACTIVE', occupants: [person('Người cũ', { isSigner: true })] },
+        { id: 155, status: 'HOLD', occupants: [person('Người mới', { isSigner: true })] },
+        { id: 154, status: 'ACTIVE', occupants: [person('Người cũ', { isSigner: true })] },
       ] }),
       room({ id: 102 }),
     ]);
     const [held, empty] = (await service.list(boss, { page: 1, limit: 20 })).data;
 
-    expect(held.occupancy).toMatchObject({ contractStatus: 'ACTIVE', signerName: 'Người cũ', occupantCount: 1 });
+    expect(held.occupancy).toMatchObject({ contractId: 154, contractStatus: 'ACTIVE', signerName: 'Người cũ', occupantCount: 1 });
     expect(empty.occupancy).toBeNull();
   });
 

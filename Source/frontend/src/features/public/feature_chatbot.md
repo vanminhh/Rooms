@@ -32,7 +32,7 @@ Before you start: root `CLAUDE.md`, `Source/frontend/CLAUDE.md`, `docs/LESSONS.m
 | [x] | FE-CHAT-53 | Staff inbox, filters and unread navigation badge (CHAT-53, CHAT-57, CHAT-61) | staff-chat and route tests |
 | [x] | FE-CHAT-54 | Staff thread, private photos and socket updates (CHAT-52, CHAT-54, CHAT-55, CHAT-62) | staff-chat and tenant regression tests |
 | [x] | FE-CHAT-55 | Full chat page with channel search and role-specific navigation. Expand and restore the existing chat with its current draft and conversation (CHAT-09, CHAT-50, CHAT-58, LOC-01). | route, widget, manager handoff and staff chat checks |
-| [~] | FE-CHAT-56 | GUEST accounts get the manager channel and its direct button. A Boss thread has no building, and the staff inbox labels it "Khách chưa thuê" (CHAT-50, CHAT-61). | manager-chat and staff-chat UI tests; manual walk pending |
+| [x] | FE-CHAT-56 | GUEST accounts get the manager channel and its direct button. A Boss thread has no building, and the staff inbox labels it "Khách chưa thuê" (CHAT-50, CHAT-61). | manager-chat and staff-chat UI tests; owner manual walk passed 03/12/2026 |
 
 ## Issues log
 

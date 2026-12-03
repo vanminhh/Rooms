@@ -123,11 +123,11 @@ test('FE-P4-08a/NOTI-11/Q-P4-51: red dot with the count, read rows kept; opening
   try {
     await until(() => find(app.container, n => n.getAttribute('aria-label') === 'Thông báo, 150 thông báo chưa đọc').length, 'bell label')
     assert.match(app.container.textContent, /99\+/)
-    dispatch(app.container, find(app.container, n => n.getAttribute('aria-haspopup') === 'true')[0], 'click')
+    dispatch(app.container, find(app.container, n => n.tagName === 'BUTTON' && n.getAttribute('aria-expanded') === 'false')[0], 'click')
     await until(() => app.container.textContent.includes('Còn 2 hóa đơn tháng chờ chỉ số'), 'popup')
     assert.equal(find(app.container, n => n.tagName === 'BUTTON' && (n.getAttribute('class') ?? n.className ?? '').includes('notifications-item--read')).length, 1, 'read row dimmed, still a button')
     dispatch(app.container, find(app.container, n => n.tagName === 'BUTTON' && n.textContent.includes('Còn 2 hóa đơn'))[0], 'click')
-    dispatch(app.container, buttonByText(app.container, 'Đánh dấu đã đọc tất cả'), 'click')
+    dispatch(app.container, buttonByText(app.container, 'Đánh dấu đã đọc hết'), 'click')
     await until(() => readAll === 1, 'read all')
     assert.deepEqual(reads, [], 'a read row is not marked again')
     dispatch(app.container, find(app.container, n => n.tagName === 'BUTTON' && n.textContent.includes('Hóa đơn TT9'))[0], 'click')
@@ -142,7 +142,7 @@ test('FE-P4-08a/UI-05: an inbox error stays inside the popup', async () => {
     { prefix: '/me/notifications?', handler: () => fail(503, 'NETWORK_ERROR', 'Không tải được thông báo') },
   ] })
   try {
-    dispatch(app.container, find(app.container, n => n.getAttribute('aria-haspopup') === 'true')[0], 'click')
+    dispatch(app.container, find(app.container, n => n.tagName === 'BUTTON' && n.getAttribute('aria-expanded') === 'false')[0], 'click')
     await until(() => app.container.textContent.includes('Không tải được thông báo'), 'error in popup')
     assert.match(app.container.textContent, /Trang phía sau/)
   } finally { await app.stop() }

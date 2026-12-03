@@ -70,15 +70,14 @@ export function monthlyInvoiceLines(input: MonthlyInvoiceInput): { lines: MoneyL
   }
 
   for (const service of input.services) {
+    const quantity = service.unit === 'VEHICLE' ? vehicleCount(period, service.id, input.vehicles)
+      : service.unit === 'PERSON' ? occupants : 1;
+    // Q-P3-20: a registration from another billing period cannot require a rate in this period.
+    if (service.unit === 'VEHICLE' && quantity === 0) continue;
     const rate = input.rates.services.get(service.id);
     if (!rate) throw missing();
-    const unitPrice = fixed(rate.tiers[0].unitPrice);
-    if (service.unit === 'ROOM') lines.push(line('SERVICE', service.name, 1, unitPrice, { serviceId: service.id }));
-    else if (service.unit === 'PERSON') lines.push(line('SERVICE', service.name, occupants, unitPrice, { serviceId: service.id }));
-    else {
-      const count = vehicleCount(period, service.id, input.vehicles);
-      if (count > 0) lines.push(line('PARKING', service.name, count, unitPrice, { serviceId: service.id }));
-    }
+    lines.push(line(service.unit === 'VEHICLE' ? 'PARKING' : 'SERVICE', service.name, quantity,
+      fixed(rate.tiers[0].unitPrice), { serviceId: service.id }));
   }
   return { lines, total: lines.reduce((sum, l) => sum + l.amount, 0) };
 }

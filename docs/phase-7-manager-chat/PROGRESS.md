@@ -269,3 +269,4 @@ Frontend build thoát 0. Chạy lại đúng hai tệp UI chat đạt 25/25. Ki�
 - Frontend: `AppChatLayout`/`ChatWidget` give GUEST accounts the manager channel. Buildings are nullable in `manager-chat.ts`, and the staff inbox labels Boss threads.
 - Database: the owner approved applying `20261203000000_boss_chat` to the Supabase DB that Render also uses. `prisma migrate deploy` applied it. The DB checker did not run: `@electric-sql/pglite` is missing locally.
 - Checks: backend chatbot/jobs/contracts/billing 900/901. The one failure, the contract rollback test, also fails on HEAD. Backend lint 0 errors / 4 existing warnings, `tsc -p tsconfig.build.json` passes. Frontend chat/staff/guard tests pass 95/95 and 12/12, lint and build pass.
+- The owner committed BE-CHAT-60 / FE-CHAT-56 and reported that the manual walk passed (03/12/2026).

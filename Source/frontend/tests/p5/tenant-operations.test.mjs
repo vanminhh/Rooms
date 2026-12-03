@@ -84,12 +84,15 @@ test('move-out request shows the planned day and the contractual rent deadline s
   } finally { await app.stop() }
 })
 
-test('vehicle request offers parking from the building even when no services are selected on the contract', async () => {
+test('CON-14/15: vehicle change requests offer the active plate for removal and link to direct registration', async () => {
   const app = await mountContractPage(TenantRequestForm, { ...tenant, props: { type: 'VEHICLE_CHANGE', contractId: 31 },
-    rules: [{ prefix: '/me/contracts/31', handler: () => ok({ services: [], parkingServices: [{ id: 42, name: 'Parking A' }] }) }] })
+    rules: [{ prefix: '/me/contracts/31', handler: () => ok({ occupants: [], vehicles: [
+      { id: 42, plate: '29A-123.45', isActive: true }, { id: 43, plate: '29B-123.45', isActive: false },
+    ] }) }] })
   try {
-    await until(() => app.container.textContent.includes('Parking A'), 'parking service')
-    assert.ok(find(app.container, e => e.tagName === 'OPTION' && e.textContent === 'Parking A').length)
+    await until(() => app.container.textContent.includes('29A-123.45'), 'active plate')
+    assert.doesNotMatch(app.container.textContent, /29B-123\.45/)
+    assert.ok(find(app.container, e => e.getAttribute('href') === '/thue/hop-dong/31#dang-ky-gui-xe').length)
   } finally { await app.stop() }
 })
 

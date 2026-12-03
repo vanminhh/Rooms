@@ -154,6 +154,24 @@ describe('BIL-07: monthly invoice lines', () => {
     const lines = monthlyInvoiceLines({ ...base, period: bil01[0], vehicles: [] }).lines;
     expect(lines.some((l) => l.kind === 'PARKING')).toBe(false);
   });
+
+  it('BIL-07/Q-P3-18/Q-P3-20: a new roommate and parking registration count in their own month, even if the prior month is issued later', () => {
+    const rates = seedRates();
+    const previousRates = { ...rates, services: new Map(rates.services) };
+    previousRates.services.delete(3);
+    const input = { ...base, waterMode: 'PER_PERSON' as const, waterM3: null,
+      occupants: [{ moveInDate: d('2026-09-01'), moveOutDate: null }, { moveInDate: d('2026-10-21'), moveOutDate: null }],
+      vehicles: [{ serviceId: 3, registeredAt: d('2026-10-22'), removedAt: null }] };
+    const previous = monthlyInvoiceLines({ ...input, period: bil01[0], rates: previousRates }).lines;
+    expect(previous.find(item => item.label === 'Rác')).toMatchObject({ quantity: 1, amount: 30_000 });
+    expect(previous.some(item => item.kind === 'PARKING')).toBe(false);
+    const current = monthlyInvoiceLines({ ...input, period: bil01[1], rates }).lines;
+    expect(current.find(item => item.kind === 'RENT')).toMatchObject({ quantity: 1, amount: 2_500_000 });
+    expect(current.find(item => item.kind === 'WATER')).toMatchObject({ quantity: 2, amount: 30_000 });
+    expect(current.find(item => item.label === 'Rác')).toMatchObject({ quantity: 2, amount: 60_000 });
+    expect(current.find(item => item.kind === 'PARKING')).toMatchObject({ quantity: 1, amount: 100_000 });
+    expect(() => monthlyInvoiceLines({ ...input, period: bil01[1], rates: previousRates })).toThrow('RATE_PLAN_MISSING');
+  });
 });
 
 describe('Q-P3-18 / Q-P3-20: who and what is counted in a month', () => {

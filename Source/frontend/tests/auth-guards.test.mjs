@@ -375,7 +375,7 @@ test('A2: PublicLayout root onClick turns an in-app link click into navigate, le
   assert.equal(prevented, 1)
 })
 
-test('Q3-A, Q2-A, FE-P3-01, KIT-17: TenantLayout has the tenant menu including announcements and requests, the account menu with sign-out and no footer', () => {
+test('Q3-A, Q2-A, FE-P3-01, KIT-17, NOTI-01: TenantLayout has requests in the menu, the bell beside the account, and no footer', () => {
   const calls = []
   const { exports, fakes } = loadLayout('../src/layouts/TenantLayout.tsx', { signOutState: { signOut: () => calls.push('out'), signingOut: false } })
   const root = exports.TenantLayout()
@@ -383,12 +383,12 @@ test('Q3-A, Q2-A, FE-P3-01, KIT-17: TenantLayout has the tenant menu including a
   const header = headerOf(root, fakes)
   assert.equal(header.props.homeHref, '/thue')
   assert.equal(header.props.logoSrc, '/images/rooms-logo.webp')
-  assert.deepEqual(header.props.links, [{ label: 'Tổng quan', href: '/thue' }, { label: 'Hợp đồng', href: '/thue/hop-dong' }, { label: 'Hóa đơn', href: '/thue/hoa-don' }, { label: 'Thông báo', href: '/thue/thong-bao' }, { label: 'Yêu cầu', href: '/thue/yeu-cau' }, { label: 'Lịch hẹn xem phòng', href: '/toi' }])
+  assert.deepEqual(header.props.links, [{ label: 'Tổng quan', href: '/thue' }, { label: 'Hợp đồng', href: '/thue/hop-dong' }, { label: 'Hóa đơn', href: '/thue/hoa-don' }, { label: 'Yêu cầu', href: '/thue/yeu-cau' }, { label: 'Lịch hẹn xem phòng', href: '/toi' }])
   assert.equal(find(root, n => n.type === fakes.RoomsFooter), undefined)
   assert.equal(find(root, n => n.props?.className === 'layout-buildings'), undefined)
   assert.equal(find(header.props.action, n => n.type === fakes.RoomsButton), undefined, 'no separate sign-out button')
-  assert.equal(header.props.account.type, fakes.AccountMenu)
-  const [account, out] = header.props.account.props.items
+  const accountMenu = find(header.props.account, n => n.type === fakes.AccountMenu)
+  const [account, out] = accountMenu.props.items
   assert.deepEqual(account, { label: 'Tài khoản của tôi', href: '/thue/tai-khoan' })
   assert.equal(out.label, 'Đăng xuất')
   assert.equal(out.disabled, false)

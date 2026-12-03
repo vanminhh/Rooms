@@ -1,7 +1,7 @@
 import type { INestApplication, LoggerService } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Role } from '@prisma/client';
-import request from 'supertest';
+import { inProcessHttp } from '../../../test/fixtures/in-process-http.js';
 import { configureApp } from '../../app.setup.js';
 import { formatDateOnly, todayHanoi } from '../../common/date/today.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
@@ -38,6 +38,7 @@ function initialState() {
       vehicle({ id: 82, plate: '29C76543', isActive: false, removedAt: new Date('2026-10-31') }),
       vehicle({ id: 83, contractId: 44, plate: '29D12345' })],
     audits: [] as any[],
+    notices: [] as any[],
   };
 }
 const group = (value: any): any[] => Array.isArray(value) ? value : [value];
@@ -51,6 +52,8 @@ function matches(row: any, where: any = {}): boolean {
     const actual = row[field];
     if (expected === null || expected instanceof Date || typeof expected !== 'object') return scalar(actual) === scalar(expected);
     if ('in' in expected) return expected.in.includes(actual);
+    if ('some' in expected) return Array.isArray(actual) && actual.some(row => matches(row, expected.some));
+    if ('lte' in expected) return scalar(actual) <= scalar(expected.lte);
     if ('contains' in expected) return typeof actual === 'string' && actual.includes(expected.contains.replace(/\\([\\%_])/g, '$1'));
     if ('is' in expected) return matches(actual, expected.is);
     return matches(actual, expected);
@@ -76,7 +79,7 @@ function project(row: any, select: any): any {
 describe('BE-P3-25 / CON-14 / DB-B5: vehicle registration and scoped lookup over HTTP', () => {
   let app: INestApplication;
   let state = initialState(); let queue = Promise.resolve();
-  let failAudit = false, reassignAtTransaction = false;
+  let failAudit = false, failNotice = false, reassignAtTransaction = false;
   const logs: unknown[][] = [];
   const log = (...args: unknown[]) => { logs.push(args); };
   const logger: LoggerService = { log, warn: log, error: log, debug: log, verbose: log };
@@ -94,8 +97,12 @@ describe('BE-P3-25 / CON-14 / DB-B5: vehicle registration and scoped lookup over
     }
   };
   const db: any = {
-    user: { findUnique: vi.fn(async ({ where, select }: any) => project(state.users.get(where.id) ?? null, select)) },
-    building: { findMany: vi.fn(async ({ where, select }: any) => [...state.buildings.values()].filter(row => matches(row, where)).map(row => project(row, select))) },
+    user: {
+      findUnique: vi.fn(async ({ where, select }: any) => project(state.users.get(where.id) ?? null, select)),
+      findFirst: vi.fn(async ({ where, select }: any) => project([...state.users.values()].find(row => matches(row, where)), select)),
+    },
+    building: { findMany: vi.fn(async ({ where, select }: any) => [...state.buildings.values()].filter(row => matches(row, where))
+      .map(row => project({ ...row, manager: state.users.get(row.managerId) }, select))) },
     contract: { findUnique: vi.fn(async ({ where, select }: any) => project([...state.contracts.keys()].map(contractRow).find(row => matches(row, where)) ?? null, select)) },
     service: { findFirst: vi.fn(async ({ where, select }: any) => project(state.services.find(row => matches(row, where)) ?? null, select)) },
     vehicle: {
@@ -119,6 +126,11 @@ describe('BE-P3-25 / CON-14 / DB-B5: vehicle registration and scoped lookup over
       if (failAudit) throw new Error('Audit fixture failure with idNumberEnc=private and private-vehicle-scan');
       return data;
     }) },
+    notification: { create: vi.fn(async ({ data }: any) => {
+      if (failNotice) throw new Error('Notice fixture failure');
+      state.notices.push(structuredClone(data));
+      return data;
+    }) },
     $queryRaw: vi.fn(async () => []),
   };
   // Serialized fake proves HTTP decisions/rollback, not actual PostgreSQL lock contention.
@@ -140,15 +152,81 @@ describe('BE-P3-25 / CON-14 / DB-B5: vehicle registration and scoped lookup over
       .overrideProvider(PrismaService).useValue(db).overrideProvider(MailerService).useValue(mailer).compile();
     app = module.createNestApplication(); app.useLogger(logger); configureApp(app); await app.init();
   });
-  beforeEach(() => { state = initialState(); queue = Promise.resolve(); failAudit = false; reassignAtTransaction = false; logs.length = 0; vi.clearAllMocks(); });
+  beforeEach(() => { state = initialState(); queue = Promise.resolve(); failAudit = false; failNotice = false; reassignAtTransaction = false; logs.length = 0; vi.clearAllMocks(); });
+  afterEach(() => vi.useRealTimers());
   afterAll(async () => { await app?.close(); vi.unstubAllEnvs(); });
   const path = '/contracts/42/vehicles';
   async function api(method: 'get' | 'post' | 'patch', url: string, actor = 2, body?: unknown) {
     const token = await app.get(TokenService).signAccessToken({ id: actor, role: roles.get(actor)! });
-    const call = request(app.getHttpServer())[method](`/api/v1${url}`).set('Authorization', `Bearer ${token}`);
-    return body === undefined ? call : call.send(body as object);
+    const result = await inProcessHttp(app, method.toUpperCase(), `/api/v1${url}`, body, { Authorization: `Bearer ${token}` });
+    return { ...result, body: result.body as any };
   }
   const add = (body: unknown = BODY, actor = 2) => api('post', path, actor, body);
+  const register = (body: unknown = BODY, actor = 3, id = 42) => api('post', `/me/contracts/${id}/vehicles`, actor, body);
+
+  function registrationFixtures(status: 'HOLD' | 'ACTIVE') {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-02T18:00:00Z')); // 03/12 in Hanoi
+    Object.assign(state.contracts.get(42), {
+      status, startDate: new Date(status === 'HOLD' ? '2026-12-15' : '2026-11-15'), endDate: new Date('2027-02-14'),
+    });
+    Object.assign(state.services[0], { ratePlans: [
+      { kind: 'SERVICE', status: 'APPROVED', effectiveFrom: new Date(status === 'HOLD' ? '2026-12-15' : '2026-12-01') },
+    ] });
+  }
+
+  it.each(['HOLD', 'ACTIVE'] as const)('CON-14/15/NOTI-11/RATE-04: own %s registers a normalized plate, saves Hanoi date and notifies the building manager', async status => {
+    registrationFixtures(status);
+    const response = await register({ ...BODY, plate: '30 f-234.56' });
+    expect(response.status).toBe(201); expect(response.headers['cache-control']).toBe('no-store');
+    expect(response.body.data).toMatchObject({ plate: '30F-234.56', registeredAt: '2026-12-03', serviceId: 10 });
+    expect(state.vehicles.at(-1)).toMatchObject({ contractId: 42, buildingId: 7 });
+    expect(state.audits).toMatchObject([{ actorId: 3, action: 'vehicle.create' }]);
+    expect(state.notices).toEqual([{ userId: 2, kind: 'REQUEST_UPDATED', title: 'Đăng ký gửi xe mới · Phòng P30', body: 'Hợp đồng HD000042', link: '/ql/hop-dong/42' }]);
+    expect(mailer.send).not.toHaveBeenCalled();
+    const visible = await api('get', path);
+    expect(visible.body.data).toEqual(expect.arrayContaining([expect.objectContaining({ plate: '30F-234.56' })]));
+  });
+
+  it('CON-14/15/SCOPE-03: hides foreign contracts and rejects forged dates and non-tenant actors without writes', async () => {
+    registrationFixtures('ACTIVE');
+    const before = structuredClone(state);
+    expect((await register(BODY, 4)).status).toBe(404);
+    expect((await register(BODY, 3, 999)).status).toBe(404);
+    for (const role of [1, 2, 5]) expect((await register(BODY, role)).status).toBe(403);
+    expect((await register({ ...BODY, registeredAt: '2026-12-01' })).status).toBe(400);
+    expect(state).toEqual(before);
+  });
+
+  it('CON-14/15/RATE-04: a rate starting after the period begins, a foreign service, or a non-parking service cannot be registered', async () => {
+    registrationFixtures('ACTIVE');
+    Object.assign(state.services[0], { ratePlans: [{ kind: 'SERVICE', status: 'APPROVED', effectiveFrom: new Date('2026-12-02') }] });
+    for (const serviceId of [10, 11, 13, 20]) {
+      const response = await register({ ...BODY, serviceId });
+      expect(response.status).toBe(400);
+      expect(response.body.error.fields).toHaveProperty('serviceId');
+    }
+    expect(state.vehicles).toHaveLength(4); expect(state.notices).toEqual([]);
+    state.contracts.get(42).endDate = new Date('2026-12-02');
+    expect((await register()).status).toBe(409);
+  });
+
+  it('CON-14/NOTI-11/SCOPE-04: duplicates make no second notice, and a locked manager routes the first to Boss', async () => {
+    registrationFixtures('ACTIVE');
+    state.users.get(2)!.isActive = false;
+    expect((await register()).status).toBe(201);
+    expect((await register({ ...BODY, plate: '30 F-234.56' })).status).toBe(400);
+    expect(state.notices).toMatchObject([{ userId: 1 }]);
+    expect(state.vehicles).toHaveLength(5);
+  });
+
+  it('CON-14/NOTI-11: a notification failure rolls back the vehicle and audit together', async () => {
+    registrationFixtures('ACTIVE');
+    const before = structuredClone(state);
+    failNotice = true;
+    expect((await register()).status).toBe(500);
+    expect(state).toEqual(before);
+  });
   function safe(value: unknown) {
     const text = JSON.stringify(value);
     for (const secret of ['idNumberEnc', 'passwordHash', 'signedScanAssetId', 'private-vehicle', 'idFrontAssetId', 'idBackAssetId']) {
@@ -261,13 +339,13 @@ describe('BE-P3-25 / CON-14 / DB-B5: vehicle registration and scoped lookup over
     }
     expect(db.vehicle.findMany).not.toHaveBeenCalled(); expect(db.vehicle.create).not.toHaveBeenCalled(); expect(db.vehicle.update).not.toHaveBeenCalled();
   });
-  it('CON-15: direct service calls enforce staff roles and the tenant namespace has no vehicle write route', async () => {
+  it('CON-15: direct staff service calls stay staff-only and tenant registrations grant no edit route', async () => {
     await expect(app.get(ContractVehiclesService).create({ id: 3, role: 'TENANT', buildingIds: [], mustChangePassword: false }, 42, BODY as any))
       .rejects.toMatchObject({ status: 403 });
-    expect((await api('post', '/me/contracts/42/vehicles', 3, BODY)).status).toBe(404);
+    expect((await api('patch', '/me/contracts/42/vehicles/80', 3, { isActive: false })).status).toBe(404);
   });
   it('AUTH-01: anonymous requests are refused without reading vehicles', async () => {
-    expect((await request(app.getHttpServer()).get('/api/v1/vehicles')).status).toBe(401); expect(db.vehicle.findMany).not.toHaveBeenCalled();
+    expect((await inProcessHttp(app, 'GET', '/api/v1/vehicles')).status).toBe(401); expect(db.vehicle.findMany).not.toHaveBeenCalled();
   });
   it('CON-14: no-op patches do not create misleading audit rows', async () => {
     expect((await api('patch', `${path}/80`, 2, {})).status).toBe(200); expect(state.audits).toHaveLength(0);

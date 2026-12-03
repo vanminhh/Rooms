@@ -1,7 +1,10 @@
 import { staffText, useStaffText } from '../../shared/i18n/staff'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { authScopeKey, useAuth } from '../../app/auth-context'
 import { ConfirmDialog, EditDialog, FormError, RoomsButton, Spinner, StatusBadge } from '../../components'
+import { useI18n } from '../../shared/i18n'
+import { StaffOccupants } from '../contracts/StaffContractRegistrations'
 import { RoomPriceDialog } from '../pricing/RoomPriceDialog'
 import { formatDate, formatMoney } from '../../shared/formatters'
 import { approvalStatusLabels, derivedApprovalLabels, roomStatusLabels } from '../../shared/status-labels'
@@ -45,10 +48,12 @@ function RoomEditPanel({ room, onDone }: { room: RoomGridItem; onDone(): void })
 // Selected room: facts, edit, lock and maintenance with the VIEW-13 count, and the price proposal dialog.
 export function RoomInspector({ room, buildingLabel }: { room: RoomGridItem; buildingLabel?: string }) {
   const tr = useStaffText()
+  const { t } = useI18n()
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [showImages, setShowImages] = useState(false)
   const [pricing, setPricing] = useState(false)
+  const [showMembers, setShowMembers] = useState(false)
   const [dialog, setDialog] = useState<PendingToggle | null>(null)
   const [openError, setOpenError] = useState('')
   const toggle = useMutation({
@@ -78,6 +83,7 @@ export function RoomInspector({ room, buildingLabel }: { room: RoomGridItem; bui
   const copy = dialog && toggleCopy(dialog, room.code)
   const proposal = room.pendingProposal
   const status = roomStatusLabels[room.status]
+  const occupancy = room.occupancy
 
   return <aside className="staff-room-inspector" aria-label={`${tr("Chi tiết phòng ")}${room.code}`}>
     <div className="staff-room-head">
@@ -90,6 +96,14 @@ export function RoomInspector({ room, buildingLabel }: { room: RoomGridItem; bui
       <div><dt>{tr("Diện tích")}</dt><dd>{room.areaM2.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} m²</dd></div>
       <div><dt>{tr("Số người tối đa")}</dt><dd>{room.maxOccupants} {tr("người")}</dd></div>
     </dl>
+    <section className="staff-room-members">
+      <h4>{t('room.members')}</h4>
+      {occupancy?.contractId
+        ? <RoomsButton variant="outline" aria-haspopup="dialog" onClick={() => setShowMembers(true)}>
+          {t('room.manageMembers', { count: occupancy.occupantCount, max: room.maxOccupants })}
+        </RoomsButton>
+        : <p>{t('room.noMemberContract')}</p>}
+    </section>
     {!room.isActive && <p className="staff-room-notice">{tr("Phòng đã khóa, không xuất hiện trong danh sách công khai.")}</p>}
     {proposal && <div className="staff-room-notice">
       <div><StatusBadge tone={proposal.expired ? 'maintenance' : 'reserved'}>{tr(proposal.expired ? derivedApprovalLabels.expired : approvalStatusLabels.PENDING)}</StatusBadge></div>
@@ -107,6 +121,10 @@ export function RoomInspector({ room, buildingLabel }: { room: RoomGridItem; bui
 
     {/* Gallery loads only when opened: opening, unlocking or turning maintenance off must not call GET /rooms/:id (ROOM-09). */}
     {showImages && <RoomImages roomId={room.id} />}
+    {showMembers && occupancy?.contractId && <EditDialog
+      title={`${t('room.members')} · ${tr('Phòng')} ${room.code}`} closeLabel={t('nav.close')} onClose={() => setShowMembers(false)}>
+      <RoomMembers key={occupancy.contractId} occupancy={occupancy} />
+    </EditDialog>}
 
     {editing && <EditDialog title={`${tr("Sửa phòng ")}${room.code}${buildingLabel ? ` · ${buildingLabel}` : ''}`} onClose={() => setEditing(false)}>
       <RoomEditPanel room={room} onDone={() => setEditing(false)} />
@@ -127,4 +145,9 @@ export function RoomInspector({ room, buildingLabel }: { room: RoomGridItem; bui
 
     {pricing && <RoomPriceDialog room={room} onClose={() => setPricing(false)} />}
   </aside>
+}
+
+function RoomMembers({ occupancy }: { occupancy: NonNullable<RoomGridItem['occupancy']> }) {
+  const { user } = useAuth()
+  return <StaffOccupants contract={{ id: occupancy.contractId, status: occupancy.contractStatus }} scope={authScopeKey(user)} />
 }

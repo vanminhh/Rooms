@@ -15,7 +15,7 @@ function DateOnly(): PropertyDecorator {
   } }, { message: 'Ngày không hợp lệ, cần định dạng YYYY-MM-DD' });
 }
 
-export class CreateVehicleDto {
+export class RegisterVehicleDto {
   @Transform(plate)
   @Matches(/\S/, { message: 'Vui lòng nhập biển số xe' })
   @MaxLength(15, { message: 'Biển số xe tối đa 15 ký tự' })
@@ -29,7 +29,9 @@ export class CreateVehicleDto {
   @Min(1, { message: 'Mã dịch vụ không hợp lệ' })
   @Max(2147483647, { message: 'Mã dịch vụ không hợp lệ' })
   serviceId: number;
+}
 
+export class CreateVehicleDto extends RegisterVehicleDto {
   @ValidateIf(present)
   @DateOnly()
   registeredAt?: string;
