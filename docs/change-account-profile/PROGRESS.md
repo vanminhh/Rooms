@@ -7,8 +7,8 @@ Plan: `plans/ACC-12..ACC-16/PLAN.md`. Owner answers 03/12/2026: gender Nam/Nữ/
 | CP-1 · column "Tòa / Phòng" + building filter (BE-ACC-12, FE-ACC-12) | committed `a5386aa` | no schema change |
 | CP-2 · managed buildings on the manager detail (FE-ACC-13) | committed `7d85c02` | FE only, reuses `PATCH /buildings/:id` |
 | CP-3 · `users.gender`, `users.date_of_birth` (BE-ACC-14) | applied to the dev DB 04/12/2026, committed `7d85c02` | migration: ask before creating and before applying |
-| CP-4 · Boss + owner edit gender / date of birth (BE-ACC-15, FE-ACC-15) | built 04/12/2026, not committed yet | extends AUTH-09 `PATCH /auth/me` |
-| CP-5 · reviewer + full manual walk (QA-ACC-16) | reviewer DUYỆT 04/12/2026, both advisory fixes done; manual walk with the owner | |
+| CP-4 · Boss + owner edit gender / date of birth (BE-ACC-15, FE-ACC-15) | committed `a0c33d0` | extends AUTH-09 `PATCH /auth/me` |
+| CP-5 · reviewer + full manual walk (QA-ACC-16) | done: reviewer DUYỆT, fixes in `a0c33d0`, owner's manual walk passed 04/12/2026 | |
 
 ## CP-1 results (03/12/2026)
 
@@ -49,4 +49,4 @@ Plan: `plans/ACC-12..ACC-16/PLAN.md`. Owner answers 03/12/2026: gender Nam/Nữ/
   1. `auth.account.spec.ts`: the ACC-15 self-edit test now asserts no audit row (A-42).
   2. Date-of-birth inputs get `min="1900-01-01"` and `max` = today in Hà Nội (`todayHanoi()`), in `PersonalInfoForm` (ACC-15) and in the Boss edit form (ACC-15); the API check is unchanged (ACC-14).
 - Checks: `auth.account.spec.ts` 85/85; FE lint, `tsc -b` and build pass; `tests/ad/accounts.test.mjs` 22/22; `tests/auth-login-flow.test.mjs` 105/106 (Q3-A homepage footer only, red before CP-2).
-- Manual walk: list in the CP-5 report to the owner.
+- Manual walk (23 steps: list and filter ACC-12, managed buildings ACC-13 incl. BLD-03 limit and audit, Boss and self edit ACC-15, no audit on self edit A-42, deletion masking A-41, vi/en and 360 px): the owner reported all passed on 04/12/2026.
