@@ -4,7 +4,7 @@ import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../common/prisma/prisma.service.js';
 import { lockTenantChatWrite } from '../modules/chatbot/manager-chat-locks.js';
 import { CHAT_QUOTA_PREFIX, CHAT_SEND_WINDOW_MS, preserveChatSends } from '../modules/chatbot/manager-chat-quota.js';
-import { CHAT_RETENTION_MS, chatWithoutUploadKey, currentThread } from '../modules/chatbot/manager-chat.visibility.js';
+import { chatWithoutUploadKey, currentThread, syncTenantChat } from '../modules/chatbot/manager-chat.visibility.js';
 import { destroyAuthenticatedAsset, listChatPhotoAssets } from '../modules/files/files.service.js';
 
 const logger = new Logger('ChatPurgeJob');
@@ -17,13 +17,11 @@ async function retiredThreads(tx: Prisma.TransactionClient, tenantId: number, no
   const contracts = await lockTenantChatWrite(tx, tenantId);
   const rows = await tx.chatConversation.findMany({
     where: { tenantId }, orderBy: { id: 'desc' },
-    select: { id: true, buildingId: true, createdAt: true, lastExchangeAt: true },
+    select: { id: true, buildingId: true, archivedAt: true, createdAt: true, lastExchangeAt: true },
   });
-  const { conversation } = currentThread(contracts, rows, now.getTime());
-  // A private Boss conversation has no building to transfer away from.
-  return rows.filter(row => row.buildingId === null
-    ? row.lastExchangeAt.getTime() < now.getTime() - CHAT_RETENTION_MS
-    : row.id !== conversation?.id);
+  // CHAT-56: expired threads, archived ones included, and threads left behind by a transfer.
+  const { visible } = currentThread(contracts, rows, now.getTime());
+  return rows.filter(row => !visible.some(item => item.id === row.id));
 }
 
 async function destroyPhotos(id: number, stored: readonly string[]) {
@@ -56,10 +54,13 @@ export async function purgeTenantChats(db: PrismaService, tenantId: number, now 
   }
 }
 
-// Called only after a successful lifecycle transaction. Provider outages cannot fail a move or settlement.
+// Called only after a successful lifecycle transaction. Provider outages cannot fail a contract write.
+// CHAT-50: hand a Boss thread to the building now so its manager sees it before the next message.
 export function afterChatTenancyChange(db: PrismaService, tenantId: number) {
-  if (process.env.NODE_ENV === 'test' || process.env.CHAT_PURGE_ENABLED !== 'true') return;
-  void purgeTenantChats(db, tenantId).catch(() => logger.warn('Chat transfer cleanup pending'));
+  if (process.env.NODE_ENV === 'test') return;
+  void db.$transaction(tx => syncTenantChat(tx, tenantId))
+    .then(() => process.env.CHAT_PURGE_ENABLED === 'true' ? purgeTenantChats(db, tenantId) : undefined)
+    .catch(() => logger.warn('Chat handoff or transfer cleanup pending'));
 }
 
 @Injectable()

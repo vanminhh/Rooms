@@ -5,12 +5,16 @@ import { emailTemplate } from '../mailer/email-templates.js';
 import { MailerService } from '../mailer/mailer.service.js';
 import { sendWithRetry } from '../mailer/send-mail.js';
 import { responsibleStaffIds } from '../notifications/notify.js';
+import { viewingBossId } from '../viewings/viewing-reservations.js';
 
 export async function notifyTenantOfReply(
-  tx: Prisma.TransactionClient, tenantId: number, conversationId: number, buildingName: string, time: Date,
+  tx: Prisma.TransactionClient, tenantId: number, conversationId: number, buildingName: string | null, time: Date,
 ): Promise<void> {
-  const key = { userId: tenantId, kind: 'CHAT_MESSAGE' as const, link: `/thue?chat=${conversationId}` };
-  const data = { title: `Tin nhắn mới từ quản lý tòa ${buildingName}`, createdAt: time };
+  // A Boss thread may belong to a customer without the tenant portal, so it links to the chat page.
+  const link = buildingName === null ? `/tro-chuyen?kenh=quan-ly&c=${conversationId}` : `/thue?chat=${conversationId}`;
+  const key = { userId: tenantId, kind: 'CHAT_MESSAGE' as const, link };
+  const title = buildingName === null ? 'Tin nhắn mới từ quản lý Rooms' : `Tin nhắn mới từ quản lý tòa ${buildingName}`;
+  const data = { title, createdAt: time };
   const updated = await tx.notification.updateMany({ where: { ...key, readAt: null }, data });
   if (updated.count === 0) await tx.notification.create({ data: { ...key, ...data } });
 }
@@ -22,9 +26,11 @@ export class ManagerChatNotices {
   constructor(private readonly db: PrismaService, private readonly mailer: MailerService) {}
 
   // CHAT-57, CHAT-62: after commit; mail contains a link and no content from the chat.
-  async emailResponsible(buildingId: number, conversationId: number, event: string): Promise<void> {
+  async emailResponsible(buildingId: number | null, conversationId: number, event: string): Promise<void> {
     try {
-      const staffId = (await responsibleStaffIds(this.db, [buildingId])).get(buildingId);
+      const staffId = buildingId === null
+        ? await viewingBossId(this.db)
+        : (await responsibleStaffIds(this.db, [buildingId])).get(buildingId);
       if (!staffId) return;
       const recipient = await this.db.user.findUnique({ where: { id: staffId }, select: { email: true } });
       if (!recipient?.email) return;

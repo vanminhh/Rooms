@@ -225,3 +225,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Query an ElevatedCard by its semantic content or class in DOM tests instead of assuming it renders an article tag (UI-25).
 
 - When unifying typography with /timphong, audit fixed page/component sizes and the final production CSS order. Portal-only root rules left public copy at 12-14 px [KIT-16, UI-21, 03/12/2026].
+- `toHaveBeenCalledWith(objectContaining(...))` fails on the mailer mock because `sendWithRetry` passes a second options argument. Assert on `mock.calls[0][0]` instead (CHAT-57, 03/12/2026).

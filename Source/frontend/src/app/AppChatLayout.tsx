@@ -30,6 +30,8 @@ export function AppChatLayout() {
   const fullPage = pathname.replace(/\/$/, '') === '/tro-chuyen'
   const staff = user?.role === 'BOSS' || user?.role === 'MANAGER'
   const tenantId = user?.role === 'TENANT' && !user.mustChangePassword ? user.id : undefined
+  // CHAT-50: any signed-in customer account can message the manager (Boss until they rent).
+  const chatAccountId = (user?.role === 'TENANT' || user?.role === 'GUEST') && !user.mustChangePassword ? user.id : undefined
   const params = new URLSearchParams(search)
   const chatLink = tenantId && pathname.replace(/\/$/, '') === '/thue' ? params.get('chat') : null
   let linkedEntry: ManagerChatEntry | undefined
@@ -65,7 +67,7 @@ export function AppChatLayout() {
       {staff
         ? <I18nProvider locale="vi"><ChatWidget {...display} key={user.id} mode="staff" /></I18nProvider>
         : <ChatWidget {...display} key={`${user?.id ?? 'visitor'}:${user?.mustChangePassword ? 'locked' : 'ready'}`} mode={user?.role === 'TENANT' ? 'tenant' : 'public'} roomId={roomIdOfPath(sourcePage)}
-          tenantId={tenantId} linkedEntry={linkedEntry} closeLinkedChat={closeLinkedChat} />}
+          tenantId={tenantId} chatAccountId={chatAccountId} linkedEntry={linkedEntry} closeLinkedChat={closeLinkedChat} />}
     </div>
   </ChatHostContext.Provider>
 }

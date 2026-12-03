@@ -31,7 +31,8 @@ const lease = (id: number, buildingId: number, override: Partial<ChatContract> =
 });
 interface Conversation {
   id: number;
-  buildingId: number;
+  buildingId: number | null;
+  archivedAt?: Date | null;
   tenantId: number;
   createdAt: Date;
   lastExchangeAt: Date;
@@ -92,7 +93,7 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
     if (where.tenantId !== undefined && where.tenantId !== row.tenantId) return false;
     if (where.buildingId !== undefined && where.buildingId !== row.buildingId) return false;
     if (where.lastExchangeAt && row.lastExchangeAt < where.lastExchangeAt.gte) return false;
-    const manager = assignments.get(row.buildingId);
+    const manager = row.buildingId === null ? undefined : assignments.get(row.buildingId);
     return !where.OR || where.OR.some(rule => {
       if (rule.building) return manager?.id === rule.building.manager.id
         && users.get(manager.id) === rule.building.manager.role
@@ -104,7 +105,7 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
     });
   }
 
-  const buildingName = (id: number) => id === BUILDING_A ? 'Cầu Giấy' : 'Đống Đa';
+  const buildingName = (id: number | null) => id === null ? null : id === BUILDING_A ? 'Cầu Giấy' : 'Đống Đa';
 
   const findConversation = vi.fn((args: {
     where: ChatWhere;
@@ -124,9 +125,15 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
     return messages.find(row => row.id === where.id && row.conversationId === where.conversationId) ?? null;
   });
   const updateMark = vi.fn(({ where, data }: {
-    where: { id: number; tenantId: number; OR?: Array<Partial<Record<'tenantLastReadAt' | 'staffLastReadAt', null | { lt: Date }>>> };
-    data: Partial<Pick<Conversation, 'tenantLastReadAt' | 'staffLastReadAt'>>;
+    where: { id?: number; tenantId: number; buildingId?: number; archivedAt?: null;
+      OR?: Array<Partial<Record<'tenantLastReadAt' | 'staffLastReadAt', null | { lt: Date }>>> };
+    data: Partial<Pick<Conversation, 'tenantLastReadAt' | 'staffLastReadAt' | 'archivedAt'>>;
   }) => {
+    if (data.archivedAt) {
+      const rows = conversations.filter(item => item.tenantId === where.tenantId && item.buildingId === where.buildingId && !item.archivedAt);
+      rows.forEach(item => { item.archivedAt = data.archivedAt; });
+      return { count: rows.length };
+    }
     const row = conversations.find(item => item.id === where.id && item.tenantId === where.tenantId);
     const field = data.staffLastReadAt ? 'staffLastReadAt' : 'tenantLastReadAt';
     const newTime = data[field];
@@ -139,9 +146,12 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
     return { count: 1 };
   });
   const findContracts = vi.fn(({ where }: { where: { tenantId: number } }) => where.tenantId === TENANT ? contracts : []);
+  const bossThread = (id: number, tenantId = TENANT, at = date('2026-11-20')): Conversation => ({
+    id, buildingId: null, tenantId, createdAt: at, lastExchangeAt: at, tenantLastReadAt: null, staffLastReadAt: at,
+  });
   const createConversation = vi.fn(({ data }: { data: Omit<Conversation, 'id' | 'tenantLastReadAt'> }) => {
     const row = { id: 100 + conversations.length, tenantLastReadAt: null, ...data };
-    if (conversations.some(item => item.tenantId === row.tenantId && item.buildingId === row.buildingId)) {
+    if (conversations.some(item => item.tenantId === row.tenantId && item.buildingId === row.buildingId && !item.archivedAt)) {
       throw new Error('Duplicate conversation');
     }
     conversations.push(row);
@@ -206,7 +216,7 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
         create: createConversation,
         updateMany: updateMark,
         update: ({ where, data, select }: {
-          where: { id: number }; data: { lastExchangeAt: Date }; select?: { archivedAt?: boolean }
+          where: { id: number }; data: Partial<Conversation>; select?: { archivedAt?: boolean }
         }) => {
           // The tenant chat schema deployed before the Boss migration has no archived_at column.
           if (!select || select.archivedAt) throw new Error('Column archived_at does not exist');
@@ -335,10 +345,10 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
     return result;
   }
 
-  it('CHAT-50: the tenant routes require JWT, TENANT, and a current password', async () => {
+  it('CHAT-50: the customer routes require JWT, a TENANT or GUEST account, and a current password', async () => {
     const cases = [
       [0, 401, 'UNAUTHENTICATED'], [1, 403, 'FORBIDDEN'], [2, 403, 'FORBIDDEN'],
-      [3, 403, 'FORBIDDEN'], [6, 403, 'PASSWORD_CHANGE_REQUIRED'],
+      [3, 404, 'NOT_FOUND'], [6, 403, 'PASSWORD_CHANGE_REQUIRED'],
     ] as const;
     for (const [id, status, code] of cases) {
       const result = await call('GET', '/11/messages', id);
@@ -473,31 +483,81 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
     expect(open.body).toMatchObject({ data: { conversation: { id: 102, buildingId: BUILDING_B } } });
   });
 
-  it('CHAT-50: an ended A stays readable when B is on hold, and sending is a conflict', async () => {
+  it('CHAT-50: after A ends (B only on hold) the tenant writes to Boss, and A stays with staff only', async () => {
     contracts = [
       lease(1, BUILDING_A, { status: 'ENDED', endedAt: date('2026-12-01') }),
       lease(2, BUILDING_B, { status: 'HOLD', movedInAt: null, startDate: date('2026-12-03') }),
     ];
-    const state = await call('GET', '');
-    expect(state.body).toMatchObject({ data: { canChat: false, conversation: { id: OWN_CONVERSATION } } });
-    expect((await call('GET', '/11/messages')).status).toBe(200);
-    const send = await call('POST', '/11/messages', TENANT, { body: 'Hello' });
-    expect(send.status).toBe(409);
-    expect(send.body).toMatchObject({ error: { code: 'CONFLICT_STATE' } });
+    expect((await call('GET', '')).body).toEqual({
+      data: { conversation: null, manager: { name: 'Quản lý tòa nhà', isBoss: true }, canChat: true, purgeAt: null },
+    });
+    expect((await call('GET', '/11/messages')).status).toBe(404);
+    expect((await call('POST', '/11/messages', TENANT, { body: 'Hello' })).status).toBe(404);
     const open = await call('POST', '', TENANT, { source: 'DIRECT' });
-    expect(open.status).toBe(403);
-    expect(createMessage).not.toHaveBeenCalled();
+    expect(open.status).toBe(200);
+    expect(open.body).toMatchObject({ data: { conversation: { id: 102, buildingId: null, buildingName: null, roomCode: null } } });
+    expect((await call('POST', '/102/messages', TENANT, { body: 'Hello' })).status).toBe(201);
+    expect((await call('GET', '/102/messages', 2, undefined, STAFF_ROOT)).status).toBe(404);
+    expect((await call('GET', '/102/messages', 1, undefined, STAFF_ROOT)).status).toBe(200);
+    expect((await call('GET', '/11/messages', 2, undefined, STAFF_ROOT)).status).toBe(200);
   });
 
-  it('CHAT-50: a prior renter cannot transfer to a HOLD building even without an old conversation', async () => {
+  it('CHAT-50: a prior renter with only a HOLD elsewhere opens a Boss thread, not one at the HOLD building', async () => {
     conversations = [];
     contracts = [
       lease(1, BUILDING_A, { status: 'ENDED', endedAt: date('2026-12-01') }),
       lease(2, BUILDING_B, { status: 'HOLD', movedInAt: null, startDate: date('2026-12-03') }),
     ];
-    expect((await call('GET', '')).body).toMatchObject({ data: { canChat: false, conversation: null } });
-    expect((await call('POST', '', TENANT, { source: 'DIRECT' })).status).toBe(403);
-    expect(createConversation).not.toHaveBeenCalled();
+    expect((await call('GET', '')).body).toMatchObject({ data: { canChat: true, conversation: null } });
+    expect((await call('POST', '', TENANT, { source: 'DIRECT' })).status).toBe(200);
+    expect(createConversation).toHaveBeenCalledOnce();
+    expect(conversations).toMatchObject([{ buildingId: null, tenantId: TENANT }]);
+  });
+
+  it('CHAT-50/53/57: a guest account without contracts chats with Boss only', async () => {
+    const state = await call('GET', '', 3);
+    expect(state.body).toEqual({
+      data: { conversation: null, manager: { name: 'Quản lý tòa nhà', isBoss: true }, canChat: true, purgeAt: null },
+    });
+    const open = await call('POST', '', 3, { source: 'DIRECT' });
+    expect(open.body).toMatchObject({ data: { conversation: { id: 102, buildingId: null } } });
+    expect(sendMail).toHaveBeenCalledOnce();
+    expect(sendMail.mock.calls[0][0]).toMatchObject({ to: 'user1@rooms.example.test' });
+    expect((await call('POST', '/102/messages', 3, { body: 'Phòng còn trống không?' })).status).toBe(201);
+    const manager = await call('GET', '', 2, undefined, STAFF_ROOT);
+    expect(manager.body.data.map((row: { id: number }) => row.id)).not.toContain(102);
+    expect((await call('GET', '/102/messages', 2, undefined, STAFF_ROOT)).status).toBe(404);
+    const boss = await call('GET', '', 1, undefined, STAFF_ROOT);
+    expect(boss.body.data).toContainEqual(expect.objectContaining({ id: 102, buildingId: null, buildingName: null, canChat: true }));
+    expect((await call('POST', '/102/messages', 1, { body: 'Còn ạ' }, STAFF_ROOT)).status).toBe(201);
+    expect(notifications).toEqual([expect.objectContaining({
+      userId: 3, link: '/tro-chuyen?kenh=quan-ly&c=102', title: 'Tin nhắn mới từ quản lý Rooms',
+    })]);
+  });
+
+  it('CHAT-50/53: on a HOLD the Boss thread moves to the building with its history; an old thread there is archived', async () => {
+    contracts = [
+      lease(1, BUILDING_A, { status: 'ENDED', endedAt: date('2026-11-01') }),
+      lease(2, BUILDING_A, { status: 'HOLD', movedInAt: null, startDate: date('2026-12-05') }),
+    ];
+    conversations.push(bossThread(30));
+    messages.push({ id: 61, conversationId: 30, kind: 'TEXT', senderId: TENANT, sender: { fullName: 'Tenant' },
+      body: 'Before renting', imageAssetId: null, createdAt: date('2026-11-20') });
+    expect((await call('GET', '/30/messages', 2, undefined, STAFF_ROOT)).status).toBe(404);
+    expect((await call('GET', '')).body).toMatchObject({
+      data: { canChat: true, manager: { name: 'Manager', isBoss: false }, conversation: { id: 30, buildingId: BUILDING_A, roomCode: '203' } },
+    });
+    expect((await call('POST', '/30/messages', TENANT, { body: 'After the hold' })).status).toBe(201);
+    expect(conversations.find(row => row.id === 30)).toMatchObject({ buildingId: BUILDING_A, staffLastReadAt: null, createdAt: NOW });
+    expect(conversations.find(row => row.id === OWN_CONVERSATION)?.archivedAt).toEqual(NOW);
+    const history = await call('GET', '/30/messages', 2, undefined, STAFF_ROOT);
+    expect(history.body.data.messages.map((row: { body: string }) => row.body)).toEqual(['After the hold', 'Before renting']);
+    const inbox = await call('GET', '', 2, undefined, STAFF_ROOT);
+    expect(inbox.body.data).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 30, canChat: true, unread: 2 }),
+      expect.objectContaining({ id: OWN_CONVERSATION, canChat: false }),
+    ]));
+    expect((await call('GET', '/11/messages')).status).toBe(404);
   });
 
   it('CHAT-50: a same-building renewal keeps chat A while the other building is active', async () => {

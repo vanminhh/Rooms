@@ -78,6 +78,21 @@ describe('CP-7 chat retention', () => {
     expect(f.conversations()).toHaveLength(0);
   });
 
+  it('CHAT-50/56: after a lease ends the building thread stays beside the Boss thread; an archived one expires at 90 days', async () => {
+    const f = fixture(ago(day), 1);
+    f.contracts[0] = lease(1, 'ENDED', ago(130 * day), ago(3 * day));
+    f.conversations().push(
+      { id: 11, tenantId: 7, buildingId: null, createdAt: ago(2 * day), lastExchangeAt: ago(2 * day) },
+      { id: 12, tenantId: 7, buildingId: 1, archivedAt: ago(5 * day), createdAt: ago(100 * day), lastExchangeAt: ago(80 * day) } as never,
+    );
+    f.settings.set('chat-no-upload:12', { value: true, updatedAt: now });
+    await f.job.run(now);
+    expect(f.conversations().map(row => row.id)).toEqual([10, 11, 12]);
+    await f.job.run(new Date(now.getTime() + 11 * day));
+    expect(f.conversations().map(row => row.id)).toEqual([10, 11]);
+    expect(f.api).not.toHaveBeenCalled();
+  });
+
   it('CHAT-56: 03:30 Hanoi cron, startup catch-up, and inert test bootstrap', () => {
     const method = Object.getOwnPropertyDescriptor(ChatPurgeJob.prototype, 'scheduled')!.value as Function;
     expect(new Reflector().get('SCHEDULE_CRON_OPTIONS', method)).toMatchObject({ cronTime: '30 3 * * *', timeZone: 'Asia/Ho_Chi_Minh' });

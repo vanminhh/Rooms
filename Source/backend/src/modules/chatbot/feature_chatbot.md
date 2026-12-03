@@ -36,6 +36,7 @@ Owner decisions (26/11/2026): Claude Haiku 5.5, public visitors only, handoff = 
 | [x] | BE-CHAT-35 | Manual walk as a tenant with the real key | done 30/11/2026 (see PROGRESS) |
 | [x] | BE-CHAT-40 | Page guides `page-guides.ts` (all pages of 30-frontend, Vietnamese, owner to review the wording) + `page_guide` tool in the 3 assistants, areas per assistant (CHAT-40/41) | `page-guides.spec.ts` 4 cases; chatbot 94/94; real walk |
 | [x] | BE-CHAT-59 | Purge expired and transferred conversations, private photos and late uploads. Preserve the hourly send limit. | CP-7 automated checks |
+| [~] | BE-CHAT-60 | Any TENANT or GUEST account chats. Without a qualifying contract the message goes to a private Boss thread, which moves to the building on a HOLD with its history. Old threads stay read-only for staff (CHAT-50/53/56/57, owner 03/12/2026). | manager-chat HTTP, gateway and purge tests; migration 20261203000000_boss_chat applied; manual walk pending |
 | [ ] | QA-CHAT-50 | Owner walk with tenant and staff accounts and disposable dev photos | CP-7 checklist |
 
 ## Issues log

@@ -15,6 +15,7 @@ import { scopeWhere } from '../../common/scope/scope.js';
 import { lockViewingMapping } from '../../common/viewings/viewing-lock.js';
 import { AuditService } from '../audit/audit.service.js';
 import { lockOtpKey } from '../auth/otp.service.js';
+import { afterChatTenancyChange } from '../../jobs/chat-purge.job.js';
 import { verifyContractAsset } from '../files/files.service.js';
 import { assertViewingScope } from '../viewings/viewing-reservations.js';
 import { resolveContractTenant } from './contract-tenant.js';
@@ -238,7 +239,7 @@ export class ContractsService {
       throw fieldError('signer.dateOfBirth', 'Ngày sinh không hợp lệ');
     }
 
-    return this.prisma.$transaction(async tx => {
+    const summary = await this.prisma.$transaction(async tx => {
       // VIEW-16 writers take the shared mapping lock before any room or viewing locks.
       await lockViewingMapping(tx, true);
       await tx.$queryRaw`SELECT id FROM rooms WHERE id = ${dto.roomId} FOR UPDATE`;
@@ -322,6 +323,8 @@ export class ContractsService {
 
       return toContractSummary(contract);
     });
+    afterChatTenancyChange(this.prisma, summary.tenant.id);
+    return summary;
   }
 
   async renew(actor: AuthUser, id: number, dto: RenewContractDto, ip?: string) {

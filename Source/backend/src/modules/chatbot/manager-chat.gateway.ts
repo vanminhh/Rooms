@@ -8,7 +8,7 @@ import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { TokenService } from '../auth/token.service.js';
 import { ManagerChatEvents, type ManagerChatEvent, type ManagerChatMessageView } from './manager-chat.events.js';
 import { ManagerChatService } from './manager-chat.service.js';
-import type { ManagerChatActor } from './manager-chat.visibility.js';
+import { isChatStaff, type ManagerChatActor } from './manager-chat.visibility.js';
 
 const STAFF_INBOX = 'staff:inbox';
 const conversationRoom = (id: number) => `conv:${id}`;
@@ -99,7 +99,7 @@ export class ManagerChatGateway implements OnGatewayInit<ChatNamespace>, OnGatew
   }
 
   handleConnection(socket: ChatSocket): void {
-    if (socket.data.actor.role !== 'TENANT') void socket.join(STAFF_INBOX);
+    if (isChatStaff(socket.data.actor)) void socket.join(STAFF_INBOX);
     // Nest's app-wide guards expect an HTTP request. These handlers use the same
     // access-token verifier with chat-specific authorization over Socket.IO.
     let membership = Promise.resolve();
@@ -126,7 +126,7 @@ export class ManagerChatGateway implements OnGatewayInit<ChatNamespace>, OnGatew
     const token: unknown = socket.handshake.auth.token;
     if (typeof token !== 'string' || !token) throw new UnauthorizedException();
     const actor = await loadAccessActor(this.tokens, this.db, token);
-    if (actor.mustChangePassword || !['TENANT', 'MANAGER', 'BOSS'].includes(actor.role)) throw new UnauthorizedException();
+    if (actor.mustChangePassword || !['TENANT', 'GUEST', 'MANAGER', 'BOSS'].includes(actor.role)) throw new UnauthorizedException();
     return { id: actor.id, role: actor.role };
   }
 

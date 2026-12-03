@@ -117,17 +117,21 @@ describe('CHAT-54 Socket.IO gateway in process', () => {
     expect(response.status).toBe(403);
   });
 
-  it('CHAT-54: rejects missing, invalid and stale JWTs, inactive accounts, pending password change and guests', async () => {
+  it('CHAT-54: rejects missing, invalid and stale JWTs, inactive accounts and pending password change', async () => {
     const stale = await tokenFor(tenantId);
     users.get(tenantId)!.passwordHash = 'changed';
     const inactive = await tokenFor(otherTenantId);
     users.get(otherTenantId)!.isActive = false;
     const pending = await tokenFor(managerId);
     users.get(managerId)!.mustChangePassword = true;
-    for (const token of [undefined, 'invalid', stale, inactive, pending, await tokenFor(4)]) {
+    for (const token of [undefined, 'invalid', stale, inactive, pending]) {
       expect((await connect(token)).packets).toContain('44/chat,{"message":"UNAUTHENTICATED"}');
     }
     expect(assertConversationAccess).not.toHaveBeenCalled();
+  });
+
+  it('CHAT-50/54: a signed-in guest account connects for its own Boss chat', async () => {
+    expect((await connect(await tokenFor(4))).packets[0]).toMatch(/^40\/chat,/);
   });
 
   it('CHAT-54/62: the default Socket.IO namespace denies clients even if they have a valid access JWT', async () => {

@@ -283,7 +283,28 @@ test('CHAT-56/62: already loaded history disappears when the retention deadline 
   } finally { await app.stop() }
 })
 
-for (const role of ['GUEST', 'MANAGER', 'BOSS', null]) {
+test('CHAT-50: a GUEST keeps the public bot, ignores a tenant link, and can open the Boss chat directly', async t => {
+  const boss = { ...conversation, buildingId: null, buildingName: null, roomCode: null }
+  const app = await boot(t, { path: '/thue?chat=8', user: { ...tenant, role: 'GUEST' }, rules: [
+    { prefix: PATH, method: 'POST', handler: call => {
+      if (call.url.includes(`${PATH}/`)) return ok({ ok: true })
+      app.live.conversation = boss
+      return ok({ conversation: boss })
+    } },
+  ] })
+  try {
+    dispatch(app.container, bubble(app), 'click')
+    await until(() => byName(app.container, 'chatQuestion'), 'bot')
+    assert.equal(app.calls.some(call => call.url.includes(PATH)), false)
+    await until(() => button(app, direct), 'contact manager action')
+    dispatch(app.container, button(app, direct), 'click')
+    await until(() => holder(app), 'manager composer')
+    assert.deepEqual(requests(app, PATH, 'POST').map(call => JSON.parse(call.body)), [{ source: 'DIRECT' }])
+    assert.equal(text(app).includes('Tòa Cầu Giấy'), false)
+  } finally { await app.stop() }
+})
+
+for (const role of ['MANAGER', 'BOSS', null]) {
   test(`CHAT-50: ${role ?? 'visitor'} keeps the bot and cannot reveal the tenant chat`, async t => {
     const app = await boot(t, { path: '/thue?chat=8', user: role ? { ...tenant, role } : null })
     try {

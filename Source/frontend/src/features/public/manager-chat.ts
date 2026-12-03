@@ -21,8 +21,9 @@ function conversationPath(id: number, audience: ManagerChatAudience) {
 
 export interface ManagerConversation {
   id: number
-  buildingId: number
-  buildingName: string
+  // CHAT-50: null while a customer without a qualifying contract writes to Boss.
+  buildingId: number | null
+  buildingName: string | null
   roomCode: string | null
   lastExchangeAt: string
   purgeAt: string

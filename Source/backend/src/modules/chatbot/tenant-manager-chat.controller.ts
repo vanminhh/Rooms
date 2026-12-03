@@ -1,13 +1,14 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
-import { CurrentUser, TenantMeRoles, type AuthUser } from '../../common/guards/auth.decorators.js';
+import { CurrentUser, Roles, type AuthUser } from '../../common/guards/auth.decorators.js';
 import {
   ManagerChatHistoryQuery, ManagerChatIdParams, ManagerChatImageParams, OpenManagerChatDto,
   ReadManagerChatDto, SendManagerChatDto,
 } from './dto/manager-chat.dto.js';
 import { ManagerChatService } from './manager-chat.service.js';
 
+// CHAT-50 (03/12/2026): any signed-in customer account, renting or not.
 @Controller('me/chat/manager')
-@TenantMeRoles()
+@Roles('TENANT', 'GUEST')
 export class TenantManagerChatController {
   constructor(private readonly chat: ManagerChatService) {}
 

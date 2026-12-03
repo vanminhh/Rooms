@@ -43,7 +43,7 @@ function Inbox({ scope, connection }: StaffChatContext) {
   const totalPages = Math.max(1, Math.ceil((inbox.data?.meta.total ?? 0) / PAGE_SIZE))
   const selected = denied ? undefined : directory.data?.find(row => row.id === selectedId)
   const buildings = new Map((user?.buildings ?? []).map(building => [building.id, building.name]))
-  if (!denied) for (const row of directory.data ?? []) buildings.set(row.buildingId, row.buildingName)
+  if (!denied) for (const row of directory.data ?? []) if (row.buildingId !== null) buildings.set(row.buildingId, row.buildingName ?? '')
 
   return <section className="staff-chat-page" aria-labelledby="staff-chat-title">
     <div className="staff-chat-heading"><h1 id="staff-chat-title">{copy.title}</h1><Link to="/tro-chuyen"><img src="/images/chat-assistant.png" width="28" height="28" alt="" />{copy.assistant}</Link></div>
@@ -79,7 +79,7 @@ function Inbox({ scope, connection }: StaffChatContext) {
       </aside>
       <div className="staff-chat-thread">
         {selected ? <ManagerThread key={selected.id} id={selected.id} unread={selected.unread} scope={scope} audience="staff"
-          contactName={selected.tenantName} caption={[selected.buildingName, selected.roomCode].filter(Boolean).join(' · ')}
+          contactName={selected.tenantName} caption={selected.buildingId === null ? copy.direct : [selected.buildingName, selected.roomCode].filter(Boolean).join(' · ')}
           canChat={selected.canChat} connection={connection} purgeAt={selected.purgeAt} />
           : selectedId === null ? <p className="staff-chat-placeholder">{search.has('c') ? copy.invalid : copy.select}</p>
           : directory.isPending ? <Spinner block label={copy.loading} />
@@ -98,7 +98,7 @@ function InboxRow({ row, active, refresh }: { row: StaffConversation; active: bo
       <span className="staff-chat-row-head"><strong>{row.tenantName}</strong>
         {row.unread > 0 && <StatusBadge tone="reserved"><span aria-label={copy.unreadMessages(row.unread)}>{row.unread}</span></StatusBadge>}
       </span>
-      <span className="staff-chat-room">{[row.buildingName, row.roomCode].filter(Boolean).join(' · ')}</span>
+      <span className="staff-chat-room">{row.buildingId === null ? copy.direct : [row.buildingName, row.roomCode].filter(Boolean).join(' · ')}</span>
       <span className="staff-chat-preview">{row.lastBody ?? (row.lastHasImage ? copy.image : copy.noMessage)}</span>
     </Link>
   </li>

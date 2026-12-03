@@ -1034,6 +1034,8 @@ export const staffChatVi = {
   unavailable: 'Không tìm thấy hội thoại',
   image: 'Ảnh',
   noMessage: 'Chưa có tin nhắn',
+  // CHAT-50: a customer without a qualifying contract writing to Boss.
+  direct: 'Khách chưa thuê',
   previous: 'Trang trước',
   next: 'Trang sau',
   page: (page: number, total: number) => `Trang ${page} / ${total}`,

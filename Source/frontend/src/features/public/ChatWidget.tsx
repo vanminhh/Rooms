@@ -97,10 +97,10 @@ function BackToTop() {
 // CHAT-01..12: public room-advice bubble. Nothing is fetched until the visitor sends a question,
 // and the conversation lives only in this component (gone on reload, CHAT-07).
 // CHAT-20..25 / CHAT-30..37: `mode` staff (Boss, manager) or tenant turns the same bubble into a read-only assistant.
-export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page, tenantId, linkedEntry, closeLinkedChat,
+export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page, tenantId, chatAccountId, linkedEntry, closeLinkedChat,
   fullPage = false, pageManager = false, pageConversationId, showPage, leavePage, inDialog, signedOut }: {
   host?: HTMLElement | null; roomId?: number; fallbackPhone?: string | null; mode?: ChatMode; page?: string
-  tenantId?: number; linkedEntry?: ManagerChatEntry; closeLinkedChat?: () => void
+  tenantId?: number; chatAccountId?: number; linkedEntry?: ManagerChatEntry; closeLinkedChat?: () => void
   fullPage?: boolean; pageManager?: boolean; pageConversationId?: number; inDialog?: boolean; signedOut?: boolean
   showPage?: (manager: boolean, id?: number) => void; leavePage?: () => void
 }) {
@@ -115,7 +115,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
   const [open, setOpen] = useState(false)
   const [managerEntry, setManagerEntry] = useState<ManagerChatEntry>()
   const pageEntry = pageConversationId ? { conversationId: pageConversationId } : managerEntry ?? directEntry
-  const entry = tenantId ? (fullPage ? (pageManager ? pageEntry : undefined) : linkedEntry ?? managerEntry) : undefined
+  const entry = chatAccountId ? (fullPage ? (pageManager ? pageEntry : undefined) : linkedEntry ?? managerEntry) : undefined
   const managerKey = entry && ('conversationId' in entry ? entry.conversationId : entry.source)
   const isManager = Boolean(entry)
   const panelOpen = open || isManager || fullPage
@@ -199,7 +199,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
   const hotlineHref = fallbackPhone ? `tel:${fallbackPhone}` : '/timphong#lien-he'
   const channels = [
     { manager: false, label: assistantLabel, description: t('chat.page.botHint') },
-    ...(tenantId || staff ? [{ manager: true, label: staff ? t('chat.page.staffInbox') : managerLabel,
+    ...(chatAccountId || staff ? [{ manager: true, label: staff ? t('chat.page.staffInbox') : managerLabel,
       description: t(staff ? 'chat.page.staffHint' : 'chat.page.managerHint') }] : []),
   ]
   const normalize = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/đ/g, 'd')
@@ -243,9 +243,9 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
         {tenantId ? <><Link to="/thue/hop-dong">{t('chat.page.contract')}</Link><Link to="/thue/yeu-cau">{t('chat.page.request')}</Link></>
           : staff ? <Link to="/ql/tin-nhan">{t('chat.page.staffInbox')}</Link> : <Link to="/phong">{t('nav.findRoom')}</Link>}
       </nav>}
-      {entry && tenantId ? <ManagerChatPanel key={managerKey} entry={entry} tenantId={tenantId} /> : <>
+      {entry && chatAccountId ? <ManagerChatPanel key={managerKey} entry={entry} tenantId={chatAccountId} /> : <>
       {signedOut && !fullPage && <a className="manager-chat-direct" href={hotlineHref}>{hotlineLabel}{fallbackPhone && ` · ${fallbackPhone}`}</a>}
-      {tenantId && !fullPage && <RoomsButton variant="outline" magnetic={false} className="manager-chat-direct"
+      {chatAccountId && !fullPage && <RoomsButton variant="outline" magnetic={false} className="manager-chat-direct"
         onClick={() => setManagerEntry({ source: 'DIRECT', draft: '' })}>{t('chat.manager.direct')}</RoomsButton>}
       <div className="chat-widget-body">
         <ol className="chat-widget-log" aria-live="polite">

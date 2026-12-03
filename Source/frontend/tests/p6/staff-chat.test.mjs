@@ -107,6 +107,17 @@ test('CHAT-53/57/61: the inbox shows visible rows, both unread badges, and Vietn
   } finally { await app.stop() }
 })
 
+test('CHAT-50/61: Boss sees a customer without a lease as Khách chưa thuê, with no empty building option', async t => {
+  const direct = { id: 30, tenantName: 'Lan Phạm', buildingId: null, buildingName: null, roomCode: null, lastBody: 'Còn phòng không?', lastExchangeAt: TIME, unread: 1, canChat: true }
+  const app = await boot(t, { user: { id: 1, role: 'BOSS', buildings: [] }, rows: [direct, ...threads] })
+  try {
+    await until(() => anchor(app, '/ql/tin-nhan?c=30'), 'Boss thread row')
+    assert.equal(text(app).includes('Khách chưa thuê'), true)
+    const options = find(app.container, node => node.tagName === 'OPTION').map(node => node.textContent)
+    assert.deepEqual(options, ['Tất cả tòa', 'Tòa Cầu Giấy', 'Tòa Đống Đa'])
+  } finally { await app.stop() }
+})
+
 test('CHAT-61: building and unread filters reach the list with the exact API query', async t => {
   const app = await boot(t)
   try {
