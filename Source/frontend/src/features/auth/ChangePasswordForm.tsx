@@ -14,8 +14,7 @@ import type { ChangePasswordValues } from './schemas'
 import './auth.css'
 
 // Used by the forced change page (go-home) and the account pages (stay).
-// `layout="page"` is the /doi-mat-khau card (mockup 05): placeholders, the 8-character hint, stable error space
-// and a full-width submit. The account pages keep the plain layout until UI-33 restyles them.
+// The page layout adds placeholders, the password hint, and the recovery form styles.
 export function ChangePasswordForm({ afterSuccess, layout = 'plain' }: { afterSuccess: 'go-home' | 'stay'; layout?: 'page' | 'plain' }) {
   const { t, lang } = useI18n()
   const { refreshMe } = useAuth()
@@ -51,7 +50,7 @@ export function ChangePasswordForm({ afterSuccess, layout = 'plain' }: { afterSu
 
   return <>
     {saved && <p className="auth-notice" role="status">{t('auth.passwordChanged')}</p>}
-    <form className={page ? 'auth-recovery-form' : undefined} noValidate onSubmit={handleSubmit(onSubmit)}>
+    <form className={page ? 'auth-change-password-form auth-recovery-form' : 'auth-change-password-form'} noValidate onSubmit={handleSubmit(onSubmit)}>
       <PasswordField
         showLabel={t('auth.show')} hideLabel={t('auth.hide')}
         showPasswordLabel={t('auth.showPassword')} hidePasswordLabel={t('auth.hidePassword')}
@@ -61,17 +60,19 @@ export function ChangePasswordForm({ afterSuccess, layout = 'plain' }: { afterSu
         error={errors.currentPassword?.message}
         {...register('currentPassword')}
       />
-      <PasswordField
-        showLabel={t('auth.show')} hideLabel={t('auth.hide')}
-        showPasswordLabel={t('auth.showPassword')} hidePasswordLabel={t('auth.hidePassword')}
-        label={t('auth.newPassword')}
-        autoComplete="new-password"
-        placeholder={page ? t('auth.newPasswordPlaceholder') : undefined}
-        aria-describedby={page ? hintId : undefined}
-        error={errors.newPassword?.message}
-        {...register('newPassword')}
-      />
-      {page && <p className="auth-recovery-hint" id={hintId}>{t('auth.passwordHint')}</p>}
+      <div className="auth-new-password-field">
+        <PasswordField
+          showLabel={t('auth.show')} hideLabel={t('auth.hide')}
+          showPasswordLabel={t('auth.showPassword')} hidePasswordLabel={t('auth.hidePassword')}
+          label={t('auth.newPassword')}
+          autoComplete="new-password"
+          placeholder={page ? t('auth.newPasswordPlaceholder') : undefined}
+          aria-describedby={page ? hintId : undefined}
+          error={errors.newPassword?.message}
+          {...register('newPassword')}
+        />
+        {page && <p className="auth-recovery-hint" id={hintId}>{t('auth.passwordHint')}</p>}
+      </div>
       <PasswordField
         showLabel={t('auth.show')} hideLabel={t('auth.hide')}
         showPasswordLabel={t('auth.showPassword')} hidePasswordLabel={t('auth.hidePassword')}

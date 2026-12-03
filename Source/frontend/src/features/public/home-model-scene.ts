@@ -879,7 +879,8 @@ export function createBuildingScene(container: HTMLElement, options: Options) {
         for (let k=0;k<8;k++) box(.052,FLOOR_H-.38,.10,M.steel,x-.41+k*.115,groundMid,outer+.10,{floor:1})
       }
       landing(1,0)
-      box(W,.10,DEPTH,M.paleTile,0,.066,0,{floor:1,plan:true})
+      box(W,.10,DEPTH,M.garageFloor,0,.066,0,{floor:1,plan:true})
+      planLabel(1,options.t('home.scene.groundParking'),1.15,.138,2.35,2.95)
       planLabel(1,options.t('home.scene.stairs'),towerX,.126,-2.40,1.55)
       planLabel(1,options.t('home.scene.lift'),towerX,.126,2.19,1.75)
       planLabel(1,options.t('home.scene.entry'),-1.99,.129,2.53,1.62)
@@ -967,6 +968,22 @@ export function createBuildingScene(container: HTMLElement, options: Options) {
     }
     garage.add(ramp)
     const wheelGeometry = keep(new THREE.CylinderGeometry(0.24, 0.24, 0.12, 10))
+    if (langHa) {
+      const parking = { floor: 1, plan: true, noPick: true }
+      const x = W / 2 - 1.12
+      for (let bay = 0; bay < 4; bay++) {
+        const z = -3.48 + bay * 1.28
+        box(2.03, .026, .045, M.garagePaint, x - .15, .13, z - .57, parking)
+        box(1.25, .25, .48, bay % 2 === 0 ? M.green : M.lobby, x - .12, .59, z, parking)
+        box(.52, .12, .44, M.recess, x - .23, .77, z, parking)
+        box(.08, .06, .65, M.recess, x + .51, .87, z, parking)
+        for (const offset of [-.53, .53]) {
+          const wheel = new THREE.Mesh(wheelGeometry, M.recess)
+          wheel.rotation.x = Math.PI / 2
+          put(wheel, x - .12 + offset, .36, z, parking)
+        }
+      }
+    }
     if (langHa || twoWings) {
       for(let groove=0;groove<33;groove++) {
         const tread = new THREE.Mesh(boxGeometry(2.55,.014,.027),M.charcoal)

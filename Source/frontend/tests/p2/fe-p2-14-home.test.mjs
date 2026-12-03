@@ -393,6 +393,18 @@ test('PUB-02/UI-21: matching room codes in two 3D buildings open their own publi
   } finally { await app.stop() }
 })
 
+test('UI-21: Đống Đa ground floor is labeled as parking and has no room slots', async () => {
+  const app = await mountHome(emptyRules)
+  try {
+    const model = find(app.container, n => n.getAttribute('id') === 'mo-hinh-3d')[0]
+    await until(() => buttonByText(model, 'Tầng trệt · Khu để xe'), 'ground-floor parking')
+    dispatch(app.container, buttonByText(model, 'Tầng trệt · Khu để xe'), 'click')
+    await until(() => buttonByText(model, 'Tầng trệt · Khu để xe')?.getAttribute('aria-pressed') === 'true', 'parking floor selected')
+    assert.equal(buttonByText(model, 'Phòng 101'), undefined)
+    assert.equal(buttonByText(model, 'Phòng 102'), undefined)
+  } finally { await app.stop() }
+})
+
 test('UI-21: building areas have the approved heading, description and a link to the map', async () => {
   const app = await mountHome(emptyRules)
   await until(() => sectionByLabel(app.container, 'Khu vực') !== undefined, 'districts section')

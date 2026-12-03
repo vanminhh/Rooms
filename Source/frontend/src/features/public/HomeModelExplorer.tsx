@@ -50,7 +50,9 @@ export function HomeModelExplorer() {
   const address = building ? [building.address, building.ward, building.district, t('areas.city')].filter(Boolean).join(', ')
     : location ? t(location.addressKey) : undefined
   const fromPrice = rooms.reduce<number | undefined>((min, room) => min === undefined ? room.price : Math.min(min, room.price), undefined)
-  const floorLabel = (value: number) => value === 0 ? t('home.model.basement') : value === 1 ? t('home.model.ground') : t('home.model.floor', { floor: value })
+  const floorLabel = (value: number) => value === 0 ? t('home.model.basement')
+    : value === 1 ? t(buildingId === 'DD01' ? 'home.model.groundParking' : 'home.model.ground')
+      : t('home.model.floor', { floor: value })
   const chooseBuilding = (id: ModelBuildingId | null) => {
     setBuildingId(id)
     setFloor(null)
@@ -128,7 +130,7 @@ export function HomeModelExplorer() {
           <RoomsButton variant="outline" onClick={() => void directory.refetch()}>{t('common.retry')}</RoomsButton></div>}
         <p className="home-model-note" aria-live="polite">{selected
           ? [floorLabel(selected.floor), t('room.name', { code: selected.code }), listing ? formatMoney(listing.price) : directory.data ? t('home.model.unlisted') : t('home.model.noStatus')].join(' · ')
-          : t(model ? 'home.model.hint' : 'home.model.choose')}</p>
+          : buildingId === 'DD01' && floor === 1 ? t('home.model.groundParking') : t(model ? 'home.model.hint' : 'home.model.choose')}</p>
         {roomOptions.length > 0 && <div className="home-model-room-options" role="group" aria-label={t('home.model.chooseRoom')}>
           {roomOptions.map(room => <button type="button" key={room.id} aria-pressed={room.id === roomId}
             data-available={availableRoomIds.has(room.id)} onClick={() => chooseRoom(room.id)}>{t('room.name', { code: room.code })}</button>)}

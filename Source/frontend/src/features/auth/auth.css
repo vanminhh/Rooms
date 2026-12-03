@@ -140,8 +140,21 @@
   align-content: start;
 }
 
-.rooms-theme .auth-password-login-form {
+.rooms-theme :is(.auth-password-login-form, .auth-change-password-form) {
   --rooms-error-text: var(--rooms-error);
+}
+
+.rooms-theme .auth-change-password-form .auth-new-password-field {
+  display: grid;
+  gap: 8px;
+}
+
+.rooms-theme .auth-change-password-form .auth-new-password-field > .rooms-field {
+  min-height: 0;
+}
+
+.rooms-theme .auth-new-password-field > .auth-recovery-hint {
+  margin-top: 0;
 }
 
 /* AUTH-01/02/04 use one shared API message; its slot also remains stable while empty. */

@@ -3,6 +3,9 @@
 .entry-chat-host .chat-widget { pointer-events: auto; }
 @media print { .app-chat, .entry-chat-host { display: none; } }
 .chat-widget {
+  --chat-toggle-size: 52px;
+  --chat-avatar-size: 40px;
+  --chat-top-size: 44px;
   --chat-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
   --chat-action-gap: 48px;
   position: fixed;
@@ -15,11 +18,12 @@
   gap: 12px;
   max-width: calc(100vw - 32px);
 }
+.app-chat .chat-widget { --chat-toggle-size: 64px; --chat-avatar-size: 50px; --chat-top-size: 54px; }
 
 .chat-widget:has(.chat-back-top) { gap: var(--chat-action-gap); }
 /* Keep the launcher level when the scroll arrow appears below it. */
 .app-chat .chat-widget:has([aria-expanded="false"]):not(:has(.chat-back-top)) {
-  bottom: calc(var(--chat-bottom) + 44px + var(--chat-action-gap));
+  bottom: calc(var(--chat-bottom) + var(--chat-top-size) + var(--chat-action-gap));
 }
 .chat-widget:has(.chat-widget-panel) { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 
@@ -47,10 +51,10 @@
   to { transform: scale(1.5); opacity: 0; }
 }
 .chat-widget .rooms-button.chat-back-top {
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
-  margin-right: 4px;
+  width: var(--chat-top-size);
+  height: var(--chat-top-size);
+  min-height: var(--chat-top-size);
+  margin-right: calc((var(--chat-toggle-size) - var(--chat-top-size)) / 2);
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -61,13 +65,15 @@
 .chat-widget-toggle .rooms-button {
   position: relative;
   z-index: 1;
-  width: 52px;
-  height: 52px;
-  padding: 6px;
+  width: var(--chat-toggle-size);
+  height: var(--chat-toggle-size);
+  min-height: var(--chat-toggle-size);
+  padding: calc((var(--chat-toggle-size) - var(--chat-avatar-size)) / 2);
   gap: 0;
   border-radius: 50%;
 }
 @media (max-width: 680px) {
+  .app-chat .chat-widget { --chat-toggle-size: 56px; --chat-avatar-size: 44px; --chat-top-size: 48px; }
   body:has(.public-booking-jump:not([hidden])) .chat-widget {
     --chat-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   }
@@ -77,8 +83,8 @@
 .chat-widget-toggle .rooms-button::before {
   content: '';
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: var(--chat-avatar-size);
+  height: var(--chat-avatar-size);
   border-radius: 50%;
   background: var(--rooms-paper) url('/images/chat-assistant.png') center / contain no-repeat;
   transition: transform .16s ease;
