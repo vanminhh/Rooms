@@ -220,3 +220,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Record whether a chat upload signature has ever been returned before relying on Cloudinary inventory for retention. An unconditional tag listing kept text-only chats forever on a deployment without image credentials [BE-CHAT-59, 03/12/2026].
 - On Node 24 pass test concurrency to the test runner directly. NODE_OPTIONS rejected --test-concurrency before loading a single test [QA-CHAT-50, 03/12/2026].
 - When matching the expanded assistant avatar to the chatbox, reuse the launcher artwork. The site favicon is a separate asset [CHAT-09].
+- Validate Render builds with the default regenerated Prisma client and the actual Nest build. An isolated type check missed nullability errors [CHAT-50, 03/12/2026].

@@ -115,6 +115,7 @@ async function conversationView(
   tx: Prisma.TransactionClient, conversation: ConversationRow, tenantId: number,
   buildingName: string, contract?: ChatContract,
 ) {
+  if (conversation.buildingId === null) throw new NotFoundException();
   const unread = await tx.chatMessage.count({
     where: {
       conversationId: conversation.id, kind: 'TEXT', senderId: { not: tenantId },
@@ -369,7 +370,7 @@ export class ManagerChatService {
       });
       const visible = candidates.flatMap(row => {
         const { contract, conversation } = currentThread(row.tenant.contracts, row.tenant.chatConversations, now);
-        return conversation?.id === row.id ? [{ row, contract }] : [];
+        return conversation?.id === row.id && row.building ? [{ row, contract, buildingName: row.building.name }] : [];
       });
       const { page, limit, skip, take } = pageParams(query);
       if (visible.length === 0) return new Paginated([], { page, limit, total: 0, unreadCount: 0 });
@@ -390,10 +391,10 @@ export class ManagerChatService {
         select: { id: true, messages: { take: 1, orderBy: { id: 'desc' }, select: { body: true, imageAssetId: true } } },
       });
       const latest = new Map(previews.map(row => [row.id, row.messages[0]]));
-      const data = requested.map(({ row, contract }) => {
+      const data = requested.map(({ row, contract, buildingName }) => {
         const message = latest.get(row.id);
         return {
-          id: row.id, buildingId: row.buildingId, buildingName: row.building.name,
+          id: row.id, buildingId: row.buildingId, buildingName,
           roomCode: contract?.room.code ?? null, tenantName: row.tenant.fullName,
           lastBody: message?.body ?? null, lastHasImage: Boolean(message?.imageAssetId),
           lastExchangeAt: row.lastExchangeAt.toISOString(),

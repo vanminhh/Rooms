@@ -23,11 +23,13 @@ export function staffChatWhere(actor: ManagerChatActor): Prisma.ChatConversation
   };
 }
 
-export function currentThread<Row extends { buildingId: number; createdAt: Date; lastExchangeAt: Date }>(
+export function currentThread<Row extends { buildingId: number | null; createdAt: Date; lastExchangeAt: Date }>(
   contracts: readonly ChatContract[], rows: readonly Row[], now = Date.now(),
 ) {
-  const { buildingId, transferredAt, contract } = currentChatBuilding(contracts, rows[0]?.buildingId);
-  const candidate = rows.find(row => row.buildingId === buildingId);
+  const lastBuilding = rows.find(row => row.buildingId !== null)?.buildingId;
+  const { buildingId, transferredAt, contract } = currentChatBuilding(contracts, lastBuilding ?? undefined);
+  const candidate = rows.find((row): row is Row & { buildingId: number } =>
+    row.buildingId !== null && row.buildingId === buildingId);
   const retired = candidate != null && (
     (transferredAt !== undefined && candidate.createdAt.getTime() < transferredAt)
     || candidate.lastExchangeAt.getTime() < now - CHAT_RETENTION_MS

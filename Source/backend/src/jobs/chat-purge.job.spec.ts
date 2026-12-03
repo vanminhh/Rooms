@@ -12,8 +12,8 @@ const ago = (ms: number) => new Date(now.getTime() - ms);
 const lease = (buildingId: number, status: ChatContract['status'], start: Date, end: Date | null = null): ChatContract =>
   ({ id: buildingId, buildingId, status, startDate: start, movedInAt: status === 'HOLD' ? null : start, endedAt: end, room: { code: '101' } });
 
-function fixture(lastExchangeAt = ago(91 * day)) {
-  let conversations = [{ id: 10, tenantId: 7, buildingId: 1, createdAt: ago(120 * day), lastExchangeAt }];
+function fixture(lastExchangeAt = ago(91 * day), buildingId: number | null = 1) {
+  let conversations = [{ id: 10, tenantId: 7, buildingId, createdAt: ago(120 * day), lastExchangeAt }];
   const contracts = [lease(1, 'ACTIVE', ago(130 * day))];
   const messages = [{ conversationId: 10, senderId: 7, kind: 'TEXT', createdAt: lastExchangeAt, imageAssetId: 'stored' }];
   const settings = new Map<string, { value: boolean | number | number[]; updatedAt: Date }>();
@@ -69,6 +69,15 @@ function fixture(lastExchangeAt = ago(91 * day)) {
 
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 describe('CP-7 chat retention', () => {
+  it('CHAT-50/56: a private Boss thread survives a building change and expires after 90 days', async () => {
+    const f = fixture(ago(day), null);
+    await f.job.run(now);
+    expect(f.conversations()).toHaveLength(1);
+    expect(f.api).not.toHaveBeenCalled();
+    await f.job.run(new Date(now.getTime() + 90 * day));
+    expect(f.conversations()).toHaveLength(0);
+  });
+
   it('CHAT-56: 03:30 Hanoi cron, startup catch-up, and inert test bootstrap', () => {
     const method = Object.getOwnPropertyDescriptor(ChatPurgeJob.prototype, 'scheduled')!.value as Function;
     expect(new Reflector().get('SCHEDULE_CRON_OPTIONS', method)).toMatchObject({ cronTime: '30 3 * * *', timeZone: 'Asia/Ho_Chi_Minh' });

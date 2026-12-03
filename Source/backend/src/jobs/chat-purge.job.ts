@@ -4,7 +4,7 @@ import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../common/prisma/prisma.service.js';
 import { lockTenantChatWrite } from '../modules/chatbot/manager-chat-locks.js';
 import { CHAT_QUOTA_PREFIX, CHAT_SEND_WINDOW_MS, preserveChatSends } from '../modules/chatbot/manager-chat-quota.js';
-import { chatWithoutUploadKey, currentThread } from '../modules/chatbot/manager-chat.visibility.js';
+import { CHAT_RETENTION_MS, chatWithoutUploadKey, currentThread } from '../modules/chatbot/manager-chat.visibility.js';
 import { destroyAuthenticatedAsset, listChatPhotoAssets } from '../modules/files/files.service.js';
 
 const logger = new Logger('ChatPurgeJob');
@@ -20,7 +20,10 @@ async function retiredThreads(tx: Prisma.TransactionClient, tenantId: number, no
     select: { id: true, buildingId: true, createdAt: true, lastExchangeAt: true },
   });
   const { conversation } = currentThread(contracts, rows, now.getTime());
-  return rows.filter(row => row.id !== conversation?.id);
+  // A private Boss conversation has no building to transfer away from.
+  return rows.filter(row => row.buildingId === null
+    ? row.lastExchangeAt.getTime() < now.getTime() - CHAT_RETENTION_MS
+    : row.id !== conversation?.id);
 }
 
 async function destroyPhotos(id: number, stored: readonly string[]) {
