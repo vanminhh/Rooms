@@ -8,11 +8,13 @@ export interface AccountRow {
   email: string | null
   emailVerified: boolean
   fullName: string
+  // ACC-12: derived by the BE (manager: building codes; tenant: building · room of open contracts), null shown as —
+  place: string | null
 }
 
 export type LoginMethod = 'PASSWORD' | 'GOOGLE_ONLY' | 'PENDING_TENANT' | 'DELETED'
 
-export interface AccountDetail extends AccountRow {
+export interface AccountDetail extends Omit<AccountRow, 'place'> {
   role: Role
   isActive: boolean
   isDeleted: boolean
@@ -41,6 +43,7 @@ export interface AccountListQuery {
   q?: string
   role?: Role
   state?: AccountState
+  buildingId?: number
   page?: number
   limit?: number
 }
@@ -63,7 +66,7 @@ export const accountKeys = {
 }
 
 export function listAccounts(query: AccountListQuery) {
-  return apiRequestPage<AccountRow>(listPath('/accounts', { q: query.q || undefined, role: query.role, state: query.state, page: query.page, limit: query.limit }))
+  return apiRequestPage<AccountRow>(listPath('/accounts', { q: query.q || undefined, role: query.role, state: query.state, buildingId: query.buildingId, page: query.page, limit: query.limit }))
 }
 
 export function getAccount(id: number) {

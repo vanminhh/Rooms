@@ -27,18 +27,19 @@ import type { AccountsQueryDto, UpdateAccountDto } from './dto/accounts.dto.js';
 import { eraseAccount } from './account-erasure.js';
 import { OtpService } from './otp.service.js';
 
-// ACC-02: the five columns the owner asked for; the row number (STT) is the page's.
+// ACC-02: the five columns the owner asked for; the row number (STT) is the page's. ACC-12 adds "Tòa / Phòng".
 export interface AccountRow {
   id: number;
   phone: string;
   email: string | null;
   emailVerified: boolean;
   fullName: string;
+  place: string | null;
 }
 
 export type LoginMethod = 'PASSWORD' | 'GOOGLE_ONLY' | 'PENDING_TENANT' | 'DELETED';
 
-export interface AccountDetailView extends AccountRow {
+export interface AccountDetailView extends Omit<AccountRow, 'place'> { // the detail lists buildings and contracts itself
   role: Role;
   isActive: boolean;
   isDeleted: boolean;
@@ -62,7 +63,17 @@ export interface AccountDetailView extends AccountRow {
   canResetPassword: boolean;
 }
 
-const ROW_SELECT = { id: true, phone: true, email: true, emailVerifiedAt: true, fullName: true } satisfies Prisma.UserSelect;
+// ACC-12, ACC-16: the place is derived from the building's manager and the open contracts, never stored on the user.
+const OPEN_CONTRACT: ContractStatus[] = ['HOLD', 'ACTIVE'];
+const ROW_SELECT = {
+  id: true, phone: true, email: true, emailVerifiedAt: true, fullName: true, role: true,
+  managedBuildings: { select: { code: true }, orderBy: { code: 'asc' } },
+  contracts: {
+    where: { status: { in: OPEN_CONTRACT } },
+    select: { building: { select: { code: true } }, room: { select: { code: true } } },
+    orderBy: { id: 'desc' },
+  },
+} satisfies Prisma.UserSelect;
 
 const DETAIL_INCLUDE = {
   managedBuildings: { select: { id: true, code: true, name: true, isActive: true }, orderBy: { code: 'asc' } },
@@ -100,8 +111,16 @@ function orderBy(sort: AccountsQueryDto['sort']): Prisma.UserOrderByWithRelation
   return [{ createdAt: 'desc' }, { id: 'desc' }];
 }
 
+type PlaceSource = { role: Role; managedBuildings: { code: string }[]; contracts: { building: { code: string }; room: { code: string } }[] };
+
+function placeOf(u: PlaceSource): string | null {
+  const parts = u.role === 'MANAGER' ? u.managedBuildings.map(b => b.code)
+    : u.role === 'TENANT' ? u.contracts.map(c => `${c.building.code} · ${c.room.code}`) : [];
+  return parts.length > 0 ? parts.join(', ') : null;
+}
+
 export const toAccountRow = (u: Prisma.UserGetPayload<{ select: typeof ROW_SELECT }>): AccountRow => ({
-  id: u.id, phone: u.phone, email: u.email, emailVerified: u.emailVerifiedAt !== null, fullName: u.fullName,
+  id: u.id, phone: u.phone, email: u.email, emailVerified: u.emailVerifiedAt !== null, fullName: u.fullName, place: placeOf(u),
 });
 
 @Injectable()
@@ -127,6 +146,10 @@ export class AccountsService {
         { email: { contains: keyword, mode: 'insensitive' } },
         { fullName: { contains: keyword, mode: 'insensitive' } },
       ] } : {}),
+      ...(query.buildingId ? { AND: [{ OR: [
+        { managedBuildings: { some: { id: query.buildingId } } },
+        { contracts: { some: { buildingId: query.buildingId, status: { in: OPEN_CONTRACT } } } },
+      ] }] } : {}),
     };
     const [rows, total] = await Promise.all([
       this.prisma.user.findMany({ where, select: ROW_SELECT, orderBy: orderBy(query.sort), skip, take }),
@@ -275,7 +298,7 @@ export function toDetail(u: DetailRecord): AccountDetailView {
   const deleted = isDeletedAccount(u);
   const changeable = u.role !== 'BOSS' && !deleted;
   return {
-    ...toAccountRow(u),
+    id: u.id, phone: u.phone, email: u.email, emailVerified: u.emailVerifiedAt !== null, fullName: u.fullName,
     role: u.role,
     isActive: u.isActive,
     isDeleted: deleted,

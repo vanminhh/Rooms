@@ -25,6 +25,14 @@ export class AccountsQueryDto extends PaginationQuery {
   @IsIn(ACCOUNT_STATES, { message: 'Trạng thái tài khoản không hợp lệ' })
   state?: (typeof ACCOUNT_STATES)[number];
 
+  // ACC-12: the managers of this building and its tenants with a HOLD or ACTIVE contract.
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt({ message: 'Mã tòa không hợp lệ' })
+  @Min(1, { message: 'Mã tòa không hợp lệ' })
+  @Max(2147483647, { message: 'Mã tòa không hợp lệ' })
+  buildingId?: number;
+
   @IsOptional()
   @IsIn(SORT_VALUES, { message: 'Thứ tự sắp xếp không hợp lệ' })
   sort?: (typeof SORT_VALUES)[number];

@@ -6,11 +6,12 @@ import { AccountDetail } from '../../features/accounts/AccountDetail'
 import { accountKeys, deleteAccount, listAccounts } from '../../features/accounts/api'
 import type { AccountListQuery, AccountRow, AccountState } from '../../features/accounts/api'
 import type { Role } from '../../features/auth/api'
+import { listBuildings } from '../../features/buildings/api'
 import { SelectField } from '../../features/buildings/fields'
 import '../../features/accounts/accounts.css'
 
 const PAGE_SIZE = 20
-const emptyDraft = { q: '', role: '', state: '' }
+const emptyDraft = { q: '', role: '', state: '', buildingId: '' }
 
 type BulkResult = { deleted: number; skipped: { row: AccountRow; reason: string }[] }
 
@@ -27,6 +28,8 @@ export function AccountsPage() {
   const [result, setResult] = useState<BulkResult | null>(null)
   const queryClient = useQueryClient()
   const list = useQuery({ queryKey: accountKeys.list(query), queryFn: () => listAccounts(query) })
+  // ACC-12: every building, locked ones included, so old tenants of a locked building can still be found.
+  const buildings = useQuery({ queryKey: ['buildings', 'account-filter'], queryFn: () => listBuildings({ includeInactive: true, limit: 100 }) })
   const page = query.page ?? 1
   const rows = list.data?.data ?? []
   const isTicked = (id: number) => ticked.some(row => row.id === id)
@@ -62,6 +65,7 @@ export function AccountsPage() {
       q: draft.q.trim() || undefined,
       role: (draft.role || undefined) as Role | undefined,
       state: (draft.state || undefined) as AccountState | undefined,
+      buildingId: draft.buildingId ? Number(draft.buildingId) : undefined,
       page: 1, limit: PAGE_SIZE,
     })
   }
@@ -83,6 +87,10 @@ export function AccountsPage() {
         <option value="ACTIVE">{tr('Đang hoạt động')}</option>
         <option value="LOCKED">{tr('Đã khóa')}</option>
         <option value="DELETED">{tr('Đã xóa')}</option>
+      </SelectField>
+      <SelectField label={tr('Tòa')} name="buildingId" value={draft.buildingId} onChange={event => setDraft({ ...draft, buildingId: event.target.value })}>
+        <option value="">{tr('Tất cả tòa')}</option>
+        {(buildings.data?.data ?? []).map(b => <option key={b.id} value={b.id}>{b.code} · {b.name}</option>)}
       </SelectField>
       <div className="accounts-actions">
         <RoomsButton type="submit">{tr('Tìm')}</RoomsButton>
@@ -111,7 +119,8 @@ export function AccountsPage() {
           <thead><tr>
             <th scope="col"><Checkbox label={tr('Chọn tất cả')} checked={allTicked} onChange={() => setTicked(allTicked ? [] : rows)} /></th>
             <th scope="col">{tr('STT')}</th><th scope="col">{tr('SĐT')}</th><th scope="col">Email</th>
-            <th scope="col">{tr('Đã xác minh')}</th><th scope="col">{tr('Họ tên')}</th><th scope="col"><span className="rooms-visually-hidden">{tr('Chi tiết')}</span></th>
+            <th scope="col">{tr('Đã xác minh')}</th><th scope="col">{tr('Họ tên')}</th>
+            <th scope="col">{tr('Tòa / Phòng')}</th><th scope="col"><span className="rooms-visually-hidden">{tr('Chi tiết')}</span></th>
           </tr></thead>
           <tbody>{list.data.data.map((row, index) => <tr key={row.id} aria-current={selected === row.id ? 'true' : undefined}>
             <td><Checkbox label={`${tr('Chọn')} ${row.fullName}`} checked={isTicked(row.id)} onChange={() => toggle(row)} /></td>
@@ -120,6 +129,7 @@ export function AccountsPage() {
             <td>{row.email ?? '—'}</td>
             <td>{row.emailVerified ? tr('Đã xác minh') : tr('Chưa xác minh')}</td>
             <td>{row.fullName}</td>
+            <td>{row.place ?? '—'}</td>
             <td><RoomsButton variant="outline" aria-label={`${tr('Xem chi tiết')} ${row.fullName}`} onClick={() => setSelected(row.id)}>{tr('Chi tiết')}</RoomsButton></td>
           </tr>)}</tbody>
         </table>

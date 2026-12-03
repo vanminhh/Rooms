@@ -35,20 +35,64 @@ describe('ACC-01: Boss only', () => {
 });
 
 describe('ACC-02 / ACC-03: the list', () => {
-  it('ACC-02: each row is exactly id, phone, email, emailVerified, fullName; the meta keeps page, limit and total', async () => {
+  const listRow = (extra: object) => ({ role: 'GUEST', managedBuildings: [], contracts: [], ...extra });
+
+  it('ACC-02 / ACC-12: each row is exactly id, phone, email, emailVerified, fullName, place; the meta keeps page, limit and total', async () => {
     const { prisma, service } = setup([
-      { id: 5, phone: '0912345678', email: 'a@example.com', emailVerifiedAt: new Date(), fullName: 'An' },
-      { id: 6, phone: '0912345679', email: null, emailVerifiedAt: null, fullName: 'Bình' },
+      listRow({ id: 5, phone: '0912345678', email: 'a@example.com', emailVerifiedAt: new Date(), fullName: 'An' }),
+      listRow({ id: 6, phone: '0912345679', email: null, emailVerifiedAt: null, fullName: 'Bình' }),
     ], 42);
     const result = await service.list(boss, { page: 2, limit: 2 });
     expect(result.data).toEqual([
-      { id: 5, phone: '0912345678', email: 'a@example.com', emailVerified: true, fullName: 'An' },
-      { id: 6, phone: '0912345679', email: null, emailVerified: false, fullName: 'Bình' },
+      { id: 5, phone: '0912345678', email: 'a@example.com', emailVerified: true, fullName: 'An', place: null },
+      { id: 6, phone: '0912345679', email: null, emailVerified: false, fullName: 'Bình', place: null },
     ]);
     expect(result.meta).toEqual({ page: 2, limit: 2, total: 42 });
     const args = (prisma.user.findMany.mock.calls[0] as any[])[0];
-    expect(args.select).toEqual({ id: true, phone: true, email: true, emailVerifiedAt: true, fullName: true });
+    expect(args.select).toEqual({
+      id: true, phone: true, email: true, emailVerifiedAt: true, fullName: true, role: true,
+      managedBuildings: { select: { code: true }, orderBy: { code: 'asc' } },
+      contracts: {
+        where: { status: { in: ['HOLD', 'ACTIVE'] } },
+        select: { building: { select: { code: true } }, room: { select: { code: true } } },
+        orderBy: { id: 'desc' },
+      },
+    });
     expect(args).toMatchObject({ skip: 2, take: 2 });
+  });
+
+  it('ACC-12: a manager shows its building codes, a tenant building · room of each open contract, anyone else null', async () => {
+    const contract = (b: string, r: string) => ({ building: { code: b }, room: { code: r } });
+    const { service } = setup([
+      listRow({ id: 1, role: 'MANAGER', managedBuildings: [{ code: 'A1' }, { code: 'B2' }] }),
+      listRow({ id: 2, role: 'TENANT', contracts: [contract('A1', '101')] }),
+      listRow({ id: 3, role: 'TENANT', contracts: [contract('B2', '202'), contract('A1', '101')] }),
+      listRow({ id: 4, role: 'TENANT' }), // only ended or cancelled contracts: the select left them out (OQ-6)
+      listRow({ id: 5, role: 'MANAGER' }),
+      listRow({ id: 6, role: 'BOSS' }),
+      listRow({ id: 7, role: 'GUEST' }),
+    ]);
+    const result = await service.list(boss, {});
+    expect(result.data.map(r => r.place)).toEqual(['A1, B2', 'A1 · 101', 'B2 · 202, A1 · 101', null, null, null, null]);
+  });
+
+  it('ACC-12: the building filter keeps its managers and open-contract tenants, together with the other filters', async () => {
+    const { prisma, service } = setup();
+    await service.list(boss, { buildingId: 3, q: 'An', role: 'TENANT', state: 'ACTIVE' });
+    const where = (prisma.user.findMany.mock.calls[0] as any[])[0].where;
+    expect(where).toEqual({
+      isActive: true, passwordHash: { not: '!deleted-account' }, role: 'TENANT',
+      OR: [
+        { phone: { contains: 'An' } },
+        { email: { contains: 'An', mode: 'insensitive' } },
+        { fullName: { contains: 'An', mode: 'insensitive' } },
+      ],
+      AND: [{ OR: [
+        { managedBuildings: { some: { id: 3 } } },
+        { contracts: { some: { buildingId: 3, status: { in: ['HOLD', 'ACTIVE'] } } } },
+      ] }],
+    });
+    expect((prisma.user.count.mock.calls[0] as any[])[0].where).toEqual(where);
   });
 
   it('ACC-03: without a state filter deleted accounts are left out; "Đã xóa" shows only them', async () => {

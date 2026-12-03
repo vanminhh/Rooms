@@ -70,11 +70,11 @@ describe('ACC-01..ACC-03 accounts HTTP', () => {
     expect(db.user.findMany).not.toHaveBeenCalled();
   });
 
-  it('ACC-02: the Boss gets the five-column rows in the list envelope, not cached', async () => {
+  it('ACC-02 / ACC-12: the Boss gets the six-column rows in the list envelope, not cached', async () => {
     const res = await get('?q=0912').set('Authorization', await bearer(1, 'BOSS'));
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
-      data: [{ id: 37, phone: '0912345678', email: 'khach@gmail.com', emailVerified: true, fullName: 'Khách Một' }],
+      data: [{ id: 37, phone: '0912345678', email: 'khach@gmail.com', emailVerified: true, fullName: 'Khách Một', place: null }],
       meta: { page: 1, limit: 20, total: 1 },
     });
     expect(res.headers['cache-control']).toBe('no-store');
@@ -102,6 +102,9 @@ describe('ACC-01..ACC-03 accounts HTTP', () => {
     ['sort=phone', 'sort'],
     [`q=${'x'.repeat(101)}`, 'q'],
     ['q=a%00b', 'q'],
+    ['buildingId=abc', 'buildingId'],
+    ['buildingId=0', 'buildingId'],
+    ['buildingId=2147483648', 'buildingId'],
   ])('ACC-03: ?%s -> VALIDATION_FAILED on fields.%s, nothing read', async (query, field) => {
     const res = await get('?' + query).set('Authorization', await bearer(1, 'BOSS'));
     expect(res.status).toBe(400);

@@ -20,9 +20,10 @@ const { AccountsPage } = mod('pages/staff/AccountsPage.tsx')
 const { I18nProvider } = mod('shared/i18n/index.ts')
 const { staffText } = mod('shared/i18n/staff.ts')
 
-const row = (id, extra = {}) => ({ id, phone: `09000000${String(id).padStart(2, '0')}`, email: `k${id}@example.com`, emailVerified: true, fullName: `Khách ${id}`, ...extra })
+const row = (id, extra = {}) => ({ id, phone: `09000000${String(id).padStart(2, '0')}`, email: `k${id}@example.com`, emailVerified: true, fullName: `Khách ${id}`, place: null, ...extra })
+const { place: _place, ...detailBase } = row(37)
 const detail = (extra = {}) => ({
-  ...row(37), role: 'GUEST', isActive: true, isDeleted: false, loginMethod: 'PASSWORD', googleLinked: false, googleEmail: null,
+  ...detailBase, role: 'GUEST', isActive: true, isDeleted: false, loginMethod: 'PASSWORD', googleLinked: false, googleEmail: null,
   mustChangePassword: false, locale: 'vi', createdAt: '2026-11-01T03:00:00.000Z', lastLoginAt: null,
   contactPhone: null, zaloUrl: null, facebookUrl: null, buildings: [], contracts: [], viewingCount: 2,
   canEdit: true, canLock: true, canDelete: true, canResetPassword: true, ...extra,
@@ -32,6 +33,7 @@ const HISTORY = [
     before: { phone: '0900000037', fullName: 'Khách cũ' }, after: { phone: '0911111111', fullName: 'Khách 37' } },
   { id: '12', createdAt: '2026-11-21T03:00:00.000Z', action: 'user.lock', actor: { id: 1, fullName: 'Chủ trọ' }, before: { isActive: true }, after: { isActive: false } },
 ]
+const BUILDINGS = [{ id: 3, code: 'A1', name: 'Tòa An Lâm 1', isActive: true }, { id: 4, code: 'B2', name: 'Tòa cũ', isActive: false }]
 const list = (rows, meta = {}) => ok(rows, { page: 1, limit: 20, total: rows.length, ...meta })
 
 async function mountPage({ lang } = {}) {
@@ -48,6 +50,7 @@ function rules(extra = []) {
   return [
     ...extra,
     { prefix: '/audit-logs', handler: () => list(HISTORY) },
+    { prefix: '/buildings', method: 'GET', handler: () => list(BUILDINGS) },
     { prefix: '/accounts/37', method: 'GET', handler: () => ok(detail()) },
     { prefix: '/accounts', method: 'GET', handler: () => list([row(37), row(38, { emailVerified: false, email: null })]) },
   ]
@@ -58,17 +61,17 @@ async function openDetail(app) {
   await until(() => text(app.container).includes('Lịch sử thay đổi') && text(app.container).includes('Khách cũ'), 'detail and history')
 }
 
-test('ACC-02: the table has STT, SĐT, Email, Đã xác minh, Họ tên; STT counts on from the page', async () => {
-  fakeFetch([{ prefix: '/accounts', method: 'GET', handler: () => list([row(41), row(42, { emailVerified: false, email: null })], { page: 1, limit: 20, total: 2 }) }])
+test('ACC-02 / ACC-12: the table has STT, SĐT, Email, Đã xác minh, Họ tên, Tòa / Phòng; STT counts on from the page', async () => {
+  fakeFetch([{ prefix: '/accounts', method: 'GET', handler: () => list([row(41, { place: 'A1 · 101' }), row(42, { emailVerified: false, email: null })], { page: 1, limit: 20, total: 2 }) }])
   const app = await mountPage()
   await until(() => find(app.container, n => n.tagName === 'TBODY').length === 1, 'table')
   const heads = find(app.container, n => n.tagName === 'TH').map(n => n.textContent.trim())
-  assert.deepEqual(heads.slice(1, 6), ['STT', 'SĐT', 'Email', 'Đã xác minh', 'Họ tên'])
+  assert.deepEqual(heads.slice(1, 7), ['STT', 'SĐT', 'Email', 'Đã xác minh', 'Họ tên', 'Tòa / Phòng'])
   const cells = find(app.container, n => n.tagName === 'TR' && find(n, m => m.tagName === 'TD').length > 0)
-    .map(tr => find(tr, m => m.tagName === 'TD').slice(1, 6).map(td => td.textContent.trim()))
+    .map(tr => find(tr, m => m.tagName === 'TD').slice(1, 7).map(td => td.textContent.trim()))
   assert.deepEqual(cells, [
-    ['1', '0900000041', 'k41@example.com', 'Đã xác minh', 'Khách 41'],
-    ['2', '0900000042', '—', 'Chưa xác minh', 'Khách 42'],
+    ['1', '0900000041', 'k41@example.com', 'Đã xác minh', 'Khách 41', 'A1 · 101'],
+    ['2', '0900000042', '—', 'Chưa xác minh', 'Khách 42', '—'],
   ])
   await app.stop()
 })
@@ -85,6 +88,21 @@ test('ACC-03: search sends the trimmed text with role and state; no state means 
   await until(() => calls(fetches, 'GET', '/accounts').length === 2, 'second search')
   const q = query(calls(fetches, 'GET', '/accounts')[1])
   assert.deepEqual([q.get('q'), q.get('role'), q.get('state'), q.get('page')], ['ngọc', 'TENANT', 'DELETED', '1'])
+  await app.stop()
+})
+
+test('ACC-12: the building filter lists every building (locked ones too) and sends buildingId with page 1', async () => {
+  const fetches = fakeFetch(rules())
+  const app = await mountPage()
+  await until(() => buttonByText(app.container, 'Chi tiết') && find(byName(app.container, 'buildingId'), n => n.tagName === 'OPTION').length === 3, 'table and buildings')
+  assert.deepEqual(find(byName(app.container, 'buildingId'), n => n.tagName === 'OPTION').map(n => n.textContent.trim()), ['Tất cả tòa', 'A1 · Tòa An Lâm 1', 'B2 · Tòa cũ'])
+  assert.equal(query(calls(fetches, 'GET', '/buildings')[0]).get('includeInactive'), 'true')
+  assert.equal(query(calls(fetches, 'GET', '/accounts')[0]).has('buildingId'), false)
+  const building = byName(app.container, 'buildingId'); building.value = '3'; dispatch(app.container, building, 'change', { target: building })
+  submit(app, find(app.container, n => n.tagName === 'FORM')[0])
+  await until(() => calls(fetches, 'GET', '/accounts').length === 2, 'filtered search')
+  const q = query(calls(fetches, 'GET', '/accounts')[1])
+  assert.deepEqual([q.get('buildingId'), q.get('page')], ['3', '1'])
   await app.stop()
 })
 

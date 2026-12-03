@@ -39,6 +39,7 @@ const english: Readonly<Record<string, string>> = {
   "Tài khoản của tôi": "My account",
   "Tìm theo số điện thoại, email hoặc tên": "Search by phone, email or name",
   "Tất cả vai trò": "All roles",
+  "Tòa / Phòng": "Building / Room",
   "Tất cả (trừ đã xóa)": "All (except deleted)",
   "Đã xóa": "Deleted",
   "Tìm": "Search",
