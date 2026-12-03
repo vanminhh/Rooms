@@ -186,7 +186,7 @@ test('CON-14/15, ROOM-11, BIL-07: the overview exposes room facts and registers 
 
 test('CON-13/15/19: a HOLD renewal without its transferred signer directs the tenant to the current contract for occupants', async () => {
   const detail = detailFixture({ status: 'HOLD', occupants: [], depositInvoice: null })
-  const app = await mount(TenantContractDetailPage, { path: '/thue/hop-dong/31', rules: [
+  const app = await mount(TenantContractDetailPage, { path: '/thue/hop-dong/31', routePath: '/thue/hop-dong/:id', rules: [
     { prefix: '/me/contracts/31', handler: () => ok(detail) },
   ] })
   try {
@@ -212,8 +212,11 @@ test('NOTI-01/11: the tenant header groups the unread bell with the account and 
     dispatch(app.container, bell(), 'click')
     await until(() => buttonByText(app.container, 'Đánh dấu đã đọc hết'), 'open tenant inbox')
     assert.ok(find(app.container, node => node.getAttribute('href') === '/thue/thong-bao').length)
-    dispatch(app.container, buttonByText(app.container, 'Đánh dấu đã đọc hết'), 'click')
+    const markAll = buttonByText(app.container, 'Đánh dấu đã đọc hết')
+    markAll.focus()
+    dispatch(app.container, markAll, 'click')
     await until(() => bell()?.getAttribute('aria-label') === 'Thông báo', 'clear count')
     assert.equal(find(app.container, node => node.getAttribute('class') === 'notifications-dot').length, 0)
+    assert.equal(document.activeElement, bell())
   } finally { await app.stop() }
 })

@@ -46,7 +46,7 @@ export function TenantVehicleForm({ contractId, services, onSaved, onCancel }: {
       await registerMyVehicle(contractId, { ...values, type: service.type })
       await invalidateContracts(client)
       onSaved()
-    }, cause => applyApiError(cause, setError, ['plate', 'type', 'serviceId'], lang)))}>
+    }, cause => applyApiError(cause, setError, ['plate', 'serviceId'], lang)))}>
     <fieldset className="contracts-fieldset" disabled={action.pending}>
       <TextField label={t('req.plate')} {...register('plate')} error={errors.plate?.message} autoComplete="off" />
       <SelectField label={t('tenant.parkingService')} {...register('serviceId', { valueAsNumber: true })} error={errors.serviceId?.message}>

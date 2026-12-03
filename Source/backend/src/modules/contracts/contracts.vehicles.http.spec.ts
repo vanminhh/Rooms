@@ -170,7 +170,7 @@ describe('BE-P3-25 / CON-14 / DB-B5: vehicle registration and scoped lookup over
     Object.assign(state.contracts.get(42), {
       status, startDate: new Date(status === 'HOLD' ? '2026-12-15' : '2026-11-15'), endDate: new Date('2027-02-14'),
     });
-    Object.assign(state.services[0], { ratePlans: [
+    Object.assign(state.services[0], { name: 'Gửi xe máy', ratePlans: [
       { kind: 'SERVICE', status: 'APPROVED', effectiveFrom: new Date(status === 'HOLD' ? '2026-12-15' : '2026-12-01') },
     ] });
   }
@@ -209,6 +209,23 @@ describe('BE-P3-25 / CON-14 / DB-B5: vehicle registration and scoped lookup over
     expect(state.vehicles).toHaveLength(4); expect(state.notices).toEqual([]);
     state.contracts.get(42).endDate = new Date('2026-12-02');
     expect((await register()).status).toBe(409);
+  });
+
+  it('D-07/CON-15: refuses a service of the wrong vehicle type and accepts the matching priced service', async () => {
+    registrationFixtures('ACTIVE');
+    Object.assign(state.services[4], { name: 'Gửi xe điện', ratePlans: [
+      { kind: 'SERVICE', status: 'APPROVED', effectiveFrom: new Date('2026-12-01') },
+    ] });
+    for (const type of ['E_BIKE', 'CAR']) {
+      const result = await register({ ...BODY, type });
+      expect(result.status).toBe(400);
+      expect(result.body.error.fields.serviceId).toBe('Dịch vụ gửi xe không phù hợp với loại xe');
+    }
+    expect(state.notices).toEqual([]);
+    const result = await register({ ...BODY, type: 'E_BIKE', serviceId: 14 });
+    expect(result.status).toBe(201);
+    expect(state.vehicles.at(-1)).toMatchObject({ contractId: 42, type: 'E_BIKE', serviceId: 14 });
+    expect(state.notices).toHaveLength(1);
   });
 
   it('CON-14/NOTI-11/SCOPE-04: duplicates make no second notice, and a locked manager routes the first to Boss', async () => {

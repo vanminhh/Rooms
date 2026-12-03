@@ -226,3 +226,7 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 - When unifying typography with /timphong, audit fixed page/component sizes and the final production CSS order. Portal-only root rules left public copy at 12-14 px [KIT-16, UI-21, 03/12/2026].
 - `toHaveBeenCalledWith(objectContaining(...))` fails on the mailer mock because `sendWithRetry` passes a second options argument. Assert on `mock.calls[0][0]` instead (CHAT-57, 03/12/2026).
+- Use the in-process Nest transport for the contract HTTP suites when the sandbox blocks localhost sockets (CON-13..16, 03/12/2026).
+- Tie self-service vehicle types to their priced catalog entries in the API and serialize invoice calculation with registration writes (CON-15, D-07, BIL-07, 03/12/2026).
+- Before exposing add-member controls, check whether a HOLD contract already has its signer. Renewals receive the roster at the switch (CON-13/19, 03/12/2026).
+- Give contract detail tests a parameterized router pattern and run TypeScript after changing form fields. The DOM runner can mount a route without its id or transpile an invalid field name (CON-15, 03/12/2026).

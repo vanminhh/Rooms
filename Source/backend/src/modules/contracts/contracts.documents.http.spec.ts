@@ -377,6 +377,28 @@ describe('BE-P3-18 / CON-16 / CON-22: contract scans and printable documents ove
     expect((await get('/me/contracts', 5)).status).toBe(403);
   });
 
+  it('CON-15/D-07/RATE-04: tenant detail offers configured vehicle types and rates at the HOLD period start', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] }).setSystemTime(new Date('2026-12-03T00:00:00Z'));
+    try {
+      db.service.findMany.mockResolvedValueOnce([
+        { id: 8, name: 'Gửi xe máy', ratePlans: [{ tiers: [{ unitPrice: 100_000 }] }] },
+        { id: 9, name: 'Gửi xe điện', ratePlans: [{ tiers: [{ unitPrice: 150_000 }] }] },
+      ]);
+      const result = await get('/me/contracts/42', 4);
+      expect(result.status).toBe(200);
+      expect(result.body.data.parkingServices).toEqual([
+        { id: 8, name: 'Gửi xe máy', type: 'MOTORBIKE', unitPrice: 100_000 },
+        { id: 9, name: 'Gửi xe điện', type: 'E_BIKE', unitPrice: 150_000 },
+      ]);
+      expect(db.service.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: {
+        buildingId: 7, unit: 'VEHICLE', isActive: true, name: { in: ['Gửi xe máy', 'Gửi xe điện'] },
+        ratePlans: { some: { kind: 'SERVICE', status: 'APPROVED', effectiveFrom: { lte: new Date('2027-01-31') } } },
+      } }));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('API-07: anonymous document requests fail before any transaction or audit', async () => {
     for (const path of ['/contracts/42/scan', '/me/contracts/42/print']) {
       const result = await inProcessHttp(app, 'GET', `/api/v1${path}`);

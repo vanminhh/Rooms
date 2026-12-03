@@ -19,8 +19,33 @@ Trạng thái: `chưa làm` · `đang làm` · `chờ commit` (đã dừng ở �
 | P3-6 FE nhân sự | chờ kiểm trực tiếp | Full FE981/981; source reviewer DUYỆT | chưa commit | Desktop/360px/dev workflow/print | [Checkpoint chung](plans/P3-6/CHECKPOINT-FE-P3-03-14.md) · các task tự động đạt; FE04/05/09 còn manual gate |
 | P3-7 FE người thuê | chờ kiểm trực tiếp | FE10..12 tự động đạt; full981/981 | chưa commit | VI/EN/360px/print/dev workflow | FE13/14 còn manual gate; auth-cache strengthened1/1 sau full, product source không đổi |
 | P3-8 QA | chờ nghiệm thu UI/hồ sơ E2E | Full BE2633/2633 + FE981/981; checker 107/107; owner báo hai runner chạy ổn | chưa commit | Kiểm trực tiếp giao diện theo checklist; bổ sung tổng kết E2E/cleanup trước khi đóng phase | Owner phản hồi “ok rồi” sau khối hai runner; chưa có số Test Files/Tests hoặc cleanup chi tiết. Không yêu cầu chạy lại lượt đã hoàn tất |
+| Tự phục vụ phòng thuê | chờ kiểm trực tiếp | CON-13..15, ROOM-11, NOTI-01/11, BIL-07 | `bc15de2`, `7f0572b` | Kiểm `/thue` và `/ql/phong` với tài khoản đúng vai trò | 326/326 backend và 101/101 frontend trong phạm vi, reviewer DUYỆT phần sửa |
 
 ## Nhật ký điểm dừng
+
+### 03/12/2026 · Phòng của người thuê, thành viên và gửi xe
+
+`TenantLayout.tsx` và `NotificationBell.tsx` đưa chuông với số chưa đọc cạnh tài khoản. `TenantContractView.tsx` và `TenantVehicleForm.tsx` đưa thông tin phòng và đăng ký vào tổng quan và chi tiết hợp đồng. `RoomInspector.tsx` mở danh sách và form thành viên theo hợp đồng hiện tại. Các API hợp đồng lưu đăng ký, audit và thông báo nội bộ cho quản lý tòa hoặc Boss trong cùng giao dịch. Khối tính hóa đơn đọc dữ liệu sau khi khóa hợp đồng trong cả ba đường phát hành. [Kế hoạch](plans/CON-13-15-NOTI-11-tenant-room/PLAN.md).
+
+- Chủ dự án chọn dùng tên dịch vụ chuẩn `Gửi xe máy` và `Gửi xe điện`. Tự đăng ký dùng giá đã duyệt vào đầu kỳ và backend xác thực cặp loại xe và dịch vụ. Quản lý xử lý loại xe khác hoặc dịch vụ có tên riêng. Áp dụng A-27 cho ngày đăng ký theo Hà Nội. Hợp đồng gia hạn nhận danh sách người ở khi bắt đầu, theo CON-19.
+- Kiểm tra tập trung đạt **326/326 backend, 101/101 frontend**. Backend TypeScript `--noEmit` đạt, oxlint **0 lỗi, 4 cảnh báo cũ**. Frontend lint và build đạt, Vite báo một số gói JS lớn hơn 500 kB. Ca footer trên `/timphong` trong bộ auth rộng hơn vẫn kỳ vọng nội dung cũ, đối chiếu thấy trang đã có mô tả mới tại commit gốc. Kiểm tra trên trình duyệt với cơ sở dữ liệu thật còn chờ chủ dự án.
+- Kiểm tay bằng tài khoản thuê ở `/thue`. Mở chuông và đọc thông báo, chọn hợp đồng, kiểm tra mã phòng, thêm người ở cùng, đăng ký biển số. Bằng tài khoản quản lý tòa, mở chuông rồi vào hợp đồng và mở **Nhà & phòng → Phòng → Thành viên phòng**. Trên hóa đơn kỳ của phòng thử, đối chiếu số người ở các dòng tính theo người, số xe ở dòng gửi xe và đơn giá đang áp dụng.
+- Thay đổi hiện diện trong các commit `bc15de2`, `7f0572b` của workspace và phần kiểm tra cuối. Commit gợi ý cho phần còn lại là `fix(tenant): finalize parking registration checks (CON-14/15, BIL-07)`.
+
+<details>
+<summary>Rà soát độc lập và xử lý</summary>
+
+**Rà soát ban đầu — CHẶN** trên `9d845fc..bc15de2`, 45 tệp, +676/−151 dòng. Phạm vi gồm phòng thuê, thành viên, đăng ký xe, thông báo và hóa đơn. Danh mục chat và kế hoạch được loại khỏi lượt review.
+
+1. Mẫu nhận loại xe và dịch vụ riêng. Backend chỉ kiểm tra tòa, trạng thái hoạt động và giá trước khi lưu `serviceId`. Hóa đơn lấy giá theo dịch vụ này, nên một ô tô có thể bị tính giá xe máy, trái D-07. Khắc phục bằng cách xác định dịch vụ hợp lệ và xác thực khớp loại ở API. `TenantVehicleForm.tsx:48`, `contract-vehicles.service.ts:99`, `invoice-calc.ts:72`, `00-overview.md:83`.
+2. Phát hành thủ công và phát hành lại ban đầu chỉ khóa hóa đơn rồi đọc số người và số xe. Luồng ghi chỉ số khóa phòng mà chưa khóa hợp đồng. Giao dịch đăng ký có thể hoàn tất sau lần đọc và trước khi hóa đơn chuyển `UNPAID`. Khắc phục bằng khóa phòng → hợp đồng → hóa đơn cùng thứ tự với quyết toán và kiểm thử hai luồng đồng thời. `meter-billing.service.ts:38`, `billing.service.ts:136`, `save-reading.ts:47`, `issue-monthly.ts:40`, `contract-occupants.service.ts:205`, `contract-vehicles.service.ts:164`.
+3. Tạo và ký hợp đồng gia hạn `HOLD` chưa chuyển bản ghi người ký. Giao diện hiện nút thêm người, trong khi backend yêu cầu đúng một người ký và trả `409`. Cần đồng bộ điều kiện giữa giao diện, API và CON-19. `TenantContractView.tsx:21`, `contracts.service.ts:375,442`, `contract-occupants.service.ts:211`, `renewal-switch.ts:41`.
+
+Nên trả focus sau khi đánh dấu đọc hết và kiểm ở cấp phát hành hóa đơn với hai loại bản ghi mới. Reviewer đã đọc CON-13..19, ROOM-11, RATE-04, BIL-07, Q-P3-18/20, REQ-05, NOTI-01/11 và kiểm các ranh giới quyền, CCCD, giao dịch đăng ký, tính theo kỳ. `git diff --check` trả mã 0. Lượt review chỉ đọc.
+
+**Rà soát phần sửa — DUYỆT.** Backend kiểm loại xe khớp với hai dịch vụ chuẩn có giá. Cả ba luồng phát hành lấy khóa phòng, hợp đồng và hóa đơn trước khi lấy số lượng. `issue-monthly.spec.ts:30` mô phỏng đăng ký commit lúc phát hành đang đợi khóa. Hợp đồng gia hạn sẽ hiện form thêm người khi nhận danh sách người ở. Đánh dấu đọc hết trả focus về chuông nếu đang ở nút đó. Reviewer xác nhận `git diff --check` mã 0. Lượt review chỉ đọc.
+
+</details>
 
 ### 01/12/2026 · CON-22, Q-15 (mẫu hợp đồng thật) · Chờ chủ dự án kiểm thử
 
