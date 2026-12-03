@@ -66,6 +66,7 @@ export async function saveReading(tx: Prisma.TransactionClient, actor: AuthUser,
   const invoice = candidates[0];
   let contractId: number;
   if (invoice) {
+    await tx.$queryRaw`SELECT id FROM contracts WHERE id = ${invoice.contractId} FOR UPDATE`;
     await tx.$queryRaw`SELECT id FROM invoices WHERE id = ${invoice.id} FOR UPDATE`;
     const current = await tx.invoice.findUniqueOrThrow({ where: { id: invoice.id }, select: { status: true } });
     if (current.status !== invoice.status) conflict();

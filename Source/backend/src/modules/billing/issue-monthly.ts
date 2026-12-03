@@ -36,7 +36,16 @@ type IssueOutcome =
   | { status: 'DRAFT'; reason: 'MISSING_READINGS' | 'ABNORMAL_CONSUMPTION' }
   | { status: 'UNPAID'; mail: Mail | null };
 
-// Caller holds the invoice lock for the lifetime of this transaction.
+// BIL-07/CON-15: lock in the same order as readings and settlement before changing an invoice.
+export async function lockInvoiceForIssue(tx: Prisma.TransactionClient, invoiceId: number) {
+  await tx.$queryRaw`SELECT r.id FROM rooms r JOIN contracts c ON c.room_id = r.id
+    JOIN invoices i ON i.contract_id = c.id WHERE i.id = ${invoiceId} FOR UPDATE OF r`;
+  await tx.$queryRaw`SELECT c.id FROM contracts c JOIN invoices i ON i.contract_id = c.id
+    WHERE i.id = ${invoiceId} FOR UPDATE OF c`;
+  return tx.$queryRaw<{ id: number }[]>`SELECT id FROM invoices WHERE id = ${invoiceId} FOR UPDATE`;
+}
+
+// Caller holds the contract and invoice locks for the lifetime of this transaction.
 export async function issueMonthly(tx: Prisma.TransactionClient, invoiceId: number, manual = false): Promise<IssueOutcome> {
   const invoice = await tx.invoice.findUniqueOrThrow({ where: { id: invoiceId }, include: {
     meterReadings: true, contract: { include: { building: { select: { waterMode: true } },

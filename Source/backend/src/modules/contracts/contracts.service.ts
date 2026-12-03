@@ -25,7 +25,7 @@ import type { CreateContractDto } from './dto/create-contract.dto.js';
 import type { SignContractDto } from './dto/sign-contract.dto.js';
 import type { RenewContractDto } from './dto/renew-contract.dto.js';
 import { DEPOSIT_INVOICE_SELECT, depositInvoiceView } from './deposit-invoice.js';
-import { parkingOptionWhere, parkingPeriodStart, parkingRateWhere } from './parking-registration.js';
+import { parkingOptionWhere, parkingPeriodStart, parkingRateWhere, parkingVehicleType } from './parking-registration.js';
 
 const CONTRACT_SUMMARY = {
   id: true, code: true, status: true, startDate: true, endDate: true, termMonths: true, rent: true, deposit: true,
@@ -219,9 +219,11 @@ export class ContractsService {
       ...detail,
       room: { ...contract.room, areaM2: Number(contract.room.areaM2) },
       building: contract.building,
-      parkingServices: options.map(({ id, name, ratePlans }) => ({
-        id, name, unitPrice: ratePlans[0]?.tiers[0]?.unitPrice ?? null,
-      })),
+      parkingServices: options.flatMap(({ id, name, ratePlans }) => {
+        const type = parkingVehicleType(name);
+        const unitPrice = ratePlans[0]?.tiers[0]?.unitPrice;
+        return type && unitPrice !== undefined ? [{ id, name, type, unitPrice }] : [];
+      }),
       occupants: detail.occupants.map(occupant => ({ ...occupant, idNumberLast4: occupant.isSigner ? occupant.idNumberLast4 : null })),
     };
   }

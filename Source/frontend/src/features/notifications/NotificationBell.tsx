@@ -43,9 +43,13 @@ export function NotificationBell({ inboxHref }: { inboxHref?: string }) {
       if (item.link) { setOpen(false); void navigate(item.link) }
     } catch (cause) { setError(cause instanceof Error ? cause.message : t('common.apiGeneric')) }
   }
-  async function readAll() {
+  async function readAll(button: HTMLButtonElement) {
     setError('')
-    try { await readAllNotifications(); await refresh() } catch (cause) { setError(cause instanceof Error ? cause.message : t('common.apiGeneric')) }
+    try {
+      await readAllNotifications()
+      if (document.activeElement === button) focusBell()
+      await refresh()
+    } catch (cause) { setError(cause instanceof Error ? cause.message : t('common.apiGeneric')) }
   }
 
   return <div ref={wrap} className="notifications-bell" onKeyDown={event => {
@@ -67,7 +71,7 @@ export function NotificationBell({ inboxHref }: { inboxHref?: string }) {
     {open && <div id={panelId} className="notifications-popup" role="region" aria-label={label}>
       <ElevatedCard className="notifications-card">
         <div className="notifications-head"><strong>{label}</strong>
-          {unread > 0 && <RoomsButton type="button" variant="outline" onClick={event => { event.stopPropagation(); void readAll() }}>{t('inbox.markAll')}</RoomsButton>}</div>
+          {unread > 0 && <RoomsButton type="button" variant="outline" onClick={event => { event.stopPropagation(); void readAll(event.currentTarget) }}>{t('inbox.markAll')}</RoomsButton>}</div>
         {query.isPending && <Spinner label={t('inbox.loading')} />}
         {query.isError && <><FormError>{query.error.message}</FormError><RoomsButton type="button" onClick={() => void query.refetch()}>{t('contracts.retry')}</RoomsButton></>}
         {error && <FormError>{error}</FormError>}

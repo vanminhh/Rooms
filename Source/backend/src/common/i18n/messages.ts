@@ -80,6 +80,7 @@ export const FIELDS_EN: Record<string, string> = {
   'Loại xe không hợp lệ': 'Invalid vehicle type',
   'Mã dịch vụ không hợp lệ': 'Choose a valid service',
   'Chọn dịch vụ gửi xe đang hoạt động và có đơn giá cho kỳ này': 'Choose an active parking service with a rate for this billing period',
+  'Dịch vụ gửi xe không phù hợp với loại xe': 'The parking service does not match the vehicle type',
   'Ngày vào ở không hợp lệ': 'Invalid move-in date',
   'Ngày ra không được trước ngày vào ở': 'The move-out date must be on or after the move-in date',
   'Ngày sinh không hợp lệ': 'Invalid date of birth',

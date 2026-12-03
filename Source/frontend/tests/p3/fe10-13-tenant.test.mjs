@@ -152,7 +152,10 @@ test('CON-14/15, ROOM-11, BIL-07: the overview exposes room facts and registers 
   const detail = detailFixture({
     status: 'ACTIVE', room: { id: 8, code: 'P101', floor: 1, areaM2: 24.5, maxOccupants: 2 },
     building: { id: 2, code: 'B2', name: 'Tòa B2', address: '10 Phố Mẫu' },
-    parkingServices: [{ id: 13, name: 'Gửi xe máy', unitPrice: 100_000 }],
+    parkingServices: [
+      { id: 13, name: 'Gửi xe máy', type: 'MOTORBIKE', unitPrice: 100_000 },
+      { id: 14, name: 'Gửi xe điện', type: 'E_BIKE', unitPrice: 150_000 },
+    ],
   })
   const app = await mount(TenantHomePage, { path: '/thue', rules: [
     { prefix: '/me/contracts/31/vehicles', method: 'POST', handler: () => ok({ id: 62 }) },
@@ -168,15 +171,28 @@ test('CON-14/15, ROOM-11, BIL-07: the overview exposes room facts and registers 
     dispatch(app.container, buttonByText(app.container, 'Đăng ký gửi xe'), 'click')
     await until(() => byName(app.container, 'plate'), 'parking dialog')
     assert.match(app.container.textContent, /Gửi xe máy · 100\.000 đ\/xe\/tháng/)
+    assert.match(app.container.textContent, /Gửi xe điện · 150\.000 đ\/xe\/tháng/)
     fill(app.container, byName(app.container, 'plate'), ' 30 f-234.56 ')
-    selectOption(app.container, byName(app.container, 'serviceId'), '13')
+    selectOption(app.container, byName(app.container, 'serviceId'), '14')
     dispatch(app.container, formFor(app.container, 'plate'), 'submit')
     await until(() => app.container.textContent.includes('Đã lưu đăng ký gửi xe và báo quản lý tòa.'), 'registration saved')
     const writes = app.calls.filter(call => call.method === 'POST')
     assert.deepEqual(writes.map(call => [call.url, JSON.parse(call.body)]), [
-      ['/api/v1/me/contracts/31/vehicles', { plate: '30F-234.56', type: 'MOTORBIKE', serviceId: 13 }],
+      ['/api/v1/me/contracts/31/vehicles', { plate: '30F-234.56', type: 'E_BIKE', serviceId: 14 }],
     ])
     assert.equal(byName(app.container, 'plate'), undefined)
+  } finally { await app.stop() }
+})
+
+test('CON-13/15/19: a HOLD renewal without its transferred signer directs the tenant to the current contract for occupants', async () => {
+  const detail = detailFixture({ status: 'HOLD', occupants: [], depositInvoice: null })
+  const app = await mount(TenantContractDetailPage, { path: '/thue/hop-dong/31', rules: [
+    { prefix: '/me/contracts/31', handler: () => ok(detail) },
+  ] })
+  try {
+    await until(() => app.container.textContent.includes('Bạn có thể thêm người ở trên hợp đồng hiện tại.'), 'renewal roster is pending')
+    assert.equal(buttonByText(app.container, 'Thêm người ở cùng'), undefined)
+    assert.ok(buttonByText(app.container, 'Đăng ký gửi xe'))
   } finally { await app.stop() }
 })
 

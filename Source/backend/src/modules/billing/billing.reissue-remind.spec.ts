@@ -27,6 +27,17 @@ function setup(invoice: Record<string, unknown>, extra: { nextIssued?: boolean; 
 const reissue = (service: BillingService, corrections: object[] = []) => service.reissue(boss, 9, { reason: 'Sai số', corrections } as never);
 
 describe('BIL-12 reissue refusals', () => {
+  it('BIL-07/CON-15: locks the room and contract before the old invoice on reissue', async () => {
+    const { service, tx } = setup({ type: 'MONTHLY', status: 'PAID' });
+    await expect(reissue(service)).rejects.toThrow('CONFLICT_STATE');
+    const statements = tx.$queryRaw.mock.calls.map(([sql]: [TemplateStringsArray]) => sql.join('?'));
+    expect(statements.slice(1)).toEqual([
+      expect.stringContaining('FOR UPDATE OF r'),
+      expect.stringContaining('FOR UPDATE OF c'),
+      'SELECT id FROM invoices WHERE id = ? FOR UPDATE',
+    ]);
+    expect(tx.invoice.findUniqueOrThrow.mock.invocationCallOrder[0]).toBeGreaterThan(tx.$queryRaw.mock.invocationCallOrder.at(-1));
+  });
   it('Q-P4-25: DEPOSIT and FINAL invoices cannot be reissued (CONFLICT_STATE); PAID MONTHLY neither', async () => {
     for (const invoice of [{ type: 'DEPOSIT', status: 'UNPAID' }, { type: 'FINAL', status: 'UNPAID' }, { type: 'MONTHLY', status: 'PAID' }, { type: 'MONTHLY', status: 'CANCELLED' }]) {
       const { service, tx } = setup(invoice);

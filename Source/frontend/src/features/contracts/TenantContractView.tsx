@@ -20,6 +20,7 @@ function TenantRoomDetails({ contract }: { contract: ContractDetail }) {
   const [saved, setSaved] = useState<'occupant' | 'vehicle' | null>(null)
   const { room, building } = contract
   const canRegister = contract.status === 'HOLD' || contract.status === 'ACTIVE'
+  const canAddOccupant = canRegister && contract.occupants.some(occupant => occupant.isSigner)
 
   function open(form: 'occupant' | 'vehicle') {
     setSaved(null)
@@ -40,16 +41,16 @@ function TenantRoomDetails({ contract }: { contract: ContractDetail }) {
       {building.address && <div className="tenant-room-address"><dt>{t('tenant.roomAddress')}</dt><dd>{building.address}</dd></div>}
     </dl>
     {canRegister && <div className="contracts-actions tenant-room-actions">
-      <RoomsButton id="them-nguoi-o" type="button" variant="outline" aria-haspopup="dialog" onClick={() => open('occupant')}>{t('contracts.addOccupant')}</RoomsButton>
+      {canAddOccupant && <RoomsButton id="them-nguoi-o" type="button" variant="outline" aria-haspopup="dialog" onClick={() => open('occupant')}>{t('contracts.addOccupant')}</RoomsButton>}
       <RoomsButton id="dang-ky-gui-xe" type="button" variant="outline" aria-haspopup="dialog" onClick={() => open('vehicle')}>{t('tenant.parkingRegister')}</RoomsButton>
     </div>}
+    {contract.status === 'HOLD' && !canAddOccupant && <p>{t('contracts.occupantsNotReady')}</p>}
     {saved && <p className="tenant-room-saved" role="status">{t(saved === 'occupant' ? 'tenant.occupantSaved' : 'tenant.parkingSaved')}</p>}
     {registration && canRegister && <EditDialog
       title={t(registration === 'occupant' ? 'contracts.addOccupant' : 'tenant.parkingRegister')}
       closeLabel={t('nav.close')} onClose={close}>
-      {registration === 'occupant'
-        ? <OccupantForm contractId={contract.id} tenant onSaved={() => save('occupant')} onCancel={close} />
-        : <TenantVehicleForm contractId={contract.id} services={contract.parkingServices ?? []} onSaved={() => save('vehicle')} onCancel={close} />}
+      {registration === 'occupant' && canAddOccupant && <OccupantForm contractId={contract.id} tenant onSaved={() => save('occupant')} onCancel={close} />}
+      {registration === 'vehicle' && <TenantVehicleForm contractId={contract.id} services={contract.parkingServices ?? []} onSaved={() => save('vehicle')} onCancel={close} />}
     </EditDialog>}
   </section>
 }

@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import type { Prisma, VehicleType } from '@prisma/client';
 import { formatDateOnly, parseDateOnly, todayHanoi } from '../../common/date/today.js';
 import { DB_ERROR_MAP, isUniqueOn } from '../../common/errors/db-errors.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
@@ -12,7 +12,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { notifyBuildingStaff } from '../notifications/notify.js';
 import { assertViewingScope } from '../viewings/viewing-reservations.js';
 import { normalizePlate, type CreateVehicleDto, type RegisterVehicleDto, type UpdateVehicleDto, type VehiclesQueryDto } from './dto/vehicles.dto.js';
-import { parkingOptionWhere, parkingPeriodStart } from './parking-registration.js';
+import { parkingOptionWhere, parkingPeriodStart, parkingVehicleType } from './parking-registration.js';
 
 const VEHICLE_SELECT = { id: true, plate: true, type: true, serviceId: true, isActive: true,
   registeredAt: true, removedAt: true } satisfies Prisma.VehicleSelect;
@@ -103,7 +103,7 @@ export class ContractVehiclesService {
       const registeredAt = tenant ? today : actualDate(dto.registeredAt, 'registeredAt', today);
       const periodStart = tenant ? parkingPeriodStart(contract, registeredAt) : null;
       if (tenant && !periodStart) throw new ConflictException(ErrorCode.CONFLICT_STATE);
-      await this.service(tx, contract.buildingId, dto.serviceId, periodStart);
+      await this.service(tx, contract.buildingId, dto.serviceId, periodStart ? { periodStart, type: dto.type } : undefined);
       const row = await tx.vehicle.create({ data: { contractId: id, buildingId: contract.buildingId,
         plate: normalizePlate(dto.plate), type: dto.type, serviceId: dto.serviceId, registeredAt,
         isActive: true, removedAt: null }, select: VEHICLE_SELECT });
@@ -151,13 +151,18 @@ export class ContractVehiclesService {
     }, transaction);
   }
 
-  private async service(tx: Prisma.TransactionClient, buildingId: number, id: number, periodStart: Date | null = null) {
+  private async service(tx: Prisma.TransactionClient, buildingId: number, id: number,
+    parking?: { periodStart: Date; type: VehicleType }) {
     await tx.$queryRaw`SELECT id FROM services WHERE id = ${id} AND building_id = ${buildingId} FOR SHARE`;
-    const where: Prisma.ServiceWhereInput = periodStart ? parkingOptionWhere(buildingId, periodStart) : { buildingId, unit: 'VEHICLE', isActive: true };
-    if (!await tx.service.findFirst({ where: { ...where, id }, select: { id: true } })) {
-      throw fieldError('serviceId', periodStart
+    const where: Prisma.ServiceWhereInput = parking ? parkingOptionWhere(buildingId, parking.periodStart) : { buildingId, unit: 'VEHICLE', isActive: true };
+    const service = await tx.service.findFirst({ where: { ...where, id }, select: { name: true } });
+    if (!service) {
+      throw fieldError('serviceId', parking
         ? 'Chọn dịch vụ gửi xe đang hoạt động và có đơn giá cho kỳ này'
         : 'Chọn dịch vụ gửi xe đang hoạt động của tòa');
+    }
+    if (parking && parkingVehicleType(service.name) !== parking.type) {
+      throw fieldError('serviceId', 'Dịch vụ gửi xe không phù hợp với loại xe');
     }
   }
 

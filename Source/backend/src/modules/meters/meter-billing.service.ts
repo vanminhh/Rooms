@@ -2,10 +2,11 @@ import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nest
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
+import { lockViewingMapping } from '../../common/viewings/viewing-lock.js';
 import { AuditService } from '../audit/audit.service.js';
 import { MailerService, type Mail } from '../mailer/mailer.service.js';
 import { sendWithRetry } from '../mailer/send-mail.js';
-import { issueMonthly } from '../billing/issue-monthly.js';
+import { issueMonthly, lockInvoiceForIssue } from '../billing/issue-monthly.js';
 import { recordBatch } from './record-batch.js';
 
 @Injectable()
@@ -37,11 +38,13 @@ export class MeterBillingService {
 
   async issue(actor: AuthUser, id: number, ip: string) {
     const result = await this.db.$transaction(async tx => {
-      const locked = await tx.$queryRaw<{ id: number }[]>`SELECT id FROM invoices WHERE id = ${id} FOR UPDATE`;
-      if (!locked.length) throw new NotFoundException(ErrorCode.NOT_FOUND);
-      const invoice = await tx.invoice.findUniqueOrThrow({ where: { id }, select: { contract: { select: { building: { select: { managerId: true, isActive: true } } } } } });
+      await lockViewingMapping(tx);
+      const invoice = await tx.invoice.findUnique({ where: { id }, select: { contract: { select: { building: { select: { managerId: true, isActive: true } } } } } });
+      if (!invoice) throw new NotFoundException(ErrorCode.NOT_FOUND);
       const b = invoice.contract.building;
       if (actor.role !== 'BOSS' && (b.managerId !== actor.id || !b.isActive)) throw new ForbiddenException(ErrorCode.OUT_OF_SCOPE);
+      const locked = await lockInvoiceForIssue(tx, id);
+      if (!locked.length) throw new NotFoundException(ErrorCode.NOT_FOUND);
       const outcome = await issueMonthly(tx, id, true);
       await this.audit.log(actor.id, 'invoice.issue', 'invoice', id, { status: 'DRAFT' }, { status: outcome.status }, ip, tx);
       return outcome;

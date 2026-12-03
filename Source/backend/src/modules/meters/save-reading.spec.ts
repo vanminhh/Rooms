@@ -25,10 +25,15 @@ describe('MTR-03/04/10/11', () => {
     await expect(saveReading(tx as unknown as Prisma.TransactionClient, actor, parseReading(item, today))).rejects.toThrow('METER_VALUE_DECREASED');
     expect(tx.meterReading.create).not.toHaveBeenCalled();
   });
-  it('records old final 1300 and new start zero on the selected invoice', async () => {
+  it('BIL-07/CON-15: locks room, contract and invoice before recording the closing reading', async () => {
     const tx = fixture();
     await saveReading(tx as unknown as Prisma.TransactionClient, actor,
       parseReading({ ...item, value: 0, isMeterReplaced: true, oldMeterFinal: 1300, invoiceId: 7 }, today));
+    expect(tx.$queryRaw.mock.calls.map((args: TemplateStringsArray[]) => args[0].join('?'))).toEqual([
+      'SELECT building_id FROM rooms WHERE id = ? FOR UPDATE',
+      'SELECT id FROM contracts WHERE id = ? FOR UPDATE',
+      'SELECT id FROM invoices WHERE id = ? FOR UPDATE',
+    ]);
     expect(tx.meterReading.create).toHaveBeenCalledWith({ data: expect.objectContaining({ value: 0, oldMeterFinal: 1300, invoiceId: 7, contractId: 4 }) });
   });
   it('requires a selection for overlapping eligible periods', async () => {

@@ -167,7 +167,7 @@ export interface VehicleChanges {
 }
 export interface CreateVehicleInput { plate: string; type: VehicleType; serviceId: number; registeredAt?: string }
 export type RegisterVehicleInput = Omit<CreateVehicleInput, 'registeredAt'>
-export interface ParkingOption { id: number; name: string; unitPrice: number | null }
+export interface ParkingOption { id: number; name: string; type: VehicleType; unitPrice: number }
 export interface VehicleLookupQuery { plate?: string; isActive?: boolean; page?: number; limit?: number }
 
 export interface MoveInInput {

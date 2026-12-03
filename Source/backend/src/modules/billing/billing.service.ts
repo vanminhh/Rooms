@@ -18,7 +18,7 @@ import { sendWithRetry } from '../mailer/send-mail.js';
 import { hashRequest, runIdempotent } from '../pricing/pricing-idempotency.js';
 import { assertViewingScope } from '../viewings/viewing-reservations.js';
 import type { RecordPaymentDto, ReissueInvoiceDto } from './dto/record-payment.dto.js';
-import { issueMonthly } from './issue-monthly.js';
+import { issueMonthly, lockInvoiceForIssue } from './issue-monthly.js';
 import { paymentReceivedNotice } from './payment-notice.js';
 
 const PAYMENT_SELECT = {
@@ -136,7 +136,7 @@ export class BillingService {
     const result = await this.prisma.$transaction(async tx => {
       await this.assertInvoiceScope(tx, actor, id);
       return runIdempotent(tx, { actorId: actor.id, route: 'POST /invoices/:id/reissue', key: idempotencyKey, statusCode: 201 }, requestHash, async () => {
-        await tx.$queryRaw`SELECT id FROM invoices WHERE id = ${id} FOR UPDATE`;
+        await lockInvoiceForIssue(tx, id);
         const old = await tx.invoice.findUniqueOrThrow({ where: { id }, include: { meterReadings: true } });
         if (old.type !== 'MONTHLY' || (old.status !== 'DRAFT' && old.status !== 'UNPAID')) throw new ConflictException(ErrorCode.CONFLICT_STATE);
         const changes = dto.corrections.map(c => {

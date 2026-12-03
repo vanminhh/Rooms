@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Prisma } from '@prisma/client';
+import { MeterBillingService } from '../meters/meter-billing.service.js';
 import { issueMonthly } from './issue-monthly.js';
 
 const day = (s: string) => new Date(s + 'T00:00:00Z');
@@ -26,6 +27,64 @@ function fixture(mode: 'PER_PERSON' | 'PER_M3', withWater = false) {
 }
 describe('BIL-07/08/09 monthly issue', () => {
   afterEach(() => vi.useRealTimers());
+  it('BIL-07/CON-15: manual issue waits for a registration holding the contract lock and includes its charges', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] }).setSystemTime(day('2026-10-01'));
+    const { db, invoice } = fixture('PER_PERSON');
+    invoice.contract.tenant.email = '';
+    const waiting = Promise.withResolvers<void>();
+    const registration = Promise.withResolvers<void>();
+    const locks: string[] = [];
+    const audit = { log: vi.fn() };
+    const tx = {
+      ...db,
+      invoice: { ...db.invoice, findUnique: vi.fn(async () => ({ contract: { building: { managerId: 2, isActive: true } } })) },
+      $queryRaw: vi.fn(async (query: TemplateStringsArray) => {
+        const sql = query.join('?');
+        if (sql.includes('FOR UPDATE OF r')) locks.push('room');
+        if (sql.includes('FOR UPDATE OF c')) {
+          locks.push('contract');
+          waiting.resolve();
+          await registration.promise;
+        }
+        if (sql.includes('FROM invoices WHERE')) locks.push('invoice');
+        return [{ id: 7 }];
+      }),
+    };
+    const billing = new MeterBillingService({ $transaction: async (work: (value: typeof tx) => unknown) => work(tx) } as never,
+      { send: vi.fn() } as never, audit as never);
+    const issue = billing.issue({ id: 2, role: 'MANAGER', buildingIds: [2], mustChangePassword: false }, 7, '127.0.0.1');
+    try {
+      await Promise.race([waiting.promise, issue]);
+      expect(locks).toEqual(['room', 'contract']);
+      expect(db.invoice.findUniqueOrThrow).not.toHaveBeenCalled();
+      const person = { id: 4, name: 'Rác', unit: 'PERSON' };
+      const parking = { id: 5, name: 'Gửi xe máy', unit: 'VEHICLE' };
+      Object.assign(invoice.contract, {
+        occupants: [...invoice.contract.occupants, { moveInDate: day('2026-09-29'), moveOutDate: null }],
+        services: [{ serviceId: person.id, service: person }],
+        vehicles: [{ serviceId: parking.id, service: parking, registeredAt: day('2026-09-30'), removedAt: null }],
+      });
+      const baseRates = await db.ratePlan.findMany();
+      db.ratePlan.findMany.mockResolvedValue([...baseRates,
+        ...[[person.id, 30_000], [parking.id, 100_000]].map(([serviceId, unitPrice]) => ({
+          kind: 'SERVICE', serviceId, tiers: [{ tierNo: 1, upTo: null, unitPrice }],
+        })),
+      ]);
+    } finally {
+      registration.resolve();
+      await issue;
+    }
+    expect(locks).toEqual(['room', 'contract', 'invoice']);
+    expect(db.invoiceLine.createMany).toHaveBeenCalledWith({ data: expect.arrayContaining([
+      expect.objectContaining({ kind: 'WATER', quantity: 2, amount: 30_000 }),
+      expect.objectContaining({ kind: 'SERVICE', quantity: 2, amount: 60_000 }),
+      expect.objectContaining({ kind: 'PARKING', quantity: 1, amount: 100_000 }),
+    ]) });
+    expect(db.invoice.update).toHaveBeenCalledWith({
+      where: { id: 7 }, data: { status: 'UNPAID', issueDate: day('2026-10-01'), dueDate: day('2026-10-31'), total: 2_220_000 },
+    });
+    expect(audit.log).toHaveBeenCalledOnce();
+  });
   it.each([['PER_PERSON', false, 2045000], ['PER_M3', true, 2060000]] as const)('BIL-07, BIL-08, MTR-06: issues %s with the required readings', async (mode, water, total) => {
     vi.useFakeTimers().setSystemTime(day('2026-10-11'));
     const { db, tx } = fixture(mode, water);

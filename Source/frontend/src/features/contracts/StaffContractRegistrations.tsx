@@ -5,6 +5,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { ConfirmDialog, EditDialog, ElevatedCard, FormError, RoomsButton, Spinner, TextField } from '../../components'
+import { useI18n } from '../../shared/i18n'
 import { listServices } from '../buildings/api'
 import type { ServiceView } from '../buildings/api'
 import { SelectField } from '../buildings/fields'
@@ -21,8 +22,10 @@ import type { ContractDetail, OccupantView, SelectedContractService, VehicleType
 const writable = (contract: Pick<ContractDetail, 'status'>) => contract.status === 'HOLD' || contract.status === 'ACTIVE'
 export function StaffOccupants({ contract, scope }: { contract: Pick<ContractDetail, 'id' | 'status'>; scope: string }) {
   const tr = useStaffText()
+  const { t } = useI18n()
   const query = useQuery({ queryKey: ['contracts', 'occupants', scope, contract.id], queryFn: () => listOccupants(contract.id) })
   const [editing, setEditing] = useState<OccupantView | null>(null)
+  const canManage = writable(contract) && query.data?.some(occupant => occupant.isSigner)
   return <ElevatedCard className="contracts-card"><h2>{tr("Người ở")}</h2>
     {query.isPending && <Spinner label={tr("Đang tải người ở")} />}
     {query.isError && <><FormError>{query.error.message}</FormError><RoomsButton onClick={() => void query.refetch()}>{tr("Thử lại")}</RoomsButton></>}
@@ -32,9 +35,10 @@ export function StaffOccupants({ contract, scope }: { contract: Pick<ContractDet
         const photos = await getOccupantIdPhotos(contract.id, occupant.id)
         return [...(photos.front ? [{ label: tr('Mặt trước'), document: photos.front }] : []), ...(photos.back ? [{ label: tr('Mặt sau'), document: photos.back }] : [])]
       }} />}
-      {writable(contract) && <RoomsButton type="button" variant="outline" aria-haspopup="dialog" onClick={() => setEditing(occupant)}>{tr("Sửa người ở")}</RoomsButton>}
+      {canManage && <RoomsButton type="button" variant="outline" aria-haspopup="dialog" onClick={() => setEditing(occupant)}>{tr("Sửa người ở")}</RoomsButton>}
     </section>)}
-    {writable(contract) && <>
+    {contract.status === 'HOLD' && query.isSuccess && !canManage && <p>{t('contracts.occupantsNotReady')}</p>}
+    {canManage && <>
       <h3>{tr("Thêm người ở cùng")}</h3>
       <OccupantForm contractId={contract.id} />
       {editing && <EditDialog title={`${tr("Sửa người ở · ")}${editing.fullName}`} onClose={() => setEditing(null)}>

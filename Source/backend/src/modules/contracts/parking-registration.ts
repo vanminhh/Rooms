@@ -1,4 +1,14 @@
-import type { Prisma } from '@prisma/client';
+import type { Prisma, VehicleType } from '@prisma/client';
+
+// D-07, SVC-01/05: these catalog names identify the two configured types for tenant registration.
+const vehicleTypesByServiceName = new Map<string, VehicleType>([
+  ['Gửi xe máy', 'MOTORBIKE'],
+  ['Gửi xe điện', 'E_BIKE'],
+]);
+
+export function parkingVehicleType(serviceName: string) {
+  return vehicleTypesByServiceName.get(serviceName);
+}
 
 // RATE-04 / D-41: a month starts on the first day, except for the contract's first partial month.
 export function parkingPeriodStart(contract: { status: string; startDate: Date; endDate: Date }, registeredAt: Date) {
@@ -13,5 +23,8 @@ export function parkingRateWhere(periodStart: Date): Prisma.RatePlanWhereInput {
 }
 
 export function parkingOptionWhere(buildingId: number, periodStart: Date): Prisma.ServiceWhereInput {
-  return { buildingId, unit: 'VEHICLE', isActive: true, ratePlans: { some: parkingRateWhere(periodStart) } };
+  return {
+    buildingId, unit: 'VEHICLE', isActive: true, name: { in: [...vehicleTypesByServiceName.keys()] },
+    ratePlans: { some: parkingRateWhere(periodStart) },
+  };
 }
