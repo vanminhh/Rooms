@@ -77,7 +77,7 @@ export function StaffLayout() {
   const section = links.find((item): item is RoomsLinkGroup => 'links' in item && item.links.some(link => link.href === pageRoot))
   const home = pageRoot === '/ql'
 
-  const layout = <div className="rooms-theme layout-staff" data-rooms-ui={pathname.endsWith('/in') ? undefined : ''} data-functional={pathname.endsWith('/in') ? undefined : ''} lang={chatPage ? 'vi' : lang} onClick={event => handleInternalLinkClick(event, navigate)}>
+  const layout = <div className="rooms-theme layout-staff" data-rooms-ui={pathname.endsWith('/in') ? undefined : ''} data-rooms-type={pathname.endsWith('/in') ? undefined : 'app'} data-functional={pathname.endsWith('/in') ? undefined : ''} lang={chatPage ? 'vi' : lang} onClick={event => handleInternalLinkClick(event, navigate)}>
     <a className="workspace-skip" href="#workspace-main">{tr("Đến nội dung chính")}</a>
     <RoomsHeader
       key={pathname}

@@ -16,7 +16,7 @@
 .layout-tenant .tenant-record-code {
   display: block;
   margin-bottom: 2px;
-  font-size: .8125rem;
+  font-size: var(--rooms-copy-detail, .8125rem);
   font-weight: 500;
   color: var(--rooms-muted);
 }

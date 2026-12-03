@@ -4,7 +4,7 @@
 .rooms-theme .accounts-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .rooms-theme .accounts-state { display: grid; gap: 12px; justify-items: start; }
 .rooms-theme .accounts-table-wrap { overflow-x: auto; border: 1px solid var(--rooms-line); background: var(--rooms-paper); }
-.rooms-theme .accounts-table { width: 100%; border-collapse: collapse; color: var(--rooms-text); font-size: 14px; }
+.rooms-theme .accounts-table { width: 100%; border-collapse: collapse; color: var(--rooms-text); font-size: var(--rooms-copy-body, 14px); }
 .rooms-theme .accounts-table th,
 .rooms-theme .accounts-table td { padding: 10px 14px; border-bottom: 1px solid var(--rooms-line); text-align: start; vertical-align: middle; overflow-wrap: anywhere; }
 .rooms-theme .accounts-table th { font-weight: 600; white-space: nowrap; }
@@ -18,20 +18,20 @@
 .rooms-theme .accounts-detail-head h2 span { font-weight: 400; }
 .rooms-theme .accounts-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 24px; margin: 0; }
 .rooms-theme .accounts-facts div { min-width: 0; }
-.rooms-theme .accounts-facts dt { font-size: 13px; color: var(--rooms-muted); }
+.rooms-theme .accounts-facts dt { font-size: var(--rooms-copy-detail, 13px); color: var(--rooms-muted); }
 .rooms-theme .accounts-facts dd { margin: 2px 0 0; color: var(--rooms-text); overflow-wrap: anywhere; }
 .rooms-theme .accounts-history { display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid var(--rooms-line); }
 .rooms-theme .accounts-history-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .rooms-theme .accounts-history-list > li { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--rooms-line); }
 .rooms-theme .accounts-history-list > li > div { min-width: 0; flex: 1 1 240px; }
 .rooms-theme .accounts-history-title { margin: 0; color: var(--rooms-text); overflow-wrap: anywhere; }
-.rooms-theme .accounts-history-changes { margin: 6px 0 0; padding-inline-start: 18px; color: var(--rooms-text); font-size: 14px; overflow-wrap: anywhere; }
+.rooms-theme .accounts-history-changes { margin: 6px 0 0; padding-inline-start: 18px; color: var(--rooms-text); font-size: var(--rooms-copy-body, 14px); overflow-wrap: anywhere; }
 .rooms-theme .accounts-issued { display: grid; gap: 12px; justify-items: start; padding: 20px; border-left: 4px solid var(--rooms-ink); background: var(--rooms-paper); color: var(--rooms-text); }
 .rooms-theme .accounts-issued:focus-visible { outline: var(--rooms-focus-ring); outline-offset: 4px; }
 .rooms-theme .accounts-issued p { margin: 0; overflow-wrap: anywhere; }
 .rooms-theme .accounts-password { font-size: 22px; font-weight: 600; letter-spacing: 0.04em; user-select: all; }
 .rooms-theme .accounts-form { display: grid; gap: 16px; }
-.rooms-theme .accounts-hint { margin: 0; font-size: 14px; color: var(--rooms-text); }
+.rooms-theme .accounts-hint { margin: 0; font-size: var(--rooms-copy-body, 14px); color: var(--rooms-text); }
 .rooms-theme .accounts-bulk { display: flex; justify-content: flex-end; margin-bottom: 12px; }
 .rooms-theme .accounts-table .rooms-checkbox span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .rooms-theme .accounts-table th:first-child,

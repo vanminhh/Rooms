@@ -37,7 +37,7 @@
 .rooms-theme .auth-account-card-heading p {
   margin-top: 6px;
   color: var(--rooms-muted);
-  font-size: 13px;
+  font-size: var(--rooms-copy-detail, 13px);
 }
 
 .rooms-theme .auth-account-form {
@@ -57,7 +57,7 @@
   border: 1px solid var(--rooms-line);
   border-radius: var(--rooms-radius-input);
   background: color-mix(in srgb, var(--rooms-paper) 72%, var(--rooms-line));
-  font-size: 13px;
+  font-size: var(--rooms-copy-detail, 13px);
   overflow-wrap: anywhere;
 }
 

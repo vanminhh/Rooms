@@ -22,8 +22,8 @@ export function ReportChart(props: ChartProps) {
         </Pie><Tooltip />
       </PieChart> : <ComposedChart data={props.rows} accessibilityLayer margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
         <CartesianGrid vertical={false} stroke="var(--rooms-line)" />
-        <XAxis dataKey={props.category} minTickGap={16} tick={{ fill: 'var(--rooms-text)', fontSize: 12 }} />
-        <YAxis width={52} tickFormatter={v => compact.format(Number(v))} tick={{ fill: 'var(--rooms-text)', fontSize: 12 }} />
+        <XAxis dataKey={props.category} minTickGap={16} tick={{ fill: 'var(--rooms-text)', fontSize: 'var(--rooms-type-caption)' }} />
+        <YAxis width={72} tickFormatter={v => compact.format(Number(v))} tick={{ fill: 'var(--rooms-text)', fontSize: 'var(--rooms-type-caption)' }} />
         <Tooltip formatter={v => props.format(Number(v))} />
         {props.series.map((s, i) => s.kind === 'line'
           ? <Line key={s.key} dataKey={s.key} name={s.label} stroke={colors[i % colors.length]} strokeWidth={3} dot={{ r: 3 }} isAnimationActive={false} />

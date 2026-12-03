@@ -2,7 +2,7 @@
 .rooms-theme .contracts-toolbar, .rooms-theme .contracts-actions, .rooms-theme .contracts-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .rooms-theme .contracts-toolbar { align-items: flex-end; margin-bottom: 24px; }
 .rooms-theme .contracts-toolbar .rooms-field { flex: 1 1 220px; }
-.contract-back-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 8px; font: 600 14px/20px var(--ui-family); text-decoration: underline; text-underline-offset: 3px; }
+.contract-back-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 8px; font: 600 var(--rooms-copy-body, 14px)/1.5 var(--ui-family); text-decoration: underline; text-underline-offset: 3px; }
 .contract-room-picker { margin-bottom: 20px; border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-input); background: var(--rooms-paper); }
 .contract-room-picker > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 10px 16px; cursor: pointer; font-weight: 600; list-style: none; }
 .contract-room-picker > summary::-webkit-details-marker { display: none; }
@@ -27,7 +27,7 @@
 .rooms-theme .contracts-card-head { justify-content: space-between; }
 .rooms-theme .contracts-card-head h3 { margin: 0; }
 .rooms-theme .contracts-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
-.rooms-theme .contracts-facts dt { color: var(--rooms-muted); font-size: 12px; font-weight: 500; }
+.rooms-theme .contracts-facts dt { color: var(--rooms-muted); font-size: var(--rooms-copy-small, 12px); font-weight: 500; }
 .rooms-theme .contracts-facts dd { margin: 4px 0 0; font-weight: 600; }
 .rooms-theme .contracts-actions { margin-top: 16px; }
 .rooms-theme .contracts-form { display: grid; gap: 16px; max-width: 720px; margin-block: 20px; }
@@ -61,7 +61,7 @@
 
 /* CON-23: signer lookup above the signer fields. */
 .rooms-theme .contracts-signer-lookup { display: grid; gap: 8px; }
-.rooms-theme .contracts-signer-empty { margin: 0; font-size: 14px; color: var(--rooms-text); }
+.rooms-theme .contracts-signer-empty { margin: 0; font-size: var(--rooms-copy-body, 14px); color: var(--rooms-text); }
 .rooms-theme .contracts-signer-results { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .rooms-theme .contracts-signer-results .rooms-button { width: 100%; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; text-align: start; height: auto; min-height: 44px; }
 .rooms-theme .contracts-signer-results span { overflow-wrap: anywhere; }

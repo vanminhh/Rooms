@@ -26,7 +26,7 @@ function GuestShell() {
   const { signOut, signingOut } = useSignOut()
   const { lang, setLang, t } = useI18n()
 
-  return <div className="rooms-theme layout-site layout-guest" data-rooms-ui="" data-functional="" onClick={event => handleInternalLinkClick(event, navigate)}>
+  return <div className="rooms-theme layout-site layout-guest" data-rooms-ui="" data-rooms-type="app" data-functional="" onClick={event => handleInternalLinkClick(event, navigate)}>
     <RoomsHeader
       homeHref="/toi"
       currentPath={pathname}

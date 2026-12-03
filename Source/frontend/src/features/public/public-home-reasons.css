@@ -41,13 +41,13 @@
 }
 .layout-public-home .public-home-reasons h2 {
   margin: 12px 0 5px;
-  font-size: clamp(30px, 2.65vw, 68px);
+  font-size: var(--rooms-type-section);
   line-height: 1.23;
 }
 .layout-public-home .public-home-reasons-intro p {
   max-width: min(52vw, 1340px);
   margin: 0;
-  font-size: clamp(16px, 1.12vw, 29px);
+  font-size: var(--rooms-type-intro);
   line-height: 1.5;
   text-wrap: balance;
 }
@@ -81,18 +81,18 @@
 .public-home-reason-icon svg { width: 48%; height: 48%; }
 .layout-public-home .public-home-reason h3 {
   margin: clamp(18px, 1.5vw, 39px) 0 6px;
-  font-size: clamp(21px, 1.65vw, 43px);
+  font-size: var(--rooms-type-card);
   line-height: 1.3;
 }
 .layout-public-home .public-home-reason p {
   margin: 0;
-  font-size: clamp(15px, 1.12vw, 29px);
+  font-size: var(--rooms-type-body);
   line-height: 1.56;
 }
 .public-home-reason small {
   display: block;
   margin-top: clamp(16px, 1.35vw, 35px);
-  font-size: clamp(12px, .88vw, 23px);
+  font-size: var(--rooms-type-caption);
   font-weight: 700;
   line-height: 1.4;
 }

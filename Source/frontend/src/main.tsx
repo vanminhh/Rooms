@@ -6,6 +6,7 @@ import { routes } from './app/routes'
 import { AppChatLayout } from './app/AppChatLayout'
 import { trackFocusInput } from './shared/focus-input'
 import './layouts/functional.css'
+import './components/typography.css'
 
 const stopTrackingFocus = trackFocusInput(document)
 import.meta.hot?.dispose(stopTrackingFocus)

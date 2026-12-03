@@ -41,7 +41,7 @@
   display: inline-flex;
   align-items: center;
   color: var(--rooms-text);
-  font-size: 13px;
+  font-size: var(--rooms-copy-detail, 13px);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -55,7 +55,7 @@
   background: none;
   color: var(--rooms-text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--rooms-copy-detail, 13px);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;

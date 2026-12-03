@@ -223,3 +223,5 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Validate Render builds with the default regenerated Prisma client and the actual Nest build. An isolated type check missed nullability errors [CHAT-50, 03/12/2026].
 - In a react-hook-form submit callback, use location.assign for an email handoff; assigning window.location.href inside that callback was rejected by React Compiler's immutability lint rule (UI-25).
 - Query an ElevatedCard by its semantic content or class in DOM tests instead of assuming it renders an article tag (UI-25).
+
+- When unifying typography with /timphong, audit fixed page/component sizes and the final production CSS order. Portal-only root rules left public copy at 12-14 px [KIT-16, UI-21, 03/12/2026].

@@ -5,9 +5,9 @@
 .rooms-theme .meters-card-head h3 { margin: 0; }
 .rooms-theme .meters-card--late { border-left: 4px solid var(--rooms-error); }
 .rooms-theme .meters-field input[type='number'] { min-height: 44px; }
-.rooms-theme .meters-hint { margin: 4px 0 8px; font-size: 14px; color: var(--rooms-muted); }
+.rooms-theme .meters-hint { margin: 4px 0 8px; font-size: var(--rooms-copy-body, 14px); color: var(--rooms-muted); }
 .rooms-theme .meters-warning { color: var(--rooms-error-text, var(--rooms-error)); }
-.rooms-theme .meters-photo { display: grid; gap: 4px; font-size: 14px; margin-bottom: 12px; }
+.rooms-theme .meters-photo { display: grid; gap: 4px; font-size: var(--rooms-copy-body, 14px); margin-bottom: 12px; }
 .rooms-theme .meters-savebar { position: sticky; bottom: 0; display: grid; gap: 8px; padding-block: 12px; background: var(--rooms-paper); }
 .rooms-theme .meters-summary { font-weight: 600; }
 .rooms-theme .meters-state { display: grid; gap: 8px; justify-items: start; }

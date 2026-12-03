@@ -57,7 +57,7 @@ export function PublicLayout() {
     { label: t('nav.contact'), href: '/lien-he' },
   ]
 
-  return <div className="rooms-theme" data-rooms-ui={showEntry ? undefined : ''} data-functional={isPublicHome || pathname === '/khu-vuc' || isRoomDetail || isServices || isContact ? undefined : ''} onClick={event => handleInternalLinkClick(event, navigate)}>
+  return <div className="rooms-theme" data-rooms-ui={showEntry ? undefined : ''} data-rooms-type={showEntry ? undefined : isPublicHome ? 'home' : 'app'} data-functional={isPublicHome || pathname === '/khu-vuc' || isRoomDetail || isServices || isContact ? undefined : ''} onClick={event => handleInternalLinkClick(event, navigate)}>
     <div className={isPublicHome ? 'layout-public layout-site layout-public-home' : isRoomDetail ? 'layout-public layout-site layout-public-room' : showcaseHeader ? 'layout-public layout-site layout-public-reference' : 'layout-public layout-site'} inert={showEntry}>
     <RoomsHeader
       key={showcaseHeader ? 'showcase' : 'public'}

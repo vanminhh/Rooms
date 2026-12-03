@@ -21,7 +21,7 @@
   align-items: center;
   gap: .45em;
   color: var(--rooms-text);
-  font-size: clamp(12px, .88vw, 22px);
+  font-size: var(--rooms-type-label);
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: .025em;
@@ -42,13 +42,13 @@
   box-sizing: border-box;
   min-width: 0;
   width: 100%;
-  min-height: clamp(48px, 3.23vw, 83px);
+  min-height: var(--rooms-control-height);
   padding: 10px 1.8em 10px 1em;
   border: 1px solid transparent;
   border-radius: 3px;
   background-color: var(--rooms-paper);
   color: var(--rooms-text);
-  font-size: clamp(15px, 1.05vw, 26px);
+  font-size: var(--rooms-type-control);
 }
 
 .rooms-theme .home-room-search .rooms-button {
@@ -63,7 +63,7 @@
   border-radius: 4px;
   background: var(--rooms-text);
   color: var(--rooms-paper);
-  font-size: clamp(15px, 1.05vw, 26px);
+  font-size: var(--rooms-type-control);
   line-height: 1.25;
 }
 

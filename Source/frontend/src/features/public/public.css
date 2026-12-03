@@ -4,10 +4,10 @@
 .rooms-theme .public-room-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; height: 100%; padding: 16px; border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-card); background: var(--rooms-paper); color: var(--rooms-text); text-decoration: none; }
 .rooms-theme .public-room-card:focus-visible { outline: var(--rooms-focus-ring); outline-offset: 2px; }
 .rooms-theme .public-room-card h3 { margin: 0; font-size: 26px; overflow-wrap: anywhere; }
-.rooms-theme .public-room-card p { margin: 0; font-size: 13px; font-weight: 500; color: var(--rooms-muted); overflow-wrap: anywhere; }
+.rooms-theme .public-room-card p { margin: 0; font-size: var(--rooms-copy-detail, 13px); font-weight: 500; color: var(--rooms-muted); overflow-wrap: anywhere; }
 .rooms-theme .public-room-image { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
-.rooms-theme .public-room-media { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; border: 1px dashed var(--rooms-line); background: var(--rooms-sand); font-size: 13px; font-weight: 500; color: var(--rooms-muted); }
-.rooms-theme .public-room-facts { display: grid; gap: 4px; margin: 0; font-size: 12px; }
+.rooms-theme .public-room-media { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; border: 1px dashed var(--rooms-line); background: var(--rooms-sand); font-size: var(--rooms-copy-detail, 13px); font-weight: 500; color: var(--rooms-muted); }
+.rooms-theme .public-room-facts { display: grid; gap: 4px; margin: 0; font-size: var(--rooms-copy-small, 12px); }
 .rooms-theme .public-room-facts > div { display: flex; justify-content: space-between; gap: 12px; }
 .rooms-theme .public-room-facts dt { font-weight: 500; color: var(--rooms-muted); }
 .rooms-theme .public-room-facts dd { margin: 0; font-weight: 600; text-align: right; }
@@ -15,7 +15,7 @@
 
 .rooms-theme .public-section { display: grid; gap: 16px; margin-top: 56px; min-width: 0; }
 .rooms-theme .public-section > h2 { font-size: clamp(30px, 4vw, 46px); }
-.rooms-theme .public-section-link { margin: 0; font-size: 13px; font-weight: 600; }
+.rooms-theme .public-section-link { margin: 0; font-size: var(--rooms-copy-detail, 13px); font-weight: 600; }
 .rooms-theme .public-section-link a { color: var(--rooms-accent-text); }
 
 /* Existing search/detail/viewing rules, preserved verbatim. */
@@ -24,30 +24,30 @@
 .rooms-theme .public-filter-group { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .rooms-theme .public-filter-group > legend { padding: 0; margin-bottom: 4px; }
 .rooms-theme .public-filter-actions { display: flex; flex-wrap: wrap; gap: 12px; }
-.rooms-theme .public-building-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0 0; font-size: 13px; font-weight: 500; color: var(--rooms-muted); }
+.rooms-theme .public-building-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0 0; font-size: var(--rooms-copy-detail, 13px); font-weight: 500; color: var(--rooms-muted); }
 .rooms-theme .public-results { display: grid; gap: 16px; min-width: 0; margin-top: 24px; }
-.rooms-theme .public-results > p { margin: 0; font-size: 13px; font-weight: 600; }
+.rooms-theme .public-results > p { margin: 0; font-size: var(--rooms-copy-detail, 13px); font-weight: 600; }
 .rooms-theme .public-pager { display: flex; justify-content: space-between; gap: 12px; }
 .rooms-theme .public-detail { display: grid; gap: 24px; min-width: 0; margin-top: 32px; overflow-wrap: anywhere; }
 .rooms-theme .public-detail h3 { margin: 0; font-size: 26px; }
-.rooms-theme .public-detail-note { margin: 0; font-size: 13px; font-weight: 500; color: var(--rooms-muted); }
+.rooms-theme .public-detail-note { margin: 0; font-size: var(--rooms-copy-detail, 13px); font-weight: 500; color: var(--rooms-muted); }
 .rooms-theme .public-rates { display: grid; gap: 12px; min-width: 0; }
 .rooms-theme .public-rate-list { display: grid; gap: 0; margin: 0; }
-.rooms-theme .public-rate-list > div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rooms-line); font-size: 13px; }
+.rooms-theme .public-rate-list > div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rooms-line); font-size: var(--rooms-copy-detail, 13px); }
 .rooms-theme .public-rate-list dt { color: var(--rooms-muted); }
 .rooms-theme .public-rate-list dd { margin: 0; font-weight: 600; text-align: right; }
-.rooms-theme .public-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.rooms-theme .public-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: var(--rooms-copy-detail, 13px); }
 .rooms-theme .public-tags li { padding: 6px 12px; border: 1px solid var(--rooms-line); background: var(--rooms-paper); }
 .rooms-theme .public-contact { display: grid; gap: 8px; min-width: 0; }
 .rooms-theme .public-contact h3 { margin: 0; font-size: 26px; }
-.rooms-theme .public-contact p { margin: 0; font-size: 13px; font-weight: 600; }
+.rooms-theme .public-contact p { margin: 0; font-size: var(--rooms-copy-detail, 13px); font-weight: 600; }
 .rooms-theme .public-contact a { color: var(--rooms-accent-text); }
 .rooms-theme .public-viewing { display: grid; gap: 16px; min-width: 0; padding: 20px; border: 1px solid var(--rooms-line); background: var(--rooms-paper); }
-.rooms-theme .public-hint { margin: 0; font-size: 13px; font-weight: 500; color: var(--rooms-muted); }
+.rooms-theme .public-hint { margin: 0; font-size: var(--rooms-copy-detail, 13px); font-weight: 500; color: var(--rooms-muted); }
 .rooms-theme .public-slots { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
-.rooms-theme .public-slots legend { margin-bottom: 8px; padding: 0; font-size: 13px; font-weight: 600; }
-.rooms-theme .public-slot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 14px; }
-.rooms-theme .public-slot small { font-size: 12px; font-weight: 500; color: var(--rooms-muted); }
+.rooms-theme .public-slots legend { margin-bottom: 8px; padding: 0; font-size: var(--rooms-copy-detail, 13px); font-weight: 600; }
+.rooms-theme .public-slot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: var(--rooms-copy-body, 14px); }
+.rooms-theme .public-slot small { font-size: var(--rooms-copy-small, 12px); font-weight: 500; color: var(--rooms-muted); }
 .rooms-theme .public-slot input:disabled + span { color: var(--rooms-muted); }
 
 @media (min-width: 680px) {

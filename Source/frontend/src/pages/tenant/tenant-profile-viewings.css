@@ -12,7 +12,7 @@
   background: color-mix(in srgb, var(--rooms-ink) 21%, var(--rooms-paper));
 }
 .layout-tenant .tenant-profile-identity dt,
-.rooms-theme .own-viewings .own-viewing-time span { font-size: .8125rem; }
+.rooms-theme .own-viewings .own-viewing-time span { font-size: var(--rooms-copy-detail, .8125rem); }
 .layout-tenant .tenant-profile-identity dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .layout-tenant .tenant-profile .auth-recovery-form .rooms-field,
 .layout-tenant .tenant-profile .auth-recovery-form-message { min-height: 0; }

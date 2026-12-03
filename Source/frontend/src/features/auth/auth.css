@@ -186,7 +186,7 @@
   display: inline-flex;
   align-items: center;
   color: var(--rooms-text);
-  font-size: 13px;
+  font-size: var(--rooms-copy-detail, 13px);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -207,12 +207,12 @@
 }
 
 .rooms-theme .auth-login-account-note > p:first-child {
-  font-size: 12px;
+  font-size: var(--rooms-copy-small, 12px);
   font-weight: 500;
 }
 
 .rooms-theme .auth-login-account-note .auth-contact {
-  font-size: 12px;
+  font-size: var(--rooms-copy-small, 12px);
 }
 
 .rooms-theme .auth-login-account-note .social-links {
@@ -221,7 +221,7 @@
 
 .rooms-theme .auth-contact-status {
   color: var(--rooms-muted);
-  font-size: 12px;
+  font-size: var(--rooms-copy-small, 12px);
   font-weight: 500;
 }
 
@@ -237,7 +237,7 @@
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  font-size: 12px;
+  font-size: var(--rooms-copy-small, 12px);
   font-weight: 600;
 }
 
@@ -307,7 +307,7 @@
   gap: 12px;
   margin: 0;
   color: var(--rooms-muted);
-  font-size: 13px;
+  font-size: var(--rooms-copy-detail, 13px);
   font-weight: 500;
 }
 
@@ -341,7 +341,7 @@
   display: inline-flex;
   align-items: center;
   color: var(--rooms-text);
-  font-size: 13px;
+  font-size: var(--rooms-copy-detail, 13px);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;

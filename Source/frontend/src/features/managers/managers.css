@@ -11,5 +11,5 @@
 .rooms-theme .managers-item { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; justify-content: space-between; padding: 20px; border: 1px solid var(--rooms-line); background: var(--rooms-paper); }
 .rooms-theme .managers-item > div:first-child { min-width: 0; flex: 1 1 220px; }
 .rooms-theme .managers-item-title { margin: 0; font-weight: 600; color: var(--rooms-text); overflow-wrap: anywhere; }
-.rooms-theme .managers-item-meta { margin: 4px 0 0; font-size: 13px; font-weight: 500; color: var(--rooms-muted); overflow-wrap: anywhere; }
+.rooms-theme .managers-item-meta { margin: 4px 0 0; font-size: var(--rooms-copy-detail, 13px); font-weight: 500; color: var(--rooms-muted); overflow-wrap: anywhere; }
 .rooms-theme .managers-pager { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 24px; }

@@ -33,10 +33,10 @@
 .layout-tenant .tenant-request-row > span:first-child,
 .layout-tenant .tenant-notice-copy { display: grid; min-width: 0; gap: 4px; }
 .layout-tenant .tenant-request-row strong,
-.layout-tenant .tenant-notice-copy strong { font-size: 1rem; }
+.layout-tenant .tenant-notice-copy strong { font-size: var(--rooms-copy-body, 1rem); }
 .layout-tenant .tenant-activity-meta,
 .layout-tenant .tenant-request-row small,
-.layout-tenant .tenant-request-timeline time { font-size: .8125rem; font-weight: 500; color: var(--rooms-muted); }
+.layout-tenant .tenant-request-timeline time { font-size: var(--rooms-copy-detail, .8125rem); font-weight: 500; color: var(--rooms-muted); }
 .layout-tenant .tenant-request-row .rooms-status { flex-shrink: 0; }
 .layout-tenant .tenant-inbox .notifications-item {
   background: color-mix(in srgb, var(--rooms-line) 17%, var(--rooms-paper));

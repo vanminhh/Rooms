@@ -455,3 +455,56 @@ The owner reported successful deployment of the service inquiry migration using 
 - Manual check: refresh /thue and /ql, compare header wordmarks, page headings, form controls, tables, tabs and side navigation to /timphong. At 360 px check menu/account access and no sideways overflow. Scroll to show the larger arrow; check chat stays level when the arrow appears/disappears, opens normally and the arrow returns to the top. Entry and printed contracts retain their established sizes. The live site needs deployment of these local changes.
 - Suggested commit: style(ui): align portal scale and enlarge floating actions (KIT-16, UI-21, CHAT-09). Owner verifies and commits.
 - Final build after setting the portal control scale to 16–22 px exited 0: 1447 modules, 23.09 s; existing bundle-size warning only. No new assumptions. The changes remain local and uncommitted by this session.
+
+
+## 2026-12-03 - shared homepage typography across application pages (KIT-16, UI-21)
+
+- The owner reported that public search, areas, services, contact, tenant and staff/Boss screens still looked smaller and used different fonts from /timphong. The earlier portal-only adjustment missed fixed page/component sizes. No unrelated work was present at task start.
+- Added the homepage's fluid type tokens to components/rooms.css and the final screen layer components/typography.css, imported after layouts/functional.css. Manrope is the body/form family, Taviraj 500 the heading family and Inter the navigation family. All four layouts opt in; entry and contract /in routes stay outside the new type scope.
+- The homepage hero, reason cards and search use the same tokens. Resolving these variables reproduces their previous CSS exactly. Public content now shares those heading/body/control levels; application page headings use the homepage section level and internal card/dialog headings use its card level. Replaced legacy page copy sizes with scoped semantic variables and original fallbacks, including account, buildings, rooms, contracts, invoices, pricing, notifications, viewings and tenant records/activity. Shared dialog/search/menu text also follows the scale. Compact image-gallery controls and chat retain their own dimensions. Report axes use the shared caption size and a wider value axis.
+- Changed file groups: components/rooms.css, site-theme.css, new typography.css; main.tsx; the four layouts; features/accounts, auth, buildings, contracts, dashboard, invoices, managers, meters, notifications, pricing, rooms and viewings CSS; public hero/reasons/search/catalog/area/building/room-detail/booking/services/contact CSS; ReportChart.tsx; tenant activity/profile/viewing/record CSS; docs/spec/31-ui-kit.md, docs/LESSONS.md and this progress log. No API, database, dependency or business-rule changes.
+- Verification recorded before the connection interruption: frontend lint exited 0; production build passed with 1448 modules in 17.66 s and the existing chunk-size advisory. The full frontend suite and a later build lost their exec sessions when the local executor restarted; no full-suite result is claimed. After reconnection, lint exited 0 again. Final focused-test/build outcomes are recorded below.
+- Static verification: after substituting shared token values, home-hero.css, home-search-stitch.css and public-home-reasons.css equal HEAD; the generated main CSS places the final shared type after functional rules (offset 193377 after 92882 in that build). Entry/print source files were not modified. git diff --check passed before the last small review fixes and is repeated at the checkpoint.
+- Browser limitation: installed Chrome's headless probe exited 2147483651 without rendering; direct computed-style, screenshot and overflow verification could not be completed. No visual acceptance is claimed. Manual check: compare /timphong with /phong, /khu-vuc, /dich-vu, /lien-he, /thue and /ql in Vietnamese/English at 1920/1440 px and 360 px. Check titles, descriptions, field labels/inputs, room cards, tables, dropdowns, search/edit/confirmation dialogs and uploader hints. Confirm compact gallery arrows remain small, chat works, entry is unchanged and printed contracts retain their original typography.
+- Assumptions: no new business assumptions. The same homepage semantic levels are reused according to their role rather than giving every heading the hero headline size.
+- Suggested commit: style(ui): unify application typography with homepage (KIT-16, UI-21). The owner verifies and commits; no commit or push was made.
+
+### Independent reviewer - full report on the final code snapshot
+
+KẾT LUẬN: **DUYỆT**
+
+Phạm vi: thay đổi chưa commit · **39 file · +301/-202 dòng**, gồm file mới typography.css.
+
+#### Lỗi chặn
+
+Không còn lỗi chặn được xác nhận trên snapshot cuối.
+
+#### Nên sửa
+
+Không có đề nghị sửa thêm bắt buộc từ lượt rà soát này.
+
+#### Ghi chú
+
+- Các phần thiếu được phát hiện khi rà soát đã được bổ sung: nội dung dialog, uploader, lời chào workspace và tiêu đề tìm kiếm tại Source/frontend/src/components/typography.css:29, :67, :70; menu tài khoản và lựa chọn hiển thị tại :5, :12.
+- Tiêu đề request/thông báo của tenant đã dùng token body, tránh nhỏ hơn phần mô tả: Source/frontend/src/pages/tenant/tenant-activity.css:35.
+- Tổng tiền tenant đã dùng token card và giữ tabular-nums: Source/frontend/src/components/typography.css:101.
+- Phạm vi áp dụng phù hợp yêu cầu: layer mới nằm trong @media screen; entry không nhận marker và các route hợp đồng /in loại marker. Đã đối chiếu Source/frontend/src/components/typography.css:4, Source/frontend/src/layouts/PublicLayout.tsx:60, Source/frontend/src/layouts/TenantLayout.tsx:16, Source/frontend/src/layouts/StaffLayout.tsx:80.
+- Không giữ nhận định về footer cũ: Source/frontend/src/layouts/PublicLayout.tsx:79 truyền biến thể home cho mọi public route ngoài entry; guest và tenant không render footer này.
+- Không xác nhận lỗi CSS variable trên tick của biểu đồ. Recharts hiện tại đọc cỡ chữ đã tính qua getComputedStyle trước khi đo: Source/frontend/node_modules/recharts/lib/cartesian/CartesianAxis.js:345.
+- Đây là **rà soát tĩnh**. Tôi không chạy lint, build, test hoặc trình duyệt theo phân công; vì vậy không xác nhận bằng thực nghiệm việc không tràn ngang ở 360 px. Cần kiểm tra trực quan desktop/mobile và trạng thái mở dialog/menu trong lượt xác minh của phiên chính.
+
+#### Đã kiểm
+
+- Đọc git status, toàn bộ diff của 38 file tracked và toàn bộ file mới Source/frontend/src/components/typography.css.
+- Đối chiếu cascade/import trong main.tsx, components/index.ts, rooms.css, site-theme.css, layouts/functional.css, layouts.css, tenant.css, Navigation.css, AccountMenu.css.
+- Đọc các call site liên quan: bốn layout, StaffQuickNav.tsx, ConfirmDialog.tsx, AppChatLayout.tsx, routes và CSS tenant/public liên quan.
+- Đối chiếu docs/spec/31-ui-kit.md — KIT-02, KIT-05, KIT-16, UI-21 — và phần layout/UI của docs/spec/30-frontend.md.
+- Không sửa file, không commit, không đọc PLAN.md.
+
+### Final checkpoint verification
+
+- Frontend lint after reconnection exited 0. Focused regression completed: node --test --test-force-exit --test-concurrency=1 tests/p2/header-navigation-state.test.mjs tests/p2/cp2-staff-layout.test.mjs tests/p2/public-contact.test.mjs tests/p2/ui-11-areas.test.mjs tests/p3/fe10-13-tenant.test.mjs tests/p6/chat-widget.test.mjs. Output: tests 78, pass 78, fail 0, cancelled 0, skipped 0, duration 14941.651 ms. This is the focused run, not a full-suite pass.
+- Separately, tests/p2/ui-23-room-detail.test.mjs reported a failure in UI-23 / VIEW-01 (calendar/account sign-in gate, 69153.4192 ms). Its six preceding cases and following responsive CSS case passed, but the worker remained open and was interrupted. A retry with a runner timeout also remained open and was interrupted; no successful retry is claimed. The test mounts RoomDetailView and ViewingForm directly, without the changed layout components, and those two TSX files were not changed by this typography task. The booking case needs separate diagnosis; no test was skipped or changed to make the result green.
+- Final production build and whitespace results are appended after completion below.
+
+- Final production build exited 0 after every code/review fix: 1448 modules, 19.40 s, existing bundle-size advisory only. Generated main-ZKFBY0G1.css keeps the shared typography after the legacy functional layer (194354 after 92955). Final git diff --check exited 0. The 78-case focused run, visual limitation and unresolved UI-23 case above are the final verification status.

@@ -15,6 +15,24 @@
   --rooms-radius-chip: 999px;
   --rooms-radius-input: 10px;
   --rooms-ease-out: cubic-bezier(.23, 1, .32, 1);
+  /* KIT-16 / UI-21: the homepage is the source for the application type scale. */
+  --rooms-font-body: 'Manrope', Inter, Arial, sans-serif;
+  --rooms-font-display: 'Taviraj', Georgia, serif;
+  --rooms-font-nav: Inter, Arial, sans-serif;
+  --rooms-type-display: clamp(44px, 3.85vw, 100px);
+  --rooms-type-section: clamp(30px, 2.65vw, 68px);
+  --rooms-type-card: clamp(21px, 1.65vw, 43px);
+  --rooms-type-lead: clamp(16px, 1.25vw, 30px);
+  --rooms-type-body: clamp(15px, 1.12vw, 29px);
+  --rooms-type-intro: clamp(16px, 1.12vw, 29px);
+  --rooms-type-detail: clamp(15px, .99vw, 25px);
+  --rooms-type-caption: clamp(12px, .88vw, 23px);
+  --rooms-type-label: clamp(12px, .88vw, 22px);
+  --rooms-type-eyebrow: clamp(12px, .88vw, 21px);
+  --rooms-type-control: clamp(15px, 1.05vw, 26px);
+  --rooms-type-action: clamp(15px, 1.13vw, 28px);
+  --rooms-type-nav: clamp(14px, 1.15vw, 30px);
+  --rooms-control-height: clamp(48px, 3.23vw, 83px);
   color: var(--rooms-text);
   background: var(--rooms-sand);
   font: 400 14px/1.7 'Manrope', sans-serif;
