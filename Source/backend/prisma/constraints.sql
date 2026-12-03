@@ -9,6 +9,8 @@ ALTER TABLE users ADD CONSTRAINT users_locale CHECK (locale IN ('vi', 'en')); --
 -- Google sign-in (D-50): the link is a pair, and staff never hold one (AUTH-17, AUTH-20)
 ALTER TABLE users ADD CONSTRAINT users_google_pair CHECK ((google_sub IS NULL) = (google_email IS NULL));
 ALTER TABLE users ADD CONSTRAINT users_google_sub_not_staff CHECK (google_sub IS NULL OR role IN ('GUEST', 'TENANT'));
+-- ACC-14: safety net only; the BE checks "not after today" in Asia/Ho_Chi_Minh. CURRENT_DATE is the server's (UTC) day, so +1.
+ALTER TABLE users ADD CONSTRAINT users_dob_range CHECK (date_of_birth IS NULL OR (date_of_birth >= DATE '1900-01-01' AND date_of_birth <= CURRENT_DATE + 1));
 
 -- Mã xác minh email (AUTH-13, EX-1): email chữ thường, tối đa 5 lượt sai, mỗi email chỉ một mã chưa dùng
 ALTER TABLE email_otps ADD CONSTRAINT email_otps_email_format CHECK (email = lower(email) AND email LIKE '%_@_%._%' AND length(email) <= 255);

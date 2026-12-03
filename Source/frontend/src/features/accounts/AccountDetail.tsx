@@ -5,6 +5,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ConfirmDialog, EditDialog, FormError, RoomsButton, Spinner, TextField } from '../../components'
 import { applyApiError } from '../../shared/form-errors'
+import { listBuildings, updateBuilding } from '../buildings/api'
+import { SelectField } from '../buildings/fields'
 import {
   accountKeys, clearAccountHistory, deleteAccount, deleteHistoryEntry, getAccount, listAccountHistory, resetAccountPassword, updateAccount,
 } from './api'
@@ -118,7 +120,8 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
     ...(a.role === 'MANAGER' || a.role === 'BOSS' ? [
       [tr('Số liên hệ công khai'), a.contactPhone ?? '—'], ['Zalo', a.zaloUrl ?? '—'], ['Facebook', a.facebookUrl ?? '—'],
     ] as [string, ReactNode][] : []),
-    ...(a.role === 'MANAGER' ? [[tr('Tòa phụ trách'), a.buildings.length === 0 ? tr('Chưa được giao tòa nào')
+    // An editable manager gets the ManagedBuildings block below instead (ACC-13).
+    ...(a.role === 'MANAGER' && !a.canEdit ? [[tr('Tòa phụ trách'), a.buildings.length === 0 ? tr('Chưa được giao tòa nào')
       : a.buildings.map(b => `${b.name} (${b.code})`).join('; ')]] as [string, ReactNode][] : []),
     ...(a.contracts.length > 0 ? [[tr('Hợp đồng'), a.contracts.map(c => `${c.code} · ${c.buildingName} · ${tr('phòng')} ${c.roomCode} · ${c.status}`).join('; ')]] as [string, ReactNode][] : []),
     [tr('Số lịch hẹn'), String(a.viewingCount)],
@@ -130,6 +133,8 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
       <RoomsButton variant="outline" onClick={onClose}>{tr('Đóng chi tiết')}</RoomsButton>
     </header>
     <dl className="accounts-facts">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+
+    {a.role === 'MANAGER' && a.canEdit && <ManagedBuildings account={a} ask={setConfirm} />}
 
     <div className="accounts-actions">
       {a.canEdit && <RoomsButton variant="outline" onClick={() => setEditing(true)}>{tr('Sửa thông tin')}</RoomsButton>}
@@ -191,6 +196,60 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
           value={typedPhone} error={phoneError || undefined} onChange={event => setTypedPhone(event.target.value)} />
       </>}
     />
+  </section>
+}
+
+// ACC-13: each change is one PATCH /buildings/:id, so BLD-03 (max 2), BLD-06 (active buildings) and the audit stay in the
+// building API; the page only asks first and shows the API's refusal.
+function ManagedBuildings({ account, ask }: { account: Account; ask(confirm: Confirm): void }) {
+  const tr = useStaffText()
+  const queryClient = useQueryClient()
+  const [picked, setPicked] = useState('')
+  const buildings = useQuery({ queryKey: ['buildings', 'account-assign'], queryFn: () => listBuildings({ limit: 100 }) })
+  const choices = (buildings.data?.data ?? []).filter(b => b.isActive && b.managerId !== account.id)
+  const assign = (managerId: number | null, buildingId: number) => async () => {
+    await updateBuilding(buildingId, { managerId })
+    await queryClient.invalidateQueries({ queryKey: ['buildings'] })
+  }
+
+  function askAdd() {
+    const b = choices.find(choice => String(choice.id) === picked)
+    if (!b) return
+    const other = b.manager && b.manager.id !== account.id ? b.manager : null
+    ask({
+      title: other ? tr('Chuyển tòa sang quản lý này?') : tr('Giao tòa cho quản lý này?'),
+      body: other
+        ? <p>{tr('Tòa')} <strong>{b.code} · {b.name}</strong> {tr('đang do')} <strong>{other.fullName}</strong> {tr('phụ trách. Tiếp tục sẽ chuyển tòa sang')} <strong>{account.fullName}</strong>.</p>
+        : <p>{tr('Tòa')} <strong>{b.code} · {b.name}</strong> {tr('sẽ do')} <strong>{account.fullName}</strong> {tr('phụ trách.')}</p>,
+      label: other ? tr('Chuyển tòa') : tr('Giao tòa'),
+      run: async () => { await assign(account.id, b.id)(); setPicked('') },
+    })
+  }
+
+  const askRemove = (b: Account['buildings'][number]) => ask({
+    title: tr('Bỏ giao tòa này?'),
+    body: <p>{tr('Tòa')} <strong>{b.code} · {b.name}</strong> {tr('sẽ không còn quản lý; liên hệ công khai và việc hằng ngày của tòa chuyển về Boss.')}</p>,
+    label: tr('Bỏ giao tòa'),
+    run: assign(null, b.id),
+  })
+
+  return <section className="accounts-buildings" aria-labelledby="account-buildings-title">
+    <h3 id="account-buildings-title">{tr('Tòa phụ trách')}</h3>
+    {account.buildings.length === 0 ? <p className="rooms-empty">{tr('Chưa được giao tòa nào')}</p>
+      : <ul className="accounts-building-list">{account.buildings.map(b => <li key={b.id}>
+        <span>{b.code} · {b.name}{b.isActive ? '' : ` (${tr('đã khóa')})`}</span>
+        <RoomsButton variant="outline" aria-label={`${tr('Bỏ giao tòa')} ${b.code}`} onClick={() => askRemove(b)}>{tr('Bỏ giao')}</RoomsButton>
+      </li>)}</ul>}
+    {buildings.isError && <FormError>{buildings.error.message}</FormError>}
+    <div className="accounts-actions">
+      <SelectField label={tr('Thêm tòa phụ trách')} name="addBuilding" value={picked} onChange={event => setPicked(event.target.value)}>
+        <option value="">{tr('Chọn tòa')}</option>
+        {choices.map(b => <option key={b.id} value={b.id}>
+          {b.code} · {b.name}{b.manager ? ` (${tr('đang do')} ${b.manager.fullName})` : ''}
+        </option>)}
+      </SelectField>
+      <RoomsButton variant="outline" disabled={picked === ''} onClick={askAdd}>{tr('Giao tòa')}</RoomsButton>
+    </div>
   </section>
 }
 

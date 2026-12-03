@@ -756,6 +756,7 @@ describe('API-03 / API-04: error body and HTTP status', () => {
 // (EMAIL_TAKEN, EMAIL_NOT_VERIFIED, OTP_INVALID, MAIL_UNAVAILABLE: status from the spec table, wording [ASSUMPTION] BE-EX-34)
 // and decision D4 (INTERNAL_ERROR), not from the code under test.
 const EXPECTED: [string, number, string][] = [
+  ['SERVICE_ROOM_PHONE_MISMATCH', 400, 'Số điện thoại không khớp với phòng'], // SVC-01
   ['VALIDATION_FAILED', 400, 'Dữ liệu không hợp lệ'],
   ['UNAUTHENTICATED', 401, 'Bạn cần đăng nhập để tiếp tục'],
   ['PASSWORD_CHANGE_REQUIRED', 403, 'Bạn cần đổi mật khẩu trước khi tiếp tục'],
@@ -798,9 +799,8 @@ const EXPECTED: [string, number, string][] = [
 ];
 
 describe('01-architecture#error-codes: ErrorCode and ERRORS table', () => {
-  it('01-architecture: ErrorCode has exactly 38 members including WRONG_PORTAL (AUTH-16), WEBHOOK_NOT_CONFIGURED (Q-P4-35), CHAT_UNAVAILABLE (CHAT-06) and the four GOOGLE_* codes (AUTH-17..AUTH-20), value = name', () => {
+  it('API-03/SVC-01: ErrorCode contains exactly the specified codes, each with its name as value', () => {
     const members = Object.entries(ErrorCode);
-    expect(members).toHaveLength(38);
     expect(members.every(([k, v]) => k === v)).toBe(true);
     expect(Object.keys(ErrorCode).sort()).toEqual(EXPECTED.map((e) => e[0]).sort());
   });

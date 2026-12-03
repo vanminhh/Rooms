@@ -373,12 +373,13 @@ describe('CON-04..05 / VIEW-05..06: signer and viewing changes', () => {
     expect(f.db.viewings[0]).toMatchObject({ status: 'WON', userId: 42, contractId: 123 });
   });
 
-  it('rolls back the tenant promotion, contract, signer and both booking changes if the audit fails', async () => {
+  it('CON-01/AUD-01: rolls back the tenant promotion, contract, signer and both booking changes if the audit fails', async () => {
     const guest = { ...tenant, role: 'GUEST' as const, emailVerifiedAt: new Date('2026-11-01') };
     const f = fixture([guest]);
     f.db.viewings.push({ ...booking }, { ...other });
+    const before = structuredClone(f.db);
     f.tx.auditLog.create.mockImplementationOnce(async () => {}).mockRejectedValueOnce(new Error('audit unavailable'));
     await expect(f.create({ ...request, viewingId: 4, confirmedGuestAccountId: 41 })).rejects.toThrow('audit unavailable');
-    expect(f.db).toEqual({ accounts: [guest], contracts: [], viewings: [booking, other], audit: [] });
+    expect(f.db).toEqual(before);
   });
 });

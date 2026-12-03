@@ -41,6 +41,8 @@ describe('LOC-02/04/06: language boundaries', () => {
     for (const path of ['common/errors/validation.ts', 'common/pagination.ts', 'modules/auth/dto/auth.dto.ts', 'modules/auth/auth.service.ts', 'modules/rooms/dto/public-rooms.dto.ts', 'modules/viewings/dto/viewings.dto.ts', 'modules/viewings/viewing-time.ts', 'modules/viewings/viewing-validation.ts', 'modules/contracts/dto/occupants.dto.ts', 'modules/contracts/contract-occupants.service.ts', 'common/rooms/occupant-capacity.ts', 'modules/chatbot/dto/chat.dto.ts']) {
       const source = ts.createSourceFile(path, readFileSync(`src/${path}`, 'utf8'), ts.ScriptTarget.Latest, true);
       const visit = (node: ts.Node) => {
+        // Staff notification copy is outside the LOC-02 API field-error catalog.
+        if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'notifyBuildingStaff') return;
         if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateExpression(node)) {
           let text = ts.isTemplateExpression(node) ? node.getText(source).slice(1, -1) : node.text;
           text = text.replace('${MAX_LIMIT}', '100').replace('${PASSWORD_MIN_LENGTH}', '8');

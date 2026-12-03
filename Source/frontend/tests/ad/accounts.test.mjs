@@ -289,3 +289,109 @@ test('ACC-11: cancelling the confirmation deletes nothing', async () => {
   assert.equal(fetches.filter(c => c.method === 'POST').length, 0)
   await app.stop()
 })
+
+// ACC-13 (D-54, owner 03/12/2026): managed buildings are changed on the manager's detail through PATCH /buildings/:id.
+const managerDetail = (extra = {}) => detail({ role: 'MANAGER', buildings: [{ id: 3, code: 'A1', name: 'Tòa An Lâm 1', isActive: true }], canDelete: false, ...extra })
+const ASSIGNABLE = [
+  { id: 3, code: 'A1', name: 'Tòa An Lâm 1', isActive: true, managerId: 37, manager: { id: 37, fullName: 'Khách 37', isActive: true } },
+  { id: 5, code: 'C3', name: 'Tòa trống', isActive: true, managerId: null, manager: null },
+  { id: 6, code: 'D4', name: 'Tòa của Lan', isActive: true, managerId: 9, manager: { id: 9, fullName: 'Lan', isActive: true } },
+  { id: 7, code: 'E5', name: 'Tòa đã khóa', isActive: false, managerId: null, manager: null },
+]
+const managerRules = (extra = []) => rules([
+  ...extra,
+  { prefix: '/accounts/37', method: 'GET', handler: () => ok(managerDetail()) },
+  { prefix: '/buildings', method: 'GET', handler: () => list(ASSIGNABLE) },
+])
+const addSelect = app => byName(app.container, 'addBuilding')
+const optionTexts = app => find(addSelect(app), n => n.tagName === 'OPTION').map(n => n.textContent.trim())
+const pick = (app, value) => { const s = addSelect(app); s.value = value; dispatch(app.container, s, 'change', { target: s }) }
+const confirmButton = (app, label) => find(dialogs(app)[0], n => n.tagName === 'BUTTON' && n.textContent.trim() === label)[0]
+
+async function openManager(app) {
+  await openDetail(app)
+  await until(() => addSelect(app) && optionTexts(app).length === 3, 'managed buildings block')
+}
+
+test('ACC-13: an editable manager shows its buildings and offers only active buildings that are not already its own', async () => {
+  const fetches = fakeFetch(managerRules())
+  const app = await mountPage()
+  await openManager(app)
+  assert.ok(text(app.container).includes('A1 · Tòa An Lâm 1'))
+  assert.deepEqual(optionTexts(app), ['Chọn tòa', 'C3 · Tòa trống', 'D4 · Tòa của Lan (đang do Lan)'])
+  assert.equal(fetches.filter(c => c.method !== 'GET').length, 0)
+  await app.stop()
+})
+
+test('ACC-13: a free building is assigned after confirming, with one PATCH /buildings/:id carrying this manager', async () => {
+  const fetches = fakeFetch(managerRules([{ prefix: '/buildings/5', method: 'PATCH', handler: () => ok(ASSIGNABLE[1]) }]))
+  const app = await mountPage()
+  await openManager(app)
+  pick(app, '5')
+  dispatch(app.container, buttonByText(app.container, 'Giao tòa'), 'click')
+  await until(() => dialogs(app).length === 1, 'confirm')
+  assert.ok(text(dialogs(app)[0]).includes('Giao tòa cho quản lý này?'))
+  assert.equal(calls(fetches, 'PATCH', '/buildings/5').length, 0)
+  const accountReads = calls(fetches, 'GET', '/accounts/37').length
+  dispatch(app.container, confirmButton(app, 'Giao tòa'), 'click')
+  await until(() => calls(fetches, 'PATCH', '/buildings/5').length === 1, 'assigned')
+  assert.deepEqual(JSON.parse(calls(fetches, 'PATCH', '/buildings/5')[0].body), { managerId: 37 })
+  await until(() => calls(fetches, 'GET', '/accounts/37').length > accountReads, 'detail refreshed')
+  await app.stop()
+})
+
+test('ACC-13: a building of another manager warns with that name; cancelling sends nothing, confirming moves it', async () => {
+  const fetches = fakeFetch(managerRules([{ prefix: '/buildings/6', method: 'PATCH', handler: () => ok(ASSIGNABLE[2]) }]))
+  const app = await mountPage()
+  await openManager(app)
+  pick(app, '6')
+  dispatch(app.container, buttonByText(app.container, 'Giao tòa'), 'click')
+  await until(() => dialogs(app).length === 1, 'warning')
+  assert.ok(text(dialogs(app)[0]).includes('Chuyển tòa sang quản lý này?'))
+  assert.ok(text(dialogs(app)[0]).includes('Lan'))
+  dispatch(app.container, confirmButton(app, 'Hủy'), 'click')
+  await until(() => dialogs(app).length === 0, 'closed')
+  assert.equal(calls(fetches, 'PATCH', '/buildings/6').length, 0)
+  dispatch(app.container, buttonByText(app.container, 'Giao tòa'), 'click')
+  await until(() => dialogs(app).length === 1, 'warning again')
+  dispatch(app.container, confirmButton(app, 'Chuyển tòa'), 'click')
+  await until(() => calls(fetches, 'PATCH', '/buildings/6').length === 1, 'moved')
+  assert.deepEqual(JSON.parse(calls(fetches, 'PATCH', '/buildings/6')[0].body), { managerId: 37 })
+  await app.stop()
+})
+
+test('ACC-13 / BLD-03: the API refusal of a third building is shown as it is', async () => {
+  fakeFetch(managerRules([{ prefix: '/buildings/5', method: 'PATCH', handler: () => fail(409, 'MANAGER_MAX_2_BUILDINGS', 'Mỗi quản lý phụ trách tối đa 2 tòa') }]))
+  const app = await mountPage()
+  await openManager(app)
+  pick(app, '5')
+  dispatch(app.container, buttonByText(app.container, 'Giao tòa'), 'click')
+  await until(() => dialogs(app).length === 1, 'confirm')
+  dispatch(app.container, confirmButton(app, 'Giao tòa'), 'click')
+  await until(() => text(app.container).includes('Mỗi quản lý phụ trách tối đa 2 tòa'), 'api error shown')
+  await app.stop()
+})
+
+test('ACC-13 / BLD-04: unassigning warns about the Boss contact, then sends managerId null', async () => {
+  const fetches = fakeFetch(managerRules([{ prefix: '/buildings/3', method: 'PATCH', handler: () => ok({ ...ASSIGNABLE[0], managerId: null, manager: null }) }]))
+  const app = await mountPage()
+  await openManager(app)
+  dispatch(app.container, find(app.container, n => n.tagName === 'BUTTON' && n.attributes['aria-label'] === 'Bỏ giao tòa A1')[0], 'click')
+  await until(() => dialogs(app).length === 1, 'confirm')
+  assert.ok(text(dialogs(app)[0]).includes('chuyển về Boss'))
+  dispatch(app.container, confirmButton(app, 'Bỏ giao tòa'), 'click')
+  await until(() => calls(fetches, 'PATCH', '/buildings/3').length === 1, 'unassigned')
+  assert.deepEqual(JSON.parse(calls(fetches, 'PATCH', '/buildings/3')[0].body), { managerId: null })
+  await app.stop()
+})
+
+test('ACC-13 / UI-06: no building editing for a guest or a manager the API marks as not editable', async () => {
+  for (const shown of [detail(), managerDetail({ canEdit: false, canLock: false, canResetPassword: false, isDeleted: true })]) {
+    const fetches = fakeFetch(rules([{ prefix: '/accounts/37', method: 'GET', handler: () => ok(shown) }]))
+    const app = await mountPage()
+    await openDetail(app)
+    assert.equal(addSelect(app), undefined)
+    assert.equal(calls(fetches, 'GET', '/buildings').length, 1) // only the list's building filter
+    await app.stop()
+  }
+})

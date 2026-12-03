@@ -40,3 +40,6 @@
 .rooms-theme .accounts-result { display: grid; gap: 8px; justify-items: start; margin-bottom: 16px; padding: 16px; border-left: 4px solid var(--rooms-ink); background: var(--rooms-paper); color: var(--rooms-text); }
 .rooms-theme .accounts-result p,
 .rooms-theme .accounts-result ul { margin: 0; overflow-wrap: anywhere; }
+.rooms-theme .accounts-buildings { display: grid; gap: 12px; }
+.rooms-theme .accounts-building-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rooms-theme .accounts-building-list > li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }

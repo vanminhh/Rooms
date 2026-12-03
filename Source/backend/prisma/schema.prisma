@@ -182,6 +182,13 @@ enum ChatMessageKind {
   SYSTEM
 }
 
+// ACC-14: shown "Nam / Nữ / Khác"; null = not given
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
 // ───────────── 1. Tài khoản ─────────────
 
 model User {
@@ -201,6 +208,8 @@ model User {
   googleSub          String?   @unique @map("google_sub") @db.VarChar(255) // AUTH-17, never sent to the client
   googleEmail        String?   @map("google_email") @db.VarChar(255) // AUTH-20, shown read only
   locale             String    @default("vi") @db.VarChar(2) // 'vi' | 'en', CHECK users_locale (AUTH-15)
+  gender             Gender? // ACC-14, optional for every role
+  dateOfBirth        DateTime? @map("date_of_birth") @db.Date // ACC-14, CHECK users_dob_range
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
