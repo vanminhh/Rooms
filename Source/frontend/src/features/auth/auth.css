@@ -140,6 +140,10 @@
   align-content: start;
 }
 
+.rooms-theme .auth-password-login-form {
+  --rooms-error-text: var(--rooms-error);
+}
+
 /* AUTH-01/02/04 use one shared API message; its slot also remains stable while empty. */
 .rooms-theme .auth-login-form-message {
   min-height: 48px;

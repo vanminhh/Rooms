@@ -90,7 +90,7 @@ export function LoginPage() {
 
       <div className="auth-column">
         {passwordReset && <p className="auth-notice" role="status">{t('auth.resetDone')}</p>}
-        <form noValidate onSubmit={handleSubmit(onSubmit)}>
+        <form className="auth-password-login-form" noValidate onSubmit={handleSubmit(onSubmit)}>
           <TextField
             label={t('auth.phone')}
             type="tel"
