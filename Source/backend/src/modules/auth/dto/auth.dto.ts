@@ -13,6 +13,7 @@ import {
 } from 'class-validator';
 import { PASSWORD_MIN_LENGTH } from '../../../common/crypto/password.js';
 import { ACCOUNT_PHONE_RE } from '../../../common/deleted-account.js';
+import { BirthDateField, GenderField, type GenderValue } from '../profile.js';
 
 // G-04: Vietnamese phone, 10 digits starting with 0.
 const PHONE_RE = /^0[0-9]{9}$/;
@@ -207,4 +208,11 @@ export class UpdateMeDto {
   @ValidateIf((_o, v) => v !== undefined)
   @IsIn(['vi', 'en'], { message: LOCALE_MSG })
   locale?: 'vi' | 'en';
+
+  // ACC-15: the owner of any role edits its own; null clears.
+  @GenderField()
+  gender?: GenderValue | null;
+
+  @BirthDateField()
+  dateOfBirth?: string | null;
 }

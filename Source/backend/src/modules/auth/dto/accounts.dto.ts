@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import { IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, NotContains, ValidateIf } from 'class-validator';
 import { ACCOUNT_PHONE_RE } from '../../../common/deleted-account.js';
 import { PaginationQuery } from '../../../common/pagination.js';
+import { BirthDateField, GenderField, type GenderValue } from '../profile.js';
 
 // ACC-01..ACC-03 (D-52): the Boss's account list.
 const QUERY_MSG = 'Từ khóa tìm kiếm không hợp lệ';
@@ -66,6 +67,13 @@ export class UpdateAccountDto {
   @ValidateIf((_object, value) => value !== undefined) // null is refused, not ignored
   @IsBoolean({ message: 'Trạng thái tài khoản không hợp lệ' })
   isActive?: boolean;
+
+  // ACC-15: null clears.
+  @GenderField()
+  gender?: GenderValue | null;
+
+  @BirthDateField()
+  dateOfBirth?: string | null;
 }
 
 // ACC-10: an audit row id (BigInt, sent as a string by GET /audit-logs).

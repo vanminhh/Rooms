@@ -11,7 +11,8 @@ import {
   Logger,
   UnauthorizedException,
 } from '@nestjs/common';
-import { Prisma, Role, type User } from '@prisma/client';
+import { Prisma, Role, type Gender, type User } from '@prisma/client';
+import { birthDateOf, birthDateText } from './profile.js';
 import {
   GOOGLE_ONLY_PASSWORD_HASH,
   hashPassword,
@@ -86,6 +87,8 @@ export interface Me {
   googleLinked: boolean; // AUTH-20
   googleEmail: string | null; // AUTH-20, read only
   hasPassword: boolean; // D-51: false for an account made through Google (no "Đổi mật khẩu")
+  gender: Gender | null; // ACC-15
+  dateOfBirth: string | null; // ACC-15, YYYY-MM-DD
   buildings?: MeBuilding[]; // BOSS / MANAGER only
 }
 
@@ -540,7 +543,7 @@ export class AuthService {
 
   // AUTH-09 (Q5). undefined = leave as is, null = clear. Staff-only contact fields are refused for a tenant.
   async updateMe(user: AuthUser, dto: UpdateMeDto): Promise<Me> {
-    const { email, contactPhone, zaloUrl, facebookUrl, locale } = dto;
+    const { email, contactPhone, zaloUrl, facebookUrl, locale, gender, dateOfBirth } = dto;
     if (
       ((user.role === 'TENANT' || user.role === 'GUEST') &&
         (contactPhone !== undefined || zaloUrl !== undefined || facebookUrl !== undefined)) ||
@@ -555,6 +558,9 @@ export class AuthService {
     if (zaloUrl !== undefined) data.zaloUrl = zaloUrl;
     if (facebookUrl !== undefined) data.facebookUrl = facebookUrl;
     if (locale !== undefined) data.locale = locale;
+    // ACC-15: any role edits its own gender and date of birth; the DTO already checked the range.
+    if (gender !== undefined) data.gender = gender;
+    if (dateOfBirth !== undefined) data.dateOfBirth = dateOfBirth === null ? null : birthDateOf(dateOfBirth);
     try {
       await this.prisma.user.update({ where: { id: user.id }, data });
     } catch (e) {
@@ -719,6 +725,8 @@ export class AuthService {
       googleLinked: u.googleSub != null,
       googleEmail: u.googleEmail ?? null,
       hasPassword: !isUnusablePasswordHash(u.passwordHash),
+      gender: u.gender,
+      dateOfBirth: birthDateText(u.dateOfBirth),
     };
     if (u.role === 'BOSS' || u.role === 'MANAGER') {
       me.buildings = await this.prisma.building.findMany({

@@ -8,6 +8,9 @@ export const accountEditSchema = z.object({
   // Empty clears the email (not allowed for a guest; the API answers on the field).
   email: z.string().trim().max(255, { error: () => staffText('Email không hợp lệ') })
     .refine(value => value === '' || z.email().safeParse(value).success, { error: () => staffText('Email không hợp lệ') }),
+  // ACC-15: empty clears; the API checks the range (ACC-14) and answers on the field.
+  gender: z.enum(['', 'MALE', 'FEMALE', 'OTHER']),
+  dateOfBirth: z.string(),
 })
 
 export type AccountEditValues = z.infer<typeof accountEditSchema>

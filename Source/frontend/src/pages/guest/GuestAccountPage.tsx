@@ -2,7 +2,7 @@ import { useI18n } from '../../shared/i18n'
 import { ElevatedCard, SectionHeading, TextField } from '../../components'
 import { useAuth } from '../../app/auth-context'
 import { ChangePasswordForm } from '../../features/auth/ChangePasswordForm'
-import { EmailForm } from '../../features/auth/ProfileForm'
+import { EmailForm, PersonalInfoForm } from '../../features/auth/ProfileForm'
 import { DeleteAccountCard } from '../../features/auth/DeleteAccountCard'
 import { GoogleLinkCard } from '../../features/auth/GoogleLinkCard'
 import '../../features/auth/auth.css'
@@ -27,6 +27,7 @@ export function GuestAccountPage() {
         {user?.role === 'GUEST'
           ? <TextField label={t('auth.email')} type="email" readOnly defaultValue={user.email ?? ''} />
           : <EmailForm />}
+        <PersonalInfoForm />
       </ElevatedCard>
       {user?.hasPassword !== false && <ElevatedCard className="auth-account-card">
         <header className="auth-account-card-heading">

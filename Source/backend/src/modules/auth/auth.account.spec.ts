@@ -37,7 +37,7 @@ const validation = (fields: Record<string, string>) => ({
 const PCR_BODY = { error: { code: 'PASSWORD_CHANGE_REQUIRED', message: 'Bạn cần đổi mật khẩu trước khi tiếp tục' } };
 const FORBIDDEN_BODY = { error: { code: 'FORBIDDEN', message: 'Bạn không có quyền thực hiện thao tác này' } };
 const ME_KEYS = [
-  'contactPhone', 'email', 'emailVerified', 'facebookUrl', 'fullName', 'googleEmail', 'googleLinked', 'hasPassword', 'id', 'locale', 'mustChangePassword', 'phone', 'role', 'zaloUrl',
+  'contactPhone', 'dateOfBirth', 'email', 'emailVerified', 'facebookUrl', 'fullName', 'gender', 'googleEmail', 'googleLinked', 'hasPassword', 'id', 'locale', 'mustChangePassword', 'phone', 'role', 'zaloUrl',
 ]; // emailVerified AUTH-12, locale AUTH-15
 
 let app: INestApplication;
@@ -104,6 +104,28 @@ const hashOf = (who: Who) => fake.account(who).passwordHash as string;
 // ---- AUTH-09 / BE-LOGIN-16: PATCH /auth/me ----------------------------------------------------------------
 
 describe('AUTH-09: PATCH /auth/me', () => {
+  it.each(['guest', 'tenant', 'manager1', 'boss'] as const)('ACC-15: %s edits its own gender and date of birth, then clears them', async who => {
+    fake.account(who).mustChangePassword = false;
+    const token = await tokenFor(who);
+    const set = await patchMe(token, { gender: 'MALE', dateOfBirth: '1995-07-15' });
+    expect(set.status).toBe(200);
+    expect(set.body.data).toMatchObject({ gender: 'MALE', dateOfBirth: '1995-07-15' });
+    expect(fake.account(who)).toMatchObject({ gender: 'MALE', dateOfBirth: new Date('1995-07-15T00:00:00Z') });
+    const clear = await patchMe(token, { gender: null, dateOfBirth: null });
+    expect(clear.body.data).toMatchObject({ gender: null, dateOfBirth: null });
+    expect(fake.account(who)).toMatchObject({ gender: null, dateOfBirth: null });
+    expect(fake.db.auditLog).toHaveLength(0); // A-42: a self edit writes no audit
+  });
+
+  it('ACC-15: a bad gender or date of birth -> 400 VALIDATION_FAILED on the field, nothing saved', async () => {
+    fake.account('tenant').mustChangePassword = false;
+    const res = await patchMe(await tokenFor('tenant'), { gender: 'KHAC', dateOfBirth: '2999-01-01' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    expect(Object.keys(res.body.error.fields).sort()).toEqual(['dateOfBirth', 'gender']);
+    expect(fake.account('tenant')).toMatchObject({ gender: null, dateOfBirth: null });
+  });
+
   it('AUTH-09: no token -> 401 UNAUTHENTICATED', async () => {
     const res = await patchMe(undefined, { email: 'an@example.com' });
     expect(res.status).toBe(401);

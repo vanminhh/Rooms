@@ -5,8 +5,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ConfirmDialog, EditDialog, FormError, RoomsButton, Spinner, TextField } from '../../components'
 import { applyApiError } from '../../shared/form-errors'
+import { formatDate } from '../../shared/formatters'
+import type { Gender } from '../auth/api'
 import { listBuildings, updateBuilding } from '../buildings/api'
 import { SelectField } from '../buildings/fields'
+import { todayHanoi } from '../pricing/labels'
 import {
   accountKeys, clearAccountHistory, deleteAccount, deleteHistoryEntry, getAccount, listAccountHistory, resetAccountPassword, updateAccount,
 } from './api'
@@ -27,7 +30,10 @@ const ACTION_LABELS: Record<string, string> = {
   'user.change_password': 'Đổi mật khẩu', 'user.link_google': 'Liên kết Google', 'user.unlink_google': 'Bỏ liên kết Google',
   'user.role_change': 'Khách thành người thuê', 'manager.create': 'Tạo tài khoản quản lý', 'manager.deactivate': 'Khóa tài khoản quản lý',
 }
-const FIELD_LABELS: Record<string, string> = { fullName: 'Họ và tên', phone: 'Số điện thoại', email: 'Email', googleEmail: 'Gmail', isActive: 'Đang hoạt động' }
+const FIELD_LABELS: Record<string, string> = {
+  fullName: 'Họ và tên', phone: 'Số điện thoại', email: 'Email', googleEmail: 'Gmail', isActive: 'Đang hoạt động', gender: 'Giới tính', dateOfBirth: 'Ngày sinh',
+}
+const GENDER_LABELS: Record<string, string> = { MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác' } // ACC-14
 
 const when = (iso: string) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
 const asRecord = (value: unknown): Record<string, unknown> => (value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {})
@@ -114,6 +120,8 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
     [tr('Cách đăng nhập'), tr(METHOD_LABELS[a.loginMethod] ?? a.loginMethod)],
     [tr('Gmail đã liên kết'), a.googleEmail ?? tr('Chưa liên kết')],
     [tr('Phải đổi mật khẩu'), a.mustChangePassword ? tr('Có') : tr('Không')],
+    [tr('Giới tính'), a.gender ? tr(GENDER_LABELS[a.gender]) : '—'],
+    [tr('Ngày sinh'), a.dateOfBirth ? formatDate(a.dateOfBirth) : '—'],
     [tr('Ngôn ngữ'), a.locale === 'en' ? 'English' : 'Tiếng Việt'],
     [tr('Ngày tạo'), when(a.createdAt)],
     [tr('Đăng nhập lần cuối'), a.lastLoginAt ? when(a.lastLoginAt) : tr('Chưa đăng nhập')],
@@ -259,9 +267,11 @@ function Changes({ entry }: { entry: HistoryEntry }) {
   const before = asRecord(entry.before), after = asRecord(entry.after)
   const keys = Object.keys(after).filter(key => key in FIELD_LABELS)
   if (keys.length === 0) return null
-  const show = (value: unknown) => value === null || value === undefined || value === '' ? tr('(trống)') : value === true ? tr('Có') : value === false ? tr('Không') : String(value)
+  const show = (key: string, value: unknown) => value === null || value === undefined || value === '' ? tr('(trống)') : value === true ? tr('Có') : value === false ? tr('Không')
+    : key === 'gender' && typeof value === 'string' && value in GENDER_LABELS ? tr(GENDER_LABELS[value])
+    : key === 'dateOfBirth' && typeof value === 'string' && formatDate(value) !== '—' ? formatDate(value) : String(value)
   return <ul className="accounts-history-changes">
-    {keys.map(key => <li key={key}>{tr(FIELD_LABELS[key])}: {show(before[key])} → {show(after[key])}</li>)}
+    {keys.map(key => <li key={key}>{tr(FIELD_LABELS[key])}: {show(key, before[key])} → {show(key, after[key])}</li>)}
   </ul>
 }
 
@@ -278,24 +288,28 @@ function IssuedPassword({ password, name, onClose }: { password: string; name: s
   </section>
 }
 
-const editFields = ['fullName', 'phone', 'email'] as const
+const editFields = ['fullName', 'phone', 'email', 'gender', 'dateOfBirth'] as const
 
 function EditForm({ account, onDone, onCancel }: { account: Account; onDone(): void; onCancel(): void }) {
   const tr = useStaffText()
   const [formError, setFormError] = useState('')
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<AccountEditValues>({
     resolver: zodResolver(accountEditSchema),
-    defaultValues: { fullName: account.fullName, phone: account.phone, email: account.email ?? '' },
+    defaultValues: { fullName: account.fullName, phone: account.phone, email: account.email ?? '', gender: account.gender ?? '', dateOfBirth: account.dateOfBirth ?? '' },
   })
 
   async function onSubmit(values: AccountEditValues) {
     setFormError('')
     // Only what changed is sent; a blank email clears it.
-    const body: { fullName?: string; phone?: string; email?: string | null } = {}
+    const body: { fullName?: string; phone?: string; email?: string | null; gender?: Gender | null; dateOfBirth?: string | null } = {}
     if (values.fullName !== account.fullName) body.fullName = values.fullName
     if (values.phone !== account.phone) body.phone = values.phone
     const email = values.email === '' ? null : values.email.toLowerCase()
     if (email !== account.email) body.email = email
+    const gender = values.gender === '' ? null : values.gender
+    if (gender !== account.gender) body.gender = gender
+    const dateOfBirth = values.dateOfBirth === '' ? null : values.dateOfBirth
+    if (dateOfBirth !== account.dateOfBirth) body.dateOfBirth = dateOfBirth
     if (Object.keys(body).length === 0) return onDone()
     try {
       await updateAccount(account.id, body)
@@ -309,6 +323,11 @@ function EditForm({ account, onDone, onCancel }: { account: Account; onDone(): v
     <TextField label={tr('Họ và tên')} autoComplete="off" error={errors.fullName?.message} {...register('fullName')} />
     <TextField label={tr('Số điện thoại')} inputMode="tel" autoComplete="off" error={errors.phone?.message} {...register('phone')} />
     <TextField label={tr('Email')} type="email" autoComplete="off" error={errors.email?.message} {...register('email')} />
+    <SelectField label={tr('Giới tính')} error={errors.gender?.message} {...register('gender')}>
+      <option value="">{tr('Chưa chọn')}</option>
+      {Object.entries(GENDER_LABELS).map(([value, label]) => <option key={value} value={value}>{tr(label)}</option>)}
+    </SelectField>
+    <TextField label={tr('Ngày sinh')} type="date" min="1900-01-01" max={todayHanoi()} autoComplete="off" error={errors.dateOfBirth?.message} {...register('dateOfBirth')} />
     {account.role === 'GUEST' && <p className="accounts-hint">{tr('Đổi email thì email mới thành chưa xác minh và khách nhận mã xác minh qua email đó.')}</p>}
     <FormError>{formError}</FormError>
     <div className="accounts-actions">

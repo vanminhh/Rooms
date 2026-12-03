@@ -8,6 +8,9 @@ import { useAuth } from '../../app/auth-context'
 import { applyApiError } from '../../shared/form-errors'
 import { ContactInfo } from './ContactInfo'
 import { updateMe } from './api'
+import type { Gender } from './api'
+import { SelectField } from '../buildings/fields'
+import { todayHanoi } from '../pricing/labels'
 import { staffProfileSchema, tenantProfileSchema } from './schemas'
 import type { StaffProfileValues, TenantProfileValues } from './schemas'
 import './auth.css'
@@ -63,6 +66,44 @@ export function EmailForm() {
       />
       <FormError>{formError}</FormError>
       <SubmitButton label={t('account.saveEmail')} submitting={isSubmitting} />
+    </form>
+  </>
+}
+
+// ACC-15: every role edits its own gender and date of birth; empty clears. The API checks the date (ACC-14) and answers on the field.
+export function PersonalInfoForm() {
+  const { t, lang } = useI18n()
+  const { user, refreshMe } = useAuth()
+  const [formError, setFormError] = useState('')
+  const [saved, setSaved] = useState(false)
+  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<{ gender: string; dateOfBirth: string }>({
+    defaultValues: { gender: user?.gender ?? '', dateOfBirth: user?.dateOfBirth ?? '' },
+  })
+
+  async function onSubmit(values: { gender: string; dateOfBirth: string }) {
+    setFormError('')
+    setSaved(false)
+    try {
+      await updateMe({ gender: (values.gender || null) as Gender | null, dateOfBirth: values.dateOfBirth || null })
+      await refreshMe()
+      setSaved(true)
+    } catch (error) {
+      setFormError(applyApiError(error, setError, ['gender', 'dateOfBirth'], lang))
+    }
+  }
+
+  return <>
+    {saved && <p className="auth-notice" role="status">{t('account.saved')}</p>}
+    <form className="auth-account-form" noValidate aria-label={t('account.personal')} onSubmit={handleSubmit(onSubmit)}>
+      <SelectField label={t('account.gender')} error={errors.gender?.message} {...register('gender')}>
+        <option value="">{t('account.genderNone')}</option>
+        <option value="MALE">{t('account.genderMale')}</option>
+        <option value="FEMALE">{t('account.genderFemale')}</option>
+        <option value="OTHER">{t('account.genderOther')}</option>
+      </SelectField>
+      <TextField label={t('account.dateOfBirth')} type="date" min="1900-01-01" max={todayHanoi()} error={errors.dateOfBirth?.message} {...register('dateOfBirth')} />
+      <FormError>{formError}</FormError>
+      <SubmitButton label={t('account.savePersonal')} submitting={isSubmitting} />
     </form>
   </>
 }

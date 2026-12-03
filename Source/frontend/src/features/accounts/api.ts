@@ -1,5 +1,5 @@
 import { apiRequest, apiRequestPage, listPath } from '../../shared/api'
-import type { Role } from '../auth/api'
+import type { Gender, Role } from '../auth/api'
 
 // D-52, ACC-01..ACC-10: the Boss's account management (`/accounts`, Boss only).
 export interface AccountRow {
@@ -28,6 +28,8 @@ export interface AccountDetail extends Omit<AccountRow, 'place'> {
   contactPhone: string | null
   zaloUrl: string | null
   facebookUrl: string | null
+  gender: Gender | null // ACC-15
+  dateOfBirth: string | null // ACC-15, YYYY-MM-DD
   buildings: { id: number; code: string; name: string; isActive: boolean }[]
   contracts: { id: number; code: string; status: string; buildingName: string; roomCode: string }[]
   viewingCount: number
@@ -73,7 +75,9 @@ export function getAccount(id: number) {
   return apiRequest<AccountDetail>(`/accounts/${id}`)
 }
 
-export function updateAccount(id: number, body: { fullName?: string; phone?: string; email?: string | null; isActive?: boolean }) {
+export function updateAccount(id: number, body: {
+  fullName?: string; phone?: string; email?: string | null; isActive?: boolean; gender?: Gender | null; dateOfBirth?: string | null
+}) {
   return apiRequest<AccountDetail>(`/accounts/${id}`, { method: 'PATCH', body })
 }
 

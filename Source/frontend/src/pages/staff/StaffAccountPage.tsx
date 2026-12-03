@@ -1,7 +1,7 @@
 import { useStaffText } from '../../shared/i18n/staff'
 import { ElevatedCard, SectionHeading } from '../../components'
 import { ChangePasswordForm } from '../../features/auth/ChangePasswordForm'
-import { EmailForm, PublicContactForm } from '../../features/auth/ProfileForm'
+import { EmailForm, PersonalInfoForm, PublicContactForm } from '../../features/auth/ProfileForm'
 import '../../features/auth/auth.css'
 import '../../features/auth/forgot-password.css'
 import '../../features/auth/account.css'
@@ -19,6 +19,7 @@ export function StaffAccountPage() {
             <p>{tr("Email dùng để nhận thông báo và khôi phục mật khẩu.")}</p>
           </header>
           <EmailForm />
+          <PersonalInfoForm />
         </ElevatedCard>
         <ElevatedCard className="auth-account-card">
           <header className="auth-account-card-heading">

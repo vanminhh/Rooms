@@ -8,7 +8,7 @@ const manager = { id: 2, role: 'MANAGER', buildingIds: [1], mustChangePassword: 
 
 const base = {
   role: 'GUEST', email: null, emailVerifiedAt: null, isActive: true, mustChangePassword: false, locale: 'vi',
-  contactPhone: null, zaloUrl: null, facebookUrl: null, lastLoginAt: null, googleSub: null, googleEmail: null,
+  contactPhone: null, zaloUrl: null, facebookUrl: null, lastLoginAt: null, googleSub: null, googleEmail: null, gender: null, dateOfBirth: null,
   createdAt: new Date('2026-11-01T00:00:00Z'), managedBuildings: [], contracts: [], _count: { viewingsOwned: 0 },
 };
 const detailRow = (extra: object) => ({ id: 37, phone: '0912345678', fullName: 'Khách Một', passwordHash: 'argon2-hash', ...base, ...extra });
@@ -145,8 +145,8 @@ describe('ACC-02 / ACC-03: the list', () => {
 
 describe('ACC-02: the detail', () => {
   const DETAIL_KEYS = [
-    'buildings', 'canDelete', 'canEdit', 'canLock', 'canResetPassword', 'contactPhone', 'contracts', 'createdAt', 'email',
-    'emailVerified', 'facebookUrl', 'fullName', 'googleEmail', 'googleLinked', 'id', 'isActive', 'isDeleted', 'lastLoginAt',
+    'buildings', 'canDelete', 'canEdit', 'canLock', 'canResetPassword', 'contactPhone', 'contracts', 'createdAt', 'dateOfBirth', 'email',
+    'emailVerified', 'facebookUrl', 'fullName', 'gender', 'googleEmail', 'googleLinked', 'id', 'isActive', 'isDeleted', 'lastLoginAt',
     'locale', 'loginMethod', 'mustChangePassword', 'phone', 'role', 'viewingCount', 'zaloUrl',
   ];
 

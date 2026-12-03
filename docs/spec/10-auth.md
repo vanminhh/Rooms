@@ -55,7 +55,7 @@ Module: `auth` + `src/common/guards`. Tables: `users`, `sessions`, `password_res
 - **ACC-12** Column "Tòa / Phòng" (owner 03/12/2026, D-54): each list row also returns `place`. MANAGER: the codes of its assigned buildings, ascending, joined by ", " (e.g. `A1, B2`). TENANT: `<building code> · <room code>` of each HOLD or ACTIVE contract, newest first, joined by ", ". Anyone else, or a tenant with only ended or cancelled contracts, → `null`, shown as "—". A building filter `?buildingId=` keeps the managers of that building and the tenants with a HOLD or ACTIVE contract there, together with the other filters.
 - **ACC-13** Managed buildings (owner 03/12/2026, D-54): on the detail of an editable MANAGER the Boss adds or removes its buildings. Each change is one `PATCH /buildings/:id { managerId }`, so BLD-03, BLD-06, the audit `building.manager_change` and the locks stay exactly as on `/ql/toa-nha/:id`; no new endpoint. Only active buildings that are not already this manager's can be added. Picking a building that another manager has opens a warning naming that manager; confirming moves the building to this one. Removing a building warns that it falls back to the Boss contact (BLD-04, SCOPE-04).
 - **ACC-14** `users.gender` (`MALE` / `FEMALE` / `OTHER`, shown "Nam / Nữ / Khác") and `users.date_of_birth` (date, from 1900-01-01 up to today in `Asia/Ho_Chi_Minh`), both optional for every role (owner 03/12/2026, D-54). Not copied from a contract signer (`occupants`) and not back-filled.
-- **ACC-15** The Boss reads both fields on the account detail and edits them in the ACC-04 form (audit `user.update` with old → new; masked on deletion like the other personal values, A-33). The account's owner, of any role, edits its own two fields through `PATCH /auth/me` (AUTH-09) (owner 03/12/2026).
+- **ACC-15** The Boss reads both fields on the account detail and edits them in the ACC-04 form (audit `user.update` with old → new; masked on deletion like the other personal values, A-33). The account's owner, of any role, edits its own two fields through `PATCH /auth/me` (AUTH-09) on its "Tài khoản" page (owner 03/12/2026), with no audit (A-42). Deleting an account clears both (A-41).
 - **ACC-16** The building and room of an account are always derived from `buildings.manager_id` and the HOLD/ACTIVE contracts; `users` keeps no copy (owner 03/12/2026, D-54).
 
 ## Scope guard
@@ -84,7 +84,7 @@ Module: `auth` + `src/common/guards`. Tables: `users`, `sessions`, `password_res
 | POST | `/auth/login-code/verify` | `{ phone, code, portal?, remember? }` → `{ accessToken, user }` + refresh cookie (AUTH-21) |
 | POST | `/auth/me/delete` **GUEST** | `{ phone }` → 200, account deleted (AUTH-22) |
 | GET | `/public/contact` | public – `{ phone, zaloUrl, facebookUrl }` (AUTH-10) |
-| PATCH | `/auth/me` | see AUTH-09 |
+| PATCH | `/auth/me` | see AUTH-09; every role may also send `gender?`, `dateOfBirth?` (ACC-15) |
 | POST | `/auth/google` | `{ idToken, portal?, remember? }` → `{ status: 'LOGGED_IN', accessToken, user }` + refresh cookie, or `{ status: 'NEEDS_PROFILE', signupToken, email, fullName }` (AUTH-17, AUTH-18) |
 | POST | `/auth/google/complete` | `{ signupToken, phone, fullName, remember? }` → `{ accessToken, user }` + refresh cookie (AUTH-18) |
 | POST | `/auth/me/google/link` **GUEST, TENANT** | `{ idToken }` → me with `googleLinked: true` (AUTH-20) |
@@ -92,7 +92,7 @@ Module: `auth` + `src/common/guards`. Tables: `users`, `sessions`, `password_res
 | GET/POST/PATCH | `/managers` **Boss** | list (with their buildings), create (temporary password returned once), deactivate / reactivate (AUTH-08) |
 | GET | `/accounts` **Boss** | `?q&role&state&buildingId&sort&page&limit` → rows `{ id, phone, email, emailVerified, fullName, place }` (ACC-02, ACC-03, ACC-12) |
 | GET | `/accounts/:id` **Boss** | account detail with allowed actions (ACC-02) |
-| PATCH | `/accounts/:id` **Boss** | `{ fullName?, phone?, email?, isActive? }` → account detail (ACC-04, ACC-05) |
+| PATCH | `/accounts/:id` **Boss** | `{ fullName?, phone?, email?, isActive?, gender?, dateOfBirth? }` → account detail (ACC-04, ACC-05, ACC-15) |
 | POST | `/accounts/:id/delete` **Boss** | `{}` → 200 (ACC-06) |
 | POST | `/accounts/:id/reset-password` **Boss** | `{}` → `{ temporaryPassword }` shown once (ACC-07) |
 | DELETE | `/accounts/:id/history/:logId` **Boss** | deletes one history entry → 200 (ACC-10) |

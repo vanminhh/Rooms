@@ -23,6 +23,8 @@ export interface Me {
   googleLinked: boolean // AUTH-20
   googleEmail: string | null // AUTH-20: shown read only
   hasPassword: boolean // D-51: false for an account made through Google, which never deals with passwords
+  gender: Gender | null // ACC-15
+  dateOfBirth: string | null // ACC-15, YYYY-MM-DD
   buildings?: MeBuilding[] // BOSS and MANAGER only
 }
 
@@ -34,7 +36,10 @@ export interface PublicContact {
   facebookUrl: string | null
 }
 
-export type UpdateMeInput = Partial<Record<'email' | 'contactPhone' | 'zaloUrl' | 'facebookUrl', string | null>> & { locale?: 'vi' | 'en' }
+export type Gender = 'MALE' | 'FEMALE' | 'OTHER' // ACC-14
+
+export type UpdateMeInput = Partial<Record<'email' | 'contactPhone' | 'zaloUrl' | 'facebookUrl' | 'dateOfBirth', string | null>>
+  & { locale?: 'vi' | 'en'; gender?: Gender | null }
 
 // Bodies are built field by field so extra form values (e.g. confirmPassword) are never sent.
 export function loginRequest(input: { phone: string; password: string; remember: boolean; portal?: 'TENANT' | 'STAFF' }) {

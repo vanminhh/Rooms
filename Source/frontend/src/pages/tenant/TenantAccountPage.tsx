@@ -2,7 +2,7 @@ import { useI18n } from '../../shared/i18n'
 import { ElevatedCard } from '../../components'
 import { useAuth } from '../../app/auth-context'
 import { ChangePasswordForm } from '../../features/auth/ChangePasswordForm'
-import { EmailForm } from '../../features/auth/ProfileForm'
+import { EmailForm, PersonalInfoForm } from '../../features/auth/ProfileForm'
 import { GoogleLinkCard } from '../../features/auth/GoogleLinkCard'
 import '../../features/auth/auth.css'
 import '../../features/auth/forgot-password.css'
@@ -26,6 +26,7 @@ export function TenantAccountPage() {
         </dl>}
         <p>{t('account.emailIntro')}</p>
         <EmailForm />
+        <PersonalInfoForm />
       </ElevatedCard>
       {user?.hasPassword !== false && <ElevatedCard className="tenant-panel auth-account-card tenant-profile-password">
         <header className="auth-account-card-heading">

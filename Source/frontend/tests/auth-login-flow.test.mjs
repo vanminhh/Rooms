@@ -1281,7 +1281,8 @@ const FORBIDDEN_TEXT = 'Bạn không có quyền thực hiện thao tác này'
 const TAKEN = 'Email đã được sử dụng'
 const staffMe = (more = {}) => ({ ...ME.manager, ...more })
 const tenantMe = (more = {}) => ({ ...ME.tenant, ...more })
-const openForms = async app => { await until(() => forms(app).length === (isStaffPage(app) ? 3 : 2), 'every form of the account page') }
+// ACC-15 added the gender and date of birth form to every account page.
+const openForms = async app => { await until(() => forms(app).length === (isStaffPage(app) ? 4 : 3), 'every form of the account page') }
 
 // Mock of PATCH /auth/me and POST /auth/change-password (outside edge). `patch` can override the answer of one PATCH.
 function accountExtra(me, { patch } = {}) {
@@ -1295,12 +1296,53 @@ function accountExtra(me, { patch } = {}) {
     if (body === undefined) return undefined // GET: answered by the base mock from cfg.meOverride
     const custom = patch?.(body, cfg)
     if (custom) return custom
-    if (cfg.meOverride.role === 'TENANT' && Object.keys(body).some(k => k !== 'email')) return err(403, 'FORBIDDEN', FORBIDDEN_TEXT)
+    if (cfg.meOverride.role === 'TENANT' && Object.keys(body).some(k => !['email', 'gender', 'dateOfBirth'].includes(k))) return err(403, 'FORBIDDEN', FORBIDDEN_TEXT)
+    if (body.dateOfBirth === '2999-01-01') return err(400, 'VALIDATION_FAILED', VALIDATION, { dateOfBirth: 'Ngày sinh không hợp lệ' })
     if (body.email === 'trung@example.com') return err(400, 'VALIDATION_FAILED', VALIDATION, { email: TAKEN })
     cfg.meOverride = { ...cfg.meOverride, ...body }
     return { status: 200, body: { data: cfg.meOverride } }
   }
 }
+
+// ---------- ACC-15: gender and date of birth, every role ----------
+const selectByLabel = (app, label) => {
+  const lab = find(app.container, n => n.tagName === 'LABEL' && n.textContent === label)[0]
+  assert.ok(lab, `label "${label}" not found`)
+  const select = find(app.container, n => n.tagName === 'SELECT' && n.attributes.id === lab.attributes.for)[0]
+  // react-dom writes a select's name only as an attribute; a real DOM mirrors it to the property react-hook-form reads.
+  select.name = select.attributes.name
+  return select
+}
+const submitPersonal = app => app.dispatch(formWith(app, 'Ngày sinh'), 'submit')
+
+for (const [session, path, me] of [['tenant', '/thue/tai-khoan', tenantMe], ['manager', '/ql/tai-khoan', staffMe]]) {
+  test(`ACC-15: ${session} saves gender and date of birth with exactly those two keys, then clears them with null`, async () => {
+    const app = await mount(path, { session, extra: accountExtra(me()) })
+    await openForms(app)
+    const gender = selectByLabel(app, 'Giới tính')
+    assert.deepEqual(find(gender, n => n.tagName === 'OPTION').map(n => n.textContent.trim()), ['Chưa chọn', 'Nam', 'Nữ', 'Khác'])
+    gender.value = 'FEMALE'; app.dispatch(gender, 'change', { target: gender })
+    await typeInto(app, 'Ngày sinh', '1990-05-20')
+    submitPersonal(app)
+    await until(() => patchCalls(app).length === 1 && statusBlocks(app).includes('Đã lưu.'), 'saved')
+    assert.deepEqual(patchCalls(app)[0].body, { gender: 'FEMALE', dateOfBirth: '1990-05-20' })
+    gender.value = ''; app.dispatch(gender, 'change', { target: gender })
+    await typeInto(app, 'Ngày sinh', '')
+    submitPersonal(app)
+    await until(() => patchCalls(app).length === 2, 'cleared')
+    assert.deepEqual(patchCalls(app)[1].body, { gender: null, dateOfBirth: null })
+    await app.stop()
+  })
+}
+
+test('ACC-14 / UI-05: a date of birth the API refuses shows its message under "Ngày sinh"', async () => {
+  const app = await mount('/thue/tai-khoan', { session: 'tenant', extra: accountExtra(tenantMe()) })
+  await openForms(app)
+  await typeInto(app, 'Ngày sinh', '2999-01-01')
+  submitPersonal(app)
+  await until(() => fieldErrorOf(app, 'Ngày sinh') === 'Ngày sinh không hợp lệ', 'field error')
+  await app.stop()
+})
 
 // ---------- tenant page ----------
 test('AUTH-09/UI-33: /thue/tai-khoan shows the title, the cards "Thông tin tài khoản" then "Đổi mật khẩu", the Email field and none of the staff contact fields or the preview', async () => {
@@ -1311,7 +1353,7 @@ test('AUTH-09/UI-33: /thue/tai-khoan shows the title, the cards "Thông tin tài
   for (const h of ['Tài khoản', 'Thông tin tài khoản', 'Đổi mật khẩu']) assert.ok(headings.includes(h), `heading "${h}" in ${JSON.stringify(headings)}`)
   assert.ok(headings.indexOf('Thông tin tài khoản') < headings.indexOf('Đổi mật khẩu'), 'email card comes first (mockup 06)')
   assert.ok(!headings.includes('Thông tin liên hệ công khai'), 'tenant has no public contact card')
-  assert.equal(forms(app).length, 2)
+  assert.equal(forms(app).length, 3)
   const labels = labelTexts(app)
   for (const l of ['Mật khẩu hiện tại', 'Mật khẩu mới', 'Nhập lại mật khẩu mới', 'Email']) assert.ok(labels.includes(l), `label "${l}" in ${JSON.stringify(labels)}`)
   for (const l of ['Số điện thoại liên hệ', 'Zalo', 'Facebook']) assert.ok(!labels.includes(l), `tenant must not see "${l}"`)
@@ -1448,7 +1490,7 @@ test('AUTH-09/UI-33: /ql/tai-khoan shows three cards (email, password, public co
   for (const l of ['Mật khẩu hiện tại', 'Email', 'Số điện thoại liên hệ', 'Zalo', 'Facebook']) assert.ok(labels.includes(l), `label "${l}" in ${JSON.stringify(labels)}`)
   const headings = headingTexts(app)
   for (const h of ['Tài khoản', 'Thông tin tài khoản', 'Đổi mật khẩu', 'Thông tin liên hệ công khai']) assert.ok(headings.includes(h), `heading "${h}" in ${JSON.stringify(headings)}`)
-  assert.equal(forms(app).length, 3)
+  assert.equal(forms(app).length, 4)
   assert.notEqual(formWith(app, 'Email'), formWith(app, 'Zalo'), 'email and public contact are separate forms')
   assert.equal(formWith(app, 'Zalo'), formWith(app, 'Số điện thoại liên hệ'))
   assert.equal(formWith(app, 'Zalo'), formWith(app, 'Facebook'))
@@ -1609,7 +1651,7 @@ test('UI-07/UI-08: a 200-character Facebook URL appears in the preview only as t
   assert.ok(hasLink(app, 'Facebook'))
   assert.ok(!app.text().includes('xxxxxxxxxx'), 'the URL text itself is not printed')
   const inputs = find(app.container, n => n.tagName === 'INPUT')
-  assert.equal(inputs.length, 3 + 4, '3 password fields + 4 profile fields')
+  assert.equal(inputs.length, 3 + 4 + 1, '3 password fields + 4 profile fields + the date of birth (ACC-15)')
   for (const input of inputs) {
     assert.ok(find(app.container, n => n.tagName === 'LABEL' && n.attributes.for === input.attributes.id).length === 1, `input ${input.attributes.id} has exactly one label`)
   }
@@ -1690,7 +1732,7 @@ test('AUTH-06: wrong role on the account routes goes to the own home: manager an
 test('AUTH-06: right role keeps its account URL (tenant /thue/tai-khoan, manager and boss /ql/tai-khoan)', async () => {
   for (const [session, path] of [['tenant', '/thue/tai-khoan'], ['manager', '/ql/tai-khoan'], ['boss', '/ql/tai-khoan']]) {
     const app = await mount(path, { session })
-    await until(() => forms(app).length === (session === 'tenant' ? 2 : 3), `account page of ${session}`)
+    await until(() => forms(app).length === (session === 'tenant' ? 3 : 4), `account page of ${session}`)
     await settle(app, path, session)
     await app.stop()
   }

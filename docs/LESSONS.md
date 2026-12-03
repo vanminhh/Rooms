@@ -231,3 +231,5 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Before exposing add-member controls, check whether a HOLD contract already has its signer. Renewals receive the roster at the switch (CON-13/19, 03/12/2026).
 - Give contract detail tests a parameterized router pattern and run TypeScript after changing form fields. The DOM runner can mount a route without its id or transpile an invalid field name (CON-15, 03/12/2026).
 - For a Windows baseline run, extract the commit under a writable path without `#` and copy installed dependencies. The sandbox denied a junction, and Vite could not resolve test files under the default sandbox temp path [ACC-12, 04/12/2026].
+- The fake DOM does not mirror the `name` attribute onto a select element, so react-hook-form ignores its change event. Set `select.name` from the attribute in the test helper before dispatching (ACC-15, 04/12/2026).
+- Add an import only after a line that ends an import statement. A regex placed the new import inside a multi-line import in `auth.dto.ts` and broke compilation (ACC-15, 04/12/2026).

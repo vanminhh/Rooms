@@ -84,6 +84,7 @@ export const FIELDS_EN: Record<string, string> = {
   'Ngày vào ở không hợp lệ': 'Invalid move-in date',
   'Ngày ra không được trước ngày vào ở': 'The move-out date must be on or after the move-in date',
   'Ngày sinh không hợp lệ': 'Invalid date of birth',
+  'Giới tính không hợp lệ': 'Invalid gender',
   'Khoảng ngày ở không hợp lệ': 'Invalid stay dates',
   'Số người ở vượt quá giới hạn của phòng trong khoảng ngày đã chọn': 'The number of occupants exceeds the room limit during the selected dates',
   'Số CCCD phải gồm đúng 12 chữ số': 'The identity number must contain exactly 12 digits',

@@ -25,7 +25,7 @@ const { place: _place, ...detailBase } = row(37)
 const detail = (extra = {}) => ({
   ...detailBase, role: 'GUEST', isActive: true, isDeleted: false, loginMethod: 'PASSWORD', googleLinked: false, googleEmail: null,
   mustChangePassword: false, locale: 'vi', createdAt: '2026-11-01T03:00:00.000Z', lastLoginAt: null,
-  contactPhone: null, zaloUrl: null, facebookUrl: null, buildings: [], contracts: [], viewingCount: 2,
+  contactPhone: null, zaloUrl: null, facebookUrl: null, gender: null, dateOfBirth: null, buildings: [], contracts: [], viewingCount: 2,
   canEdit: true, canLock: true, canDelete: true, canResetPassword: true, ...extra,
 })
 const HISTORY = [
@@ -394,4 +394,47 @@ test('ACC-13 / UI-06: no building editing for a guest or a manager the API marks
     assert.equal(calls(fetches, 'GET', '/buildings').length, 1) // only the list's building filter
     await app.stop()
   }
+})
+
+// ACC-15 (D-54, owner 03/12/2026): the Boss reads and edits gender and date of birth; the history shows old → new.
+test('ACC-15: the detail shows Giới tính and Ngày sinh (— when not given) and the history in Vietnamese words and dd/mm/yyyy', async () => {
+  const history = [{ id: '21', createdAt: '2026-12-01T03:00:00.000Z', action: 'user.update', actor: { id: 1, fullName: 'Chủ trọ' },
+    before: { gender: null, dateOfBirth: null }, after: { gender: 'FEMALE', dateOfBirth: '1990-05-20' } }]
+  fakeFetch(rules([
+    { prefix: '/audit-logs', handler: () => list([...HISTORY, ...history]) },
+    { prefix: '/accounts/37', method: 'GET', handler: () => ok(detail({ gender: 'FEMALE', dateOfBirth: '1990-05-20' })) },
+  ]))
+  const app = await mountPage()
+  await openDetail(app)
+  const facts = Object.fromEntries(find(app.container, n => n.tagName === 'DT').map(dt => [dt.textContent.trim(), dt.parentNode && find(dt.parentNode, n => n.tagName === 'DD')[0]?.textContent.trim()]))
+  assert.equal(facts['Giới tính'], 'Nữ')
+  assert.equal(facts['Ngày sinh'], '20/05/1990')
+  assert.ok(text(app.container).includes('Giới tính: (trống) → Nữ'))
+  assert.ok(text(app.container).includes('Ngày sinh: (trống) → 20/05/1990'))
+  await app.stop()
+})
+
+test('ACC-15: the edit sends only the changed gender and date of birth; empty clears; an API field error lands on the field', async () => {
+  const fetches = fakeFetch(rules([
+    { prefix: '/accounts/37', method: 'GET', handler: () => ok(detail({ gender: 'MALE', dateOfBirth: '1985-01-02' })) },
+    { prefix: '/accounts/37', method: 'PATCH', handler: call => JSON.parse(call.body).dateOfBirth === '2999-01-01'
+      ? fail(400, 'VALIDATION_FAILED', 'Dữ liệu không hợp lệ', { dateOfBirth: 'Ngày sinh không hợp lệ' }) : ok(detail()) },
+  ]))
+  const app = await mountPage()
+  await openDetail(app)
+  dispatch(app.container, buttonByText(app.container, 'Sửa thông tin'), 'click')
+  await until(() => byName(app.container, 'gender'), 'edit form')
+  const form = find(app.container, n => n.tagName === 'FORM' && n.attributes.class === 'accounts-form')[0]
+  assert.equal(byName(app.container, 'gender').value, 'MALE')
+  assert.equal(byName(app.container, 'dateOfBirth').value, '1985-01-02')
+  fill(app.container, byName(app.container, 'dateOfBirth'), '2999-01-01')
+  submit(app, form)
+  await until(() => text(app.container).includes('Ngày sinh không hợp lệ'), 'field error')
+  assert.deepEqual(JSON.parse(calls(fetches, 'PATCH', '/accounts/37')[0].body), { dateOfBirth: '2999-01-01' })
+  const gender = byName(app.container, 'gender'); gender.value = ''; dispatch(app.container, gender, 'change', { target: gender })
+  fill(app.container, byName(app.container, 'dateOfBirth'), '')
+  submit(app, form)
+  await until(() => calls(fetches, 'PATCH', '/accounts/37').length === 2, 'cleared')
+  assert.deepEqual(JSON.parse(calls(fetches, 'PATCH', '/accounts/37')[1].body), { gender: null, dateOfBirth: null })
+  await app.stop()
 })

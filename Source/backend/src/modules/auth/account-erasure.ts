@@ -3,7 +3,7 @@ import { DELETED_ACCOUNT_PASSWORD_HASH } from '../../common/crypto/password.js';
 import { anonymisedPhone, DELETED_ACCOUNT_NAME, DELETED_ACCOUNT_VIEWING_NOTE } from '../../common/deleted-account.js';
 
 // Personal values an audit row of an account may hold (manager.create, user.update, user.unlink_google...).
-const PERSONAL_KEYS = ['phone', 'email', 'fullName', 'googleEmail', 'contactPhone', 'zaloUrl', 'facebookUrl'];
+const PERSONAL_KEYS = ['phone', 'email', 'fullName', 'googleEmail', 'contactPhone', 'zaloUrl', 'facebookUrl', 'gender', 'dateOfBirth'];
 export const MASKED_VALUE = '(đã xóa)';
 
 function mask(value: Prisma.JsonValue | null): { value: Prisma.JsonValue | null; changed: boolean } {
@@ -32,7 +32,7 @@ export async function eraseAccount(tx: Prisma.TransactionClient, id: number, now
     where: { id },
     data: {
       fullName: DELETED_ACCOUNT_NAME, phone: anonymisedPhone(id), email: null, emailVerifiedAt: null,
-      googleSub: null, googleEmail: null, contactPhone: null, zaloUrl: null, facebookUrl: null,
+      googleSub: null, googleEmail: null, contactPhone: null, zaloUrl: null, facebookUrl: null, gender: null, dateOfBirth: null,
       passwordHash: DELETED_ACCOUNT_PASSWORD_HASH, mustChangePassword: false, isActive: false,
     },
   });

@@ -139,7 +139,7 @@ export async function createFakePrisma() {
 
   const user = new Table(['phone', 'email', 'googleSub'], {
     email: null, contactPhone: null, zaloUrl: null, facebookUrl: null, lastLoginAt: null,
-    mustChangePassword: false, isActive: true, emailVerifiedAt: null, locale: 'vi', googleSub: null, googleEmail: null,
+    mustChangePassword: false, isActive: true, emailVerifiedAt: null, locale: 'vi', googleSub: null, googleEmail: null, gender: null, dateOfBirth: null,
   });
   const building = new Table(['code']);
   const contract = new Table(['code']);
@@ -159,7 +159,7 @@ export async function createFakePrisma() {
         zaloUrl: a.role === 'BOSS' ? 'https://zalo.me/0900000001' : null,
         facebookUrl: a.role === 'BOSS' ? 'https://facebook.com/tro.thong.minh' : null,
         mustChangePassword: a.mustChangePassword, isActive: a.isActive, lastLoginAt: null,
-        emailVerifiedAt: a.role === 'GUEST' ? new Date('2026-11-01T00:00:00Z') : null, locale: 'vi', googleSub: null, googleEmail: null,
+        emailVerifiedAt: a.role === 'GUEST' ? new Date('2026-11-01T00:00:00Z') : null, locale: 'vi', googleSub: null, googleEmail: null, gender: null, dateOfBirth: null,
       })),
     );
     building.load([

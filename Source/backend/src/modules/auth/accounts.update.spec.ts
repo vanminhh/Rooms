@@ -11,7 +11,7 @@ const account = (extra: object = {}) => ({
   id: 37, role: 'GUEST', phone: '0912345678', fullName: 'Khách Một', email: 'khach@example.com',
   emailVerifiedAt: new Date('2026-11-01T00:00:00Z'), passwordHash: 'argon2-hash', isActive: true, mustChangePassword: false,
   locale: 'vi', contactPhone: null, zaloUrl: null, facebookUrl: null, lastLoginAt: null, googleSub: null, googleEmail: null,
-  createdAt: new Date('2026-11-01T00:00:00Z'), ...extra,
+  gender: null, dateOfBirth: null, createdAt: new Date('2026-11-01T00:00:00Z'), ...extra,
 });
 
 function setup(row: any, opts: { uniqueOn?: string } = {}) {
@@ -167,5 +167,34 @@ describe('ACC-04 / ACC-05: who cannot be changed', () => {
     await t.service.update(boss, 37, { email: 'moi@example.com' });
     await settle();
     expect(t.otp.send).not.toHaveBeenCalled(); // the tenant rule applies, not the guest one
+  });
+});
+
+// ACC-15 (D-54, owner 03/12/2026): expected values from docs/spec/10-auth.md ACC-14/ACC-15 and AUD-01 (user.update old → new).
+describe('ACC-15: the Boss edits gender and date of birth', () => {
+  it('ACC-15 / ACC-09: both are saved; one user.update keeps old → new, the date as YYYY-MM-DD; the detail shows them', async () => {
+    const t = setup(account());
+    const view = await t.service.update(boss, 37, { gender: 'FEMALE', dateOfBirth: '1990-05-20' }, '10.0.0.1');
+    expect(t.row.gender).toBe('FEMALE');
+    expect(t.row.dateOfBirth).toEqual(new Date('1990-05-20T00:00:00Z'));
+    expect(t.audit.log).toHaveBeenCalledTimes(1);
+    expect(t.audit.log).toHaveBeenCalledWith(1, 'user.update', 'user', 37,
+      { gender: null, dateOfBirth: null }, { gender: 'FEMALE', dateOfBirth: '1990-05-20' }, '10.0.0.1', t.tx);
+    expect(view).toMatchObject({ gender: 'FEMALE', dateOfBirth: '1990-05-20' });
+  });
+
+  it('ACC-14 / ACC-15: null clears both, and the history records the old values', async () => {
+    const t = setup(account({ gender: 'MALE', dateOfBirth: new Date('1985-01-02T00:00:00Z') }));
+    await t.service.update(boss, 37, { gender: null, dateOfBirth: null });
+    expect(t.row).toMatchObject({ gender: null, dateOfBirth: null });
+    expect(t.audit.log).toHaveBeenCalledWith(1, 'user.update', 'user', 37,
+      { gender: 'MALE', dateOfBirth: '1985-01-02' }, { gender: null, dateOfBirth: null }, undefined, t.tx);
+  });
+
+  it('ACC-15: the same values again -> no write, no audit', async () => {
+    const t = setup(account({ gender: 'OTHER', dateOfBirth: new Date('1985-01-02T00:00:00Z') }));
+    await t.service.update(boss, 37, { gender: 'OTHER', dateOfBirth: '1985-01-02' });
+    expect(t.tx.user.update).not.toHaveBeenCalled();
+    expect(t.audit.log).not.toHaveBeenCalled();
   });
 });

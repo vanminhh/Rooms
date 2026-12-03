@@ -83,6 +83,16 @@ describe('ACC-06: the Boss deletes an account', () => {
     expect(row(13n)).toMatchObject({ before: { phone: '0900000004' }, after: { phone: '0922222222' } }); // another account
   });
 
+  it('ACC-15 / A-33: deleting clears gender and date of birth and masks them in the earlier history', async () => {
+    Object.assign(fake.account('guest'), { gender: 'FEMALE', dateOfBirth: new Date('1990-05-20T00:00:00Z') });
+    fake.auditLog.load([
+      { id: 21n, actorId: 1, action: 'user.update', entity: 'user', entityId: GUEST, before: { gender: null, dateOfBirth: null }, after: { gender: 'FEMALE', dateOfBirth: '1990-05-20' }, createdAt: new Date('2026-12-01T00:00:00Z') },
+    ]);
+    expect((await call('post', `/${GUEST}/delete`)).status).toBe(200);
+    expect(fake.account('guest')).toMatchObject({ gender: null, dateOfBirth: null });
+    expect(fake.db.auditLog.find(a => a.id === 21n)).toMatchObject({ before: { gender: null, dateOfBirth: null }, after: { gender: '(đã xóa)', dateOfBirth: '(đã xóa)' } });
+  });
+
   it.each([
     ['a tenant with a contract', 'tenant', 409, 'CONFLICT_STATE'],
     ['a manager assigned to a building', 'manager1', 409, 'CONFLICT_STATE'],

@@ -7,7 +7,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import type { ContractStatus, Prisma, Role } from '@prisma/client';
+import type { ContractStatus, Gender, Prisma, Role } from '@prisma/client';
 import {
   DELETED_ACCOUNT_PASSWORD_HASH,
   GOOGLE_ONLY_PASSWORD_HASH,
@@ -25,6 +25,7 @@ import { lockViewingMapping } from '../../common/viewings/viewing-lock.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { AccountsQueryDto, UpdateAccountDto } from './dto/accounts.dto.js';
 import { eraseAccount } from './account-erasure.js';
+import { birthDateOf, birthDateText } from './profile.js';
 import { OtpService } from './otp.service.js';
 
 // ACC-02: the five columns the owner asked for; the row number (STT) is the page's. ACC-12 adds "Tòa / Phòng".
@@ -53,6 +54,8 @@ export interface AccountDetailView extends Omit<AccountRow, 'place'> { // the de
   contactPhone: string | null;
   zaloUrl: string | null;
   facebookUrl: string | null;
+  gender: Gender | null; // ACC-15
+  dateOfBirth: string | null; // ACC-15, YYYY-MM-DD
   buildings: { id: number; code: string; name: string; isActive: boolean }[];
   contracts: { id: number; code: string; status: ContractStatus; buildingName: string; roomCode: string }[];
   viewingCount: number;
@@ -181,7 +184,7 @@ export class AccountsService {
         const data: Prisma.UserUpdateInput = {};
         const before: Record<string, string | null> = {};
         const after: Record<string, string | null> = {};
-        const change = (field: 'fullName' | 'phone' | 'email', value: string | null | undefined) => {
+        const change = (field: 'fullName' | 'phone' | 'email' | 'gender', value: string | null | undefined) => {
           if (value === undefined || value === current[field]) return;
           data[field] = value as never;
           before[field] = current[field];
@@ -194,6 +197,14 @@ export class AccountsService {
           throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { email: 'Tài khoản khách phải có email' } });
         }
         change('email', email);
+        change('gender', dto.gender);
+        // ACC-15: history keeps the date as YYYY-MM-DD; the DTO already checked the range.
+        const birth = birthDateText(current.dateOfBirth);
+        if (dto.dateOfBirth !== undefined && dto.dateOfBirth !== birth) {
+          data.dateOfBirth = dto.dateOfBirth === null ? null : birthDateOf(dto.dateOfBirth);
+          before.dateOfBirth = birth;
+          after.dateOfBirth = dto.dateOfBirth;
+        }
         if ('email' in after) {
           data.emailVerifiedAt = null;
           // A-35: only a guest has a page to enter the code (AUTH-12, /xac-minh-email).
@@ -312,6 +323,8 @@ export function toDetail(u: DetailRecord): AccountDetailView {
     contactPhone: u.contactPhone,
     zaloUrl: u.zaloUrl,
     facebookUrl: u.facebookUrl,
+    gender: u.gender,
+    dateOfBirth: birthDateText(u.dateOfBirth),
     buildings: u.managedBuildings,
     contracts: u.contracts.map(c => ({ id: c.id, code: c.code, status: c.status, buildingName: c.building.name, roomCode: c.room.code })),
     viewingCount: u._count.viewingsOwned,
