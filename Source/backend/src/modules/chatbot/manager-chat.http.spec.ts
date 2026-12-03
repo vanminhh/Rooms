@@ -205,7 +205,11 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
         },
         create: createConversation,
         updateMany: updateMark,
-        update: ({ where, data }: { where: { id: number }; data: { lastExchangeAt: Date } }) => {
+        update: ({ where, data, select }: {
+          where: { id: number }; data: { lastExchangeAt: Date }; select?: { archivedAt?: boolean }
+        }) => {
+          // The tenant chat schema deployed before the Boss migration has no archived_at column.
+          if (!select || select.archivedAt) throw new Error('Column archived_at does not exist');
           Object.assign(conversations.find(row => row.id === where.id)!, data);
         },
       },

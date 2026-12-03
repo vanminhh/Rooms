@@ -243,6 +243,7 @@ export class ManagerChatService {
       });
       await tx.chatConversation.update({
         where: { id: conversationId }, data: { lastExchangeAt: createdAt },
+        select: { id: true },
       });
       if (!tenantSending) {
         const building = await chatBuilding(tx, conversation.buildingId);
