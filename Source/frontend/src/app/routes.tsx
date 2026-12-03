@@ -16,6 +16,7 @@ import { PlaceholderPage } from '../pages/public/PlaceholderPage'
 import { PublicRoomsPage } from '../pages/public/PublicRoomsPage'
 import { PublicAreasPage } from '../pages/public/PublicAreasPage'
 import { PublicServicesPage } from '../pages/public/PublicServicesPage'
+import { PublicContactPage } from '../pages/public/PublicContactPage'
 import { PublicBuildingPage } from '../pages/public/PublicBuildingPage'
 import { PublicRoomPage } from '../pages/public/PublicRoomPage'
 import { NotFoundPage } from '../pages/public/NotFoundPage'
@@ -67,6 +68,7 @@ export const routes: RouteObject[] = [
       { path: '/phong', element: <PublicRoomsPage /> },
       { path: '/khu-vuc', element: <PublicAreasPage /> },
       { path: '/dich-vu', element: <PublicServicesPage /> },
+      { path: '/lien-he', element: <PublicContactPage /> },
       { path: '/tro-chuyen', element: <ChatPageMount /> },
       { path: '/toa/:id', element: <PublicBuildingPage /> },
       { path: '/phong/:id', element: <PublicRoomPage /> },

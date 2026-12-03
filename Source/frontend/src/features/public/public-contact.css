@@ -1,0 +1,48 @@
+.public-contact-page { display: grid; gap: clamp(28px, 3vw, 56px); padding-bottom: clamp(24px, 4vw, 72px); color: var(--rooms-text); }
+.public-contact-intro { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding-top: 12px; }
+.public-contact-eyebrow { display: inline-flex; margin: 0 0 14px; padding: 7px 17px; border: 1px solid var(--ui-border, var(--rooms-line)); border-radius: 99px; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.rooms-theme .public-contact-intro h1 { margin: 0 0 14px; font: 500 clamp(30px, 2.6vw, 54px)/1.25 Taviraj, Georgia, serif; }
+.public-contact-lead { max-width: 760px; margin: 0; font-size: clamp(14px, 1vw, 18px); line-height: 1.7; }
+.public-contact-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 46px; width: 46px; height: 46px; border: 1px solid var(--ui-border, var(--rooms-line)); border-radius: 9px; color: var(--rooms-text); }
+.public-contact-icon svg { width: 23px; height: 23px; }
+.public-contact-support { display: flex; align-items: center; flex: 0 0 auto; gap: 13px; padding: 14px 20px; border: 1px solid var(--ui-border, var(--rooms-line)); border-radius: 10px; }
+.public-contact-support .public-contact-icon { border: 0; }
+.public-contact-support > div { display: grid; gap: 3px; font-size: 12px; }
+.public-contact-support strong { letter-spacing: .04em; text-transform: uppercase; }
+.public-contact-departments { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(16px, 1.8vw, 30px); }
+.rooms-theme .public-contact-department { display: flex; flex-direction: column; align-items: start; min-width: 0; padding: clamp(20px, 2vw, 32px); border: 1px solid var(--ui-border, var(--rooms-line)); border-radius: var(--rooms-radius-card); box-shadow: none; background: transparent; }
+.rooms-theme .public-contact-department h2 { margin: 18px 0 10px; font: 600 clamp(15px, 1.1vw, 20px)/1.5 Manrope, Inter, Arial, sans-serif; }
+.public-contact-department > p { flex: 1; margin: 0 0 24px; font-size: 14px; line-height: 1.7; }
+.rooms-theme .public-contact-phone { justify-content: center; gap: 10px; width: 100%; padding: 10px 14px; border-radius: 99px; font-size: 14px; white-space: normal; text-align: center; }
+.public-contact-phone .public-contact-icon { flex-basis: 17px; width: 17px; height: 17px; border: 0; }
+.public-contact-phone svg { width: 17px; height: 17px; }
+.public-contact-status { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 0; }
+.public-contact-columns { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: clamp(24px, 3vw, 54px); }
+.rooms-theme .public-contact-form-panel { padding: clamp(24px, 2.6vw, 46px); background: transparent; box-shadow: none; border: 1px solid var(--ui-border, var(--rooms-line)); border-radius: var(--rooms-radius-card); }
+.public-contact-form { display: grid; gap: 26px; scroll-margin-top: clamp(110px, 9vw, 200px); }
+.rooms-theme .public-contact-form h2 { margin: 0 0 9px; font: 500 clamp(24px, 1.8vw, 36px)/1.35 Taviraj, Georgia, serif; }
+.public-contact-form > div > p { margin: 0; font-size: 14px; line-height: 1.7; }
+.public-contact-form-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.public-contact-form-fields .rooms-field { min-width: 0; }
+.public-contact-form-fields .rooms-field-input { width: 100%; min-width: 0; background-color: var(--rooms-paper); }
+.public-contact-message { grid-column: 1 / -1; }
+.public-contact-message textarea { resize: vertical; min-height: 150px; }
+.public-contact-form-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; }
+.public-contact-form-actions .rooms-button { justify-content: center; min-height: 48px; gap: 16px; }
+.public-contact-form-actions > span { font-size: 12px; }
+.public-contact-mail-hint { margin: 0; line-height: 1.65; font-size: 12px; }
+.public-contact-details { display: grid; gap: 16px; min-width: 0; }
+.rooms-theme .public-contact-address { display: flex; align-items: start; gap: 16px; min-width: 0; padding: 22px; border: 1px solid var(--ui-border, var(--rooms-line)); border-radius: var(--rooms-radius-card); background: transparent; box-shadow: none; }
+.public-contact-address > div { min-width: 0; }
+.rooms-theme .public-contact-address h2 { margin: 0 0 8px; font: 600 12px/1.5 Manrope, Inter, Arial, sans-serif; letter-spacing: .05em; text-transform: uppercase; }
+.public-contact-address p, .public-contact-address a { margin: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 1.65; }
+.public-contact-address a { text-decoration: underline; text-underline-offset: 3px; }
+.public-contact-address p + p { margin-top: 5px; }
+.public-contact-map-link { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 8px 0; border: 0; background: transparent; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; font-size: 12px; }
+.public-contact-map { display: grid; gap: 12px; min-width: 0; padding: 14px; border: 1px solid var(--ui-border, var(--rooms-line)); border-radius: var(--rooms-radius-card); }
+.public-contact-map-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.public-contact-map iframe { width: 100%; height: 210px; border: 0; border-radius: 5px; }
+.public-contact-map > a { justify-self: start; display: inline-flex; align-items: center; gap: 9px; min-height: 44px; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 1100px) { .public-contact-departments { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 800px) { .public-contact-columns { grid-template-columns: minmax(0, 1fr); } .public-contact-intro { align-items: start; flex-direction: column; } .public-contact-support { padding: 9px 14px; } }
+@media (max-width: 520px) { .public-contact-departments, .public-contact-form-fields { grid-template-columns: minmax(0, 1fr); } .rooms-theme .public-contact-form-panel { padding: 20px; } .rooms-theme .public-contact-address { padding: 18px; gap: 12px; } .public-contact-form-actions .rooms-button { width: 100%; } }

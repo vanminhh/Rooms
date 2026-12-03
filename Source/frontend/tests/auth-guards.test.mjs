@@ -255,6 +255,7 @@ function loadLayout(file, { auth = { status: 'ready', user: null }, contact = {}
     'react': { useState: initial => [typeof initial === 'function' ? initial() : initial, () => {}] },
     'react-router': { Outlet: fakes.Outlet, useLocation: () => ({ pathname: '/' }), useNavigate: () => to => navigations.push(to) },
     '../features/public/EntryScreen': { EntryScreen: () => null },
+    '../features/public/DisplayPreferences': { DisplayPreferences: () => null },
     '../features/public/building-locations': loadModule(draftFirst('src/features/public/building-locations.ts')),
     '@tanstack/react-query': { useQuery: () => ({ data: [] }) },
     '../features/public/api': { publicQueryKeys: { locations: ['locations'] } },
@@ -292,19 +293,20 @@ const headerOf = (root, fakes) => find(root, n => n.type === fakes.RoomsHeader)
 // D-5 (PLAN.md CP-2, this draft): PublicLayout now always leads with { label: 'Tìm phòng', href: '/phong' }
 // before the account link, except while loading (menu still []). Mirrors the same D-5 update already made to
 // tests/auth-login-flow.test.mjs's FE-LOGIN-10 tests.
-const navAccountLinks = header => header.props.links.filter(item => !item.choice && !item.action && item.href !== '#lien-he' && item.href !== '/khu-vuc')
+const navAccountLinks = header => header.props.links.filter(item => !item.choice && !item.action && item.href !== '/lien-he' && item.href !== '/khu-vuc')
 
 test('FE-LOGIN-10/D-5/KIT-17: PublicLayout has no account button while loading; signed out (or after a startup error) its account menu offers "Đăng nhập" and "Đăng ký"', () => {
   for (const status of ['ready', 'error']) {
     const { exports, fakes } = loadLayout('../src/layouts/PublicLayout.tsx', { auth: { status, user: null } })
     const header = headerOf(exports.PublicLayout(), fakes)
     assert.deepEqual(navAccountLinks(header), [], status)
-    assert.equal(header.props.account.type, fakes.AccountMenu, status)
-    assert.equal(header.props.account.props.label, 'Tài khoản')
-    assert.deepEqual(header.props.account.props.items, [{ label: 'Đăng nhập', href: '/dang-nhap' }, { label: 'Đăng ký', href: '/dang-ky' }], status)
+    const account = find(header.props.account, node => node.type === fakes.AccountMenu)
+    assert.ok(account, status)
+    assert.equal(account.props.label, 'Tài khoản')
+    assert.deepEqual(account.props.items, [{ label: 'Đăng nhập', href: '/dang-nhap' }, { label: 'Đăng ký', href: '/dang-ky' }], status)
   }
   const loading = loadLayout('../src/layouts/PublicLayout.tsx', { auth: { status: 'loading', user: null } })
-  assert.equal(headerOf(loading.exports.PublicLayout(), loading.fakes).props.account, undefined)
+  assert.equal(find(headerOf(loading.exports.PublicLayout(), loading.fakes).props.account, node => node.type === loading.fakes.AccountMenu), undefined)
 })
 
 test('AUTH-06/D-5/KIT-17: signed in, the PublicLayout account menu has "Trang của tôi" (role home), "Tài khoản của tôi" and "Đăng xuất"', () => {
@@ -314,7 +316,7 @@ test('AUTH-06/D-5/KIT-17: signed in, the PublicLayout account menu has "Trang c�
     const { exports, fakes } = loadLayout('../src/layouts/PublicLayout.tsx', { auth: { status: 'ready', user: { role } }, signOutState: { signOut: () => calls.push('out'), signingOut: false } })
     const header = headerOf(exports.PublicLayout(), fakes)
     assert.deepEqual(navAccountLinks(header), [], role)
-    const [mine, account, out] = header.props.account.props.items
+    const [mine, account, out] = find(header.props.account, node => node.type === fakes.AccountMenu).props.items
     assert.deepEqual([mine, account], [{ label: 'Trang của tôi', href }, { label: 'Tài khoản của tôi', href: href + '/tai-khoan' }], role)
     assert.equal(out.label, 'Đăng xuất')
     assert.equal(out.href, undefined)
@@ -339,7 +341,7 @@ test('UI-11/Q3-A: PublicLayout footer carries the Hà Nội description, room li
   const { exports, fakes } = loadLayout('../src/layouts/PublicLayout.tsx', { contact: { data } })
   const footer = find(exports.PublicLayout(), n => n.type === fakes.RoomsFooter)
   assert.equal(footer.props.description, 'Chung cư mini cho thuê tại Hà Nội.')
-  assert.deepEqual(footer.props.links.map(link => link.href), ['/toi', '/thue', '/dang-nhap'])
+  assert.deepEqual(footer.props.links.map(link => link.href), ['/lien-he', '/toi', '/thue', '/dang-nhap'])
   assert.equal(footer.props.faq.action.href, '/phong')
   assert.deepEqual(footer.props.faq.items.map(item => item.link.href), ['/phong', '/toi', '/thue/hoa-don'])
   // UI-11: the shared footer and header open the public area directory.
@@ -549,8 +551,8 @@ test('FE-LOGIN-11: TenantHomePage "Tổng quan" greets by full name while the re
   const { TenantHomePage } = loadModule(draftFirst('src/pages/tenant/TenantHomePage.tsx'))
   const app = await mountContractPage(TenantHomePage, { path: '/thue', user: { id: 4, role: 'TENANT', fullName: 'Nguyễn Văn An' }, rules: [{ prefix: '/me/contracts', handler: () => new Promise(() => {}) }] })
   try {
-    assert.deepEqual(domFind(app.container, n => n.tagName === 'H2').map(n => n.textContent), ['Tổng quan'])
-    assert.deepEqual(domFind(app.container, n => n.tagName === 'P').map(n => n.textContent), ['Xin chào, Nguyễn Văn An'])
+    assert.deepEqual(domFind(app.container, n => n.tagName === 'H1').map(n => n.textContent), ['Tổng quan'])
+    assert.deepEqual(domFind(app.container, n => n.tagName === 'P' && n.textContent.startsWith('Xin chào,')).map(n => n.textContent), ['Xin chào, Nguyễn Văn An'])
   } finally { await app.stop() }
 })
 
@@ -627,6 +629,7 @@ test('AUTH-06 / T3 / FE-P2-01: routes wire guards and layouts (tenant area TENAN
     '../pages/public/PublicRoomsPage': stub('PublicRoomsPage'),
     '../pages/public/PublicAreasPage': stub('PublicAreasPage'),
     '../pages/public/PublicServicesPage': stub('PublicServicesPage'),
+    '../pages/public/PublicContactPage': stub('PublicContactPage'),
     '../pages/public/PublicBuildingPage': stub('PublicBuildingPage'),
     '../pages/public/PublicRoomPage': stub('PublicRoomPage'),
     '../pages/public/NotFoundPage': stub('NotFoundPage'),
@@ -687,6 +690,7 @@ test('AUTH-06 / T3 / FE-P2-01: routes wire guards and layouts (tenant area TENAN
   const byPath = Object.fromEntries(pub.children.filter(r => r.path).map(r => [r.path, r.element.type]))
   assert.equal(byPath['/timphong'], mods['../pages/public/PlaceholderPage'].PlaceholderPage) // UI-11: / is the entry screen
   assert.equal(byPath['/khu-vuc'], mods['../pages/public/PublicAreasPage'].PublicAreasPage)
+  assert.equal(byPath['/lien-he'], mods['../pages/public/PublicContactPage'].PublicContactPage)
   assert.equal(byPath['/phong'], mods['../pages/public/PublicRoomsPage'].PublicRoomsPage)
   assert.equal(byPath['/toa/:id'], mods['../pages/public/PublicBuildingPage'].PublicBuildingPage)
   assert.equal(byPath['/phong/:id'], mods['../pages/public/PublicRoomPage'].PublicRoomPage)

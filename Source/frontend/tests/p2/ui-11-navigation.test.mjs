@@ -50,8 +50,8 @@ test('UI-11/UI-08: compact menu exposes expanded state, controlled panel and Esc
 test('UI-11/UI-01: public header maps every approved item and separates the account action', () => {
   assert.ok(publicLayout.includes("choice: 'entry'"))
   assert.ok(publicLayout.includes("{ label: t('nav.area'), href: '/khu-vuc' }"))
-  assert.match(publicLayout, /label: t\('nav.contact'\), href: '#lien-he'/)
-  assert.ok(publicLayout.includes("account={status === 'loading' ? undefined : <AccountMenu ")) // KIT-17
+  assert.match(publicLayout, /label: t\('nav.contact'\), href: '\/lien-he'/)
+  assert.match(publicLayout, /status !== 'loading' && <AccountMenu /) // KIT-17
 })
 
 test('KIT-17/UI-08: the account menu opens on click only, closes on Escape and outside pointerdown, and stays beside the compact toggle', () => {

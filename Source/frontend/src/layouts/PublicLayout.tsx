@@ -25,6 +25,7 @@ export function PublicLayout() {
   const isPublicHome = pathname === '/timphong' || pathname === '/timphong/'
   const isRoomDetail = /^\/phong\/\d+\/?$/.test(pathname)
   const isServices = pathname === '/dich-vu' || pathname === '/dich-vu/'
+  const isContact = pathname === '/lien-he' || pathname === '/lien-he/'
   const showcaseHeader = !showEntry
   const contact = usePublicContact()
   const { t } = useI18n()
@@ -46,25 +47,25 @@ export function PublicLayout() {
     { label: t('nav.findRoom'), href: '/phong' },
     { label: t('home.header.areas'), href: '/khu-vuc' },
     { label: t('services.title'), href: '/dich-vu' },
-    { label: t('nav.contact'), href: `${pathname}#lien-he` },
+    { label: t('nav.contact'), href: '/lien-he' },
   ] : [
     { choice: 'entry', label: t('nav.findRoom'), links: [
       { label: t('nav.findRoom'), href: '/timphong', onSelect: () => remember('/') },
       ...portalLinks,
     ] },
     { label: t('nav.area'), href: '/khu-vuc' },
-    { label: t('nav.contact'), href: '#lien-he' },
+    { label: t('nav.contact'), href: '/lien-he' },
   ]
 
-  return <div className="rooms-theme" data-rooms-ui={showEntry ? undefined : ''} data-functional={isPublicHome || pathname === '/khu-vuc' || isRoomDetail || isServices ? undefined : ''} onClick={event => handleInternalLinkClick(event, navigate)}>
+  return <div className="rooms-theme" data-rooms-ui={showEntry ? undefined : ''} data-functional={isPublicHome || pathname === '/khu-vuc' || isRoomDetail || isServices || isContact ? undefined : ''} onClick={event => handleInternalLinkClick(event, navigate)}>
     <div className={isPublicHome ? 'layout-public layout-site layout-public-home' : isRoomDetail ? 'layout-public layout-site layout-public-room' : showcaseHeader ? 'layout-public layout-site layout-public-reference' : 'layout-public layout-site'} inert={showEntry}>
     <RoomsHeader
       key={showcaseHeader ? 'showcase' : 'public'}
       homeHref="/timphong"
-      currentPath={(isRoomDetail && !hash ? '/phong' : pathname) + hash}
+      currentPath={isContact ? '/lien-he' : (isRoomDetail && !hash ? '/phong' : pathname) + hash}
       links={links}
-      action={showcaseHeader && <a className="rooms-header-cta" href="/timphong#dat-lich"
-        aria-current={isPublicHome && hash === '#dat-lich' ? 'location' : undefined}>{t('home.header.consult')}</a>}
+      action={showcaseHeader && <a className="rooms-header-cta" href="/lien-he#tu-van"
+        aria-current={isContact && hash === '#tu-van' ? 'location' : undefined}>{t('home.header.consult')}</a>}
       account={<><DisplayPreferences />{status !== 'loading' && <AccountMenu label={t('nav.account')} showLabel={showcaseHeader}
         items={showcaseHeader ? [...accountItems, ...portalLinks] : accountItems} />}</>}
       logoSrc="/images/rooms-logo.webp"
@@ -96,6 +97,7 @@ export function PublicLayout() {
       links={[
         ...(showcaseHeader ? [{ label: t('footer.viewRooms'), href: '/phong' }] : []),
         ...(showcaseHeader ? [{ label: t('services.title'), href: '/dich-vu' }] : []),
+        { label: t('nav.contact'), href: '/lien-he' },
         { label: t('footer.appointments'), href: '/toi' },
         { label: t('footer.tenantPortal'), href: '/thue' },
         ...(status === 'loading' ? [] : [user

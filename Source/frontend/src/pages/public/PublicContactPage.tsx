@@ -1,0 +1,111 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { useLocation, useNavigationType } from 'react-router'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
+import { ElevatedCard, FilterChip, RoomsButton, TextField } from '../../components'
+import { publicContactEmail, usePublicContact } from '../../features/auth/usePublicContact'
+import { publicBuildingLocations } from '../../features/public/building-locations'
+import { useI18n } from '../../shared/i18n'
+import '../../features/public/public-contact.css'
+
+const topics = ['rent', 'technical', 'contract', 'feedback'] as const
+type Topic = typeof topics[number]
+type ContactValues = { fullName: string; phone: string; email: string; topic: Topic; message: string }
+
+export function PublicContactPage() {
+  const { t } = useI18n()
+  const navigation = useNavigationType()
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (navigation === 'PUSH' && !hash) window.scrollTo(0, 0)
+  }, [navigation, hash])
+  const contact = usePublicContact()
+  const [locationIndex, setLocationIndex] = useState(0)
+  const location = publicBuildingLocations[locationIndex]
+  return <div className="public-contact-page">
+    <header className="public-contact-intro">
+      <div><p className="public-contact-eyebrow">{t('contact.page.eyebrow')}</p>
+        <h1>{t('contact.page.title')}</h1><p className="public-contact-lead">{t('contact.page.intro')}</p></div>
+      <div className="public-contact-support"><ContactIcon kind="support" /><div><strong>{t('contact.page.support')}</strong><span>{t('contact.page.supportNote')}</span></div></div>
+    </header>
+    <section className="public-contact-departments" aria-label={t('contact.page.departments')}>
+      {topics.map(topic => <ElevatedCard key={topic} className="public-contact-department">
+        <ContactIcon kind={topic} />
+        <h2>{t(`contact.topic.${topic}`)}</h2><p>{t(`contact.description.${topic}`)}</p>
+        {contact.data?.phone ? <a className="rooms-button rooms-button--outline public-contact-phone" href={`tel:${contact.data.phone}`} aria-label={`${t(`contact.topic.${topic}`)} · ${contact.data.phone}`}><ContactIcon kind="phone" />{contact.data.phone}</a>
+          : <a className="rooms-button rooms-button--outline public-contact-phone" href="#tu-van">{t('contact.form.title')}</a>}
+      </ElevatedCard>)}
+    </section>
+    {contact.isPending && <p className="public-contact-status" role="status">{t('home.contact.loading')}</p>}
+    {contact.isError && <p className="public-contact-status" role="alert">{t('home.contact.error')} <RoomsButton variant="outline" onClick={() => void contact.refetch()}>{t('common.retry')}</RoomsButton></p>}
+    <div className="public-contact-columns">
+      <ElevatedCard className="public-contact-form-panel"><ContactInquiryForm /></ElevatedCard>
+      <aside className="public-contact-details" aria-label={t('nav.contact')}>
+        <ElevatedCard className="public-contact-address"><ContactIcon kind="email" /><div><h2>{t('contact.details.email')}</h2><a href={`mailto:${publicContactEmail}`}>{publicContactEmail}</a><p>{t('contact.details.emailNote')}</p></div></ElevatedCard>
+        {publicBuildingLocations.map((building, index) => <ElevatedCard key={building.code} className="public-contact-address">
+          <ContactIcon kind="pin" /><div><h2>{t('contact.details.building', { name: building.name })}</h2>
+            <p>{t(building.addressKey)}</p><button type="button" className="public-contact-map-link" onClick={() => setLocationIndex(index)} aria-pressed={locationIndex === index}>{t('contact.details.onMap')} <span aria-hidden="true">↗</span></button>
+          </div>
+        </ElevatedCard>)}
+        <div className="public-contact-map">
+          <div className="public-contact-map-filters" role="group" aria-label={t('areas.chooseBuilding')}>
+            {publicBuildingLocations.map((building, index) => <FilterChip key={building.code} selected={index === locationIndex} onClick={() => setLocationIndex(index)}>{building.name}</FilterChip>)}
+          </div>
+          <iframe key={location.code} title={t('contact.details.mapTitle', { name: location.name })} src={location.src} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
+          <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(t(location.addressKey))}`} target="_blank" rel="noreferrer">{t('contact.details.directions')} <span aria-hidden="true">↗</span></a>
+        </div>
+      </aside>
+    </div>
+  </div>
+}
+
+function ContactInquiryForm() {
+  const { t } = useI18n()
+  const schema = z.object({
+    fullName: z.string().trim().min(1, t('contact.form.required')).max(100),
+    phone: z.string().trim().regex(/^0[0-9]{9}$/, t('auth.validation.phone')),
+    email: z.string().trim().max(255).pipe(z.union([z.literal(''), z.email({ error: t('contact.form.invalidEmail') })])),
+    topic: z.enum(topics), message: z.string().trim().max(2000),
+  })
+  const { register, handleSubmit, formState: { errors } } = useForm<ContactValues>({
+    resolver: zodResolver(schema), defaultValues: { fullName: '', phone: '', email: '', topic: 'rent', message: '' },
+  })
+  function composeEmail(values: ContactValues) {
+    const body = [t('contact.form.emailIntro'), '',
+      `${t('home.invitation.name')}: ${values.fullName}`,
+      `${t('home.invitation.phone')}: ${values.phone}`,
+      `${t('auth.email')}: ${values.email || t('contact.form.notProvided')}`,
+      `${t('contact.form.topic')}: ${t(`contact.topic.${values.topic}`)}`,
+      `${t('contact.form.message')}: ${values.message || t('contact.form.notProvided')}`,
+    ].join('\r\n')
+    const subject = t('contact.form.subject', { topic: t(`contact.topic.${values.topic}`) })
+    window.location.assign(`mailto:${publicContactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`)
+  }
+  return <form id="tu-van" className="public-contact-form" aria-labelledby="contact-form-title" aria-describedby="contact-form-hint" noValidate onSubmit={handleSubmit(composeEmail)}>
+    <div><h2 id="contact-form-title">{t('contact.form.title')}</h2><p>{t('contact.form.intro')}</p></div>
+    <div className="public-contact-form-fields">
+      <TextField {...register('fullName')} label={t('contact.form.name')} placeholder={t('home.invitation.name')} autoComplete="name" maxLength={100} required error={errors.fullName?.message} />
+      <TextField {...register('phone')} type="tel" label={t('contact.form.phone')} placeholder="09xxxxxxxx" autoComplete="tel" inputMode="numeric" maxLength={10} required error={errors.phone?.message} />
+      <TextField {...register('email')} type="email" label={t('auth.email')} placeholder="ban@example.com" autoComplete="email" maxLength={255} error={errors.email?.message} />
+      <label className="rooms-field"><span className="rooms-field-label">{t('contact.form.topic')}</span><select {...register('topic')} className="rooms-field-input">{topics.map(topic => <option key={topic} value={topic}>{t(`contact.topic.${topic}`)}</option>)}</select></label>
+      <label className="rooms-field public-contact-message"><span className="rooms-field-label">{t('contact.form.message')}</span><textarea {...register('message')} className="rooms-field-input" rows={5} maxLength={2000} placeholder={t('contact.form.messagePlaceholder')} /></label>
+    </div>
+    <div className="public-contact-form-actions"><RoomsButton type="submit">{t('contact.form.compose')} <span aria-hidden="true">→</span></RoomsButton><span>{t('contact.form.privacy')}</span></div>
+    <p id="contact-form-hint" className="public-contact-mail-hint">{t('home.invitation.hint', { email: publicContactEmail })}</p>
+  </form>
+}
+
+function ContactIcon({ kind }: { kind: Topic | 'support' | 'email' | 'pin' | 'phone' }) {
+  const paths: Record<typeof kind, ReactNode> = {
+    rent: <><path d="M4 21V7h10v14M14 11h6v10M2 21h20M7 10h4m-4 4h4m-4 4h4m6-4h1m-1 4h1M7 7V3h4v4" /></>,
+    technical: <path d="m14 7 3 3 4-4a7 7 0 0 1-9 9l-6 6-3-3 6-6a7 7 0 0 1 9-9l-4 4Z" />,
+    contract: <><path d="M6 3h12v18H6zM9 7h6m-6 4h6m-6 4h4" /><path d="m15 18 2 2 4-4" /></>,
+    feedback: <><path d="M3 4h18v13H9l-6 4V4Z" /><path d="M7 8h10M7 12h7" /></>,
+    support: <><path d="M4 13v-2a8 8 0 0 1 16 0v6a3 3 0 0 1-3 3h-3" /><path d="M4 12h3v6H4zM17 12h3v6h-3z" /></>,
+    email: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 6 9 7 9-7" /></>,
+    pin: <><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z" /><circle cx="12" cy="10" r="2" /></>,
+    phone: <path d="m5 3 4 4-2 3a16 16 0 0 0 7 7l3-2 4 4-2 3C10 21 3 14 2 5l3-2Z" />,
+  }
+  return <span className="public-contact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{paths[kind]}</svg></span>
+}

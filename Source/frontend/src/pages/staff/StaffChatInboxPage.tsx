@@ -46,10 +46,10 @@ function Inbox({ scope, connection }: StaffChatContext) {
   if (!denied) for (const row of directory.data ?? []) buildings.set(row.buildingId, row.buildingName)
 
   return <section className="staff-chat-page" aria-labelledby="staff-chat-title">
-    <div className="staff-chat-heading"><h1 id="staff-chat-title">{copy.title}</h1><Link to="/tro-chuyen">{copy.assistant}</Link></div>
-    <div className="staff-chat-grid">
-      <ElevatedCard className="staff-chat-inbox">
-        <h2>{copy.inbox}</h2>
+    <div className="staff-chat-heading"><h1 id="staff-chat-title">{copy.title}</h1><Link to="/tro-chuyen"><img src="/images/chat-assistant.png" width="28" height="28" alt="" />{copy.assistant}</Link></div>
+    <ElevatedCard className="staff-chat-grid">
+      <aside className="staff-chat-inbox" aria-labelledby="staff-inbox-title">
+        <h2 id="staff-inbox-title">{copy.inbox}</h2>
         <div className="staff-chat-filters">
           <SelectField name="staffChatBuilding" label={copy.building} value={buildingId ?? ''} onChange={event => {
             setBuildingId(event.target.value ? Number(event.target.value) : undefined)
@@ -76,16 +76,16 @@ function Inbox({ scope, connection }: StaffChatContext) {
           <span>{copy.page(page, totalPages)}</span>
           <RoomsButton variant="outline" disabled={page >= totalPages || inbox.isFetching} onClick={() => setPage(page + 1)}>{copy.next}</RoomsButton>
         </div>}
-      </ElevatedCard>
-      <ElevatedCard className="staff-chat-thread">
+      </aside>
+      <div className="staff-chat-thread">
         {selected ? <ManagerThread key={selected.id} id={selected.id} unread={selected.unread} scope={scope} audience="staff"
           contactName={selected.tenantName} caption={[selected.buildingName, selected.roomCode].filter(Boolean).join(' · ')}
           canChat={selected.canChat} connection={connection} purgeAt={selected.purgeAt} />
-          : selectedId === null ? <p>{search.has('c') ? copy.invalid : copy.select}</p>
+          : selectedId === null ? <p className="staff-chat-placeholder">{search.has('c') ? copy.invalid : copy.select}</p>
           : directory.isPending ? <Spinner block label={copy.loading} />
           : <FormError>{directory.error?.message ?? (denied ? inbox.error?.message : undefined) ?? copy.unavailable}</FormError>}
-      </ElevatedCard>
-    </div>
+      </div>
+    </ElevatedCard>
   </section>
 }
 
@@ -94,10 +94,11 @@ function InboxRow({ row, active, refresh }: { row: StaffConversation; active: bo
   if (expired) return null
   return <li>
     <Link to={`?${new URLSearchParams({ c: String(row.id) })}`} aria-current={active ? 'page' : undefined}>
+      <span className="staff-chat-avatar" aria-hidden="true">{row.tenantName.trim().split(/\s+/).at(-1)?.charAt(0)}</span>
       <span className="staff-chat-row-head"><strong>{row.tenantName}</strong>
         {row.unread > 0 && <StatusBadge tone="reserved"><span aria-label={copy.unreadMessages(row.unread)}>{row.unread}</span></StatusBadge>}
       </span>
-      <span>{[row.buildingName, row.roomCode].filter(Boolean).join(' · ')}</span>
+      <span className="staff-chat-room">{[row.buildingName, row.roomCode].filter(Boolean).join(' · ')}</span>
       <span className="staff-chat-preview">{row.lastBody ?? (row.lastHasImage ? copy.image : copy.noMessage)}</span>
     </Link>
   </li>
