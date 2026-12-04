@@ -1,6 +1,5 @@
 /* /timphong, public-home_01: 3.75% gutters, portrait at 58.9% of the viewport. */
 .layout-public-home {
-  --home-bronze: #805b2c;
   --home-gutter: clamp(24px, 3.75vw, 96px);
   --home-soft-line: color-mix(in srgb, var(--rooms-text) 14%, var(--rooms-paper));
 }
@@ -9,9 +8,9 @@
   margin-inline: calc(0px - var(--page-gutter));
   padding: clamp(16px, 1.24vw, 32px) var(--home-gutter) clamp(64px, 8.73vw, 224px);
   background:
-    radial-gradient(ellipse 45% 55% at 8% 12%, #ffecd3, transparent),
-    radial-gradient(ellipse 35% 45% at 58% 98%, #eaf2e6, transparent),
-    #fff9ed;
+    radial-gradient(ellipse 45% 55% at 8% 12%, color-mix(in srgb, var(--rooms-brand-text) 13%, white), transparent),
+    radial-gradient(ellipse 35% 45% at 58% 98%, color-mix(in srgb, var(--rooms-brand-text) 8%, white), transparent),
+    color-mix(in srgb, var(--rooms-brand-text) 3%, white);
 }
 .home-intro-band .public-hero {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 40.5%);
@@ -20,7 +19,7 @@
 .public-hero-copy { min-width: 0; }
 .public-hero-copy .rooms-eyebrow {
   display: flex; align-items: center; gap: .65em;
-  color: var(--home-bronze); letter-spacing: .09em; line-height: 1.4; font-size: var(--rooms-type-eyebrow);
+  color: var(--rooms-price-text); letter-spacing: .09em; line-height: 1.4; font-size: var(--rooms-type-eyebrow);
 }
 .public-hero-copy .rooms-eyebrow::before { content: ''; width: 2.8em; flex: none; border-top: 1px solid currentColor; }
 .home-intro-band .public-hero-copy h1 {
@@ -28,7 +27,7 @@
   line-height: 1.13; letter-spacing: -.035em; color: var(--rooms-text);
 }
 .public-hero-copy h1 span { display: block; }
-.public-hero-copy h1 em { font-weight: inherit; color: var(--home-bronze); }
+.public-hero-copy h1 em { font-weight: inherit; color: var(--rooms-brand-text); }
 .public-hero-copy .public-hero-intro {
   max-width: 46vw; font-size: var(--rooms-type-lead); line-height: 1.62;
   color: color-mix(in srgb, var(--rooms-text) 83%, var(--rooms-paper));
@@ -44,7 +43,7 @@
   box-shadow: 0 3px 7px color-mix(in srgb, var(--rooms-text) 15%, transparent);
 }
 .home-hero-model { color: var(--rooms-text); background: color-mix(in srgb, var(--rooms-ink) 20%, var(--rooms-paper)); }
-.home-hero-model svg { color: var(--home-bronze); width: 1.15em; height: 1.15em; flex: none; }
+.home-hero-model svg { color: var(--rooms-brand-text); width: 1.15em; height: 1.15em; flex: none; }
 .public-hero-stats {
   display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(10px, 1.2vw, 30px);
   max-width: 40vw; margin: clamp(30px, 3.15vw, 80px) 0 0; padding-top: clamp(15px, 1.45vw, 37px);
@@ -92,5 +91,5 @@
 
 .hero-photo-label .rooms-illustration-label { position: static; max-width: none; }
 
-.layout-public-home .public-header .rooms-brand-wordmark small { color: var(--home-bronze); }
+.layout-public-home .public-header .rooms-brand-wordmark small { color: var(--rooms-price-text); }
 .home-intro-band .home-hero-inventory { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--home-soft-line); }

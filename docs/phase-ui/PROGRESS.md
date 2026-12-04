@@ -555,3 +555,6 @@ Verification: the 24 homepage tests passed. The full frontend run last reported 
 
 ## 2026-12-04 — Homepage hero reference (FE-P2-14, UI-20)
 Updated PublicHomePage.tsx and home-hero.css. Restored the localized intro, moved live inventory below the actions, and applied the reference ivory gradient and bronze accents to the homepage hero and header subtitle. Check /timphong on desktop and mobile. Frontend lint/build exited 0, focused homepage tests passed 24/24. No visual comparison on the updated build.
+
+## 2026-12-04 — Homepage tomato accents (FE-P2-14, UI-20, KIT-09)
+Updated home-hero.css to use the kit tomato for display text and the 3D icon, its darker red for small labels, and 3–13% tomato tints for the intro background. Frontend lint/build exited 0. Homepage tests passed 24/24. Manual check: compare the header subtitle, hero eyebrow, emphasized heading and background on /timphong.
