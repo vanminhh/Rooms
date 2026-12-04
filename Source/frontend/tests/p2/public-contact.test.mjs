@@ -99,6 +99,7 @@ test('UI-25/UI-21: Contact opens the contact page and Get advice opens the homep
   const app = await mountContractPage(PublicLayout, { path: '/lien-he', routePath: '*', language: 'en', rules: contactRules })
   try {
     const header = find(app.container, node => node.tagName === 'HEADER')[0]
+    assert.ok(header.getAttribute('class').split(/\s+/).includes('rooms-header--wide'))
     const contact = linksTo(header, '/lien-he')[0]
     assert.ok(contact)
     assert.equal(contact.getAttribute('aria-current'), 'page')

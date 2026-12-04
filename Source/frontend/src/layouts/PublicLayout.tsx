@@ -64,6 +64,7 @@ export function PublicLayout() {
     <div className={isPublicHome ? 'layout-public layout-site layout-public-home' : isRoomDetail ? 'layout-public layout-site layout-public-room' : showcaseHeader ? 'layout-public layout-site layout-public-reference' : 'layout-public layout-site'} inert={showEntry}>
     <RoomsHeader
       key={showcaseHeader ? 'showcase' : 'public'}
+      wide={showcaseHeader}
       homeHref="/timphong"
       currentPath={isContact ? '/lien-he' : (isRoomDetail && !hash ? '/phong' : pathname) + hash}
       links={links}

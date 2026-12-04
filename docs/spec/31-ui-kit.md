@@ -51,6 +51,8 @@ On desktop the staff wordmark and toolbar share one continuous ivory surface and
 
 **KIT-16 / LOC-01 (30/11/2026).** Guest and tenant pages use the same header colors, wordmark, navigation type and compact menu layout as `/timphong`. Each portal shows its own links and sign-out action. The language button displays the current language and switches on click. On the guest appointments page, the empty-state room search action fits its label.
 
+**KIT-16 / UI-21 (04/12/2026).** Guest pages use the public site's responsive header proportions. On desktop, the two guest navigation links are centered in the space between the brand and the language/account controls. On narrow screens, the compact menu holds the links and language toggle, and the account icon keeps its accessible name.
+
 **KIT-16 / UI-11 / UI-21 (30/11/2026).** Public pages use a fluid outer margin. The header logo, content grids, viewing invitation and footer share a left edge. The desktop navigation and FAQ questions align to the right margin. Footer links leave room for the floating chat and back-to-top controls. Use 16 px on screens up to 700 px wide and 3.5 vw bounded between 24 and 64 px on larger screens. Keep long text and sign-in fields at readable widths inside this layout.
 
 **KIT-16 / UI-07 / UI-13 (30/11/2026).** Guest and tenant pages use the same outer margins as `/timphong`. Align the logo and page content on the left, with the header actions and content boundary on the right. Guest and tenant account cards use two columns above 960 px and one below or at 960 px. The staff toolbar and content fill the space beside the sidebar using the existing workspace padding. Printed contracts use the print stylesheet.

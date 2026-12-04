@@ -36,7 +36,7 @@ export function AccountMenu({ label, showLabel = false, items, name, detail }: A
     button.current?.focus()
   }}>
     {/* stopPropagation: headers close their compact menu on any click in their tools (LESSONS FE-P4-08a). */}
-    <button ref={button} type="button" className="rooms-account-menu-toggle" aria-expanded={open} aria-controls={menuId}
+    <button ref={button} type="button" className="rooms-account-menu-toggle" aria-expanded={open} aria-controls={menuId} aria-label={showLabel ? label : undefined}
       onClick={event => { event.stopPropagation(); setOpen(value => !value) }}>
       <svg className="rooms-account-menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <circle cx="12" cy="8.5" r="3.75" />

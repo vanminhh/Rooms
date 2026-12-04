@@ -1,11 +1,20 @@
 # Phase UI · Tiến độ
 
+## 04/12/2026 · Header khu khách và trang Lịch hẹn (UI-21, KIT-16/17, VIEW-20)
+
+- `GuestLayout.tsx` và `PublicLayout.tsx` dùng cùng kích thước header từ `Navigation.tsx`, `Navigation.css` và `site-theme.css`. Hai mục Lịch hẹn và Tìm phòng ở giữa trên desktop. Nút tài khoản hiện nhãn trên desktop và giữ tên truy cập trên điện thoại. Mục Lịch hẹn được đánh dấu ở danh sách và chi tiết. Người thuê vào lịch xem phòng dùng menu người thuê.
+- `tenant-profile-viewings.css` căn lề tiêu đề và thẻ trạng thái theo giao diện chung, với thẻ chưa có lịch rộng tối đa 40 rem. Kiểm Chromium bằng dữ liệu mẫu tại 1.864 px cho header khu khách và công khai cùng cao 116,5 px và logo rộng 57,8 px. Tại 360 px, menu thu gọn và trang không tràn ngang.
+- Lint và build frontend đạt. Build 1.449 module trong 13,06 giây, có cảnh báo gói trên 500 kB. Các ca điều hướng, tài khoản, ngôn ngữ và lịch hẹn liên quan đạt 35/35. Đã cập nhật hai ca kiểm tra ngôn ngữ theo nút cài đặt hiển thị hiện tại và dữ liệu chuông của người thuê.
+- Kiểm trực tiếp bằng tài khoản khách tại `/toi`, mở chi tiết một lịch và menu Tài khoản. Trên điện thoại, mở menu thu gọn để kiểm hai mục điều hướng và nút đổi ngôn ngữ. Commit gợi ý `fix(ui): align guest appointments with the shared header (UI-21, KIT-16, VIEW-20)`.
+
 ## 04/12/2026 · Nút Tư vấn ngay trong header (UI-21, KIT-16)
 
 - `PublicLayout.tsx` đưa nút Tư vấn ngay trên các trang công khai đến mục Đăng ký xem phòng nhanh phía trên footer tại `/timphong#dat-lich`. `functional.css` cho nút trên danh sách phòng dùng cỡ chữ, chiều cao và khoảng đệm của header công khai.
 - Lint và build frontend đạt. Build 1.449 module trong 13,26 giây, có cảnh báo kích thước gói trên 500 kB. Các ca về header, liên hệ, cuộn đến mục và biểu mẫu nhanh đạt 26/26. CSS sau build có quy tắc kích thước dùng chung.
 - Kiểm trực quan ở cùng chiều rộng cửa sổ qua `/phong`, `/timphong`, `/khu-vuc`, `/dich-vu` và `/lien-he`. Bấm Tư vấn ngay để đối chiếu điểm cuộn đến biểu mẫu.
 - Commit gợi ý `fix(ui): open quick viewing from the shared consultation button (UI-21, KIT-16)`.
+- Rà lại sau ảnh trang Trò chuyện. CSS trước commit `6242073` thu nút trên cả hai chế độ trò chuyện, danh sách phòng, chi tiết tòa, các trang xác thực tài khoản, trang 404 và `/khu-vuc/` có dấu gạch cuối.
+- Đo header thực tế với CSS từ bản build frontend trong Edge ở 19 URL tại mỗi chiều rộng 1.837 px và 390 px. Mọi nút khớp `/timphong` và dẫn tới `/timphong#dat-lich`. Trên desktop, nút Trò chuyện đo được 154,81 × 45,92 px với cỡ chữ 18 px. Khi áp dụng lại hai quy tắc CSS cũ, nút còn 115,28 × 44 px và chữ 14 px. Chưa xác nhận được bản đang phục vụ trên tên miền công khai.
 
 ## 01/12/2026 · Bảy mục người thuê (UI-02/03/07, KIT-16, LOC-01)
 

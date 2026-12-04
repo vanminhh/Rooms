@@ -8,8 +8,6 @@ import { handleInternalLinkClick } from './internal-links'
 import { TenantLayout } from './TenantLayout'
 import './layouts.css'
 
-// Guest area (GUEST and TENANT, /toi): viewings and account, with a way back to the room search (30-frontend, layouts).
-// Same header as TenantLayout, which this app already uses for its mobile-first area.
 export function GuestLayout() {
   const { user } = useAuth()
   const { pathname } = useLocation()
@@ -28,8 +26,9 @@ function GuestShell() {
 
   return <div className="rooms-theme layout-site layout-guest" data-rooms-ui="" data-rooms-type="app" data-functional="" onClick={event => handleInternalLinkClick(event, navigate)}>
     <RoomsHeader
+      wide
       homeHref="/toi"
-      currentPath={pathname}
+      currentPath={pathname.startsWith('/toi/lich-hen/') ? '/toi' : pathname.replace(/\/$/, '')}
       logoSrc="/images/rooms-logo.webp"
       links={[
         { label: t('nav.appointments'), href: '/toi' },
@@ -38,7 +37,7 @@ function GuestShell() {
       action={<div className="rooms-language-actions">
         <LanguageSwitch value={lang} toggle onChange={setLang} viLabel={t('nav.vietnamese')} enLabel={t('nav.english')} groupLabel={t('nav.language')} />
       </div>}
-      account={<AccountMenu label={t('nav.account')} items={[
+      account={<AccountMenu label={t('nav.account')} showLabel items={[
         { label: t('nav.myAccount'), href: '/toi/tai-khoan' },
         { label: t('nav.signOut'), disabled: signingOut, onSelect: () => void signOut() },
       ]} />}

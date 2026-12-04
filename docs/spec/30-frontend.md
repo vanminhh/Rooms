@@ -11,7 +11,7 @@ Owner decision UI-21, 01/12/2026. Apply the current `/timphong` visual rules acr
 | App | Layout | Base route | Who |
 |---|---|---|---|
 | Công khai | `PublicLayout` – top menu: "Tìm phòng" → `/phong`, "Khu vực" → `/khu-vuc`, "Liên hệ" → `/lien-he`, button "Lên lịch xem" → `/phong`, account button (KIT-17: "Đăng nhập", "Đăng ký"; logged in: "Trang của tôi", "Tài khoản của tôi", "Đăng xuất"); 4-column footer with Boss contact (owner, 08/11/2026); `/` is the entry screen (UI-11), the home page is `/timphong` (owner 29/11/2026) | `/`, `/timphong` | everyone |
-| Khách có tài khoản | `GuestLayout` – mobile-first bottom nav: "Lịch hẹn", "Tài khoản"; link "Tìm phòng" back to `/phong` (owner 12/11/2026, Phase Extra EX-2) | `/toi` | GUEST, TENANT |
+| Khách có tài khoản | `GuestLayout` – shared public header proportions with "Lịch hẹn" and "Tìm phòng" → `/phong` centered on desktop, compact menu on mobile, language toggle and account menu (UI-21, KIT-16/17, owner 04/12/2026) | `/toi` | GUEST, TENANT |
 | Người thuê | `TenantLayout` – mobile-first bottom nav, room switcher when the tenant has several contracts; link "Lịch hẹn xem phòng" to `/toi`; account and sign-out in the account button (KIT-17) | `/thue` | TENANT |
 | Nhân sự | `StaffLayout` – side nav, building selector (Boss: all + "Tất cả tòa"; manager: own), Boss-only items | `/ql` | MANAGER, BOSS |
 

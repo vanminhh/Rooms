@@ -90,14 +90,26 @@ test('AUTH-10: /dang-nhap says "Chưa có tài khoản? Đăng ký" with a link 
   await app.stop()
 })
 
-test('FE-EX-06: GuestLayout links to Lịch hẹn, Tài khoản and Tìm phòng, with a sign-out button', async () => {
+test('FE-EX-06/KIT-16: the guest header uses public proportions and highlights appointments on the list and detail', async () => {
   fakeFetch([])
   const { GuestLayout } = mod('layouts/GuestLayout.tsx')
-  const app = await mountPage('/toi', React.createElement(GuestLayout), guestUser)
-  const hrefs = find(app.container, n => n.tagName === 'A').map(a => a.attributes.href)
-  for (const href of ['/toi', '/toi/tai-khoan', '/phong']) assert.ok(hrefs.includes(href), href)
-  assert.ok(buttonByText(app.container, 'Đăng xuất'))
-  await app.stop()
+  for (const path of ['/toi', '/toi/lich-hen/20']) {
+    const app = await mountPage(path, React.createElement(GuestLayout), guestUser)
+    try {
+      const header = find(app.container, n => n.tagName === 'HEADER')[0]
+      assert.ok(header.getAttribute('class').split(/\s+/).includes('rooms-header--wide'))
+      const nav = find(header, n => n.tagName === 'NAV')[0]
+      const links = find(nav, n => n.tagName === 'A')
+      assert.deepEqual(links.map(link => link.getAttribute('href')), ['/toi', '/phong'])
+      assert.equal(links[0].getAttribute('aria-current'), 'page')
+      assert.ok(find(header, n => n.tagName === 'A' && n.getAttribute('href') === '/toi/tai-khoan').length)
+      assert.ok(buttonByText(header, 'Đăng xuất'))
+      const account = buttonByText(header, 'Tài khoản')
+      assert.equal(account?.getAttribute('aria-label'), 'Tài khoản')
+    } finally {
+      await app.stop()
+    }
+  }
 })
 
 test('VIEW-20, FE-EX-06: /toi shows the empty state with a "Tìm phòng" link to /phong', async () => {
@@ -132,8 +144,8 @@ test('AUTH-09: a tenant on /toi/tai-khoan still gets the email form', async () =
 
 test('FE-EX-06: TenantLayout gets "Lịch hẹn xem phòng" to /toi; PublicLayout "Trang của tôi" goes to the role home', async () => {
   fakeFetch([{ prefix: '/public/contact', handler: () => ok(null) }])
-  const { TenantLayout } = mod('layouts/TenantLayout.tsx')
-  let app = await mountPage('/thue', React.createElement(TenantLayout), { ...guestUser, role: 'TENANT' })
+  const { GuestLayout } = mod('layouts/GuestLayout.tsx')
+  let app = await mountPage('/toi', React.createElement(GuestLayout), { ...guestUser, role: 'TENANT' })
   const link = find(app.container, n => n.tagName === 'A' && n.textContent === 'Lịch hẹn xem phòng')[0]
   assert.equal(link.attributes.href, '/toi')
   await app.stop()

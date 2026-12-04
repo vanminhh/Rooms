@@ -192,17 +192,20 @@ test('LOC-03, UI-12, FE-EX-09: public header changes without losing typed login 
     await until(() => byName(app.container, 'phone'), 'login form')
     const phone = byName(app.container, 'phone')
     fill(app.container, phone, '0912345678')
-    const vietnamese = find(app.container, n => n.tagName === 'BUTTON' && n.textContent === 'Tiếng Việt')[0]
-    assert.ok(vietnamese, 'header shows current Vietnamese language')
-    dispatch(app.container, vietnamese, 'click')
+    const preferences = find(app.container, n => n.getAttribute('class') === 'public-display-preferences')[0]
+    const trigger = find(preferences, n => n.getAttribute('class') === 'public-display-trigger')[0]
+    dispatch(app.container, trigger, 'click')
+    await until(() => trigger.getAttribute('aria-expanded') === 'true', 'display preferences open')
+    const language = label => find(preferences, n => n.tagName === 'BUTTON' && n.textContent.startsWith(label))[0]
+    assert.equal(language('Tiếng Việt').getAttribute('aria-pressed'), 'true')
+    dispatch(app.container, language('English'), 'click')
     await until(() => find(app.container, n => n.tagName === 'A' && n.textContent === 'Find a room').length > 0, 'English header')
     assert.equal(byName(app.container, 'phone'), phone)
     assert.equal(phone.value, '0912345678')
     assert.equal(store.get('rooms.lang'), 'en')
-    const english = find(app.container, n => n.tagName === 'BUTTON' && n.textContent === 'English')[0]
-    assert.ok(english, 'header shows current English language')
-    dispatch(app.container, english, 'click')
-    await until(() => store.get('rooms.lang') === 'vi', 'Vietnamese restored in one click')
+    assert.equal(language('English').getAttribute('aria-pressed'), 'true')
+    dispatch(app.container, language('Tiếng Việt'), 'click')
+    await until(() => store.get('rooms.lang') === 'vi', 'Vietnamese restored')
     assert.equal(calls.filter(c => c.method === 'PATCH').length, 0)
   } finally {
     await app.stop()
@@ -212,16 +215,19 @@ test('LOC-03, UI-12, FE-EX-09: public header changes without losing typed login 
 
 test('LOC-03, KIT-16: guest and tenant headers show the current language and switch it in one click', async () => {
   const { MemoryRouter } = createRequire(import.meta.url)('react-router')
+  const { QueryClient, QueryClientProvider } = createRequire(import.meta.url)('@tanstack/react-query')
   const { AuthContext } = mod('app/auth-context.ts')
   const { I18nProvider } = mod('shared/i18n/index.ts')
   const { GuestLayout } = mod('layouts/GuestLayout.tsx')
   const { TenantLayout } = mod('layouts/TenantLayout.tsx')
+  fakeFetch([{ prefix: '/me/notifications', handler: () => ok([], { page: 1, limit: 10, total: 0, unreadCount: 0 }) }])
   for (const [Layout, role] of [[GuestLayout, 'GUEST'], [TenantLayout, 'TENANT']]) {
     store.set('rooms.lang', 'vi')
     const session = { status: 'ready', user: { ...guest, role }, logout: async () => {} }
-    const app = await mount(React.createElement(I18nProvider, null,
-      React.createElement(AuthContext.Provider, { value: session },
-        React.createElement(MemoryRouter, null, React.createElement(Layout)))))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
+    const app = await mount(React.createElement(QueryClientProvider, { client },
+      React.createElement(I18nProvider, null, React.createElement(AuthContext.Provider, { value: session },
+        React.createElement(MemoryRouter, null, React.createElement(Layout))))))
     try {
       const controls = () => find(app.container, n => n.tagName === 'BUTTON' && ['Tiếng Việt', 'English'].includes(n.textContent))
       assert.deepEqual(controls().map(n => n.textContent), ['Tiếng Việt'])
@@ -230,7 +236,7 @@ test('LOC-03, KIT-16: guest and tenant headers show the current language and swi
       assert.equal(controls().length, 1)
       dispatch(app.container, controls()[0], 'click')
       await until(() => controls()[0]?.textContent === 'Tiếng Việt', 'Vietnamese header')
-    } finally { await app.stop() }
+    } finally { await app.stop(); client.clear() }
   }
 })
 

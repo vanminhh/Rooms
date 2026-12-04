@@ -18,7 +18,7 @@
   }
   .rooms-theme[data-rooms-ui] .layout-site,
   .rooms-theme[data-rooms-ui].layout-site { --page-gutter: clamp(24px, 3.75vw, 96px); }
-  .rooms-theme[data-rooms-ui] :is(.layout-public-home,.layout-public-room,.layout-public-reference) > .rooms-header { padding-inline: var(--page-gutter); }
+  .rooms-theme[data-rooms-ui] .rooms-header--wide { padding-inline: var(--page-gutter); }
   .rooms-theme[data-rooms-ui][data-functional] {
     --ui-family: Manrope, Inter, Arial, sans-serif;
     --ui-heading: Taviraj, Georgia, serif;
@@ -96,10 +96,10 @@
   .rooms-theme[data-rooms-ui] .workspace-search { border-color: var(--ui-border); background: var(--ui-soft); }
   .rooms-theme[data-rooms-ui] .tenant-page-head { padding-bottom: 20px; border-color: var(--ui-border); }
   .rooms-theme[data-rooms-ui] .tenant-panel-head { padding-bottom: 12px; border-bottom: 1px solid var(--ui-border); }
-  .rooms-theme[data-rooms-ui]:is(.layout-tenant,.layout-guest) > .rooms-header { min-height: 88px; }
-  .rooms-theme[data-rooms-ui]:is(.layout-tenant,.layout-guest) .rooms-brand-mark { width: 46px; }
-  .rooms-theme[data-rooms-ui]:is(.layout-tenant,.layout-guest) .rooms-brand-wordmark strong { font-size: 28px; font-weight: 600; letter-spacing: .015em; }
-  .rooms-theme[data-rooms-ui]:is(.layout-tenant,.layout-guest) .rooms-brand-wordmark small { font-size: 10px; }
+  .rooms-theme[data-rooms-ui].layout-tenant > .rooms-header { min-height: 88px; }
+  .rooms-theme[data-rooms-ui].layout-tenant .rooms-brand-mark { width: 46px; }
+  .rooms-theme[data-rooms-ui].layout-tenant .rooms-brand-wordmark strong { font-size: 28px; font-weight: 600; letter-spacing: .015em; }
+  .rooms-theme[data-rooms-ui].layout-tenant .rooms-brand-wordmark small { font-size: 10px; }
   .rooms-theme[data-rooms-ui] .workspace-rail .rooms-brand-wordmark strong { font-size: 26px; }
   .rooms-theme[data-rooms-ui] .rooms-language-toggle { color: var(--rooms-text); font-weight: 600; }
   .rooms-theme[data-rooms-ui] :is(.public-header,.workspace-header) :is(
@@ -161,10 +161,10 @@
   .rooms-theme[data-rooms-ui][data-functional] { --ui-page: 28px; --ui-group-gap: 16px; --ui-section-gap: 24px; }
   .rooms-theme[data-rooms-ui] .layout-main :is(.rooms-elevated-card,.dashboard-card,.tenant-panel,.invoices-card,.contracts-card) { padding: 18px; }
   .rooms-theme[data-rooms-ui] .layout-main :is(.contract-table,.invoices-lines,.report-monthly-totals,.accounts-table) :is(th,td) { padding: 12px; }
-  .rooms-theme[data-rooms-ui]:is(.layout-tenant,.layout-guest) > .rooms-header { min-height: 72px; }
-  .rooms-theme[data-rooms-ui]:is(.layout-tenant,.layout-guest) .rooms-brand-mark { width: 32px; }
-  .rooms-theme[data-rooms-ui]:is(.layout-tenant,.layout-guest) .rooms-brand-wordmark strong { font-size: 20px; }
-  .rooms-theme[data-rooms-ui]:is(.layout-tenant,.layout-guest) .rooms-brand-wordmark small { font-size: 8px; }
+  .rooms-theme[data-rooms-ui].layout-tenant > .rooms-header { min-height: 72px; }
+  .rooms-theme[data-rooms-ui].layout-tenant .rooms-brand-mark { width: 32px; }
+  .rooms-theme[data-rooms-ui].layout-tenant .rooms-brand-wordmark strong { font-size: 20px; }
+  .rooms-theme[data-rooms-ui].layout-tenant .rooms-brand-wordmark small { font-size: 8px; }
   .rooms-theme[data-rooms-ui] .workspace-rail .rooms-brand-wordmark strong { font-size: 21px; }
 }
 

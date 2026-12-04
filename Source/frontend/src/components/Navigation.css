@@ -567,26 +567,26 @@
 }
 
 
-/* The public landing page follows the proportions of public-home_01. */
-:is(.layout-public-home, .layout-public-room, .layout-public-reference) .public-header .rooms-brand { gap: clamp(10px, 1.2vw, 30px); }
-:is(.layout-public-home, .layout-public-room, .layout-public-reference) .public-header .rooms-brand-mark { width: clamp(36px, 3.1vw, 80px); }
-:is(.layout-public-home, .layout-public-room, .layout-public-reference) .public-header .rooms-brand-wordmark strong {
+/* UI-21 / KIT-16: the public site and guest portal share header proportions. */
+.public-header.rooms-header--wide .rooms-brand { gap: clamp(10px, 1.2vw, 30px); }
+.public-header.rooms-header--wide .rooms-brand-mark { width: clamp(36px, 3.1vw, 80px); }
+.public-header.rooms-header--wide .rooms-brand-wordmark strong {
   font-size: clamp(21px, 1.65vw, 42px); font-weight: 600; letter-spacing: .015em;
 }
-:is(.layout-public-home, .layout-public-room, .layout-public-reference) .public-header .rooms-brand-wordmark small { font-size: clamp(9px, .85vw, 22px); letter-spacing: .065em; }
-:is(.layout-public-home, .layout-public-room, .layout-public-reference) .rooms-header-cta {
+.public-header.rooms-header--wide .rooms-brand-wordmark small { font-size: clamp(9px, .85vw, 22px); letter-spacing: .065em; }
+.rooms-header--wide .rooms-header-cta {
   padding-inline: clamp(15px, 1.3vw, 34px);
   border-radius: 4px;
   background: var(--rooms-text);
   color: var(--rooms-paper);
   font: 600 clamp(14px, .98vw, 25px)/1.35 Inter, Arial, sans-serif;
 }
-:is(.layout-public-home, .layout-public-room, .layout-public-reference) .rooms-account-menu-toggle {
+.rooms-header--wide .rooms-account-menu-toggle {
   gap: clamp(5px, .4vw, 10px);
   padding-inline: 0;
   font: 600 clamp(14px, .92vw, 24px)/1.35 Inter, Arial, sans-serif;
 }
-:is(.layout-public-home, .layout-public-room, .layout-public-reference) .rooms-account-menu-icon {
+.rooms-header--wide .rooms-account-menu-icon {
   width: clamp(32px, 2.5vw, 64px);
   height: clamp(32px, 2.5vw, 64px);
   padding: .36em;
@@ -594,36 +594,39 @@
   background: color-mix(in srgb, var(--rooms-ink) 38%, var(--rooms-paper));
 }
 @media (min-width: 1121px) {
-  .rooms-theme :is(.layout-public-home, .layout-public-room, .layout-public-reference) > .public-header {
+  .rooms-theme .public-header.rooms-header--wide {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     align-items: center;
     column-gap: clamp(14px, 1.55vw, 40px);
     min-height: clamp(76px, 6.25vw, 160px);
-    padding: 10px 3.75vw;
+    padding-block: 10px;
   }
-  :is(.layout-public-home, .layout-public-room, .layout-public-reference) .public-header .rooms-header-panel { display: contents; }
-  :is(.layout-public-home, .layout-public-room, .layout-public-reference) .public-header .rooms-nav {
+  .public-header.rooms-header--wide .rooms-header-panel { display: contents; }
+  .public-header.rooms-header--wide .rooms-nav {
     display: flex;
     align-items: center;
     justify-self: center;
     gap: clamp(18px, 3.75vw, 96px);
   }
-  .rooms-theme :is(.layout-public-home, .layout-public-room, .layout-public-reference) .public-header .rooms-nav :is(a, button) {
+  .rooms-theme .public-header.rooms-header--wide .rooms-nav :is(a, button) {
     font: 500 clamp(14px, 1.15vw, 30px)/1.4 Inter, Arial, sans-serif;
   }
-  :is(.layout-public-home, .layout-public-room, .layout-public-reference) .rooms-header-cta { min-height: clamp(44px, 2.5vw, 64px); }
-  html:has(:is(.layout-public-home, .layout-public-room, .layout-public-reference) > .rooms-header) { scroll-padding-top: calc(clamp(76px, 6.25vw, 160px) + 8px); }
+  .rooms-header--wide .rooms-header-cta { min-height: clamp(44px, 2.5vw, 64px); }
+  html:has(.rooms-header.rooms-header--wide) { scroll-padding-top: calc(clamp(76px, 6.25vw, 160px) + 8px); }
+}
+@media (max-width: 700px) {
+  .rooms-header--wide .rooms-account-menu-label { display: none; }
 }
 @media (max-width: 560px) {
-  .rooms-theme :is(.layout-public-home, .layout-public-room, .layout-public-reference) > .public-header { min-height: 68px; gap: 8px; }
-  :is(.layout-public-home, .layout-public-room, .layout-public-reference) .public-header .rooms-brand { gap: 8px; }
-  :is(.layout-public-home, .layout-public-room, .layout-public-reference) .rooms-header-account { margin-inline-start: 0; }
+  .rooms-theme .public-header.rooms-header--wide { min-height: 68px; gap: 8px; }
+  .public-header.rooms-header--wide .rooms-brand { gap: 8px; }
+  .rooms-header--wide .rooms-header-account { margin-inline-start: 0; }
 }
 @media (max-width: 380px) {
-  :is(.layout-public-home, .layout-public-room, .layout-public-reference) .public-header .rooms-brand-mark { width: 29px; }
-  :is(.layout-public-home, .layout-public-room, .layout-public-reference) .public-header .rooms-brand-wordmark strong { font-size: 18px; }
-  :is(.layout-public-home, .layout-public-room, .layout-public-reference) .public-header .rooms-brand-wordmark small { font-size: 8px; }
+  .public-header.rooms-header--wide .rooms-brand-mark { width: 29px; }
+  .public-header.rooms-header--wide .rooms-brand-wordmark strong { font-size: 18px; }
+  .public-header.rooms-header--wide .rooms-brand-wordmark small { font-size: 8px; }
 }
 html:has(.rooms-header) { scroll-padding-top: 84px; }
 html:has(.workspace-header) { scroll-padding-top: 72px; }

@@ -20,6 +20,9 @@
 .layout-tenant .tenant-profile :is(.auth-account-submit, .auth-recovery-submit) { width: fit-content; max-width: 100%; }
 
 /* /toi is the shared appointment list for both tenant and guest accounts. */
+.layout-guest[data-rooms-ui] .own-viewings { gap: var(--ui-section-gap); }
+.layout-guest[data-rooms-ui] .own-viewings > .tenant-page-head { border-bottom: 1px solid var(--ui-border); }
+.layout-guest[data-rooms-ui] .own-viewings > .viewings-state { width: min(100%, 40rem); }
 .rooms-theme .own-viewings-group { display: grid; gap: 12px; }
 .rooms-theme .own-viewings .viewings-cards {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 23rem), 1fr));

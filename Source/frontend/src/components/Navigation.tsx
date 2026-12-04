@@ -33,11 +33,13 @@ type RoomsHeaderProps = {
   menuLabel?: string
   mainNavLabel?: string
   exploreLabel?: string
+  /** Use the public site's header proportions. */
+  wide?: boolean
   /** A workspace uses section links in a rail, with utilities always visible above the content. */
   workspace?: { icons: Record<string, ReactNode>; search: ReactNode }
 }
 
-export function RoomsHeader({ links, currentPath, supplementalLinks = [], accountHref, action, account, homeHref = '/', logoSrc, workspace,
+export function RoomsHeader({ links, currentPath, supplementalLinks = [], accountHref, action, account, homeHref = '/', logoSrc, workspace, wide = false,
   homeLabel = 'Rooms — Trang chủ', closeLabel = 'Đóng', menuLabel = 'Menu', mainNavLabel = 'Điều hướng chính', exploreLabel = 'Khám phá', // i18n-allow: Vietnamese kit defaults preserve existing callers.
 }: RoomsHeaderProps) {
   const [open, setOpen] = useState(false)
@@ -97,7 +99,7 @@ export function RoomsHeader({ links, currentPath, supplementalLinks = [], accoun
     <div className="workspace-tools" onClick={closeMenu}>{workspace.search}{action}</div>
   </header>
 
-  return <header ref={header} className="rooms-header public-header" onKeyDown={event => {
+  return <header ref={header} className={`rooms-header public-header${wide ? ' rooms-header--wide' : ''}`} onKeyDown={event => {
     if (event.key === 'Escape' && openGroup !== null) {
       header.current?.querySelector<HTMLButtonElement>(`[data-group="${CSS.escape(openGroup)}"]`)?.focus()
       setOpenGroup(null)
