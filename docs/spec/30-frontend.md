@@ -4,7 +4,7 @@ App: `Source/frontend` (React 19 + Vite + TS). Every page is built from the offi
 
 ## Apps and layouts
 
-Owner decision UI-21 / UI-25, 03/12/2026. The public header CTA reads "Tư vấn ngay" / "Get advice" and opens `/lien-he#tu-van`, the advice form on the dedicated contact page. Header hover, press, current-location and expanded-menu feedback changes text color. Current section links use the URL fragment. Multiple navigation links to the same page mark one item as current.
+Owner decision UI-21 / UI-25, updated 04/12/2026. The public header CTA reads "Tư vấn ngay" / "Get advice" and opens `/timphong#dat-lich`, the "Đăng ký xem phòng nhanh" section above the homepage footer. The CTA has the same typography and dimensions across public pages. Header hover, press, current-location and expanded-menu feedback changes text color. Current section links use the URL fragment. Multiple navigation links to the same page mark one item as current.
 
 Owner decision UI-21, 01/12/2026. Apply the current `/timphong` visual rules across public/authentication, guest, tenant and staff screens. The entry route `/` keeps its existing visual treatment. Each active layout opts into the common kit styles. Role-specific navigation, access guards, booking, payment and other workflow behavior follow their module specifications. Printed contract documents use their established print layout.
 
@@ -129,7 +129,7 @@ Viewing availability (VIEW-21): `/phong/:id` uses `/public/rooms/:id/viewing-tim
 
 ## UI-25 - Dedicated contact page (owner 03/12/2026)
 
-- `/lien-he` is a public page under the existing public header/footer and visual theme. The header and footer Contact links open this route. The Get advice CTA opens `/lien-he#tu-van`. Existing footer fragment links remain usable.
+- `/lien-he` is a public page under the existing public header/footer and visual theme. The header and footer Contact links open this route. Its own advice form is at `/lien-he#tu-van`. The public header CTA follows UI-21.
 - Follow the supplied reference: an introduction and resident-support badge, four support-topic cards, then a two-column section with the advice form on the left and email, three actual building addresses and Google Maps on the right. Stack these sections on smaller screens.
 - Owner confirmed all four topics use the existing Rooms public contact phone from `/public/contact`. Keep its loading/error/retry states. No separate department hotlines, offices, 24/7 staffing or response-time promise is invented.
 - The simple advice form follows the homepage quick enquiry's email handoff. Full name and Vietnamese mobile phone are required. Email, support topic (rental advice, technical support, contracts/invoices, feedback) and message compose a draft addressed to Roomsviet@gmail.com. Email/message may be blank. The customer reviews and sends the draft in their email application; do not show a server-delivery success acknowledgement or create a viewing/service request.

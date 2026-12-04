@@ -233,3 +233,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - For a Windows baseline run, extract the commit under a writable path without `#` and copy installed dependencies. The sandbox denied a junction, and Vite could not resolve test files under the default sandbox temp path [ACC-12, 04/12/2026].
 - The fake DOM does not mirror the `name` attribute onto a select element, so react-hook-form ignores its change event. Set `select.name` from the attribute in the test helper before dispatching (ACC-15, 04/12/2026).
 - Add an import only after a line that ends an import statement. A regex placed the new import inside a multi-line import in `auth.dto.ts` and broke compilation (ACC-15, 04/12/2026).
+- Check all emitted CSS assets and keep each matching rule when checking responsive styles. The navigation stylesheet is split from the main bundle, and desktop and default rules can share a selector (UI-21, KIT-16, 04/12/2026).

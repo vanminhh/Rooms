@@ -94,14 +94,16 @@ test('UI-40/UI-01: "Khu vực" navigates to /#khu-vuc and then scrolls the secti
   assert.deepEqual(scrolls, [{ behavior: 'smooth', block: 'start' }])
 })
 
-test('UI-40/UI-01: "Liên hệ" waits for the footer to render after navigating from another page', t => {
+test('UI-40/UI-21: "Tư vấn ngay" navigates home and waits for the quick viewing enquiry section', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const { scrolls, lookups } = setup({ appearAfter: 3 })
-  click('/#lien-he', [])
+  const navigated = []
+  click('/timphong#dat-lich', navigated)
+  assert.deepEqual(navigated, ['/timphong#dat-lich'])
   tickSteps(t, 3)
   assert.equal(scrolls.length, 0)
   t.mock.timers.tick(50)
-  assert.deepEqual(lookups, ['lien-he', 'lien-he', 'lien-he', 'lien-he'])
+  assert.deepEqual(lookups, ['dat-lich', 'dat-lich', 'dat-lich', 'dat-lich'])
   assert.equal(scrolls.length, 1)
 })
 

@@ -1,5 +1,12 @@
 # Phase UI · Tiến độ
 
+## 04/12/2026 · Nút Tư vấn ngay trong header (UI-21, KIT-16)
+
+- `PublicLayout.tsx` đưa nút Tư vấn ngay trên các trang công khai đến mục Đăng ký xem phòng nhanh phía trên footer tại `/timphong#dat-lich`. `functional.css` cho nút trên danh sách phòng dùng cỡ chữ, chiều cao và khoảng đệm của header công khai.
+- Lint và build frontend đạt. Build 1.449 module trong 13,26 giây, có cảnh báo kích thước gói trên 500 kB. Các ca về header, liên hệ, cuộn đến mục và biểu mẫu nhanh đạt 26/26. CSS sau build có quy tắc kích thước dùng chung.
+- Kiểm trực quan ở cùng chiều rộng cửa sổ qua `/phong`, `/timphong`, `/khu-vuc`, `/dich-vu` và `/lien-he`. Bấm Tư vấn ngay để đối chiếu điểm cuộn đến biểu mẫu.
+- Commit gợi ý `fix(ui): open quick viewing from the shared consultation button (UI-21, KIT-16)`.
+
 ## 01/12/2026 · Bảy mục người thuê (UI-02/03/07, KIT-16, LOC-01)
 
 - Tổng quan đặt hợp đồng và hóa đơn cần trả ở đầu trang. Thông báo chưa đọc và yêu cầu đang mở là hai thẻ dẫn đến danh sách tương ứng. Điện nước hiển thị theo hợp đồng đang chọn. Trang phân biệt hợp đồng hiện tại và hợp đồng lịch sử khi đổi phòng.

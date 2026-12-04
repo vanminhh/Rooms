@@ -37,7 +37,7 @@
   .rooms-theme[data-functional] .rooms-section-description { margin-top: 8px; font-size: .875rem; line-height: 1.375rem; }
   .rooms-theme[data-functional] .rooms-eyebrow { font-size: .8125rem; font-weight: 500; letter-spacing: normal; text-transform: none; }
   /* The floating chat owns the dimensions of its toolbar, composer and launcher. */
-  .rooms-theme[data-functional] :is(.rooms-button,.rooms-filter-chip,.rooms-header-cta):not(:where(.chat-widget *)) {
+  .rooms-theme[data-functional] :is(.rooms-button,.rooms-filter-chip):not(:where(.chat-widget *)) {
     min-height: 44px; padding: 8px 16px; gap: 8px;
     font-family: var(--ui-family); font-size: .875rem; line-height: 1.25rem; font-weight: 600; letter-spacing: normal;
   }
@@ -77,7 +77,7 @@
   .rooms-theme[data-functional] :is(.invoices-num,.pricing-tiers td:not(:first-child),.pricing-tiers th:not(:first-child)) {
     text-align: right; font-variant-numeric: tabular-nums;
   }
-  .rooms-theme[data-functional] :is(.workspace-nav a,.workspace-tabs a,.rooms-header-panel a) {
+  .rooms-theme[data-functional] :is(.workspace-nav a,.workspace-tabs a,.rooms-header-panel a):not(:where(.rooms-header-cta)) {
     font-family: var(--ui-family); font-size: .875rem; letter-spacing: normal;
   }
 }

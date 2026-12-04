@@ -95,13 +95,17 @@ test('UI-25/UI-03: unavailable public contact keeps the email form usable and al
   } finally { await app.stop() }
 })
 
-test('UI-25/UI-21: public header opens the dedicated contact route and its consultation section', async () => {
-  const app = await mountContractPage(PublicLayout, { path: '/lien-he', language: 'en', rules: contactRules })
+test('UI-25/UI-21: Contact opens the contact page and Get advice opens the homepage quick viewing enquiry', async () => {
+  const app = await mountContractPage(PublicLayout, { path: '/lien-he', routePath: '*', language: 'en', rules: contactRules })
   try {
     const header = find(app.container, node => node.tagName === 'HEADER')[0]
     const contact = linksTo(header, '/lien-he')[0]
     assert.ok(contact)
     assert.equal(contact.getAttribute('aria-current'), 'page')
-    assert.equal(linksTo(header, '/lien-he#tu-van')[0]?.textContent, 'Get advice')
+    const advice = () => linksTo(header, '/timphong#dat-lich')[0]
+    assert.equal(advice()?.textContent, 'Get advice')
+    assert.equal(advice().getAttribute('aria-current'), null)
+    await app.router.navigate('/timphong#dat-lich')
+    await until(() => advice()?.getAttribute('aria-current') === 'location', 'quick viewing section marked current')
   } finally { await app.stop() }
 })

@@ -16,6 +16,9 @@ import { useI18n } from '../shared/i18n'
 import { handleInternalLinkClick } from './internal-links'
 import './layouts.css'
 
+const quickViewingHash = '#dat-lich'
+const quickViewingHref = `/timphong${quickViewingHash}`
+
 export function PublicLayout() {
   const { status, user } = useAuth()
   const navigate = useNavigate()
@@ -64,8 +67,8 @@ export function PublicLayout() {
       homeHref="/timphong"
       currentPath={isContact ? '/lien-he' : (isRoomDetail && !hash ? '/phong' : pathname) + hash}
       links={links}
-      action={showcaseHeader && <a className="rooms-header-cta" href="/lien-he#tu-van"
-        aria-current={isContact && hash === '#tu-van' ? 'location' : undefined}>{t('home.header.consult')}</a>}
+      action={showcaseHeader && <a className="rooms-header-cta" href={quickViewingHref}
+        aria-current={isPublicHome && hash === quickViewingHash ? 'location' : undefined}>{t('home.header.consult')}</a>}
       account={<><DisplayPreferences />{status !== 'loading' && <AccountMenu label={t('nav.account')} showLabel={showcaseHeader}
         items={showcaseHeader ? [...accountItems, ...portalLinks] : accountItems} />}</>}
       logoSrc="/images/rooms-logo.webp"
@@ -81,7 +84,7 @@ export function PublicLayout() {
         phoneLabel: t('footer.home.phone'), emailLabel: t('footer.home.email'),
         bottomLinks: [
           { label: t('footer.home.process'), href: isPublicHome ? '#quy-trinh-thue' : '/timphong#quy-trinh-thue' },
-          { label: t('home.header.schedule'), href: isPublicHome ? '#dat-lich' : '/timphong#dat-lich' },
+          { label: t('home.header.schedule'), href: isPublicHome ? quickViewingHash : quickViewingHref },
         ],
       } : undefined}
       faq={{
