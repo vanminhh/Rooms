@@ -236,3 +236,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Check all emitted CSS assets and keep each matching rule when checking responsive styles. The navigation stylesheet is split from the main bundle, and desktop and default rules can share a selector (UI-21, KIT-16, 04/12/2026).
 - Language checks should open the public display preferences and provide a query client for the tenant notification bell. Older header fixtures expected a public single-click toggle and rendered the tenant layout without its provider (KIT-16, LOC-03, 04/12/2026).
 - Clear the query client after a standalone render and measure temporary browser fixtures in the same command. The query cache can hold the process open and the sandbox may discard its temp directory between commands (KIT-16, 04/12/2026).
+- When checking model-room navigation, assert the booking link inside the opened preview dialog. The model panel exposes a button (UI-21/23, 04/12/2026).

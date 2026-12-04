@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ReactElement } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -20,6 +20,7 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
   onReset: () => void
 }): ReactElement {
   const { lang, t } = useI18n()
+  const [expanded, setExpanded] = useState(false)
   const schema = useMemo(() => filterSchemaFor((key, params) => translate(key, params, lang)), [lang])
   const { control, register, handleSubmit, reset, trigger, setValue, formState: { errors } } = useForm<FilterFormValues>({
     resolver: zodResolver(schema),
@@ -30,6 +31,7 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
     ['area', t('rooms.filters.smallestArea')], ['-area', t('rooms.filters.largestArea')],
     ['newest', t('rooms.filters.newest')],
   ] as const
+  const keyword = useWatch({ control, name: 'q' })
   const district = useWatch({ control, name: 'district' })
 
   // Every URL change (apply, reset, page, "Bỏ lọc tòa") replaces the form; a bad URL value shows its message at once.
@@ -43,7 +45,24 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
   const scope = district ? locations.filter(item => item.district === district) : locations
   const wards = [...new Set(scope.flatMap(item => item.wards.map(ward => ward.ward)))]
 
-  return <form className="public-filters" noValidate onSubmit={handleSubmit(data => onChange({ ...values, ...data }))}>
+  const chips: { label: string; clear: Partial<PublicFilters> }[] = []
+  const add = (label: string, clear: Partial<PublicFilters>) => chips.push({ label, clear })
+  if (values.q) add(values.q, { q: '' })
+  if (values.district) add(values.district, { district: '', ward: '' })
+  if (values.ward) add(values.ward, { ward: '' })
+  const optionLabel = (code: string, options: PublicFiltersView['amenities'] = []) => {
+    const option = options.find(item => item.code === code)
+    return (lang === 'en' && option?.labelEn) || option?.label || code
+  }
+  if (values.roomType) add(optionLabel(values.roomType, catalog?.roomTypes), { roomType: '' })
+  for (const key of ['minPrice', 'maxPrice', 'minArea', 'maxArea', 'minOccupants', 'floor'] as const) {
+    if (values[key]) add(t(`rooms.filters.${key}`) + ' · ' + values[key], { [key]: '' })
+  }
+  for (const key of ['balcony', 'window', 'pets'] as const) {
+    if (values[key]) add(t(`rooms.filters.${key}`), { [key]: false })
+  }
+  for (const code of values.amenities) add(optionLabel(code, catalog?.amenities), { amenities: values.amenities.filter(item => item !== code) })
+  return <form className="public-filters" data-expanded={expanded || Object.keys(errors).length > 0} noValidate onSubmit={handleSubmit(data => { onChange({ ...values, ...data }); setExpanded(false) })}>
     <div className="catalog-primary-fields">
       <TextField type="search" label={t('rooms.filters.keyword')} placeholder={t('rooms.filters.keywordHint')}
         maxLength={160} error={errors.q?.message} {...register('q')} />
@@ -115,11 +134,13 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
         </fieldset>
       </div>
     </details>
+    {(keyword ?? '') !== (values.q ?? '') && !expanded && <div className="mobile-filter-toggle"><RoomsButton type="submit">{t('rooms.filters.apply')}</RoomsButton></div>}
     <div className="catalog-filter-toolbar">
+      <div className="mobile-filter-toggle"><RoomsButton variant="outline" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{t('rooms.filters.toggle')}</RoomsButton></div>
       <Controller control={control} name="sort" render={({ field }) => (
         <div className="catalog-sort">
           <label className="catalog-sort-label"><span className="rooms-field-label" id="room-sort-label">{t('rooms.filters.sort')}</span>
-          <select {...field} aria-labelledby="room-sort-label" className="rooms-field-input">
+          <select {...field} onChange={event => { field.onChange(event); if (window.matchMedia('(max-width: 700px)').matches && !expanded) void handleSubmit(data => onChange({ ...values, ...data }))() }} aria-labelledby="room-sort-label" className="rooms-field-input">
             {sortOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select></label>
           <div className="catalog-sort-options" role="group" aria-labelledby="room-sort-label">
@@ -133,5 +154,7 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
         <RoomsButton variant="outline" onClick={onReset}>{t('rooms.list.clear')}</RoomsButton>
       </div>
     </div>
+    {chips.length > 0 && <div className="mobile-filter-chips">{chips.map(({ label, clear }) =>
+      <button type="button" key={Object.keys(clear)[0] + label} aria-label={t('rooms.filters.remove', { label })} onClick={() => onChange({ ...values, ...clear })}>{label} ×</button>)}</div>}
   </form>
 }

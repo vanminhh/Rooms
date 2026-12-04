@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { BookingJumpBar } from '../../features/public/BookingJumpBar'
 import { RoomEquipment } from '../../features/public/RoomEquipment'
 import { useI18n } from '../../shared/i18n'
@@ -45,6 +45,13 @@ export function RoomDetailView({ room, statusBadge, estimatePanel, rateTable, co
   const { building } = room
   const [shareMessage, setShareMessage] = useState<DictKey | null>(null)
   const bookingCard = useRef<HTMLElement>(null)
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash === '#dat-lich-xem') {
+      bookingCard.current?.scrollIntoView({ block: 'start' })
+      bookingCard.current?.focus({ preventScroll: true })
+    }
+  }, [hash, room.id])
 
   async function copyCurrentLink() {
     if (navigator.clipboard?.writeText) {

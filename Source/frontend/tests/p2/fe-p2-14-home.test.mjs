@@ -79,21 +79,11 @@ const emptyRules = [
   { prefix: '/public/locations', method: 'GET', handler: () => ok([]) },
 ]
 
-test('UI-20/PUB-01: the photo caption counts vacancies in the first public room’s building only', async () => {
-  const app = await mountHome([
-    { prefix: '/public/locations', method: 'GET', handler: () => ok([location({ roomCount: 7 })]) },
-    { prefix: '/public/rooms?', method: 'GET', handler: call => {
-      const params = new URL(call.url, 'http://localhost').searchParams
-      if (params.get('limit') === '100') return ok([], { page: 1, limit: 100, total: 0 })
-      if (!params.has('buildingId')) return ok([room({ buildingId: 27, buildingName: 'Tòa Cầu Giấy' })], { page: 1, limit: 3, total: 7 })
-      assert.equal(params.get('buildingId'), '27')
-      return ok([room({ buildingId: 27 })], { page: 1, limit: 1, total: 3 })
-    } },
-  ])
+test('UI-20/PUB-01: the illustrative hero image carries only its illustration label', async () => {
+  const app = await mountHome([])
   try {
-    const caption = () => find(app.container, n => n.attributes.class === 'public-hero-availability')[0]?.textContent ?? ''
-    await until(() => caption().includes('Còn 3 phòng trống'), 'vacancies for this building')
-    assert.ok(caption().includes('Tòa Cầu Giấy'))
+    const label = find(app.container, n => n.attributes.class === 'hero-photo-label')[0]
+    assert.equal(label.textContent, 'Ảnh minh họa')
   } finally { await app.stop() }
 })
 
@@ -145,7 +135,7 @@ test('PUB-01/UI-21: show three public vacancies in API order, save a room, and b
   } finally { await app.stop() }
 })
 
-test('UI-20: hero totals rooms, districts and wards from /public/locations; filter uses approved labels', async () => {
+test('UI-20: hero summarizes vacancies by district from /public/locations; filter uses approved labels', async () => {
   const locations = [
     location({ district: 'Cầu Giấy', roomCount: 5, wards: [{ ward: 'Dịch Vọng', roomCount: 3 }] }),
     location({ district: 'Đống Đa', roomCount: 2, wards: [{ ward: 'Láng Hạ', roomCount: 1 }, { ward: 'Ô Chợ Dừa', roomCount: 1 }] }),
@@ -153,12 +143,9 @@ test('UI-20: hero totals rooms, districts and wards from /public/locations; filt
   const app = await mountHome([
     { prefix: '/public/locations', method: 'GET', handler: () => ok(locations) },
   ])
-  await until(() => app.container.textContent.includes('Còn 7 phòng trống'), 'hero totals')
+  await until(() => app.container.textContent.includes('7 phòng trống tại Cầu Giấy và Đống Đa'), 'hero totals')
   for (const needle of [
-    '7Phòng · Đang trống',
-    '2Quận · Đang có phòng cho thuê',
-    '3Phường · Đang có phòng cho thuê',
-    'Quận / Khu vực', 'Khoảng ngân sách', 'Loại phòng', 'Tình trạng', 'Lọc phòng trống', 'Ảnh minh họa',
+    'Quận / Khu vực', 'Khoảng ngân sách', 'Loại phòng', 'Lọc phòng trống', 'Ảnh minh họa',
   ]) assert.ok(app.container.textContent.includes(needle), `missing "${needle}"`)
   await app.stop()
 })
@@ -282,7 +269,7 @@ test('D-2/A-8: submitting "Từ 5.000.000 đ" navigates to /phong?minPrice=50000
   await app.stop()
 })
 
-test('PUB-01: home search offers public availability and submits the selected catalog room type by code', async () => {
+test('PUB-01: home search submits the selected catalog room type by code', async () => {
   const app = await mountHome([
     ...emptyRules,
     { prefix: '/public/filters', method: 'GET', handler: () => ok({ amenities: [], roomTypes: [{ code: 'STUDIO', label: 'Studio khép kín', labelEn: 'Studio' }] }) },
@@ -290,8 +277,7 @@ test('PUB-01: home search offers public availability and submits the selected ca
   await until(() => app.container.textContent.includes('Studio khép kín'), 'room type loaded')
   const form = searchForm(app.container)
   const selects = find(form, n => n.tagName === 'SELECT')
-  assert.deepEqual(selects.map(select => select.name), ['district', 'maxPrice', 'roomType', 'availability'])
-  assert.deepEqual(find(selects[3], n => n.tagName === 'OPTION').map(option => option.textContent), ['Phòng trống'])
+  assert.deepEqual(selects.map(select => select.name), ['district', 'maxPrice', 'roomType'])
   await searchAndSubmit(app, { maxPrice: '3000000', roomType: 'STUDIO' })
   await until(() => app.path() === '/phong?maxPrice=3000000&roomType=STUDIO', 'navigated with the type code and budget')
   await app.stop()
@@ -312,7 +298,6 @@ test('UI-20: hero contains the approved UI-02 strings', async () => {
   await until(() => searchForm(app.container), 'loaded')
   for (const needle of [
     'Phòng thuê tại Hà Nội', 'Một nơi ở', 'vừa vặn', 'giữa phố.',
-    'Khám phá phòng thuê mini tiện nghi', 'cho nhịp sống hiện đại.',
     'Trải nghiệm mô hình 3D', 'Tìm phòng trống',
   ]) assert.ok(app.container.textContent.includes(needle), `missing "${needle}"`)
   await app.stop()
@@ -340,14 +325,14 @@ test('UI-20/KIT-11: hero uses hero-building.webp, a meaningful alt and the visib
 // ======================================================================================
 // #15/#16 block strings + aria-label
 // ======================================================================================
-test('UI-21: hero jumps to the 3D section followed by today’s vacancies', async () => {
+test('UI-21: vacancies precede the linked 3D section', async () => {
   const app = await mountHome(emptyRules)
   try {
     const model = find(app.container, n => n.getAttribute('id') === 'mo-hinh-3d')[0]
     const vacancies = vacancySection(app.container)
     const sections = find(app.container, n => n.tagName === 'SECTION')
     assert.ok(model && vacancies)
-    assert.ok(sections.indexOf(model) < sections.indexOf(vacancies))
+    assert.ok(sections.indexOf(vacancies) < sections.indexOf(model))
     const heroLink = find(app.container, n => n.tagName === 'A' && n.textContent.includes('Trải nghiệm mô hình 3D'))[0]
     assert.equal(new URL(heroLink.getAttribute('href'), 'http://localhost/timphong').hash, '#mo-hinh-3d')
     assert.match(vacancies.textContent, /Danh sách phòng trống hôm nay/)
@@ -366,6 +351,7 @@ test('PUB-02/UI-21: matching room codes in two 3D buildings open their own publi
   }))
   const app = await mountHome([
     ...emptyRules, publicRoomList(rooms),
+    ...rooms.map((room, i) => ({ prefix: "/public/rooms/" + room.id, handler: () => ok({ ...room, images: [], furniture: [], deposit: room.price, building: { ...buildings[i], amenities: [] } }) })),
     ...buildings.map((building, i) => ({
       prefix: '/public/buildings/' + building.id,
       handler: () => ok({ ...building, amenities: [], rooms: [rooms[i]] }),
@@ -373,7 +359,7 @@ test('PUB-02/UI-21: matching room codes in two 3D buildings open their own publi
   ])
   try {
     const model = find(app.container, n => n.getAttribute('id') === 'mo-hinh-3d')[0]
-    const roomLink = id => find(model, n => n.tagName === 'A' && n.getAttribute('href') === '/phong/' + id)[0]
+    const roomLink = id => find(app.container, n => n.tagName === 'A' && n.getAttribute('href') === '/phong/' + id + '#dat-lich-xem')[0]
     for (const [i, building] of buildings.entries()) {
       if (i > 0) {
         const picker = find(model, n => n.tagName === 'SELECT')[0]
@@ -494,8 +480,8 @@ test('D-4: all required home-page strings are present and no leftover placeholde
   const text = app.container.textContent
   const required = [
     'Phòng thuê tại Hà Nội', 'Một nơi ở', 'vừa vặn', 'giữa phố.',
-    'Khám phá phòng thuê mini tiện nghi', 'Trải nghiệm mô hình 3D',
-    'cho nhịp sống hiện đại.', 'Tìm phòng trống', 'Danh sách phòng trống hôm nay',
+    'Trải nghiệm mô hình 3D',
+    'Tìm phòng trống', 'Danh sách phòng trống hôm nay',
     'Khu vực tòa nhà tiêu biểu', 'Xem tất cả tòa nhà trên bản đồ', '5 phòng trống',
     'Vì sao chọn ROOMS?', 'Quy trình thuê phòng 3 bước', 'Trải nghiệm sống an tĩnh giữa phố',
   ]

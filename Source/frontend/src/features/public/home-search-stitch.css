@@ -1,6 +1,6 @@
 .public-search .home-room-search {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: end;
   gap: clamp(14px, 1.31vw, 34px);
   padding: clamp(20px, 1.9vw, 49px);
@@ -91,7 +91,7 @@
   }
 
   .home-room-search .rooms-button {
-    grid-column: 1 / -1;
+    grid-column: auto;
   }
 }
 

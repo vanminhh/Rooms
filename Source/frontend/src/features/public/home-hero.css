@@ -86,3 +86,7 @@
   .home-hero-actions :is(a, button) { width: 100%; }
   .public-hero-availability { gap: 8px; inset-inline: 4%; padding-inline: 12px; }
 }
+
+.public-hero-visual .hero-photo-label { position: absolute; top: 12px; left: 12px; }
+
+.hero-photo-label .rooms-illustration-label { position: static; max-width: none; }

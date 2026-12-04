@@ -91,3 +91,13 @@
 .room-catalog .catalog-price small { color: var(--rooms-text); }
 .room-catalog .catalog-address, .catalog-facts { color: var(--rooms-text); }
 .catalog-card-footer > span:last-child { color: #f7f5ef; background: #e8412c; padding: 6px 12px; border-radius: var(--rooms-radius-button); text-decoration: none; }
+
+.mobile-filter-toggle, .mobile-filter-chips { display: none; }
+@media (max-width: 700px) {
+  .room-catalog .public-filters[data-expanded=false] :is(.catalog-primary-fields > :not(:first-child), .catalog-advanced, .public-filter-actions) { display: none; }
+  .mobile-filter-toggle { display: block; }
+  .catalog-filter-toolbar .catalog-sort { width: auto; flex: 1; }
+  .catalog-filter-toolbar .catalog-sort-label { flex-wrap: wrap; }
+  .mobile-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mobile-filter-chips button { max-width: 100%; overflow-wrap: anywhere; padding: 6px 10px; color: var(--rooms-text); background: var(--rooms-paper); border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-chip); }
+}

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { IllustrationLabel, RoomSearch } from '../../components'
 import type { RoomSearchValues } from '../../components'
-import { getPublicFilters, listPublicLocations, listPublicRooms, publicQueryKeys } from '../../features/public/api'
+import { getPublicFilters, listPublicLocations, publicQueryKeys } from '../../features/public/api'
 import { HomeBuildingAreas } from '../../features/public/HomeBuildingAreas'
 import { HomeModelExplorer } from '../../features/public/HomeModelExplorer'
 import { HomeResidentStories } from '../../features/public/HomeResidentStories'
@@ -53,21 +53,13 @@ export function PublicHomePage() {
   const deleted = (useLocation().state as { notice?: string } | null)?.notice === 'account-deleted'
   const budgets = [2_000_000, 3_000_000, 4_000_000, 5_000_000].map(value => ({ value: String(value), label: t('home.budget.upTo', { amount: formatMoney(value) }) }))
   budgets.push({ value: '5000000+', label: t('home.budget.from', { amount: formatMoney(5_000_000) }) })
-  const firstPage = { page: 1, limit: 3 }
-  const listings = useQuery({ queryKey: [...publicQueryKeys.rooms(firstPage), lang], queryFn: () => listPublicRooms(firstPage) })
   const locations = useQuery({ queryKey: [...publicQueryKeys.locations, lang], queryFn: listPublicLocations })
   const catalog = useQuery({ queryKey: [...publicQueryKeys.filters, lang], queryFn: getPublicFilters })
   const availableRoomCount = locations.data?.reduce((sum, item) => sum + item.roomCount, 0)
-  const districtCount = locations.data?.length
-  const wardCount = locations.data?.reduce((sum, item) => sum + item.wards.length, 0)
-  const spotlight = listings.data?.data[0]
-  const spotlightFilter = { buildingId: spotlight?.buildingId, limit: 1 }
-  const vacancies = useQuery({
-    queryKey: [...publicQueryKeys.rooms(spotlightFilter), lang],
-    queryFn: () => listPublicRooms(spotlightFilter),
-    enabled: !!spotlight,
-  })
-  const statValue = (value: number | undefined) => locations.isError ? '—' : value ?? '…'
+  const districts = locations.data?.filter(item => item.roomCount > 0).map(item => item.district) ?? []
+  const summary = availableRoomCount === undefined ? t('home.hero.network')
+    : districts.length ? t('home.hero.inventory', { count: availableRoomCount, districts: new Intl.ListFormat(lang).format(districts) })
+    : t('home.hero.available', { count: availableRoomCount })
   return <>
     {deleted && <p className="auth-notice auth-home-notice" role="status">{t('auth.delete.done')}</p>}
     <div className="home-intro-band">
@@ -75,7 +67,7 @@ export function PublicHomePage() {
         <div className="public-hero-copy">
           <p className="rooms-eyebrow">{t('home.hero.styleLabel')}</p>
           <h1 id="public-home-title">{t('home.hero.leading')}<span><em>{t('home.hero.highlight')}</em>{t('home.hero.trailing')}</span></h1>
-          <p className="public-hero-intro">{t('home.hero.intro')}</p>
+          <p className="public-hero-intro">{summary}</p>
           <div className="home-hero-actions">
             <Link className="public-hero-link" to="/phong">{t('home.findVacant')} <span aria-hidden="true">→</span></Link>
             <a className="home-hero-model" href="#mo-hinh-3d">
@@ -84,23 +76,11 @@ export function PublicHomePage() {
               </svg>{t('home.hero.model')}
             </a>
           </div>
-          <dl className="public-hero-stats" aria-label={t('home.stats.label')}>
-            <div><dt>{statValue(availableRoomCount)}</dt><dd>{t('home.stats.rooms')}</dd></div>
-            <div><dt>{statValue(districtCount)}</dt><dd>{t('home.stats.districts')}</dd></div>
-            <div><dt>{statValue(wardCount)}</dt><dd>{t('home.stats.wards')}</dd></div>
-          </dl>
+
         </div>
         <div className="public-hero-visual">
           <img className="public-hero-image" src="/images/hero-building.webp" alt={t('home.hero.imageAlt')} />
-          <div className="public-hero-availability" aria-live="polite">
-            <span className="home-availability-dot" aria-hidden="true" />
-            <p><strong>{spotlight?.buildingName ?? t('home.hero.network')}</strong><small>
-              {spotlight
-                ? (vacancies.data ? t('home.hero.available', { count: vacancies.data.meta.total }) : t('room.name', { code: spotlight.code }))
-                : (availableRoomCount === undefined ? t('home.hero.updating') : t('home.hero.available', { count: availableRoomCount }))}
-            </small></p>
-            <IllustrationLabel>{t('home.illustration')}</IllustrationLabel>
-          </div>
+          <div className="hero-photo-label"><IllustrationLabel>{t('home.illustration')}</IllustrationLabel></div>
         </div>
       </section>
 
@@ -112,8 +92,6 @@ export function PublicHomePage() {
             roomTypes: catalog.data?.roomTypes.map(item => ({ value: item.code, label: lang === 'en' ? item.labelEn || item.label : item.label })) ?? [],
             roomTypeLabel: t('home.search.roomType'),
             allRoomTypesLabel: catalog.isPending ? t('rooms.filters.loading') : t('home.search.allRoomTypes'),
-            availabilityLabel: t('home.search.availability'),
-            vacantLabel: t('home.search.vacant'),
             typesDisabled: !catalog.data,
           }}
           onSearch={values => navigate({ pathname: '/phong', search: roomsSearch(values) })} />
@@ -122,6 +100,7 @@ export function PublicHomePage() {
         </p>}
       </div>
     </div>
+    <HomeVacantRooms />
     <section className="public-home-reasons" aria-labelledby="public-reasons-title">
       <header className="public-home-reasons-intro">
         <span className="public-home-reasons-mark" aria-hidden="true">
@@ -141,7 +120,6 @@ export function PublicHomePage() {
     </section>
 
     <HomeModelExplorer />
-    <HomeVacantRooms />
     <HomeBuildingAreas locations={locations} />
 
     <section id="quy-trinh-thue" className="public-process" aria-labelledby="public-process-title">

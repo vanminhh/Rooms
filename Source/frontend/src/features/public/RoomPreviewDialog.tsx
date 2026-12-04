@@ -69,7 +69,7 @@ export function RoomPreviewDialog({ selection, onClose }: { selection: RoomPrevi
                 {catalog.data && room.building.amenities.length > 0 && <ul className="room-preview-tags">{room.building.amenities.map(code =>
                   <li key={code}>{labelOf(code, catalog.data.amenities, lang)}</li>)}</ul>}
                 <div className="room-preview-actions">
-                  <Link to={`/phong/${room.id}`} className="rooms-button rooms-button--primary" onClick={onClose}>{t('home.featured.viewing')}</Link>
+                  <Link to={`/phong/${room.id}#dat-lich-xem`} className="rooms-button rooms-button--primary" onClick={onClose}>{t('home.featured.viewing')}</Link>
                   <Link to={`/phong/${room.id}`} onClick={onClose}>{t('rooms.list.viewDetail')}</Link>
                 </div>
               </div>

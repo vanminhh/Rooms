@@ -538,3 +538,9 @@ Không có đề nghị sửa thêm bắt buộc từ lượt rà soát này.
 - Suggested commit: style(public): emphasise advertised room rent (KIT-09, UI-22, UI-23). Owner verifies and commits; no commit or push was made.
 
 - Final build exited 0: 1448 modules, 17.91 s; existing bundle-size advisory only. Final git diff --check exited 0.
+
+## 2026-12-04 — Public room discovery (FE-P2-14/15, UI-20..23)
+
+Homepage inventory is localized and derived from current districts. Vacancies follow search, the illustration is labelled, and the redundant availability selector is removed. The catalog collapses filters at 700px and supports removable selections. The room preview booking link opens the booking panel. Room photos and missing-photo cards were outside scope.
+
+Changed PublicHomePage, RoomSearch, RoomFilters, RoomPreviewDialog, RoomDetailView, page styles, VI/EN dictionaries and the homepage regression suite. Frontend lint/build exited 0. Focused homepage/catalog tests: 44 passed, 0 failed. Local browser preview timed out. Manual check: at 390px apply and remove a district, change sort, then open a room preview and follow each action.
