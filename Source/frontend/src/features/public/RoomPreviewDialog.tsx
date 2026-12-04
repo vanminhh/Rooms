@@ -11,7 +11,7 @@ import './room-preview-dialog.css'
 
 export type RoomPreviewSelection = { id?: number; code: string; building: string }
 
-export function RoomPreviewDialog({ selection, onClose }: { selection: RoomPreviewSelection; onClose(): void }) {
+export function RoomPreviewDialog({ selection, onClose, animateOpen }: { animateOpen?: boolean; selection: RoomPreviewSelection; onClose(): void }) {
   const { t, lang } = useI18n()
   const { formatMoney } = usePublicMoney()
   const [photoIndex, setPhotoIndex] = useState(0)
@@ -29,10 +29,13 @@ export function RoomPreviewDialog({ selection, onClose }: { selection: RoomPrevi
   const index = Math.min(photoIndex, Math.max(0, images.length - 1))
   const photo = images[index]
 
-  return <EditDialog title={`${t('room.name', { code: selection.code })} · ${selection.building}`} closeLabel={t('nav.close')} onClose={onClose}>
+  return <EditDialog animateOpen={animateOpen} animateDismiss={animateOpen !== undefined} title={`${t('room.name', { code: selection.code })} · ${selection.building}`} closeLabel={t('nav.close')} onClose={onClose}>
     <div className="room-preview">
       {unavailable ? <p role="status">{t('room.preview.unavailable')}</p>
-        : detail.isPending ? <p role="status">{t('rooms.list.loading')}</p>
+        : detail.isPending ? <>
+          <div className="room-preview-gallery" aria-hidden="true"><figure /></div>
+          <div className="room-preview-info"><p role="status">{t('rooms.list.loading')}</p></div>
+        </>
           : detail.isError ? <div role="alert"><p>{t('room.preview.loadError')}</p>
             <RoomsButton variant="outline" onClick={() => void detail.refetch()}>{t('common.retry')}</RoomsButton></div>
             : room && <>

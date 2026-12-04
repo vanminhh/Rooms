@@ -544,3 +544,11 @@ Không có đề nghị sửa thêm bắt buộc từ lượt rà soát này.
 Homepage inventory is localized and derived from current districts. Vacancies follow search, the illustration is labelled, and the redundant availability selector is removed. The catalog collapses filters at 700px and supports removable selections. The room preview booking link opens the booking panel. Room photos and missing-photo cards were outside scope.
 
 Changed PublicHomePage, RoomSearch, RoomFilters, RoomPreviewDialog, RoomDetailView, page styles, VI/EN dictionaries and the homepage regression suite. Frontend lint/build exited 0. Focused homepage/catalog tests: 44 passed, 0 failed. Local browser preview timed out. Manual check: at 390px apply and remove a district, change sort, then open a room preview and follow each action.
+
+## 2026-12-04 - Vacancy preview motion (FE-P2-14, KIT-05)
+
+The vacancy link focuses its trigger before opening the native dialog. Pointer opening and dismissal use 180 ms and 120 ms transitions. Keyboard and reduced-motion interaction are immediate. The loading view reserves the same 4:3 photo area as the loaded room.
+
+Changed EditDialog, HomeVacantRooms, RoomPreviewDialog and room-preview-dialog.css. Frontend lint and production build passed. Manual check: open a vacancy on /timphong with slow networking, dismiss it with the close button, then repeat with Enter/Escape and reduced motion.
+
+Verification: the 24 homepage tests passed. The full frontend run last reported UI-22 and did not return a final count during the checkpoint. Visual timing still needs a browser check.

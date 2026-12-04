@@ -17,7 +17,7 @@ function VacantRoomCard({ room, catalog, saved, onToggle, onPreview }: {
   catalog?: PublicFiltersView
   saved: boolean
   onToggle: () => void
-  onPreview: () => void
+  onPreview: (pointer: boolean) => void
 }) {
   const { lang, t } = useI18n()
   const { formatMoney } = usePublicMoney()
@@ -54,7 +54,8 @@ function VacantRoomCard({ room, catalog, saved, onToggle, onPreview }: {
         <Link to={`/phong/${room.id}`} onClick={event => {
           if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
           event.preventDefault()
-          onPreview()
+          event.currentTarget.focus({ preventScroll: true })
+          onPreview(event.detail > 0)
         }} aria-label={t('room.jump.book', { code: room.code }) + ' · ' + room.buildingName}>
           {t('home.featured.viewing')}
         </Link>
@@ -70,7 +71,7 @@ function VacantRoomCard({ room, catalog, saved, onToggle, onPreview }: {
 export function HomeVacantRooms() {
   const { lang, t } = useI18n()
   const [district, setDistrict] = useState('')
-  const [preview, setPreview] = useState<PublicRoomListItem | null>(null)
+  const [preview, setPreview] = useState<(PublicRoomListItem & { animateOpen: boolean }) | null>(null)
   const saved = useSavedRooms()
   const locations = useQuery({ queryKey: [...publicQueryKeys.locations, lang], queryFn: listPublicLocations })
   const catalog = useQuery({ queryKey: [...publicQueryKeys.filters, lang], queryFn: getPublicFilters })
@@ -98,11 +99,11 @@ export function HomeVacantRooms() {
       onRetry={() => void rooms.refetch()} emptyHint={<Link to="/phong">{t('home.featured.all')}</Link>}>
       <div className="home-vacancies-grid">
         {rooms.data?.data.map(room => <VacantRoomCard key={room.id} room={room} catalog={catalog.data}
-          saved={saved.ids.includes(room.id)} onToggle={() => saved.toggle(room.id)} onPreview={() => setPreview(room)} />)}
+          saved={saved.ids.includes(room.id)} onToggle={() => saved.toggle(room.id)} onPreview={animateOpen => setPreview({ ...room, animateOpen })} />)}
       </div>
       {rooms.data && rooms.data.meta.total > rooms.data.data.length &&
         <p className="home-vacancies-more"><Link to={moreRooms}>{t('home.vacant.more', { count: rooms.data.meta.total })} <span aria-hidden="true">→</span></Link></p>}
     </ListState>
-    {preview && <RoomPreviewDialog key={preview.id} selection={{ id: preview.id, code: preview.code, building: preview.buildingName }} onClose={() => setPreview(null)} />}
+    {preview && <RoomPreviewDialog animateOpen={preview.animateOpen} key={preview.id} selection={{ id: preview.id, code: preview.code, building: preview.buildingName }} onClose={() => setPreview(null)} />}
   </section>
 }
