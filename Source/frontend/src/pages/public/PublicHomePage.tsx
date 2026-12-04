@@ -67,7 +67,7 @@ export function PublicHomePage() {
         <div className="public-hero-copy">
           <p className="rooms-eyebrow">{t('home.hero.styleLabel')}</p>
           <h1 id="public-home-title">{t('home.hero.leading')}<span><em>{t('home.hero.highlight')}</em>{t('home.hero.trailing')}</span></h1>
-          <p className="public-hero-intro">{summary}</p>
+          <p className="public-hero-intro">{t('home.hero.intro')}</p>
           <div className="home-hero-actions">
             <Link className="public-hero-link" to="/phong">{t('home.findVacant')} <span aria-hidden="true">→</span></Link>
             <a className="home-hero-model" href="#mo-hinh-3d">
@@ -76,6 +76,7 @@ export function PublicHomePage() {
               </svg>{t('home.hero.model')}
             </a>
           </div>
+          <p className="home-hero-inventory">{summary}</p>
 
         </div>
         <div className="public-hero-visual">

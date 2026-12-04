@@ -552,3 +552,6 @@ The vacancy link focuses its trigger before opening the native dialog. Pointer o
 Changed EditDialog, HomeVacantRooms, RoomPreviewDialog and room-preview-dialog.css. Frontend lint and production build passed. Manual check: open a vacancy on /timphong with slow networking, dismiss it with the close button, then repeat with Enter/Escape and reduced motion.
 
 Verification: the 24 homepage tests passed. The full frontend run last reported UI-22 and did not return a final count during the checkpoint. Visual timing still needs a browser check.
+
+## 2026-12-04 — Homepage hero reference (FE-P2-14, UI-20)
+Updated PublicHomePage.tsx and home-hero.css. Restored the localized intro, moved live inventory below the actions, and applied the reference ivory gradient and bronze accents to the homepage hero and header subtitle. Check /timphong on desktop and mobile. Frontend lint/build exited 0, focused homepage tests passed 24/24. No visual comparison on the updated build.
