@@ -129,21 +129,17 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
   const [image, setImage] = useState<ChatImage | null>(null)
   const [imageError, setImageError] = useState<ImageErrorKey | null>(null)
   const chat = useMutation({
-    mutationFn: ({ next, image: sentImage }: { next: ChatMessage[]; image: ChatImage | null }) => {
-      abortRef.current = new AbortController()
-      return sendChat(next, roomId, sentImage ?? undefined, abortRef.current.signal, mode, page)
-    },
+    mutationFn: ({ next, image: sentImage, signal }: { next: ChatMessage[]; image: ChatImage | null; signal: AbortSignal }) =>
+      sendChat(next, roomId, sentImage ?? undefined, signal, mode, page),
     // Clears the box only if it still holds the question just answered (the visitor may have typed the next one).
-    onSuccess: ({ reply }, { next, image: sentImage }) => {
+    onSuccess: ({ reply }, { next, image: sentImage, signal }) => {
+      if (signal.aborted) return
       setMessages([...next, { role: 'assistant', content: reply }])
       setDraft(current => (current.trim() === next[next.length - 1].content ? '' : current))
       setImage(current => (current === sentImage ? null : current))
     },
-    // CHAT-12: Stop is not an error; a tapped suggestion goes into the empty box so it can be edited or sent again.
-    onError: (error, { next }) => {
-      if (!isAbortError(error)) return
-      setDraft(current => (current.trim() ? current : next[next.length - 1].content))
-      chat.reset()
+    onSettled: (_data, _error, { signal }) => {
+      if (abortRef.current?.signal === signal) abortRef.current = null
     },
   })
   // A failed question stays in the box, so sending again is the retry; history keeps user/assistant turns.
@@ -155,7 +151,18 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
     : staff ? STAFF_SUGGESTIONS : mode === 'tenant' ? TENANT_SUGGESTIONS : roomId === undefined ? GENERAL_SUGGESTIONS : ROOM_SUGGESTIONS
 
   function ask(text: string) {
-    chat.mutate({ next: [...messages, { role: 'user', content: text, ...(image ? { imageUrl: imageSrc(image) } : {}) }], image })
+    if (abortRef.current) return
+    const controller = new AbortController()
+    abortRef.current = controller
+    chat.mutate({ next: [...messages, { role: 'user', content: text, ...(image ? { imageUrl: imageSrc(image) } : {}) }], image, signal: controller.signal })
+  }
+  function stopReply() {
+    const pending = chat.variables
+    if (!pending || !abortRef.current) return
+    abortRef.current.abort()
+    abortRef.current = null
+    setDraft(current => current.trim() ? current : pending.next[pending.next.length - 1].content)
+    chat.reset()
   }
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -295,8 +302,8 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
             <TextField label={t('chat.label')} name="chatQuestion" value={draft} maxLength={CHAT_MAX_CHARS} autoComplete="off"
               placeholder={t('chat.placeholder')} onChange={event => setDraft(event.target.value)} />
             {chat.isPending
-              ? <RoomsButton magnetic={false} className="chat-widget-round chat-widget-round--stop" aria-label={t('chat.stop')}
-                onClick={() => abortRef.current?.abort()}>{ICON_STOP}</RoomsButton>
+              ? <RoomsButton key="stop" type="button" magnetic={false} className="chat-widget-round chat-widget-round--stop" aria-label={t('chat.stop')}
+                onClick={stopReply}>{ICON_STOP}</RoomsButton>
               : <RoomsButton type="submit" magnetic={false} className="chat-widget-round" aria-label={t('chat.send')} disabled={!canSend}>{ICON_SEND}</RoomsButton>}
           </div>
         </form>}

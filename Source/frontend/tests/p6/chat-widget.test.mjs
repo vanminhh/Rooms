@@ -479,11 +479,14 @@ test('CHAT-12: while waiting the round button is Stop; stopping cancels the requ
   } finally { globalThis.fetch = real; await app.stop(); canvas.restore() }
 })
 
-test('CHAT-12: stopping a tapped suggestion puts it into the empty box', async () => {
+test('CHAT-12: stopping a suggestion restores it immediately and ignores a late reply', async () => {
   storage()
   const app = await boot('/phong')
   const real = globalThis.fetch
-  globalThis.fetch = hangingChat(real)
+  let finishRequest
+  globalThis.fetch = (url, init) => String(url).startsWith('/api/v1/public/chat')
+    ? new Promise(resolve => { finishRequest = () => resolve(real(url, { ...init, signal: undefined })) })
+    : real(url, init)
   try {
     dispatch(app.container, toggle(app), 'click')
     await until(() => input(app), 'open')
@@ -492,6 +495,10 @@ test('CHAT-12: stopping a tapped suggestion puts it into the empty box', async (
     dispatch(app.container, byLabel(app, 'Dừng trả lời'), 'click')
     await until(() => input(app).value === 'Phòng dưới 3 triệu?', 'suggestion back in the box')
     assert.equal(alertText(app), '')
+    finishRequest()
+    await new Promise(resolve => setTimeout(resolve, 20))
+    assert.equal(input(app).value, 'Phòng dưới 3 triệu?')
+    assert.ok(!logText(app).includes('3.000.000'))
   } finally { globalThis.fetch = real; await app.stop() }
 })
 

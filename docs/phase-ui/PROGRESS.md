@@ -563,3 +563,8 @@ Updated home-hero.css to use the kit tomato for display text and the 3D icon, it
 
 - Khung hội thoại ở góc phải rộng tối đa 460 px, cao tối đa 640 px. Trên điện thoại, khung chừa lề ngang và tính chiều cao theo vùng hiển thị, nút mở chat và thanh đặt lịch.
 - Kiểm tra chatbot đạt 34/34. Mở chatbot trên trang tìm phòng và trang chi tiết phòng để đối chiếu kích thước.
+
+## 05/12/2026 · Hội thoại nổi và nút Dừng (CHAT-09, CHAT-12)
+
+- Căn tin nhắn và gợi ý ngay trên ô nhập khi khung còn khoảng trống.
+- Nút Dừng hủy yêu cầu và trả ô nhập về trạng thái gửi ngay. Kết quả đến muộn của lượt đã hủy được bỏ qua. Kiểm thử chatbot đạt 34/34, gồm trường hợp phản hồi muộn.

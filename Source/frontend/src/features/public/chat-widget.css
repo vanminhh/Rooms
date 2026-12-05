@@ -192,6 +192,10 @@
   gap: 8px;
 }
 
+.chat-widget:not(.support-chat) .chat-widget-body > .chat-widget-log:first-child {
+  margin-top: auto;
+}
+
 .chat-widget-msg {
   max-width: 85%;
   padding: 8px 12px;
