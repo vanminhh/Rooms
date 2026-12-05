@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { gunzipSync } from 'node:zlib'
+import test from 'node:test'
+import { approvedLayer, approvedRoomFootprint, hasApprovedRoomPosition } from '../../src/features/public/home-approved-layout.ts'
+import { modelBuildings } from '../../src/features/public/model-catalog.ts'
+
+test('UI-21 uses separate exterior and cutaway assets while retaining the existing basement', () => {
+  assert.equal(approvedLayer(null), 'exterior')
+  assert.equal(approvedLayer(0), null)
+  assert.equal(approvedLayer(1), 'ground')
+  assert.equal(approvedLayer(6), 'typical')
+})
+
+test('UI-21 approved spatial targets do not invent a position for published Cầu Giấy ground rooms', () => {
+  const cg = modelBuildings.find(item => item.id === 'CG03')
+  assert.deepEqual(cg.rooms.filter(item => item.floor === 1).map(item => item.code), ['101', '102'])
+  assert.equal(cg.rooms.filter(item => hasApprovedRoomPosition(cg.id, item)).length, 20)
+  assert.equal(approvedRoomFootprint(cg.id, cg.rooms[0]), null)
+  const hm = modelBuildings.find(item => item.id === 'HM02')
+  assert.equal(hm.rooms.filter(item => hasApprovedRoomPosition(hm.id, item)).length, 21)
+  assert.ok(approvedRoomFootprint(hm.id, hm.rooms.find(item => item.code === '101')))
+  const dd = modelBuildings.find(item => item.id === 'DD01')
+  assert.equal(dd.rooms.filter(item => hasApprovedRoomPosition(dd.id, item)).length, 12)
+})
+
+test('UI-21 front and back affordances map to the selected room layout rather than public listing IDs', () => {
+  for (const building of modelBuildings) {
+    const front = approvedRoomFootprint(building.id, building.rooms.find(room => room.code === '201'))
+    const rear = approvedRoomFootprint(building.id, building.rooms.find(room => room.code === '204'))
+    assert.ok(front.x < 0 && front.z > 0, building.id)
+    assert.ok(rear.x > 0 && rear.z < 0, building.id)
+  }
+})
+
+test('UI-21 all nine approved build assets are valid GLBs and each compressed view is under 900 KB', async () => {
+  for (const building of ['cau-giay', 'dong-da', 'hoang-mai']) {
+    for (const layer of ['exterior', 'ground', 'typical']) {
+      const name = building + '-' + layer + '.glb.gz'
+      const packed = await readFile(new URL('../../src/assets/building-models/' + name, import.meta.url))
+      const data = gunzipSync(packed)
+      assert.ok(packed.length < 900_000, name)
+      assert.equal(data.subarray(0, 4).toString('ascii'), 'glTF', name)
+      assert.equal(data.readUInt32LE(4), 2, name)
+      assert.equal(data.readUInt32LE(8), data.length, name)
+      const info = JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12)).toString('utf8'))
+      assert.ok(info.meshes.length > 15, name)
+    }
+  }
+})

@@ -1,0 +1,23 @@
+import type { ModelBuildingId, ModelRoom } from './model-catalog'
+
+export type ApprovedLayer = 'exterior' | 'ground' | 'typical'
+export const approvedFloorBase = [0, 3.66, 6.54, 9.42, 12.3, 15.18, 18.06] as const
+
+export function approvedLayer(floor: number | null): ApprovedLayer | null {
+  if (floor === 0) return null
+  return floor === null ? 'exterior' : floor === 1 ? 'ground' : 'typical'
+}
+
+export function hasApprovedRoomPosition(building: ModelBuildingId, room: ModelRoom) {
+  return room.floor > 1 || (building === 'HM02' && room.floor === 1 && room.code === '101')
+}
+
+export function approvedRoomFootprint(building: ModelBuildingId, room: ModelRoom) {
+  if (!hasApprovedRoomPosition(building, room)) return null
+  if (room.floor === 1) return { x: -3.66, z: .76, width: 3.08, depth: 6.7 }
+  const rear = room.row === 1
+  const left = room.col === 0
+  const width = building === 'DD01' && left ? (rear ? 2.56 : 3.8) : rear && building !== 'DD01' ? 3.8 : 5.1
+  const x = (left ? -1 : 1) * (5.24 - width / 2)
+  return { x, z: rear ? -2.42 : 2.42, width, depth: 3.4 }
+}

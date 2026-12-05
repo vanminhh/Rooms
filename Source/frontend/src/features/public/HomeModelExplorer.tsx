@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { RoomsButton, SectionHeading } from '../../components'
 import { usePublicMoney } from './display-currency'
 import { useI18n } from '../../shared/i18n'
@@ -11,11 +11,15 @@ import { publicBuildingLocations } from './building-locations'
 import { HomeModelCanvas } from './HomeModelCanvas'
 import { RoomPreviewDialog, type RoomPreviewSelection } from './RoomPreviewDialog'
 import { modelBuildings, type ModelBuildingId, type ModelSide } from './model-catalog'
+import { hasApprovedRoomPosition } from './home-approved-layout'
 import './home-model-explorer.css'
 
 export function HomeModelExplorer() {
   const { formatMoney } = usePublicMoney()
   const { lang, t } = useI18n()
+  const [params] = useSearchParams()
+  const legacy = params.get('model3d') === 'legacy'
+  const [focus, setFocus] = useState<'core' | 'exit' | null>(null)
   const [buildingId, setBuildingId] = useState<ModelBuildingId | null>('DD01')
   const [floor, setFloor] = useState<number | null>(null)
   const [roomId, setRoomId] = useState<string | null>(null)
@@ -40,12 +44,13 @@ export function HomeModelExplorer() {
   const location = publicBuildingLocations.find(item => item.modelId === buildingId)
   const building = location && directory.data?.find(item => item.code === location.code && item.district === location.name)
   const rooms = building?.rooms ?? []
-  const listedModelRooms = model?.rooms.filter(room => availableRoomIds.has(room.id)) ?? []
+  const positionedRooms = model?.rooms.filter(room => legacy || hasApprovedRoomPosition(model.id, room)) ?? []
+  const listedModelRooms = positionedRooms.filter(room => availableRoomIds.has(room.id))
   const offPlan = rooms.filter(room => (floor === null || floor === room.floor)
     && !listedModelRooms.some(slot => slot.floor === room.floor && slot.code === room.code))
   const selected = model?.rooms.find(room => room.id === roomId)
   const listing = selected && rooms.find(room => room.floor === selected.floor && room.code === selected.code)
-  const roomOptions = floor === null ? listedModelRooms : model?.rooms.filter(room => room.floor === floor) ?? []
+  const roomOptions = floor === null ? listedModelRooms : positionedRooms.filter(room => room.floor === floor)
   const name = building?.name ?? (location ? t('home.model.building', { district: location.name }) : t('home.model.network'))
   const address = building ? [building.address, building.ward, building.district, t('areas.city')].filter(Boolean).join(', ')
     : location ? t(location.addressKey) : undefined
@@ -55,6 +60,7 @@ export function HomeModelExplorer() {
       : t('home.model.floor', { floor: value })
   const chooseBuilding = (id: ModelBuildingId | null) => {
     setBuildingId(id)
+    setFocus(null)
     setFloor(null)
     setRoomId(null)
     setSide('iso')
@@ -63,14 +69,28 @@ export function HomeModelExplorer() {
   const chooseRoom = (id: string) => {
     const room = model?.rooms.find(item => item.id === id)
     if (room) {
+      setFocus(null)
       setFloor(room.floor)
       setRoomId(room.id)
       const publicRoom = rooms.find(item => item.floor === room.floor && item.code === room.code)
       setPreview({ id: publicRoom?.id, code: room.code, building: name })
     }
   }
+  const chooseFloor = (value: number | null) => {
+    setFocus(null)
+    setFloor(value)
+    setRoomId(null)
+    setResetKey(key => key + 1)
+  }
   const chooseView = (view: ModelSide) => {
+    if (!legacy && floor !== 0) chooseFloor(null)
+    else setResetKey(key => key + 1)
     setSide(view)
+  }
+  const chooseFocus = (value: 'core' | 'exit') => {
+    if (floor === null || floor === 0) setFloor(2)
+    setRoomId(null)
+    setFocus(value)
     setResetKey(key => key + 1)
   }
 
@@ -96,17 +116,23 @@ export function HomeModelExplorer() {
         </div>
         <div className="home-model-canvas">
           <HomeModelCanvas buildingId={buildingId} floor={floor} roomId={roomId} side={side} resetKey={resetKey}
+            legacy={legacy} focus={focus} onPickFloor={chooseFloor}
             availableRoomIds={availableRoomIds} onPickRoom={chooseRoom} onPickBuilding={chooseBuilding} />
         </div>
         {model && <div className="home-model-controls">
           <div className="home-model-levels" role="group" aria-label={t('room.floor')}>
-            <button type="button" aria-pressed={floor === null} onClick={() => { setFloor(null); setRoomId(null) }}>{t('home.model.exterior')}</button>
+            <button type="button" aria-pressed={floor === null} onClick={() => chooseFloor(null)}>{t('home.model.exterior')}</button>
             {Array.from({ length: model.floors + 1 }, (_, index) => model.floors - index).map(value =>
-              <button type="button" key={value} aria-pressed={floor === value} onClick={() => { setFloor(value); setRoomId(null) }}>{floorLabel(value)}</button>)}
+              <button type="button" key={value} aria-pressed={floor === value} onClick={() => chooseFloor(value)}>{floorLabel(value)}</button>)}
           </div>
           <div className="home-model-views" role="group" aria-label={t('home.model.angle')}>
-            <button type="button" aria-pressed={side === 'front'} onClick={() => chooseView('front')}>{t('home.model.front')}</button>
-            <button type="button" aria-pressed={side === 'right'} onClick={() => chooseView('right')}>{t('home.model.side')}</button>
+            <button type="button" aria-pressed={side === 'front' && (legacy || floor === null)} onClick={() => chooseView('front')}>{t('home.model.front')}</button>
+            <button type="button" aria-pressed={side === 'right' && (legacy || floor === null)} onClick={() => chooseView('right')}>{t('home.model.side')}</button>
+            {!legacy && <>
+              <button type="button" aria-pressed={side === 'back' && floor === null} onClick={() => chooseView('back')}>{t('home.model.rear')}</button>
+              <button type="button" aria-pressed={focus === 'core'} onClick={() => chooseFocus('core')}>{t('home.model.core')}</button>
+              <button type="button" aria-pressed={focus === 'exit'} onClick={() => chooseFocus('exit')}>{t('home.model.exit')}</button>
+            </>}
           </div>
         </div>}
       </div>

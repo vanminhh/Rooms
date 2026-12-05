@@ -2,6 +2,8 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { t as translate, useI18n } from '../../shared/i18n'
 import { modelBuildings, type ModelBuildingId, type ModelSide } from './model-catalog'
 import type { createBuildingScene } from './home-model-scene'
+import { ApprovedModelCanvas } from './ApprovedModelCanvas'
+import { approvedLayer } from './home-approved-layout'
 import './home-model-canvas.css'
 
 type Scene = ReturnType<typeof createBuildingScene>
@@ -14,12 +16,26 @@ interface Props {
   availableRoomIds: ReadonlySet<string>
   onPickBuilding: (id: ModelBuildingId) => void
   onPickRoom: (id: string) => void
+  onPickFloor?: (floor: number) => void
+  focus?: 'core' | 'exit' | null
+  legacy?: boolean
 }
 
 export function HomeModelCanvas(props: Props) {
   const { lang } = useI18n()
-  // The model's floor-plan labels are painted onto textures in the active language.
+  const building = modelBuildings.find(item => item.id === props.buildingId)
+  const layer = approvedLayer(props.floor)
+  if (building && layer && !props.legacy) return <ApprovedOrLegacy key={lang + building.id + layer} building={building} layer={layer} {...props} />
   return <ModelViewport key={lang} {...props} />
+}
+
+function ApprovedOrLegacy({ building, layer, ...props }: Props & Pick<Parameters<typeof ApprovedModelCanvas>[0], 'building' | 'layer'>) {
+  const [unavailable, setUnavailable] = useState(false)
+  if (unavailable) return <ModelViewport {...props} />
+  return <ApprovedModelCanvas building={building} layer={layer}
+    view={{ floor: props.floor, roomId: props.roomId, side: props.side, focus: props.focus ?? null,
+      resetKey: props.resetKey, available: props.availableRoomIds }}
+    onFallback={() => setUnavailable(true)} onPickFloor={floor => props.onPickFloor?.(floor)} onPickRoom={props.onPickRoom} />
 }
 
 function ModelViewport({ buildingId, floor, roomId, side, resetKey, availableRoomIds, onPickBuilding, onPickRoom }: Props) {
