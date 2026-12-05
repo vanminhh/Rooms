@@ -573,3 +573,8 @@ Updated home-hero.css to use the kit tomato for display text and the 3D icon, it
 
 - Cột ảnh và cột đặt lịch chia chiều rộng theo tỷ lệ 1,85:1 trên desktop. Bố cục chuyển thành một cột ở 1.050 px trở xuống.
 - Các trang chi tiết phòng dùng Manrope cho tiêu đề và nội dung. Liên kết, nút và mục mở lịch đổi màu chữ khi rê chuột. Kiểm tay tại /phong/655 với giá, đơn vị theo tháng, thời hạn và các nút chọn ngày, giờ.
+
+## 05/12/2026 · Chữ và avatar trong khung chat nổi (CHAT-09, KIT-16)
+
+- Cỡ chữ tin nhắn tối thiểu 17 px, câu gợi ý và ô nhập tối thiểu 16 px. Bên trái lời chào và mỗi phản hồi của trợ lý có avatar ROOMS 30 px.
+- Kiểm tra CSS bằng Edge cho kết quả 17/16/16/30 px. Bộ kiểm thử chatbot đạt 34/34. Mở khung chat trên /timphong, chọn một câu gợi ý và xem avatar bên cạnh phản hồi.

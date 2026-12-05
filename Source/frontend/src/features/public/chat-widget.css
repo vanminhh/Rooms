@@ -215,6 +215,32 @@
   color: var(--rooms-paper);
 }
 
+.rooms-theme .chat-widget:not(.support-chat) .chat-widget-panel {
+  font-family: var(--rooms-font-body);
+  font-size: max(17px, 1.0625rem);
+  line-height: 1.5;
+}
+.rooms-theme .chat-widget:not(.support-chat) :is(.chat-widget-chip, input.rooms-field-input) {
+  font-family: inherit;
+  font-size: max(16px, 1rem);
+  line-height: 1.45;
+}
+.chat-widget:not(.support-chat) .chat-widget-panel:not(.manager-chat-panel) .chat-widget-msg--assistant {
+  position: relative;
+  margin-inline-start: 38px;
+  max-width: min(85%, calc(100% - 38px));
+}
+.chat-widget:not(.support-chat) .chat-widget-panel:not(.manager-chat-panel) .chat-widget-msg--assistant::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -38px;
+  bottom: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--rooms-paper) url('/images/chat-assistant.png') center / contain no-repeat;
+}
+
 .chat-widget-msg a {
   color: inherit;
   text-decoration: underline;
