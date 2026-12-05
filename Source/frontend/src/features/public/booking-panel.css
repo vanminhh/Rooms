@@ -1,5 +1,4 @@
 /* UI-24: the room booking card keeps VIEW-01/08 behavior and follows the approved Stitch composition. */
-.rooms-theme .public-detail-grid.public-booking-layout { gap: clamp(28px, 4vw, 56px); }
 .rooms-theme .public-detail-aside.public-booking-card {
   gap: 0;
   padding: 0;
@@ -75,7 +74,6 @@
 .rooms-theme .public-booking-jump button { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--rooms-radius-button); background: var(--rooms-paper); color: var(--rooms-text); font-size: var(--rooms-copy-detail, 13px); font-weight: 600; }
 @media (min-width: 980px) {
   .rooms-theme .public-booking-jump { display: none; }
-  .rooms-theme .public-detail-grid.public-booking-layout { grid-template-columns: minmax(0, 1fr) minmax(360px, 430px); }
   .rooms-theme .public-detail-aside.public-booking-card { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 }
 @media (max-width: 979px) {

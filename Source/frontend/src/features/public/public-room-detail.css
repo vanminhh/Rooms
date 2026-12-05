@@ -94,7 +94,7 @@
 .rooms-theme .public-room-detail .public-detail-breadcrumb { font-size: clamp(12px, .9vw, 20px); padding-top: 10px; }
 .rooms-theme .public-room-detail .public-share-button { border: 0; border-radius: 0; padding: 4px; background: transparent; font-size: clamp(13px, .9vw, 20px); }
 .public-share-button svg { width: 20px; height: 20px; }
-.rooms-theme .public-room-composition { grid-template-columns: minmax(0, 2.06fr) minmax(300px, 1fr); gap: clamp(24px, 1.9vw, 48px); align-items: start; }
+.rooms-theme .public-room-composition { grid-template-columns: minmax(0, 1.85fr) minmax(360px, 1fr); gap: clamp(24px, 1.9vw, 48px); align-items: start; }
 .rooms-theme .public-room-composition .public-detail-main { display: grid; gap: clamp(24px, 3.1vw, 64px); }
 .rooms-theme .public-room-composition .public-detail-header { display: block; }
 .rooms-theme .public-room-composition .public-detail-title h1 { max-width: none; margin: 14px 0; font: 600 clamp(30px, 2.5vw, 64px)/1.2 Taviraj, Georgia, serif; letter-spacing: -.03em; }
@@ -165,6 +165,33 @@ body:has(.public-lightbox) { overflow: hidden; }
 .public-fee-table td:last-child { color: var(--rooms-muted); font-size: .9em; }
 @media (max-width: 760px) { .public-equipment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 460px) { .public-equipment-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Keep room information and booking controls on the same type scale. */
+.rooms-theme[data-rooms-ui][data-rooms-type="app"] .public-room-detail {
+  --rooms-font-display: var(--rooms-font-body);
+  --room-copy-size: clamp(16px, 1vw, 20px);
+  font-family: var(--rooms-font-body);
+}
+.rooms-theme[data-rooms-ui][data-rooms-type="app"] .public-room-detail :is(h1,h2,h3,strong,dd,th) {
+  font-family: var(--rooms-font-body);
+  font-weight: 700;
+}
+.rooms-theme[data-rooms-ui][data-rooms-type="app"] .public-room-detail .public-booking-card :is(h3,legend,label,dt,dd,button,summary,.rooms-button,.rooms-field-input,.public-contact a) {
+  font-family: var(--rooms-font-body);
+  font-size: var(--room-copy-size);
+  line-height: 1.45;
+}
+.rooms-theme .public-room-detail .public-booking-price > p span { white-space: nowrap; }
+
+@media (hover: hover) and (pointer: fine) {
+  .rooms-theme[data-rooms-ui][data-rooms-type="app"] .public-room-detail :is(a[href],summary,button:enabled):hover,
+  .rooms-theme[data-rooms-ui] .public-room-detail .public-gallery-item:hover .public-gallery-expand {
+    color: var(--rooms-price-text);
+  }
+  .rooms-theme[data-rooms-ui][data-rooms-type="app"] .public-room-detail :is(.rooms-button--primary,[aria-pressed="true"],.public-lightbox button):hover {
+    color: #ffd3c8;
+  }
+}
 @media (max-width: 1050px) {
   .rooms-theme .public-room-composition { grid-template-columns: minmax(0, 1fr); }
   .rooms-theme .public-room-composition .public-booking-card { position: static; }
