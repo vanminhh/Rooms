@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { EditDialog, RoomsButton } from '../../components'
 import { ApiError } from '../../shared/api'
 import { useI18n } from '../../shared/i18n'
-import { dongDaExterior, getPublicFilters, getPublicRoom, publicQueryKeys } from './api'
+import { buildingExterior, getPublicFilters, getPublicRoom, publicQueryKeys } from './api'
 import type { PublicBuildingDetail } from './api'
 import { labelOf } from './attributes'
 
@@ -27,8 +27,9 @@ export function AreaBuildingDialog({ building, onClose }: { building: PublicBuil
     }))).flat(),
   })
   const interiors = gallery.data ?? rooms.flatMap(room => room.imageUrl ? [{ url: room.imageUrl, room: room.code }] : [])
-  const photos = building.code === 'DD01'
-    ? [{ url: dongDaExterior, room: '' }, ...new Map(interiors.map(item => [item.url, item])).values()]
+  const exterior = buildingExterior(building.code)
+  const photos = exterior
+    ? [{ url: exterior, room: '' }, ...new Map(interiors.map(item => [item.url, item])).values()]
     : interiors
   const currentIndex = Math.min(index, Math.max(0, photos.length - 1))
   const photo = photos[currentIndex]

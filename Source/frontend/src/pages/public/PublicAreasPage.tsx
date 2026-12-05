@@ -7,7 +7,7 @@ import { AreaMap } from '../../features/public/AreaMap'
 import { AreaBuildingDialog } from '../../features/public/AreaBuildingDialog'
 import type { PublicBuildingDetail } from '../../features/public/api'
 import { districtImages } from '../../features/public/district-images'
-import { dongDaExterior } from '../../features/public/api'
+import { buildingExterior } from '../../features/public/api'
 import { ListState } from '../../features/public/ListState'
 import { useI18n } from '../../shared/i18n'
 import '../../features/public/public-areas.css'
@@ -49,8 +49,9 @@ function AreaDirectory({ buildings }: { buildings: PublicBuildingDetail[] }) {
       </div>
       <div className="area-cards">{visible.map(building => {
         const cover = building.rooms.find(room => room.imageUrl)
+        const exterior = buildingExterior(building.code)
         return <ElevatedCard className="area-card" key={building.id}>
-          <div className="area-card-media">{building.code === 'DD01' ? <img loading="lazy" src={dongDaExterior} alt={building.name} /> : cover?.imageUrl
+          <div className="area-card-media">{exterior ? <img loading="lazy" src={exterior} alt={building.name} /> : cover?.imageUrl
             ? <img loading="lazy" src={cover.imageUrl} alt={t('areaPhoto.caption', { room: cover.code, building: building.name })} />
             : <><img loading="lazy" src={districtImages[building.district] ?? '/images/rooms-hanoi-exterior.webp'} alt="" />
               <IllustrationLabel>{t('home.illustration')}</IllustrationLabel></>}</div>

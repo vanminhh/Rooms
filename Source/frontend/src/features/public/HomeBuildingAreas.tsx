@@ -7,7 +7,7 @@ import { listAreaBuildings } from './area-buildings'
 import type { PublicBuildingDetail, PublicLocation } from './api'
 import { publicBuildingLocations } from './building-locations'
 import { districtImages } from './district-images'
-import { dongDaExterior } from './api'
+import { buildingExterior } from './api'
 import './home-building-areas.css'
 
 type MapLocation = (typeof publicBuildingLocations)[number]
@@ -26,12 +26,13 @@ function AreaCard({ location, buildings, count }: {
     (lowest, room) => lowest === undefined || room.price < lowest ? room.price : lowest, undefined,
   )
   const cover = rooms.find(room => room.imageUrl)
+  const exterior = buildingExterior(location.code)
   const title = singleBuilding?.name || t('home.showcase.area', { district })
   const addresses = buildings.map(building => [building.address, building.ward].filter(Boolean).join(', ')).filter(Boolean)
   const address = addresses.length ? addresses.join(' · ') : t(location.addressKey)
   return <Link className="home-building-card" to={{ pathname: '/phong', search: new URLSearchParams({ district }).toString() }}>
     <div className="home-building-image">
-      {location.code === 'DD01' ? <img loading="lazy" src={dongDaExterior} alt={district} /> : cover?.imageUrl
+      {exterior ? <img loading="lazy" src={exterior} alt={district} /> : cover?.imageUrl
         ? <img loading="lazy" src={cover.imageUrl} alt={t('areaPhoto.caption', { room: cover.code, building: cover.buildingName })} />
         : <><img loading="lazy" src={districtImages[district] ?? '/images/rooms-hanoi-exterior.webp'} alt="" />
           <IllustrationLabel>{t('home.illustration')}</IllustrationLabel></>}

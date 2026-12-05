@@ -1,8 +1,7 @@
-import { dongDaExterior } from '../../features/public/api'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { SectionHeading } from '../../components'
-import { getPublicBuilding, getPublicFilters, publicQueryKeys } from '../../features/public/api'
+import { buildingExterior, getPublicBuilding, getPublicFilters, publicQueryKeys } from '../../features/public/api'
 import type { PublicBuildingDetail, PublicFiltersView } from '../../features/public/api'
 import { labelOf } from '../../features/public/attributes'
 import { ContactCard } from '../../features/public/ContactCard'
@@ -44,6 +43,7 @@ export function BuildingDetail({ building, catalog, catalogLoading = false }: { 
   const orderedRooms = [...building.rooms].sort((a, b) =>
     a.floor - b.floor || a.code.localeCompare(b.code, 'vi', { numeric: true }))
   const roomCount = orderedRooms.length
+  const exterior = buildingExterior(building.code)
   const saved = useSavedRooms()
   const amenities = catalogLoading ? [] : building.amenities // wait for the labels instead of showing codes
   return <article className="public-building">
@@ -52,7 +52,7 @@ export function BuildingDetail({ building, catalog, catalogLoading = false }: { 
     </nav>
 
     <header className="public-building-hero">
-      {building.code === 'DD01' && <img className="public-building-exterior" src={dongDaExterior} alt={building.name} />}
+      {exterior && <img className="public-building-exterior" src={exterior} alt={building.name} />}
       <div className="public-building-intro">
         <SectionHeading eyebrow={t('building.title', { code: building.code })} description={building.description ?? undefined}>{building.name}</SectionHeading>
         <p className="public-building-address">{building.address}, {building.ward}, {building.district}</p>
