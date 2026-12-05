@@ -197,13 +197,19 @@ body:has(.public-lightbox) { overflow: hidden; }
   .rooms-theme .public-room-composition .public-booking-card { position: static; }
   .rooms-theme .public-room-composition .public-detail-facts { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
 }
+/* The photo sets the gallery height. Keep additional thumbnails inside that row. */
+@media (min-width: 600.01px) {
+  .public-room-composition .public-room-overview { grid-template-rows: minmax(0, 1fr); }
+  .public-room-composition .public-room-summary { position: relative; align-self: stretch; }
+  .public-room-composition .public-room-thumbnails { position: absolute; inset: 0; height: auto; overflow: hidden auto; }
+}
 @media (max-width: 600px) {
   .public-detail-topbar { flex-wrap: wrap; }
   .rooms-theme .public-room-detail .public-detail-share { justify-items: start; }
   .public-room-composition .public-room-overview { grid-template-columns: minmax(0, 1fr); aspect-ratio: auto; }
   .rooms-theme .public-room-composition .public-gallery-item,
   .rooms-theme .public-room-composition .public-gallery--empty { aspect-ratio: 4 / 3; }
-  .public-room-composition .public-room-thumbnails { flex-direction: row; height: 72px; }
+  .public-room-composition .public-room-thumbnails { flex-direction: row; height: 72px; overflow: auto hidden; }
   .public-room-composition .public-room-thumbnails button { flex: 0 0 90px; }
   .rooms-theme .public-room-composition .public-detail-facts > div { border: 0; }
 }

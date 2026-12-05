@@ -589,3 +589,6 @@ Updated home-hero.css to use the kit tomato for display text and the 3D icon, it
 2026-12-06 - UI-25 / BLD-04 - Building detail lists available rooms by floor and natural room code. All five building detail tests passed, including ordering across floors.
 2026-12-06 · UI-11 / ROOM-07 · Added CG01 and HM01 exterior photos and four shared room galleries per building, matched by floor and room position.
 2026-12-06 - UI-11 - Area building dialogs group thumbnails with the main photo, show compact amenities and align both navigation actions. Area tests passed 3/3.
+
+## 2026-12-06 — Room detail gallery overflow (UI-23, ROOM-07)
+Changed public-room-detail.css to constrain desktop thumbnails to the gallery row and scroll the rail vertically. Mobile uses horizontal scrolling. A Chromium layout fixture with 20 images measured no overlap with facts at 1422px and 504px. Gallery/lightbox tests passed 2/2. Frontend lint and build exited 0. Manual check: on /phong/653 scroll the thumbnails to the last photo and select it.
