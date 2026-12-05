@@ -7,6 +7,7 @@ import { listAreaBuildings } from './area-buildings'
 import type { PublicBuildingDetail, PublicLocation } from './api'
 import { publicBuildingLocations } from './building-locations'
 import { districtImages } from './district-images'
+import { dongDaExterior } from './api'
 import './home-building-areas.css'
 
 type MapLocation = (typeof publicBuildingLocations)[number]
@@ -30,7 +31,7 @@ function AreaCard({ location, buildings, count }: {
   const address = addresses.length ? addresses.join(' · ') : t(location.addressKey)
   return <Link className="home-building-card" to={{ pathname: '/phong', search: new URLSearchParams({ district }).toString() }}>
     <div className="home-building-image">
-      {cover?.imageUrl
+      {location.code === 'DD01' ? <img loading="lazy" src={dongDaExterior} alt={district} /> : cover?.imageUrl
         ? <img loading="lazy" src={cover.imageUrl} alt={t('areaPhoto.caption', { room: cover.code, building: cover.buildingName })} />
         : <><img loading="lazy" src={districtImages[district] ?? '/images/rooms-hanoi-exterior.webp'} alt="" />
           <IllustrationLabel>{t('home.illustration')}</IllustrationLabel></>}

@@ -151,22 +151,56 @@ export function getPublicFilters(): Promise<PublicFiltersView> {
   return apiRequest<PublicFiltersView>('/public/filters')
 }
 
-export function listPublicRooms(query: PublicRoomsQuery): Promise<ListPage<PublicRoomListItem>> {
-  return apiRequestPage<PublicRoomListItem>(listPath('/public/rooms', { ...query }))
+const dongDaViews = ['01-toan-canh', '02-goc-ngu', '03-bep', '04-nha-ve-sinh', '05-cua-so-view']
+export const dongDaExterior = '/images/dong-da/exterior.jpg'
+
+function photoDirectory(building: string, room: string, floor: number) {
+  if (building !== 'DD01' || floor < 2) return
+  const slot = room.slice(-2)
+  if (room === String(floor) + slot && /^0[1-4]$/.test(slot)) {
+    return '/images/dong-da/' + slot
+  }
 }
 
-export function listSavedRooms(query: PublicRoomsQuery, ids: number[]): Promise<ListPage<PublicRoomListItem>> {
-  return apiRequestPage<PublicRoomListItem>(listPath('/public/rooms/saved', { ...query }), { method: 'POST', body: { ids } })
+function isSample(url: string) {
+  return /\/model-sample-[12](?:\.[a-z0-9]+)?(?:\?|$)/i.test(url)
 }
 
-export function listFeaturedRooms(): Promise<PublicRoomListItem[]> {
-  return apiRequest<PublicRoomListItem[]>('/public/featured-rooms')
+function roomCover(room: PublicRoomListItem) {
+  const directory = photoDirectory(room.buildingCode, room.code, room.floor)
+  if (directory && (!room.imageUrl || isSample(room.imageUrl))) {
+    return { ...room, imageUrl: directory + '/' + dongDaViews[0] + '.jpg' }
+  }
+  return room
 }
 
-export function getPublicRoom(id: number): Promise<PublicRoomDetail> {
-  return apiRequest<PublicRoomDetail>(`/public/rooms/${id}`)
+export async function listPublicRooms(query: PublicRoomsQuery): Promise<ListPage<PublicRoomListItem>> {
+  const page = await apiRequestPage<PublicRoomListItem>(listPath('/public/rooms', { ...query }))
+  return { ...page, data: page.data.map(roomCover) }
 }
 
-export function getPublicBuilding(id: number): Promise<PublicBuildingDetail> {
-  return apiRequest<PublicBuildingDetail>(`/public/buildings/${id}`)
+export async function listSavedRooms(query: PublicRoomsQuery, ids: number[]): Promise<ListPage<PublicRoomListItem>> {
+  const page = await apiRequestPage<PublicRoomListItem>(listPath('/public/rooms/saved', { ...query }), { method: 'POST', body: { ids } })
+  return { ...page, data: page.data.map(roomCover) }
+}
+
+export async function listFeaturedRooms(): Promise<PublicRoomListItem[]> {
+  return (await apiRequest<PublicRoomListItem[]>('/public/featured-rooms')).map(roomCover)
+}
+
+export async function getPublicRoom(id: number): Promise<PublicRoomDetail> {
+  const room = await apiRequest<PublicRoomDetail>(`/public/rooms/${id}`)
+  const directory = photoDirectory(room.building.code, room.code, room.floor)
+  if (!directory) return room
+  const uploaded = room.images.filter(image => !isSample(image.url))
+  const images = uploaded.length ? uploaded : dongDaViews.map((name, index) => ({
+    id: -(index + 1), sortOrder: index, url: directory + '/' + name + '.jpg',
+  }))
+  return { ...room, images }
+}
+
+export async function getPublicBuilding(id: number): Promise<PublicBuildingDetail> {
+  const building = await apiRequest<PublicBuildingDetail>(`/public/buildings/${id}`)
+  if (building.code !== 'DD01') return building
+  return { ...building, rooms: building.rooms.map(roomCover) }
 }

@@ -6,6 +6,8 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Tests and expected values
 
+- Check the target building before reading room photo fields so unrelated public directory projections remain usable. [UI-11 / ROOM-07, 06/12/2026]
+
 - Check the room detail price against D-6.4 separately from catalog card prices. Reusing the card's monthly suffix in the new detail header broke the detail regression [UI-23, 29/11/2026].
 
 - Use a numeric comparator when sorting HTTP status codes in test assertions. Bare `.sort()` triggered the type-aware lint warning [GL-02, 26/11/2026].

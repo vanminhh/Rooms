@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { EditDialog, RoomsButton } from '../../components'
 import { ApiError } from '../../shared/api'
 import { useI18n } from '../../shared/i18n'
-import { getPublicFilters, getPublicRoom, publicQueryKeys } from './api'
+import { dongDaExterior, getPublicFilters, getPublicRoom, publicQueryKeys } from './api'
 import type { PublicBuildingDetail } from './api'
 import { labelOf } from './attributes'
 
@@ -26,15 +26,19 @@ export function AreaBuildingDialog({ building, onClose }: { building: PublicBuil
       }
     }))).flat(),
   })
-  const photos = gallery.data ?? rooms.flatMap(room => room.imageUrl ? [{ url: room.imageUrl, room: room.code }] : [])
+  const interiors = gallery.data ?? rooms.flatMap(room => room.imageUrl ? [{ url: room.imageUrl, room: room.code }] : [])
+  const photos = building.code === 'DD01'
+    ? [{ url: dongDaExterior, room: '' }, ...new Map(interiors.map(item => [item.url, item])).values()]
+    : interiors
   const currentIndex = Math.min(index, Math.max(0, photos.length - 1))
   const photo = photos[currentIndex]
+  const caption = photo?.room ? t('areaPhoto.caption', { room: photo.room, building: building.name }) : building.name
   const address = [building.address, building.ward, building.district, t('areas.city')].filter(Boolean).join(', ')
   return <EditDialog title={building.name} closeLabel={t('nav.close')} onClose={onClose}>
     <div className="area-detail">
       <figure className="area-gallery">
-        {photo ? <><img src={photo.url} alt={t('areaPhoto.caption', { room: photo.room, building: building.name })} />
-          <figcaption>{t('areaPhoto.caption', { room: photo.room, building: building.name })}</figcaption></>
+        {photo ? <><img src={photo.url} alt={caption} />
+          <figcaption>{caption}</figcaption></>
           : <span>{t('areas.noPhotos')}</span>}
         {photos.length > 1 && <div className="area-gallery-controls">
           <button type="button" aria-label={t('room.gallery.previous')} onClick={() => setIndex((currentIndex + photos.length - 1) % photos.length)}>‹</button>
@@ -45,7 +49,7 @@ export function AreaBuildingDialog({ building, onClose }: { building: PublicBuil
       <div className="area-address"><p className="rooms-eyebrow">{building.district}</p><p>{address}</p>
         {photos.length > 1 && <div className="area-thumbnails">{photos.map((item, position) =>
           <button key={`${position}-${item.url}`} type="button" aria-pressed={currentIndex === position}
-            aria-label={t('room.gallery.view', { index: position + 1, code: item.room })} onClick={() => setIndex(position)}>
+            aria-label={item.room ? t('room.gallery.view', { index: position + 1, code: item.room }) : building.name} onClick={() => setIndex(position)}>
             <img src={item.url} alt="" loading="lazy" />
           </button>)}</div>}
         {building.description && <p>{building.description}</p>}

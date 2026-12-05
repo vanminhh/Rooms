@@ -53,3 +53,4 @@
 @media (prefers-reduced-motion: reduce) {
   .rooms-theme .public-building a { scroll-behavior: auto; }
 }
+.rooms-theme .public-building-exterior { grid-column: 1 / -1; width: 100%; max-height: 480px; object-fit: contain; }
