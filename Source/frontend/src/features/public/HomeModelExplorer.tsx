@@ -10,7 +10,7 @@ import { labelOf } from './attributes'
 import { publicBuildingLocations } from './building-locations'
 import { HomeModelCanvas } from './HomeModelCanvas'
 import { RoomPreviewDialog, type RoomPreviewSelection } from './RoomPreviewDialog'
-import { modelBuildings, type ModelBuildingId, type ModelSide } from './model-catalog'
+import { isHiddenGroundModelRoom, modelBuildings, type ModelBuildingId, type ModelSide } from './model-catalog'
 import { hasApprovedRoomPosition } from './home-approved-layout'
 import './home-model-explorer.css'
 
@@ -47,6 +47,7 @@ export function HomeModelExplorer() {
   const positionedRooms = model?.rooms.filter(room => legacy || hasApprovedRoomPosition(model.id, room)) ?? []
   const listedModelRooms = positionedRooms.filter(room => availableRoomIds.has(room.id))
   const offPlan = rooms.filter(room => (floor === null || floor === room.floor)
+    && !isHiddenGroundModelRoom(buildingId, room)
     && !listedModelRooms.some(slot => slot.floor === room.floor && slot.code === room.code))
   const selected = model?.rooms.find(room => room.id === roomId)
   const listing = selected && rooms.find(room => room.floor === selected.floor && room.code === selected.code)

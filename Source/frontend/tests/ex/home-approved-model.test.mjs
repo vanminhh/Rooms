@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
 import test from 'node:test'
 import { approvedLayer, approvedRoomFootprint, hasApprovedRoomPosition } from '../../src/features/public/home-approved-layout.ts'
-import { modelBuildings } from '../../src/features/public/model-catalog.ts'
+import { isHiddenGroundModelRoom, modelBuildings } from '../../src/features/public/model-catalog.ts'
 
 test('UI-21 uses separate exterior and cutaway assets while retaining the existing basement', () => {
   assert.equal(approvedLayer(null), 'exterior')
@@ -14,14 +14,25 @@ test('UI-21 uses separate exterior and cutaway assets while retaining the existi
 
 test('UI-21 approved spatial targets do not invent a position for published Cầu Giấy ground rooms', () => {
   const cg = modelBuildings.find(item => item.id === 'CG03')
-  assert.deepEqual(cg.rooms.filter(item => item.floor === 1).map(item => item.code), ['101', '102'])
+  assert.equal(cg.rooms.some(item => item.floor === 1), false)
   assert.equal(cg.rooms.filter(item => hasApprovedRoomPosition(cg.id, item)).length, 20)
-  assert.equal(approvedRoomFootprint(cg.id, cg.rooms[0]), null)
+  assert.equal(approvedRoomFootprint(cg.id, { id: 'CG03-101', code: '101', floor: 1, row: 0, col: 0 }), null)
   const hm = modelBuildings.find(item => item.id === 'HM02')
   assert.equal(hm.rooms.filter(item => hasApprovedRoomPosition(hm.id, item)).length, 21)
   assert.ok(approvedRoomFootprint(hm.id, hm.rooms.find(item => item.code === '101')))
   const dd = modelBuildings.find(item => item.id === 'DD01')
+  assert.equal(dd.rooms.some(item => item.floor === 1), false)
   assert.equal(dd.rooms.filter(item => hasApprovedRoomPosition(dd.id, item)).length, 12)
+})
+
+test('UI-21 hides only the removed ground-floor room links in Đống Đa and Cầu Giấy', () => {
+  for (const id of ['DD01', 'CG03']) {
+    assert.equal(isHiddenGroundModelRoom(id, { floor: 1, code: '101' }), true)
+    assert.equal(isHiddenGroundModelRoom(id, { floor: 1, code: '102' }), true)
+    assert.equal(isHiddenGroundModelRoom(id, { floor: 1, code: '103' }), false)
+    assert.equal(isHiddenGroundModelRoom(id, { floor: 2, code: '201' }), false)
+  }
+  assert.equal(isHiddenGroundModelRoom('HM02', { floor: 1, code: '101' }), false)
 })
 
 test('UI-21 front and back affordances map to the selected room layout rather than public listing IDs', () => {

@@ -11,13 +11,18 @@ export type ModelBuilding = {
   rooms: ModelRoom[]
 }
 
+// UI-21: these former ground-floor rooms have no place in the building explorer.
+export function isHiddenGroundModelRoom(buildingId: ModelBuildingId | null, room: Pick<ModelRoom, 'floor' | 'code'>) {
+  return (buildingId === 'CG03' || buildingId === 'DD01')
+    && room.floor === 1 && (room.code === '101' || room.code === '102')
+}
+
 function roomSlots(building: ModelBuildingId, floors: number, groundFloorRooms: number): ModelRoom[] {
   const slots: ModelRoom[] = []
   for (let floor = 1; floor <= floors; floor++) {
     const count = floor === 1 ? groundFloorRooms : 4
     for (let position = 0; position < count; position++) {
       const code = String(floor) + String(position + 1).padStart(2, '0')
-      // Cầu Giấy has one ground-floor bay with one room in front and one behind.
       const columns = floor === 1 ? 1 : 2
       slots.push({ id: building + '-' + code, code, floor, row: Math.floor(position / columns), col: position % columns })
     }
@@ -28,5 +33,5 @@ function roomSlots(building: ModelBuildingId, floors: number, groundFloorRooms: 
 export const modelBuildings: ModelBuilding[] = [
   { id: 'DD01', district: 'Đống Đa', style: 'lang-ha', cols: 2, floors: 4, rooms: roomSlots('DD01', 4, 0) },
   { id: 'HM02', district: 'Hoàng Mai', style: 'hoang-mai', cols: 2, floors: 6, rooms: roomSlots('HM02', 6, 1) },
-  { id: 'CG03', district: 'Cầu Giấy', style: 'duy-tan', cols: 2, floors: 6, rooms: roomSlots('CG03', 6, 2) },
+  { id: 'CG03', district: 'Cầu Giấy', style: 'duy-tan', cols: 2, floors: 6, rooms: roomSlots('CG03', 6, 0) },
 ]
