@@ -116,25 +116,18 @@ describe('ChatbotService (CHAT-01..07)', () => {
     await expectError(new ChatbotService(client, r, b).reply(ask(), '2.2.2.4', 'vi'), 503, ErrorCode.CHAT_UNAVAILABLE);
   });
 
-  it('CHAT-03, A-29: 20 requests per IP per hour pass, the 21st is 429; another IP is not blocked; after one hour it resets', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-11-26T03:00:00Z'));
+  it('CHAT-03: one visitor can ask beyond the former hourly quota', async () => {
     const { r, b } = stubs();
     const { client, toolRunner } = fakeClient(message());
     const service = new ChatbotService(client, r, b);
-    for (let i = 0; i < 20; i++) await service.reply(ask(), '3.3.3.3', 'vi');
-    await expectError(service.reply(ask(), '3.3.3.3', 'vi'), 429, ErrorCode.TOO_MANY_REQUESTS);
-    expect(toolRunner).toHaveBeenCalledTimes(20); // the blocked request never reaches the provider
-    await expect(service.reply(ask(), '4.4.4.4', 'vi')).resolves.toBeDefined();
-    vi.setSystemTime(new Date('2026-11-26T04:00:00.001Z'));
-    await expect(service.reply(ask(), '3.3.3.3', 'vi')).resolves.toBeDefined();
+    for (let i = 0; i < 21; i++) await service.reply(ask(), '3.3.3.3', 'vi');
+    expect(toolRunner).toHaveBeenCalledTimes(21);
   });
 
-  it('CHAT-03: requests that fail with CHAT_UNAVAILABLE still count toward the limit (provider cost)', async () => {
+  it('CHAT-03: repeated provider failures still return the availability error', async () => {
     const { r, b } = stubs();
     const service = new ChatbotService(null, r, b);
-    for (let i = 0; i < 20; i++) await expectError(service.reply(ask(), '5.5.5.5', 'vi'), 503, ErrorCode.CHAT_UNAVAILABLE);
-    await expectError(service.reply(ask(), '5.5.5.5', 'vi'), 429, ErrorCode.TOO_MANY_REQUESTS);
+    for (let i = 0; i < 21; i++) await expectError(service.reply(ask(), '5.5.5.5', 'vi'), 503, ErrorCode.CHAT_UNAVAILABLE);
   });
 });
 

@@ -578,3 +578,8 @@ Updated home-hero.css to use the kit tomato for display text and the 3D icon, it
 
 - Cỡ chữ tin nhắn tối thiểu 17 px, câu gợi ý và ô nhập tối thiểu 16 px. Bên trái lời chào và mỗi phản hồi của trợ lý có avatar ROOMS 30 px.
 - Kiểm tra CSS bằng Edge cho kết quả 17/16/16/30 px. Bộ kiểm thử chatbot đạt 34/34. Mở khung chat trên /timphong, chọn một câu gợi ý và xem avatar bên cạnh phản hồi.
+
+## 05/12/2026 · Bỏ giới hạn lượt hỏi trợ lý (CHAT-03, CHAT-21, CHAT-31, A-29)
+
+- Bỏ hạn mức theo giờ cho trợ lý khách, người thuê và nhân viên. Ô nhập tiếp tục hoạt động sau câu thứ mười. API nhận tối đa chín cặp hỏi đáp gần nhất cùng câu hỏi mới.
+- Kiểm thử các dịch vụ trợ lý đạt 46/46, kiểm thử giao diện chat đạt 34/34. Có thể gửi câu thứ 11 trong cùng hội thoại để kiểm tra.

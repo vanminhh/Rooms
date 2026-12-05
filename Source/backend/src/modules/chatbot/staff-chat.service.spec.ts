@@ -12,7 +12,7 @@ import { ChatbotService } from './chatbot.service.js';
 import type { ChatRequestDto } from './dto/chat.dto.js';
 import { STAFF_CHAT_INSTRUCTIONS } from './staff-chat-prompt.js';
 import { OUT_OF_SCOPE_TEXT, STAFF_LOOKUP_FAILED_TEXT, STAFF_TOOL_NAMES, staffChatTools } from './staff-chat-tools.js';
-import { STAFF_CHAT_MAX_ITERATIONS, STAFF_CHAT_RATE_MAX, STAFF_CHAT_TIMEOUT_MS, StaffChatService } from './staff-chat.service.js';
+import { STAFF_CHAT_MAX_ITERATIONS, STAFF_CHAT_TIMEOUT_MS, StaffChatService } from './staff-chat.service.js';
 
 // Unit under test: StaffChatService + staffChatTools. Only the Anthropic client (external provider) is faked; the staff
 // services are stubbed edges (their own SCOPE-02 rules are tested in reports/notifications/rooms/billing specs).
@@ -108,15 +108,9 @@ describe('StaffChatService (CHAT-20..26)', () => {
     expect(options.signal).toBeInstanceOf(AbortSignal);
   });
 
-  it('CHAT-21: 60 questions per account per hour pass, the 61st is TOO_MANY_REQUESTS; another account is not affected', async () => {
+  it('CHAT-21: an account can continue after the former hourly quota', async () => {
     const { toolRunner, staff } = service();
-    for (let i = 0; i < STAFF_CHAT_RATE_MAX; i++) await staff.reply(ask(), manager);
-    const error = await staff.reply(ask(), manager).then(() => null, (e: unknown) => e);
-    expect(error).toBeInstanceOf(HttpException);
-    expect((error as HttpException).getStatus()).toBe(429);
-    expect(JSON.stringify((error as HttpException).getResponse())).toContain(ErrorCode.TOO_MANY_REQUESTS);
-    expect(toolRunner).toHaveBeenCalledTimes(60);
-    await staff.reply(ask(), boss);
+    for (let i = 0; i < 61; i++) await staff.reply(ask(), manager);
     expect(toolRunner).toHaveBeenCalledTimes(61);
   });
 

@@ -1,4 +1,4 @@
-import { HttpException, Logger, NotFoundException } from '@nestjs/common';
+import { Logger, NotFoundException } from '@nestjs/common';
 import type Anthropic from '@anthropic-ai/sdk';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
@@ -14,7 +14,7 @@ import { ChatbotService } from './chatbot.service.js';
 import type { ChatRequestDto } from './dto/chat.dto.js';
 import { TENANT_CHAT_INSTRUCTIONS } from './tenant-chat-prompt.js';
 import { TENANT_NOT_FOUND_TEXT, TENANT_TOOL_NAMES, tenantChatTools } from './tenant-chat-tools.js';
-import { TENANT_CHAT_RATE_MAX, TenantChatService } from './tenant-chat.service.js';
+import { TenantChatService } from './tenant-chat.service.js';
 
 // Unit under test: TenantChatService + tenantChatTools. Only the Anthropic client (external provider) is faked; the tenant
 // *Mine services and the DB are stubbed edges (their SCOPE-03 rules are tested in billing/contracts/requests specs).
@@ -104,14 +104,9 @@ describe('TenantChatService (CHAT-30..37)', () => {
     expect(options.signal).toBeInstanceOf(AbortSignal);
   });
 
-  it('CHAT-31: 30 questions per tenant account per hour pass, the 31st is TOO_MANY_REQUESTS; another tenant is not affected', async () => {
+  it('CHAT-31: an account can continue after the former hourly quota', async () => {
     const { toolRunner, tenantChat } = service();
-    for (let i = 0; i < TENANT_CHAT_RATE_MAX; i++) await tenantChat.reply(ask(), tenant, 'vi');
-    const error = await tenantChat.reply(ask(), tenant, 'vi').then(() => null, (e: unknown) => e);
-    expect((error as HttpException).getStatus()).toBe(429);
-    expect(JSON.stringify((error as HttpException).getResponse())).toContain(ErrorCode.TOO_MANY_REQUESTS);
-    expect(toolRunner).toHaveBeenCalledTimes(30);
-    await tenantChat.reply(ask(), other, 'vi');
+    for (let i = 0; i < 31; i++) await tenantChat.reply(ask(), tenant, 'vi');
     expect(toolRunner).toHaveBeenCalledTimes(31);
   });
 });

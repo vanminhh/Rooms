@@ -49,7 +49,7 @@ const CHAT_PATH: Record<ChatMode, string> = { public: '/public/chat', staff: '/s
 const PAGE = /^\/[a-z0-9/-]{0,199}$/
 export function sendChat(messages: ChatMessage[], roomId?: number, image?: ChatImage, signal?: AbortSignal, mode: ChatMode = 'public', page?: string): Promise<{ reply: string }> {
   const body = {
-    messages: messages.map(({ role, content }) => ({ role, content })),
+    messages: messages.slice(-(CHAT_MAX_MESSAGES - 1)).map(({ role, content }) => ({ role, content })),
     ...(roomId === undefined || mode === 'staff' ? {} : { roomId }),
     ...(page && PAGE.test(page) ? { page } : {}),
     ...(image ? { image } : {}),

@@ -230,17 +230,19 @@ test('UI-05: a network failure shows the generic message without a phone line', 
   } finally { await app.stop() }
 })
 
-test('A-29: after 20 messages (10 questions) the form is replaced by the end-of-conversation note', async () => {
+test('A-29: questions continue beyond ten turns with recent complete turns as context', async () => {
   storage()
   const app = await boot('/phong', () => ok({ reply: 'ok' }))
   try {
-    for (let i = 1; i <= 10; i++) {
+    for (let i = 1; i <= 11; i++) {
       await openAndAsk(app, `Câu ${i}`)
       await until(() => find(panel(app), n => n.tagName === 'LI').length === 1 + 2 * i && input(app)?.value !== `Câu ${i}`, `answer ${i}`)
     }
-    await until(() => panel(app).textContent.includes('Cuộc trò chuyện đã đủ 20 tin nhắn'), 'full note')
-    assert.equal(input(app), undefined)
-    assert.equal(JSON.parse(chatCalls(app.calls)[9].body).messages.length, 19)
+    assert.ok(input(app))
+    const recent = JSON.parse(chatCalls(app.calls)[10].body).messages
+    assert.equal(recent.length, 19)
+    assert.equal(recent[0].content, 'Câu 2')
+    assert.equal(recent.at(-1).content, 'Câu 11')
   } finally { await app.stop() }
 })
 

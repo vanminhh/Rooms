@@ -9,7 +9,7 @@ import { useI18n } from '../../shared/i18n'
 import { getPublicRoom, publicQueryKeys } from './api'
 import type { PublicRoomDetail } from './api'
 import {
-  CHAT_IMAGE_TYPES, CHAT_MAX_CHARS, CHAT_MAX_MESSAGES, chatErrorKey, imageSrc, isAbortError, pickImageError, prepareImage,
+  CHAT_IMAGE_TYPES, CHAT_MAX_CHARS, chatErrorKey, imageSrc, isAbortError, pickImageError, prepareImage,
   roomIdsOfReply, sendChat, splitRoomLinks,
 } from './chat'
 import type { ChatImage, ChatMessage, ChatMode } from './chat'
@@ -143,9 +143,8 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
     },
   })
   // A failed question stays in the box, so sending again is the retry; history keeps user/assistant turns.
-  const full = messages.length + 1 > CHAT_MAX_MESSAGES
   const question = draft.trim()
-  const canSend = !full && !chat.isPending && question.length > 0 && question.length <= CHAT_MAX_CHARS
+  const canSend = !chat.isPending && question.length > 0 && question.length <= CHAT_MAX_CHARS
   // CHAT-08: suggestions only before the first question; tapping one sends it as that question.
   const suggestions = messages.length > 0 || chat.isPending ? []
     : staff ? STAFF_SUGGESTIONS : mode === 'tenant' ? TENANT_SUGGESTIONS : roomId === undefined ? GENERAL_SUGGESTIONS : ROOM_SUGGESTIONS
@@ -287,9 +286,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
           : errorKey && <p>{t(errorKey)}</p>}
         {mode === 'public' && errorKey && errorKey !== 'chat.failed' && phone && <p>{t('chat.phone', { phone })}</p>}
       </>}</FormError>
-      {full
-        ? <p className="chat-widget-note">{t('chat.full')}</p>
-        : <form className="chat-widget-form" onSubmit={submit}>
+      <form className="chat-widget-form" onSubmit={submit}>
           {image && <div className="chat-widget-attached">
             <img src={imageSrc(image)} alt={t('chat.imageAlt')} />
             <RoomsButton variant="outline" magnetic={false} className="chat-widget-icon" aria-label={t('chat.removeImage')}
@@ -306,7 +303,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
                 onClick={stopReply}>{ICON_STOP}</RoomsButton>
               : <RoomsButton type="submit" magnetic={false} className="chat-widget-round" aria-label={t('chat.send')} disabled={!canSend}>{ICON_SEND}</RoomsButton>}
           </div>
-        </form>}
+        </form>
       </>}
     </section>}
     {/* Always mounted, so Escape / close can give focus back to it (KIT-05). */}

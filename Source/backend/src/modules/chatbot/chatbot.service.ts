@@ -1,11 +1,10 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { BetaMessage } from '@anthropic-ai/sdk/resources/beta/messages/messages.js';
-import { HttpException, HttpStatus, Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { formatDateVn, todayHanoi } from '../../common/date/today.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import type { Lang } from '../../common/i18n/locale.js';
 import { PublicBuildingsService } from '../buildings/public-buildings.service.js';
-import { RateLimiter } from '../auth/rate-limiter.js';
 import { PublicRoomsService } from '../rooms/public-rooms.service.js';
 import { ANTHROPIC_CLIENT } from './anthropic.provider.js';
 import { chatSystem } from './chat-prompt.js';
@@ -15,8 +14,6 @@ import type { ChatRequestDto } from './dto/chat.dto.js';
 import type { BetaMessageParam, BetaTextBlockParam } from '@anthropic-ai/sdk/resources/beta/messages/messages.js';
 
 export const CHAT_MODEL = 'claude-haiku-5-5'; // D-49, CHAT-02
-export const CHAT_RATE_MAX = 20; // A-29, CHAT-03
-export const CHAT_RATE_WINDOW_MS = 60 * 60 * 1000;
 // Owner 26/11/2026: at most 4 model calls and 15 s per answer, then CHAT_UNAVAILABLE.
 export const CHAT_MAX_ITERATIONS = 4;
 export const CHAT_TIMEOUT_MS = 15_000;
@@ -48,7 +45,6 @@ function replyText(message: BetaMessage): string {
 export class ChatbotService {
   private readonly logger = new Logger(ChatbotService.name);
   // shortcut: in-memory, single instance only (same as AUTH-04); move to a shared store before running more than one instance
-  private readonly limiter = new RateLimiter(CHAT_RATE_MAX, CHAT_RATE_WINDOW_MS);
 
   constructor(
     @Inject(ANTHROPIC_CLIENT) private readonly client: Anthropic | null,
@@ -57,10 +53,7 @@ export class ChatbotService {
   ) {}
 
   // CHAT-07: nothing is stored and message text is never logged.
-  async reply(dto: ChatRequestDto, ip: string, lang: Lang, clientSignal?: AbortSignal): Promise<{ reply: string }> {
-    // isBlocked + record run without an await in between, so parallel requests cannot both pass the 20th slot.
-    if (this.limiter.isBlocked(ip)) throw new HttpException(ErrorCode.TOO_MANY_REQUESTS, HttpStatus.TOO_MANY_REQUESTS);
-    this.limiter.record(ip);
+  async reply(dto: ChatRequestDto, _ip: string, lang: Lang, clientSignal?: AbortSignal): Promise<{ reply: string }> {
     return this.ask({
       system: chatSystem(formatDateVn(todayHanoi()), dto.roomId, dto.page),
       tools: [...chatTools(this.rooms, this.buildings, lang), pageGuideTool(GUIDE_AREAS.public)],
