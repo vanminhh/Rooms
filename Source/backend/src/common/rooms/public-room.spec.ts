@@ -11,6 +11,7 @@ type Where = Record<string, unknown>;
 function matches(row: unknown, where: Where): boolean {
   return Object.entries(where).every(([key, cond]) => {
     if (key === 'AND') return (cond as Where[]).every((c) => matches(row, c));
+    if (key === 'NOT') return !matches(row, cond as Where);
     const value = (row as Record<string, unknown>)[key];
     if (cond !== null && typeof cond === 'object' && !Array.isArray(cond) && !(cond instanceof Date)) {
       const c = cond as Record<string, unknown>;
@@ -56,8 +57,9 @@ function makeRoom(overrides: Partial<Record<string, unknown>> = {}) {
 }
 
 describe('ROOM-05 / R2-1 / BE-P2-06: publicRoomWhere shape', () => {
-  it('ROOM-05 / BE-P2-06 #16: returns exactly the 5 branches of PLAN 2.6', () => {
+  it('ROOM-05 / BE-P2-06 #16: includes the owner-approved catalog exclusions and availability conditions', () => {
     expect(publicRoomWhere(TODAY)).toEqual({
+      NOT: { code: { in: ['101', '102'] }, building: { code: { in: ['CG01', 'DD01', 'HM01'] } } },
       isActive: true,
       underMaintenance: false,
       price: { not: null },
@@ -131,9 +133,13 @@ describe('ROOM-05 / BE-P2-06: publicRoomWhere against seed-shaped fixtures', () 
     expect(matches(roomEnded, publicRoomWhere(TODAY))).toBe(true);
   });
 
-  it('ROOM-05 / BE-P2-06 #25: a fully qualifying room (DD01/101 shape) is public', () => {
-    const room101 = makeRoom();
-    expect(matches(room101, publicRoomWhere(TODAY))).toBe(true);
+  it.each(['CG01', 'DD01', 'HM01', 'OTHER'])('ROOM-05 / PUB-01: exact room codes are excluded only in the three designated buildings (%s)', buildingCode => {
+    const building = { ...makeBuilding(), code: buildingCode };
+    for (const code of ['101', '102', '201', '1101']) {
+      expect(matches(makeRoom({ code, building }), publicRoomWhere(TODAY))).toBe(
+        buildingCode === 'OTHER' || (code !== '101' && code !== '102'),
+      );
+    }
   });
 });
 

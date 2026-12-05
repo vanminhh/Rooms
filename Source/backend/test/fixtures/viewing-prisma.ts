@@ -54,6 +54,7 @@ export function viewingPrisma() {
       if (value === undefined) return true;
       if (key === 'AND') return (Array.isArray(value) ? value : [value]).every(w => matches(row, w));
       if (key === 'OR') return value.some((w: any) => matches(row, w));
+      if (key === 'NOT') return !matches(row, value);
       if (key === 'in') return value.includes(row);
       if (key === 'not') return !matches(row, value);
       if (key === 'gte') return row !== null && row >= value;

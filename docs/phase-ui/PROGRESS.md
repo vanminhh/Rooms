@@ -584,3 +584,6 @@ Updated home-hero.css to use the kit tomato for display text and the 3D icon, it
 - Bỏ hạn mức theo giờ cho trợ lý khách, người thuê và nhân viên. Ô nhập tiếp tục hoạt động sau câu thứ mười. API nhận tối đa chín cặp hỏi đáp gần nhất cùng câu hỏi mới.
 - Kiểm thử các dịch vụ trợ lý đạt 46/46, kiểm thử giao diện chat đạt 34/34. Có thể gửi câu thứ 11 trong cùng hội thoại để kiểm tra.
 2026-12-06 · UI-11 / ROOM-07 · Added the DD01 exterior and four reusable five-photo sets to the public catalog. Room-specific uploads take precedence over the shared sets.
+2026-12-06 · ROOM-05 / PUB-01 · Excluded 101 and 102 at Cau Giay, Dong Da and Hoang Mai in the shared public-room database query, before counts and pagination.
+2026-12-06 - UI-25 / PUB-02 - Building detail uses the search result grid, room cards and favorites. Frontend lint, build and seven focused tests passed. Backend focused run: 17 passed, 50 HTTP checks blocked by local socket EACCES.
+2026-12-06 - UI-25 / BLD-04 - Building detail lists available rooms by floor and natural room code. All five building detail tests passed, including ordering across floors.

@@ -91,6 +91,7 @@ function compareVal(value: unknown, target: unknown): number {
 function matches(row: unknown, where: Record<string, unknown>): boolean {
   return Object.entries(where).every(([key, cond]) => {
     if (key === 'AND') return (cond as Record<string, unknown>[]).every((c) => matches(row, c));
+    if (key === 'NOT') return !matches(row, cond as Record<string, unknown>);
     const value = (row as Record<string, unknown>)[key];
     if (cond !== null && typeof cond === 'object' && !Array.isArray(cond) && !(cond instanceof Date)) {
       const c = cond as Record<string, unknown>;

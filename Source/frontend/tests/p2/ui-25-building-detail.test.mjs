@@ -83,6 +83,23 @@ async function mountPage(result) {
   return { ...app, calls }
 }
 
+test('UI-25: building cards display each floor in ascending room order', async () => {
+  const building = baseBuilding()
+  const rooms = [201, 301, 401, 210, 203, 202].map(id => ({
+    ...building.rooms[0], id, code: String(id), floor: Math.floor(id / 100),
+  }))
+  const app = await mountPage(ok({ ...building, rooms }))
+  try {
+    const links = () => find(app.container, node => node.tagName === 'A' &&
+      /^\/phong\/\d+$/.test(node.getAttribute('href') ?? ''))
+    await until(() => links().length === rooms.length, 'room cards loaded')
+    assert.deepEqual(links().map(node => node.getAttribute('href')),
+      [201, 202, 203, 210, 301, 401].map(id => '/phong/' + id))
+  } finally {
+    await app.stop()
+  }
+})
+
 after(() => { setTimeout(() => process.exit(process.exitCode ?? 0), 200).unref() })
 
 test('UI-25 · BLD-04/PUB-03: trang tòa dùng dữ liệu API cho thông tin, đơn giá, liên hệ và phòng', async () => {

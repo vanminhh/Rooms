@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 // ROOM-05 + R2-1: the one definition of a "public" room. Every public query uses it.
 export function publicRoomWhere(today: Date): Prisma.RoomWhereInput {
   return {
+    NOT: { code: { in: ['101', '102'] }, building: { code: { in: ['CG01', 'DD01', 'HM01'] } } },
     isActive: true,
     underMaintenance: false,
     price: { not: null },

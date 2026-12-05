@@ -9,6 +9,8 @@ import { ContactCard } from '../../features/public/ContactCard'
 import { ListState } from '../../features/public/ListState'
 import { RateTable } from '../../features/public/RateTable'
 import { RoomCard } from '../../features/public/RoomCard'
+import { useSavedRooms } from '../../features/public/saved-rooms'
+import '../../features/public/public-listing.css'
 import '../../features/public/public-building.css'
 import { ApiError } from '../../shared/api'
 import { useI18n } from '../../shared/i18n'
@@ -39,7 +41,10 @@ export function PublicBuildingPage() {
 // `catalog` (GET /public/filters) gives the amenity labels (BLD-08); without it a code shows as is.
 export function BuildingDetail({ building, catalog, catalogLoading = false }: { building: PublicBuildingDetail; catalog?: PublicFiltersView; catalogLoading?: boolean }) {
   const { lang, t } = useI18n()
-  const roomCount = building.rooms.length
+  const orderedRooms = [...building.rooms].sort((a, b) =>
+    a.floor - b.floor || a.code.localeCompare(b.code, 'vi', { numeric: true }))
+  const roomCount = orderedRooms.length
+  const saved = useSavedRooms()
   const amenities = catalogLoading ? [] : building.amenities // wait for the labels instead of showing codes
   return <article className="public-building">
     <nav className="public-building-breadcrumb" aria-label={t('building.breadcrumb')}>
@@ -75,13 +80,17 @@ export function BuildingDetail({ building, catalog, catalogLoading = false }: { 
       </aside>}
     </div>
 
-    <section className="public-building-rooms" aria-label={t('building.available')}>
+    <section className="public-building-rooms room-catalog" aria-label={t('building.available')}>
       <div className="public-building-section-heading">
         <SectionHeading eyebrow={t('building.count', { count: roomCount.toLocaleString('vi-VN') })}>{t('building.available')}</SectionHeading>
         <Link className="public-building-all-rooms" to={`/phong?buildingId=${building.id}`}>{t('building.viewRooms')}</Link>
       </div>
       {roomCount > 0
-        ? <div className="public-grid">{building.rooms.map(room => <RoomCard key={room.id} room={room} ctaLabel={t('building.viewDetail')} />)}</div>
+        ? <div className="public-grid public-room-listing">
+            {orderedRooms.map(room => <RoomCard key={room.id} room={room} ctaLabel={t('rooms.list.viewDetail')}
+              listing={{ saved: saved.ids.includes(room.id), onToggle: () => saved.toggle(room.id),
+                typeLabel: room.roomType && catalog ? labelOf(room.roomType, catalog.roomTypes, lang) : undefined }} />)}
+          </div>
         : <div className="rooms-empty"><p>{t('rooms.list.noVacancy')}</p></div>}
     </section>
   </article>
