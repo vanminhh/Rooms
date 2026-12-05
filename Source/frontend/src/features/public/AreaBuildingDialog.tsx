@@ -37,29 +37,33 @@ export function AreaBuildingDialog({ building, onClose }: { building: PublicBuil
   const address = [building.address, building.ward, building.district, t('areas.city')].filter(Boolean).join(', ')
   return <EditDialog title={building.name} closeLabel={t('nav.close')} onClose={onClose}>
     <div className="area-detail">
-      <figure className="area-gallery">
-        {photo ? <><img src={photo.url} alt={caption} />
-          <figcaption>{caption}</figcaption></>
-          : <span>{t('areas.noPhotos')}</span>}
-        {photos.length > 1 && <div className="area-gallery-controls">
-          <button type="button" aria-label={t('room.gallery.previous')} onClick={() => setIndex((currentIndex + photos.length - 1) % photos.length)}>‹</button>
-          <span aria-live="polite">{currentIndex + 1} / {photos.length}</span>
-          <button type="button" aria-label={t('room.gallery.next')} onClick={() => setIndex((currentIndex + 1) % photos.length)}>›</button>
-        </div>}
-      </figure>
-      <div className="area-address"><p className="rooms-eyebrow">{building.district}</p><p>{address}</p>
+      <div className="area-media-column">
+        <figure className="area-gallery">
+          {photo ? <><img src={photo.url} alt={caption} />
+            {photo.room && <figcaption>{caption}</figcaption>}</>
+            : <span>{t('areas.noPhotos')}</span>}
+          {photos.length > 1 && <div className="area-gallery-controls">
+            <button type="button" aria-label={t('room.gallery.previous')} onClick={() => setIndex((currentIndex + photos.length - 1) % photos.length)}>‹</button>
+            <span aria-live="polite">{currentIndex + 1} / {photos.length}</span>
+            <button type="button" aria-label={t('room.gallery.next')} onClick={() => setIndex((currentIndex + 1) % photos.length)}>›</button>
+          </div>}
+        </figure>
         {photos.length > 1 && <div className="area-thumbnails">{photos.map((item, position) =>
           <button key={`${position}-${item.url}`} type="button" aria-pressed={currentIndex === position}
             aria-label={item.room ? t('room.gallery.view', { index: position + 1, code: item.room }) : building.name} onClick={() => setIndex(position)}>
             <img src={item.url} alt="" loading="lazy" />
           </button>)}</div>}
+      </div>
+      <div className="area-address"><p className="rooms-eyebrow">{building.district}</p><p>{address}</p>
         {building.description && <p>{building.description}</p>}
         {catalog.data && building.amenities.length > 0 && <ul className="public-tags">{building.amenities.map(code =>
           <li key={code}>{labelOf(code, catalog.data.amenities, lang)}</li>)}</ul>}
         {gallery.isError && <div role="status">{t('areas.photoError')} <RoomsButton variant="outline" onClick={() => void gallery.refetch()}>{t('common.retry')}</RoomsButton></div>}
-        <Link to={`/toa/${building.id}`} className="rooms-button rooms-button--primary">{t('areas.buildingPage')} →</Link>
-        <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`}
-          target="_blank" rel="noopener noreferrer">{t('areas.directions')} ↗</a>
+        <div className="area-dialog-actions">
+          <Link to={`/toa/${building.id}`} className="rooms-button rooms-button--primary">{t('areas.buildingPage')} →</Link>
+          <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`}
+            target="_blank" rel="noopener noreferrer">{t('areas.directions')} ↗</a>
+        </div>
       </div>
     </div>
   </EditDialog>
