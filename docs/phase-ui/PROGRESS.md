@@ -558,3 +558,8 @@ Updated PublicHomePage.tsx and home-hero.css. Restored the localized intro, move
 
 ## 2026-12-04 — Homepage tomato accents (FE-P2-14, UI-20, KIT-09)
 Updated home-hero.css to use the kit tomato for display text and the 3D icon, its darker red for small labels, and 3–13% tomato tints for the intro background. Frontend lint/build exited 0. Homepage tests passed 24/24. Manual check: compare the header subtitle, hero eyebrow, emphasized heading and background on /timphong.
+
+## 05/12/2026 · Khung chat nổi (CHAT-01, KIT-16)
+
+- Khung hội thoại ở góc phải rộng tối đa 460 px, cao tối đa 640 px. Trên điện thoại, khung chừa lề ngang và tính chiều cao theo vùng hiển thị, nút mở chat và thanh đặt lịch.
+- Kiểm tra chatbot đạt 34/34. Mở chatbot trên trang tìm phòng và trang chi tiết phòng để đối chiếu kích thước.
