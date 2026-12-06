@@ -1,6 +1,6 @@
 /* UI-13. Property management screens. */
 @media screen {
-  .rooms-theme.layout-staff[data-rooms-ui]:has(> .layout-main:is([data-property],[data-tenants],[data-money])) .workspace-header { background: #fffaf0; }
+  .rooms-theme.layout-staff[data-rooms-ui]:has(> .layout-main:is([data-property],[data-tenants],[data-money],[data-admin])) .workspace-header { background: #fffaf0; }
 
   .rooms-theme[data-rooms-ui] .layout-main[data-property] {
     --property-paper: #fffaf0;

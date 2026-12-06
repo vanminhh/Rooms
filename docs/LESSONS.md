@@ -246,3 +246,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Clear the query client after a standalone render and measure temporary browser fixtures in the same command. The query cache can hold the process open and the sandbox may discard its temp directory between commands (KIT-16, 04/12/2026).
 - When checking model-room navigation, assert the booking link inside the opened preview dialog. The model panel exposes a button (UI-21/23, 04/12/2026).
 - In rate editor tests, wait for the fetched plan and its registered inputs after opening the native dialog. In browser checks, measure the open dialog because the staff shell also mounts closed dialogs (UI-13, 06/12/2026).
+- Verify the staff shell's rendered language and a translated control after mount. The Vietnamese chat widget can set the document language while the staff page is in English (LOC-01, UI-13, 06/12/2026).

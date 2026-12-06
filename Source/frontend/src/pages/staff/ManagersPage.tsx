@@ -1,6 +1,9 @@
 import { useStaffText } from '../../shared/i18n/staff'
 import { useEffect, useRef, useState } from 'react'
 import { RoomsButton, SectionHeading } from '../../components'
+import { StaffIcon } from '../../layouts/StaffQuickNav'
+import { buildingIdQuery } from '../../features/buildings/api'
+import { useBuildingSelection } from '../../features/buildings/building-selection'
 import { ManagerForm } from '../../features/managers/ManagerForm'
 import type { IssuedPassword } from '../../features/managers/ManagerForm'
 import { ManagerList } from '../../features/managers/ManagerList'
@@ -23,16 +26,17 @@ function IssuedPasswordNotice({ issued, onClose }: { issued: IssuedPassword; onC
 // Boss-only staff page (AUTH-08); the route guard blocks managers who type the URL (AUTH-06).
 export function ManagersPage() {
   const tr = useStaffText()
+  const buildingId = buildingIdQuery(useBuildingSelection().selectedBuildingId)
   const [creating, setCreating] = useState(false)
   const [issued, setIssued] = useState<IssuedPassword | null>(null)
 
   return <>
     <SectionHeading>{tr("Nhân sự")}</SectionHeading>
     <div className="managers-toolbar">
-      <RoomsButton disabled={creating} onClick={() => { setIssued(null); setCreating(true) }}>{tr("Thêm quản lý")}</RoomsButton>
+      <RoomsButton disabled={creating} onClick={() => { setIssued(null); setCreating(true) }}><StaffIcon name="add" />{tr("Thêm quản lý")}</RoomsButton>
     </div>
     {creating && <ManagerForm onCreated={next => { setCreating(false); setIssued(next) }} onCancel={() => setCreating(false)} />}
     {issued && <IssuedPasswordNotice issued={issued} onClose={() => setIssued(null)} />}
-    <ManagerList />
+    <ManagerList key={buildingId ?? 'all'} buildingId={buildingId} />
   </>
 }

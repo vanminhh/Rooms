@@ -69,7 +69,12 @@ for (const role of ['MANAGER', 'BOSS']) test('building reports and overdue actio
   try {
     await until(() => root.textContent.includes('135.700') && root.textContent.includes('7/10'), 'API balances and occupancy', 15000)
     assert.ok(root.textContent.includes('-23.000'))
-    await until(() => find(root, n => n.tagName === 'SVG').length >= 2, 'occupancy and revenue charts', 15000)
+    assert.ok(find(root, n => n.tagName === 'LI' && n.getAttribute('data-selected') === 'true' && n.textContent.includes('45.000 đ')).length, 'selected revenue bar')
+    if (role === 'BOSS') {
+      assert.ok(find(root, n => n.tagName === 'PROGRESS' && Number(n.getAttribute('value')) === 70).length, 'building occupancy from the API')
+    } else {
+      await until(() => find(root, n => n.tagName === 'FIGURE' && n.textContent.includes('Chưa cho thuê')).length, 'manager occupancy chart')
+    }
     assert.equal(root.textContent.includes('So sánh theo tòa'), role === 'BOSS')
     assert.ok(app.calls.every(c => queryOf(c.url).get('buildingId') === '2'))
     if (role === 'MANAGER') {
@@ -92,4 +97,23 @@ for (const role of ['MANAGER', 'BOSS']) test('building reports and overdue actio
     await until(() => root.textContent.includes('Không có hóa đơn quá hạn'), 'refreshed list')
     assert.deepEqual(writes, [{ reason: 'Sai kỳ' }])
   } finally { await app.stop() }
+})
+
+test('RPT-01/04/06: the CSV joins buildings by ID and exports scoped figures, zero, and negative profit', () => {
+  const { buildingReports, reportCsv } = source('features/reports/report-summary.ts')
+  const month = '2026-11'
+  const totals = { ...money, months: [{ month, revenue: 0, costs: 12000, profit: -12000 }] }
+  const income = { ...totals, comparison: [
+    { ...totals, buildingId: 7, name: 'Tòa "A", Đông' }, { ...totals, buildingId: 8, name: '=B' },
+  ] }
+  const rooms = { ...occupancy, comparison: [{ ...occupancy, buildingId: 8 }] }
+  const rows = buildingReports(income, rooms, month, [])
+  assert.equal(rows[0].occupancy, undefined)
+  assert.equal(rows[1].occupancy.occupied, 7)
+  const csv = reportCsv(s => s, month, 'Tất cả tòa', income, rooms, rows)
+  assert.ok(csv.startsWith('\uFEFF'))
+  assert.ok(csv.includes('"2026-11",0,12000,-12000'))
+  assert.ok(csv.includes('"Tòa ""A"", Đông","","",0,-12000'))
+  assert.ok(csv.includes('"\'=B",10,7,0,-12000'))
+  assert.doesNotMatch(reportCsv(s => s, month, 'Các tòa phụ trách', totals, occupancy, []), /Tòa ""A""|Chi tiết doanh thu và công nợ theo tòa/)
 })

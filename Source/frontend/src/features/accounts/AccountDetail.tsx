@@ -17,18 +17,11 @@ import type { AccountDetail as Account, HistoryEntry } from './api'
 import { accountEditSchema } from './schemas'
 import type { AccountEditValues } from './schemas'
 import './accounts.css'
+import { accountAuditLabels } from './audit-labels'
 
 const ROLE_LABELS: Record<string, string> = { GUEST: 'Khách', TENANT: 'Người thuê', MANAGER: 'Quản lý', BOSS: 'Boss' }
 const METHOD_LABELS: Record<string, string> = {
   PASSWORD: 'Mật khẩu', GOOGLE_ONLY: 'Google (không có mật khẩu)', PENDING_TENANT: 'Chờ ký hợp đồng đầu tiên', DELETED: 'Đã xóa',
-}
-// The account's own history (AUD-02 codes); an unknown code shows as it is.
-const ACTION_LABELS: Record<string, string> = {
-  'user.update': 'Sửa thông tin', 'user.lock': 'Khóa tài khoản', 'user.unlock': 'Mở khóa tài khoản',
-  'user.delete_by_boss': 'Boss xóa tài khoản', 'user.delete_self': 'Khách tự xóa tài khoản',
-  'user.reset_password_by_staff': 'Nhân viên đặt lại mật khẩu', 'user.reset_password': 'Đặt lại mật khẩu qua email',
-  'user.change_password': 'Đổi mật khẩu', 'user.link_google': 'Liên kết Google', 'user.unlink_google': 'Bỏ liên kết Google',
-  'user.role_change': 'Khách thành người thuê', 'manager.create': 'Tạo tài khoản quản lý', 'manager.deactivate': 'Khóa tài khoản quản lý',
 }
 const FIELD_LABELS: Record<string, string> = {
   fullName: 'Họ và tên', phone: 'Số điện thoại', email: 'Email', googleEmail: 'Gmail', isActive: 'Đang hoạt động', gender: 'Giới tính', dateOfBirth: 'Ngày sinh',
@@ -164,7 +157,7 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
       {history.data && history.data.data.length > 0 && <ol className="accounts-history-list">
         {history.data.data.map(entry => <li key={entry.id}>
           <div>
-            <p className="accounts-history-title">{when(entry.createdAt)} · {tr(ACTION_LABELS[entry.action] ?? entry.action)} · {entry.actor?.fullName ?? tr('Hệ thống')}</p>
+            <p className="accounts-history-title">{when(entry.createdAt)} · {tr(accountAuditLabels[entry.action] ?? entry.action)} · {entry.actor?.fullName ?? tr('Hệ thống')}</p>
             <Changes entry={entry} />
           </div>
           <RoomsButton variant="outline" aria-label={`${tr('Xóa mục lịch sử')} ${when(entry.createdAt)}`} onClick={() => askDeleteEntry(entry)}>{tr('Xóa')}</RoomsButton>

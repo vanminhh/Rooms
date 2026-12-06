@@ -2,6 +2,7 @@
 @import './workspace-index.css';
 @import '../pages/staff/tenant-workspace.css';
 @import '../pages/staff/money-workspace.css';
+@import '../pages/staff/admin-workspace.css';
 
 /* Frame shared by the three layouts; colors come from the kit tokens inside .rooms-theme. */
 

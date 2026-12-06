@@ -1,6 +1,6 @@
 /* Shared section headings, navigation and controls for the staff task lists. */
 @media screen {
-  .rooms-theme[data-rooms-ui] .layout-main:is([data-tenants],[data-money]) {
+  .rooms-theme[data-rooms-ui] .layout-main:is([data-tenants],[data-money],[data-admin]) {
     --workspace-paper: #fff9ed;
     --workspace-panel: #f9f3e7;
     --workspace-card: #fff;
@@ -44,5 +44,5 @@
 }
 
 @media screen and (max-width: 560px) {
-  .rooms-theme[data-rooms-ui] .layout-main:is([data-tenants],[data-money]) .workspace-intro .layout-building-select { width: 100%; }
+  .rooms-theme[data-rooms-ui] .layout-main:is([data-tenants],[data-money],[data-admin]) .workspace-intro .layout-building-select { width: 100%; }
 }

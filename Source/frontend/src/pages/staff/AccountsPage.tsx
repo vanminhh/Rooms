@@ -1,7 +1,7 @@
 import { useStaffText } from '../../shared/i18n/staff'
 import { useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Checkbox, ConfirmDialog, FormError, RoomsButton, SectionHeading, Spinner, TextField } from '../../components'
+import { Checkbox, ConfirmDialog, FormError, RoomsButton, SectionHeading, Spinner, StatusBadge, TextField } from '../../components'
 import { AccountDetail } from '../../features/accounts/AccountDetail'
 import { accountKeys, deleteAccount, listAccounts } from '../../features/accounts/api'
 import type { AccountListQuery, AccountRow, AccountState } from '../../features/accounts/api'
@@ -73,7 +73,7 @@ export function AccountsPage() {
   return <>
     <SectionHeading>{tr('Tài khoản')}</SectionHeading>
     <form className="accounts-filters" role="search" onSubmit={apply}>
-      <TextField label={tr('Tìm theo số điện thoại, email hoặc tên')} name="q" maxLength={100} value={draft.q}
+      <TextField label={tr('Tìm theo số điện thoại, email hoặc tên')} placeholder={tr('Nhập số điện thoại, địa chỉ email hoặc họ tên…')} name="q" maxLength={100} value={draft.q}
         onChange={event => setDraft({ ...draft, q: event.target.value })} />
       <SelectField label={tr('Vai trò')} name="role" value={draft.role} onChange={event => setDraft({ ...draft, role: event.target.value })}>
         <option value="">{tr('Tất cả vai trò')}</option>
@@ -124,12 +124,12 @@ export function AccountsPage() {
           </tr></thead>
           <tbody>{list.data.data.map((row, index) => <tr key={row.id} aria-current={selected === row.id ? 'true' : undefined}>
             <td><Checkbox label={`${tr('Chọn')} ${row.fullName}`} checked={isTicked(row.id)} onChange={() => toggle(row)} /></td>
-            <td>{(page - 1) * list.data.meta.limit + index + 1}</td>
-            <td>{row.phone}</td>
-            <td>{row.email ?? '—'}</td>
-            <td>{row.emailVerified ? tr('Đã xác minh') : tr('Chưa xác minh')}</td>
-            <td>{row.fullName}</td>
-            <td>{row.place ?? '—'}</td>
+            <td data-label={tr('STT')}>{(page - 1) * list.data.meta.limit + index + 1}</td>
+            <td data-label={tr('SĐT')}>{row.phone}</td>
+            <td data-label="Email">{row.email ?? '—'}</td>
+            <td data-label={tr('Đã xác minh')}><StatusBadge tone={row.emailVerified ? 'available' : 'reserved'}>{row.emailVerified ? tr('Đã xác minh') : tr('Chưa xác minh')}</StatusBadge></td>
+            <td data-label={tr('Họ tên')}>{row.fullName}</td>
+            <td data-label={tr('Tòa / Phòng')}>{row.place ?? '—'}</td>
             <td><RoomsButton variant="outline" aria-label={`${tr('Xem chi tiết')} ${row.fullName}`} onClick={() => setSelected(row.id)}>{tr('Chi tiết')}</RoomsButton></td>
           </tr>)}</tbody>
         </table>

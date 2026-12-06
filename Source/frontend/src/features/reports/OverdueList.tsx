@@ -41,7 +41,8 @@ function OverdueRow({ row, refresh }: { row: InvoiceSummary; refresh(): Promise<
       <RoomsButton type="submit" disabled={!reason.trim() || action.pending}>{tr("Tiếp tục")}</RoomsButton>
     </form>}
     {action.error && <FormError>{action.error}</FormError>}
-    <ConfirmDialog open={confirm} title={label + tr(' hóa đơn ') + row.code + '?'} confirmLabel={label} pending={action.pending}
+    <ConfirmDialog open={confirm} title={label + tr(' hóa đơn ') + row.code + '?'} confirmLabel={label}
+      cancelLabel={tr('Hủy')} pendingLabel={tr('Đang xử lý')} pending={action.pending}
       description={decision === 'archive' ? tr('Ẩn hóa đơn khỏi danh sách của Boss. Số tiền vẫn được tính vào công nợ.') : tr('Hủy hóa đơn và loại số tiền khỏi công nợ. Lý do: ') + reason}
       onConfirm={() => void submit()} onClose={() => { if (!action.pending) setConfirm(false) }} />
   </article>

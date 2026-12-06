@@ -2,7 +2,7 @@ import { useStaffText } from '../../shared/i18n/staff'
 import { useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { authScopeKey, useAuth } from '../../app/auth-context'
-import { Checkbox, ConfirmDialog, FormError, RoomsButton, SectionHeading, Spinner, TextField } from '../../components'
+import { Checkbox, ConfirmDialog, FormError, RoomsButton, Spinner, StatusBadge, TextField } from '../../components'
 import { TextAreaField } from '../../features/buildings/fields'
 import { useContractAction } from '../../features/contracts/actions'
 import { EmailFields, type EmailTemplates } from '../../features/settings/SettingsFields'
@@ -75,9 +75,12 @@ function Editor({ kind, data, scope }: { kind: Key; data: Settings; scope: strin
     })
     setConfirmation(null); setSaved(ok)
   }
-  return <section><h2>{tr(names[kind])}</h2><form className="contracts-form" onSubmit={preview} onChange={() => setSaved(false)}>
-    {(kind === 'bank_account' || kind === 'default_contact') && Object.entries(fieldNames[kind]).map(([key, label]) =>
-      <TextField key={key} name={key} label={tr(label)} value={fields[key] ?? ''} onChange={e => setFields({ ...fields, [key]: e.target.value })} error={errors[key]} />)}
+  return <section className="settings-panel"><header><h2>{tr(names[kind])}</h2>
+    {kind === 'bank_account' && <p>{tr('Thông tin tài khoản nhận thanh toán tiền phòng và dịch vụ.')}</p>}
+    {kind === 'default_contact' && <p>{tr('Kênh liên hệ hiển thị cho cư dân và khách tìm phòng.')}</p>}
+  </header><form className="contracts-form" onSubmit={preview} onChange={() => setSaved(false)}>
+    {(kind === 'bank_account' || kind === 'default_contact') && <div className="settings-field-grid">{Object.entries(fieldNames[kind]).map(([key, label]) =>
+      <TextField key={key} name={key} label={tr(label)} value={fields[key] ?? ''} onChange={e => setFields({ ...fields, [key]: e.target.value })} error={errors[key]} />)}</div>}
     {kind === 'contract_template' && <><p>{data.contract_template.isDraft ? tr('BẢN NHÁP - chưa dùng để ký') : tr('Đang dùng bản chính thức.')}</p>
       <p>{tr('Đầu dòng: "= " căn giữa in đậm, "~ " căn giữa, "* " in đậm, "| trái|phải" hai cột.')}</p>
       <TextAreaField label={tr("Nội dung mẫu hợp đồng")} rows={10} value={content} onChange={e => setContent(e.target.value)} error={errors.content ?? errors.value} />
@@ -87,18 +90,20 @@ function Editor({ kind, data, scope }: { kind: Key; data: Settings; scope: strin
     {saved && <p role="status">{tr("Đã lưu.")}</p>}
     {action.error && <FormError>{action.error}</FormError>}
   </form><ConfirmDialog open={!!confirmation} title={tr('Lưu ') + tr(names[kind]).toLowerCase() + '?'} description={tr("Áp dụng thay đổi cho toàn hệ thống.")}
-    confirmLabel={tr("Xác nhận lưu")} pending={action.pending} onClose={() => { if (!action.pending) setConfirmation(null) }} onConfirm={() => void save()} /></section>
+    confirmLabel={tr("Xác nhận lưu")} cancelLabel={tr('Hủy')} pendingLabel={tr('Đang xử lý')} pending={action.pending}
+    onClose={() => { if (!action.pending) setConfirmation(null) }} onConfirm={() => void save()} /></section>
 }
 export function SettingsPage() {
   const tr = useStaffText()
   const { user } = useAuth()
   const scope = authScopeKey(user)
   const q = useQuery({ queryKey: ['settings', scope], queryFn: () => apiRequest<Settings>('/settings') })
-  return <><SectionHeading>{tr("Cài đặt")}</SectionHeading>
+  return <div className="admin-settings"><h2 className="rooms-visually-hidden">{tr("Cài đặt")}</h2>
     {q.isPending && <Spinner block label={tr("Đang tải cài đặt")} />}
     {q.isError && <><FormError>{q.error.message}</FormError><RoomsButton onClick={() => void q.refetch()}>{tr("Thử lại")}</RoomsButton></>}
-    {q.data && <><section><h2>Webhook {q.data.webhook.provider}</h2><p>{q.data.webhook.enabled ? tr('Đang bật') : tr('Đang tắt')}</p>
-      <p>{tr("Để tắt webhook, quản trị viên xóa giá trị BANK_WEBHOOK_SECRET trên máy chủ rồi khởi động lại backend.")}</p></section>
+    {q.data && <><section className="settings-panel settings-webhook"><header><h2>Webhook {q.data.webhook.provider}</h2>
+      <StatusBadge tone={q.data.webhook.enabled ? 'available' : 'maintenance'}>{q.data.webhook.enabled ? tr('Đang bật') : tr('Đang tắt')}</StatusBadge></header>
+      <p>{tr('Để tắt webhook, quản trị viên xóa giá trị')} <code>BANK_WEBHOOK_SECRET</code> {tr('trên máy chủ rồi khởi động lại backend.')}</p></section>
       {(Object.keys(names) as Key[]).map(kind => <Editor key={scope + kind} kind={kind} data={q.data!} scope={scope} />)}</>}
-  </>
+  </div>
 }

@@ -96,7 +96,7 @@ Tenant screens use the staff portal's hierarchy for headings, status badges, lis
 | `/ql/xe` | Tra cứu xe by full or partial plate and parking status. The scope label shows “Tất cả tòa” for Boss or “Các tòa phụ trách” for managers. The lookup uses the full scope of the signed-in staff member. | CON-14, UI-13 |
 | `/ql/hop-dong/moi` | Show rooms by building and floor, with status and price. Only eligible rooms can be selected. “Có gửi xe” opens a plate, vehicle type and parking service for each vehicle. The contract list shows one row per contract with a link to its details. | CON-01, CON-02, CON-14 |
 | `/ql/thong-bao` | Thông báo: send to building or room (Boss: all buildings); read counts | NOTI-02 |
-| `/ql/bao-cao` | Báo cáo: monthly revenue bars + profit line; outstanding; occupancy; Boss: building comparison | RPT |
+| `/ql/bao-cao` | Monthly revenue collected and profit, current occupancy and outstanding balances. The six-month revenue chart ends at the selected month. The CSV uses the selected month and building scope. The expanded detail includes the twelve-month revenue and profit chart, monthly figures and deposits held. Boss also sees a comparison by building. | RPT-01..06 |
 | `/ql/tai-khoan` | Tài khoản của tôi (menu label, D-52): password; public contact (phone, Zalo, Facebook) with preview | AUTH-09 |
 
 The five “Khách thuê” tabs share the staff layout (UI-13, KIT-16). Viewing cards group the guest, time and notes together. The status sits above the contact actions on desktop, and secondary actions open under “Thao tác khác”. Contract rows become labeled cards on narrow screens. The three request columns share a height on desktop and stack on mobile. Vehicle details pair the dates with the room and the owner with the contract. The announcement form places its send action below the message on the right.
@@ -113,6 +113,8 @@ The “Thu tiền” tabs share the same staff navigation. Invoice cards show th
 | `/ql/tai-khoan-nguoi-dung` | **Boss only.** Tài khoản (menu group "Quản trị"): search box (phone, email or name) + role, state and building filters; table STT / SĐT / Email / Đã xác minh / Họ tên / Tòa / Phòng (ACC-12); a row opens the detail (role, state, login method, dates, gender, date of birth, contacts, buildings — editable for a manager, ACC-13 — contracts, viewings) and "Lịch sử thay đổi" (AUD-04; "Xóa" per entry and "Xóa toàn bộ lịch sử", each with a confirmation dialog, ACC-10), with the allowed actions: Sửa (name, phone, email), Khóa / Mở khóa, Đặt lại mật khẩu (temporary password shown once), Xóa (confirm by typing the phone). Checkboxes per row and "Chọn tất cả" (rows of the page shown) + "Xóa N tài khoản đã chọn" with one confirmation; refused accounts are skipped and listed (ACC-11). Deleted accounts only under the "Đã xóa" filter. vi + en | ACC-01..ACC-16 |
 | `/ql/cai-dat` | Cài đặt: bank account, webhook shown read-only with how to turn it off by changing the secret (Q-P4-11, D-45), contract template, email templates, default contact | settings |
 | `/ql/nhat-ky` | Nhật ký thao tác | AUD-04 |
+
+The Quản trị tabs use the Tổng quan sidebar (UI-13, KIT-16). Báo cáo and Nhân sự share the building selector. Tài khoản uses its own filters and shows labeled cards with page selection on narrow screens. Nhật ký shows the timestamp, actor and action code on each row. Expanding it reveals the before and after values. Cài đặt groups the bank and public contact fields in two columns on desktop and one on mobile.
 
 ## UI rules
 

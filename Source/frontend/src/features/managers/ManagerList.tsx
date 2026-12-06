@@ -1,7 +1,7 @@
 import { staffText, useStaffText } from '../../shared/i18n/staff'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FormError, RoomsButton, Spinner } from '../../components'
+import { FormError, RoomsButton, Spinner, StatusBadge } from '../../components'
 import { listManagers, updateManager } from './api'
 import type { ManagerBuilding } from './api'
 import './managers.css'
@@ -15,13 +15,13 @@ function buildingsText(buildings: ManagerBuilding[]): string {
 }
 
 // Boss's manager list with lock/unlock (AUTH-08). Each list state is shown (UI-03).
-export function ManagerList() {
+export function ManagerList({ buildingId }: { buildingId?: number }) {
   const tr = useStaffText()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
   const query = useQuery({
-    queryKey: ['managers', 'list', page],
-    queryFn: () => listManagers({ page, limit: PAGE_SIZE }),
+    queryKey: ['managers', 'list', buildingId, page],
+    queryFn: () => listManagers({ buildingId, page, limit: PAGE_SIZE }),
   })
 
   const toggle = useMutation({
@@ -39,7 +39,7 @@ export function ManagerList() {
       <RoomsButton variant="sand" onClick={() => void query.refetch()}>{tr("Thử lại")}</RoomsButton>
     </div>}
     {query.isSuccess && query.data.data.length === 0 && <p className="rooms-empty">
-      {tr("Chưa có tài khoản quản lý nào. Bấm “Thêm quản lý” để tạo tài khoản đầu tiên.")}
+      {buildingId ? tr('Chưa có quản lý phụ trách tòa này.') : tr("Chưa có tài khoản quản lý nào. Bấm “Thêm quản lý” để tạo tài khoản đầu tiên.")}
     </p>}
     {toggle.isError && <FormError>{toggle.error.message}</FormError>}
     {query.isSuccess && query.data.data.length > 0 && <>
@@ -48,11 +48,11 @@ export function ManagerList() {
           <div>
             <p className="managers-item-title">{manager.fullName} <span>· {manager.phone}</span></p>
             <p className="managers-item-meta">{manager.email ?? tr('Chưa có email')}</p>
-            <p className="managers-item-meta">
-              {manager.isActive ? tr('Đang hoạt động') : tr('Đã khóa')}
-              {manager.mustChangePassword ? tr(' · Cần đổi mật khẩu lần đầu') : ''}
-            </p>
-            <p className="managers-item-meta">{tr("Tòa:")} {buildingsText(manager.buildings)}</p>
+            <div className="managers-assignment">
+              <StatusBadge tone={manager.isActive ? 'available' : 'reserved'}>{manager.isActive ? tr('Đang hoạt động') : tr('Đã khóa')}</StatusBadge>
+              <span>{tr("Tòa:")} {buildingsText(manager.buildings)}</span>
+            </div>
+            {manager.mustChangePassword && <p className="managers-item-meta">{tr('Cần đổi mật khẩu lần đầu')}</p>}
           </div>
           <RoomsButton variant="outline" disabled={toggle.isPending} onClick={() => toggle.mutate({ id: manager.id, isActive: !manager.isActive })}>
             {manager.isActive ? `${tr("Khóa ")}${manager.fullName}` : `${tr("Mở khóa ")}${manager.fullName}`}

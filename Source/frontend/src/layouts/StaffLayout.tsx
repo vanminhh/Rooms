@@ -79,7 +79,13 @@ export function StaffLayout() {
   const home = pageRoot === '/ql'
   const tenantIndex = section?.links[0]?.href === '/ql/lich-hen' && pageRoot === pathname
   const moneyIndex = section?.links[0]?.href === '/ql/hoa-don' && pageRoot === pathname
+  const adminIndex = section?.links[0]?.href === '/ql/bao-cao' && pageRoot === pathname
   const fixedBuildingScope = (tenantIndex && pageRoot === '/ql/xe') || (moneyIndex && pageRoot === '/ql/giao-dich')
+    || (adminIndex && pageRoot !== '/ql/bao-cao' && pageRoot !== '/ql/nhan-su')
+  const adminDescriptions: Record<string, string> = {
+    '/ql/nhat-ky': 'Theo dõi hoạt động, phân quyền và cấu hình hệ thống ROOMS.',
+    '/ql/cai-dat': 'Cấu hình hệ thống, thanh toán và mẫu hợp đồng.',
+  }
 
   const layout = <div className="rooms-theme layout-staff" data-rooms-ui={pathname.endsWith('/in') ? undefined : ''} data-rooms-type={pathname.endsWith('/in') ? undefined : 'app'} data-functional={pathname.endsWith('/in') ? undefined : ''} lang={chatPage ? 'vi' : lang} onClick={event => handleInternalLinkClick(event, navigate)}>
     <a className="workspace-skip" href="#workspace-main">{tr("Đến nội dung chính")}</a>
@@ -101,10 +107,13 @@ export function StaffLayout() {
         ]} />
       </>}
     />
-    <main className="layout-main" id="workspace-main" tabIndex={-1} data-home={home || undefined} data-property={section?.links[0]?.href === '/ql/toa-nha' || undefined} data-tenants={tenantIndex || undefined} data-money={moneyIndex || undefined}>
+    <main className="layout-main" id="workspace-main" tabIndex={-1} data-home={home || undefined} data-property={section?.links[0]?.href === '/ql/toa-nha' || undefined} data-tenants={tenantIndex || undefined} data-money={moneyIndex || undefined} data-admin={adminIndex || undefined}>
       <BuildingSelectionProvider>
         {section ? <>
-          <div className="workspace-intro"><h1>{section.label}</h1>
+          <div className="workspace-intro">
+            {adminIndex && adminDescriptions[pathname]
+              ? <div><h1>{section.label}</h1><p>{tr(adminDescriptions[pathname])}</p></div>
+              : <h1>{section.label}</h1>}
             {fixedBuildingScope
               ? <span className="workspace-scope"><StaffIcon name="building" />{isBoss ? tr('Tất cả tòa') : tr('Các tòa phụ trách')}</span>
               : <BuildingSelector />}

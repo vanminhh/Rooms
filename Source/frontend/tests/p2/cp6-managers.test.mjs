@@ -163,6 +163,7 @@ const { createRoot } = nodeRequire('react-dom/client')
 const { QueryClient, QueryClientProvider } = nodeRequire('@tanstack/react-query')
 
 const { ManagersPage } = load(entryPath('pages/staff/ManagersPage.tsx'))
+const { BuildingSelectionContext } = load(entryPath('features/buildings/building-selection.ts'))
 const { ManagerForm } = load(entryPath('features/managers/ManagerForm.tsx'))
 const { ManagerList } = load(entryPath('features/managers/ManagerList.tsx'))
 const schemasModule = load(entryPath('features/managers/schemas.ts'))
@@ -210,7 +211,8 @@ function newClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 1000 }, mutations: { retry: false, gcTime: 1000 } } })
 }
 function withQuery(children, client) {
-  return React.createElement(QueryClientProvider, { client: client ?? newClient() }, children)
+  return React.createElement(QueryClientProvider, { client: client ?? newClient() },
+    React.createElement(BuildingSelectionContext.Provider, { value: { selectedBuildingId: 'all', setSelectedBuildingId() {} } }, children))
 }
 
 // ---------- fetch fake: routes by URL prefix, outside edge only ----------

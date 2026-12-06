@@ -1,0 +1,101 @@
+/* UI-13 / KIT-16. Administration uses the staff shell with warmer paper panels. */
+@media screen {
+  .rooms-theme[data-rooms-ui] .layout-main[data-admin] {
+    --workspace-paper: #f8f2e7;
+    --workspace-panel: #fbf8ee;
+    --workspace-card: #fcf9ef;
+    --workspace-line: #dfdecf;
+    container: admin-workspace / inline-size;
+
+    &:lang(vi) { --rooms-font-display: 'Taviraj', 'Times New Roman', serif; }
+    & .workspace-intro p { margin: 3px 0 0; color: var(--workspace-muted); font-size: var(--rooms-type-detail); }
+    & .workspace-scope { min-height: var(--rooms-control-height); }
+    & .workspace-tabs a { border-color: var(--workspace-line); border-radius: 7px; }
+    & .rooms-button, & .rooms-field-input { border-radius: 6px; }
+    & .rooms-field-input { background-color: #fffaf0; border-color: #d5d6c7; }
+    & .rooms-status { border-radius: 999px; }
+    & .rooms-status--available { color: #254b40; background: #e4eadd; }
+    & .rooms-status--reserved { color: #6a471d; background: #f5e9cf; }
+    & :is(.report-panel,.report-metric,.accounts-filters,.accounts-table-wrap,.accounts-detail,.managers-item,.managers-form,.audit-filters,.audit-entry,.settings-panel) {
+      min-width: 0; border: 1px solid var(--workspace-line); border-radius: 10px; background: var(--workspace-card); box-shadow: 0 2px 6px #153d3605;
+    }
+    & :is(.accounts-filters,.managers-form,.audit-filters,.settings-panel,.report-panel,.report-metric) { padding: clamp(16px,1.8vw,26px); }
+    & .managers-toolbar { margin: -6px 0 22px; }
+    & .managers-list { gap: 16px; }
+    & .managers-item { align-items: center; padding: clamp(16px,1.8vw,26px); }
+    & .managers-item > button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+    & .managers-assignment { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 5px; font-size: var(--rooms-type-detail); }
+    & .managers-form { max-width: 720px; }
+
+    & .accounts-filters { grid-template-columns: repeat(3,minmax(0,1fr)) auto; margin: 0 0 24px; gap: 14px 16px; max-inline-size: none; }
+    & .accounts-actions { gap: 8px; }
+    & .accounts-table { table-layout: auto; }
+    & .accounts-table :is(th,td) { padding: 14px clamp(8px,1vw,16px); white-space: normal; border-color: var(--workspace-line); }
+    & .accounts-table th { background: #f2ecde; font: 650 var(--rooms-type-label)/1.45 var(--rooms-font-body); text-transform: uppercase; letter-spacing: .025em; }
+    & .accounts-table tr:last-child td { border-bottom: 0; }
+    & .accounts-table .rooms-checkbox label { min-height: 32px; min-width: 28px; }
+    & .accounts-table td:first-child, & .accounts-table th:first-child { width: 40px; }
+    & .accounts-table td .rooms-button { min-height: 38px; padding: 5px 10px; }
+    & .accounts-bulk .rooms-button:disabled { opacity: .55; }
+    & :is(.accounts-pager,.managers-pager,.audit-list + nav) { justify-content: space-between; margin-top: 20px; }
+
+    & .audit-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    & .audit-heading .rooms-section-heading { margin: 0; }
+    & .audit-heading > span, & .audit-label { width: fit-content; border-radius: 999px; background: #f2ecde; padding: 3px 10px; color: var(--workspace-muted); font-size: var(--rooms-type-caption); }
+    & .audit-filters { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; align-items: end; max-inline-size: none; margin: 0 0 24px; }
+    & .audit-filters .contracts-actions { align-items: end; gap: 8px; margin: 0; }
+    & .audit-list { display: grid; gap: 12px; }
+    & .audit-entry { padding: 0 20px; overflow-wrap: anywhere; }
+    & .audit-entry summary { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 16px; min-height: 54px; padding-block: 12px; cursor: pointer; list-style: none; font-size: var(--rooms-type-detail); }
+    & .audit-entry summary::-webkit-details-marker { display: none; }
+    & .audit-entry summary::before { content: ''; width: 7px; height: 7px; border: solid var(--workspace-green); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+    & .audit-entry[open] summary::before { transform: rotate(45deg); }
+    & .audit-entry time { color: var(--workspace-muted); }
+    & .audit-label { margin-inline-start: auto; }
+    & .audit-entry:is([data-action='user.delete_by_boss'],[data-action='user.delete_self'],[data-action='invoice.cancel']) .audit-label { background: #f9e1dc; color: #743024; }
+    & .audit-entry:is([data-action='payment.record'],[data-action='payment.assign']) .audit-label { background: #dceee2; color: #214f3d; }
+    & .audit-snapshot { padding: 12px 0; border-top: 1px solid var(--workspace-line); }
+    & .audit-snapshot p { margin: 0 0 10px; }
+    & .audit-snapshot pre { overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+    & .admin-settings { display: grid; gap: 22px; }
+    & .settings-panel > header { padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--workspace-line); }
+    & .settings-panel h2 { margin: 0; color: var(--workspace-green); font: 500 var(--rooms-type-lead)/1.4 var(--rooms-font-display); }
+    & .settings-panel p { margin: 5px 0 0; color: var(--workspace-muted); }
+    & .settings-panel > header p { font-size: var(--rooms-type-detail); }
+    & .settings-webhook header { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; padding: 0; border: 0; }
+    & .settings-webhook code { padding: 2px 5px; background: #eee9da; overflow-wrap: anywhere; }
+    & .settings-panel .contracts-form { max-inline-size: none; margin: 0; }
+    & .settings-field-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+    & .settings-panel .rooms-button { justify-self: start; }
+  }
+}
+
+@container admin-workspace (max-width: 740px) {
+  .rooms-theme[data-rooms-ui] .layout-main[data-admin] {
+    & .accounts-filters, & .audit-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    & .accounts-table-wrap { border: 0; background: transparent; box-shadow: none; }
+    & .accounts-table, & .accounts-table thead, & .accounts-table tbody { display: block; }
+    & .accounts-table thead tr { display: flex; margin-bottom: 8px; }
+    & .accounts-table thead th:first-child { width: auto; border: 0; padding: 0; background: transparent; }
+    & .accounts-table thead th:not(:first-child) { position: absolute; width: 1px; height: 1px; padding: 0; clip-path: inset(50%); overflow: hidden; }
+    & .accounts-table thead .rooms-checkbox span { position: static; width: auto; height: auto; clip-path: none; }
+    & .accounts-table tbody { display: grid; gap: 12px; }
+    & .accounts-table tbody tr { display: grid; grid-template-columns: 1fr auto; min-width: 0; padding: 12px 16px; border: 1px solid var(--workspace-line); border-radius: 8px; background: var(--workspace-card); }
+    & .accounts-table td { border: 0; padding: 4px 0; }
+    & .accounts-table td[data-label] { display: grid; grid-column: 1/-1; grid-template-columns: minmax(78px,.7fr) minmax(0,1.5fr); gap: 8px; }
+    & .accounts-table td[data-label]::before { content: attr(data-label); color: var(--workspace-muted); font-weight: 600; }
+    & .accounts-table td:last-child { grid-area: 1/2; }
+    & .audit-label { margin-inline-start: 0; }
+  }
+}
+@container admin-workspace (max-width: 510px) {
+  .rooms-theme[data-rooms-ui] .layout-main[data-admin] {
+    & :is(.accounts-filters,.audit-filters,.settings-field-grid) { grid-template-columns: minmax(0,1fr); }
+    & .workspace-tabs { gap: 6px; }
+    & .workspace-tabs a { padding-inline: 12px; }
+    & .managers-item { align-items: start; }
+    & .audit-entry summary { display: grid; grid-template-columns: 8px minmax(0,1fr); gap: 5px 12px; }
+    & .audit-entry summary > :not(time) { grid-column: 2; }
+  }
+}

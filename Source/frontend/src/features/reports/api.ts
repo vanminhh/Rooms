@@ -7,7 +7,7 @@ export interface Revenue {
   depositsHeld: number
 }
 export interface Occupancy { occupied: number; vacant: number; rooms: number; percent: number }
-type Report<T> = T & { comparison?: (T & { buildingId: number; name: string })[] }
+export type Report<T> = T & { comparison?: (T & { buildingId: number; name: string })[] }
 
 export function getRevenue(buildingId?: number, to?: string) {
   const params = new URLSearchParams()

@@ -1,5 +1,13 @@
 # Phase UI · Tiến độ
 
+## 06/12/2026 · Trang Quản trị (UI-13, KIT-16, RPT-01..06, ACC-11/12, AUD-04)
+
+- Năm tab dùng cột điều hướng của Tổng quan. Boss xem đủ năm tab. Quản lý tòa xem Báo cáo trong phạm vi phụ trách.
+- Chủ dự án chọn số liệu Rooms đang có. Báo cáo hiển thị thực thu và lợi nhuận theo tháng đã chọn, lấp đầy và công nợ tại thời điểm xem. Biểu đồ sáu tháng, bảng so sánh các tòa của Boss và tệp CSV dùng cùng phạm vi. Phần chi tiết có lịch sử 12 tháng và tiền cọc đang giữ.
+- Nhân sự lọc theo tòa và hiển thị các tòa từng quản lý phụ trách. Tài khoản có bộ lọc riêng và chuyển từ bảng sang thẻ có nhãn trên điện thoại. Nhật ký có bộ lọc, số kết quả và dữ liệu trước/sau trong mỗi dòng. Cài đặt nhóm các trường ngân hàng và liên hệ thành hai cột trên máy tính.
+- Các tệp chính gồm năm trang trong `src/pages/staff`, `StaffLayout.tsx`, `admin-workspace.css`, `ReportOverview.tsx`, `report-summary.ts` và `reports.css`.
+- Lint, build frontend và 74/74 kiểm thử liên quan đạt. Build có cảnh báo gói trên 500 kB. Đã kiểm trên Edge với dữ liệu thử ở 360, 390, 960 và 1.280 px, gồm lọc tháng và tòa, xuất CSV, chọn tài khoản, mở nhật ký và hủy ở bước xác nhận lưu cài đặt.
+
 ## 06/12/2026 · Trang Thu tiền (UI-02, UI-07, UI-13, KIT-16)
 
 - Ba tab dùng thanh điều hướng của Tổng quan. Hóa đơn có bộ lọc và năm trường trên mỗi thẻ. Chốt chỉ số chia thẻ theo phòng và kỳ, có ảnh đồng hồ và thanh lưu đếm số phòng đã nhập cùng số chỉ số sẽ gửi. Tab ngân hàng của Boss mở ở trạng thái Chưa khớp và hiển thị phạm vi tất cả tòa.

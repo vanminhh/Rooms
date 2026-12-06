@@ -886,6 +886,8 @@ export const en: Record<keyof typeof vi, string> = {
   "contracts.idLast4": "ID: •••• {last4}",
   "contracts.noOccupants": "No occupants yet.",
   "meters.roomProgress": "Room periods entered: {entered}/{total}",
+  "admin.auditRows": "Showing {shown} of {total} entries",
+  "admin.revenueChange": "{change} vs. the previous month",
   "contracts.vehicles": "Registered vehicles",
   "contracts.noVehicles": "No vehicles registered.",
   "contracts.vehicleActive": "Registered",

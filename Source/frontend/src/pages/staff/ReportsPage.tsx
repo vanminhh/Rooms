@@ -8,6 +8,9 @@ import { buildingIdQuery } from '../../features/buildings/api'
 import { getRevenue, getOccupancy, type Revenue } from '../../features/reports/api'
 import { OverdueList } from '../../features/reports/OverdueList'
 import { LazyReportChart as ReportChart } from '../../features/reports/LazyReportChart'
+import { BuildingPerformance, ReportMetrics, RevenueBars } from '../../features/reports/ReportOverview'
+import { buildingColumns, buildingReports, buildingValues, downloadReport, monthlyColumns, reportCsv } from '../../features/reports/report-summary'
+import { StaffIcon } from '../../layouts/StaffQuickNav'
 import { todayHanoi } from '../../features/pricing/labels'
 import { formatMoney } from '../../shared/formatters'
 import '../../features/contracts/contracts.css'
@@ -26,38 +29,57 @@ export function ReportsPage() {
   const scope = authScopeKey(user)
   const buildingId = buildingIdQuery(useBuildingSelection().selectedBuildingId)
   const [month, setMonth] = useState(() => todayHanoi().slice(0, 7))
+  const [historyOpen, setHistoryOpen] = useState(false)
   const revenue = useQuery({ queryKey: ['reports', 'revenue', scope, buildingId, month], queryFn: () => getRevenue(buildingId, month) })
   const occupancy = useQuery({ queryKey: ['reports', 'occupancy', scope, buildingId], queryFn: () => getOccupancy(buildingId) })
-  const selected = revenue.data?.months.find(item => item.month === month)
-  return <div className="staff-reports"><header className="report-toolbar"><SectionHeading>{tr("Báo cáo")}</SectionHeading>
-    <TextField label={tr("Tháng báo cáo")} type="month" value={month} onChange={e => { if (e.target.value) setMonth(e.target.value) }} />
-    </header>
+  const money = revenue.data
+  const rooms = occupancy.data
+  const isBoss = user?.role === 'BOSS'
+  const buildings = user?.buildings ?? []
+  const rows = isBoss && money ? buildingReports(money, rooms, month, buildings) : []
+  function exportCsv() {
+    if (!money || !rooms) return
+    const building = buildings.find(item => item.id === buildingId)
+    const label = buildingId ? (building?.name ?? tr('Tòa') + ' #' + buildingId) : tr(isBoss ? 'Tất cả tòa' : 'Các tòa phụ trách')
+    downloadReport(reportCsv(tr, month, label, money, rooms, rows), `Rooms-bao-cao-${month}${buildingId ? '-toa-' + buildingId : ''}.csv`)
+  }
+  return <div className="staff-reports"><header className="report-toolbar">
+    <SectionHeading description={tr('Theo dõi doanh thu, tỷ lệ lấp đầy và công nợ theo từng tòa nhà.')}>{tr('Báo cáo tổng hợp')}</SectionHeading>
+    <div className="report-tools"><TextField label={tr("Tháng báo cáo")} type="month" value={month}
+      onChange={e => { if (/^\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value)) setMonth(e.target.value) }} />
+      <RoomsButton type="button" onClick={exportCsv} disabled={!revenue.isSuccess || !occupancy.isSuccess}><StaffIcon name="download" />{tr('Xuất báo cáo')}</RoomsButton>
+    </div></header>
     {(revenue.isPending || occupancy.isPending) && <Spinner block label={tr("Đang tải báo cáo")} />}
     {(revenue.isError || occupancy.isError) && <><FormError>{revenue.error?.message ?? occupancy.error?.message}</FormError>
       <RoomsButton onClick={() => { void revenue.refetch(); void occupancy.refetch() }}>{tr("Thử lại")}</RoomsButton></>}
+    {(money || rooms) && <ReportMetrics money={money} rooms={rooms} month={month} />}
     <div className="report-overview">
-    {occupancy.data && <section className="report-panel report-occupancy"><h2>{tr("Tỷ lệ lấp đầy")}</h2><p>{tr("Lấp đầy hiện tại:")} {occupancy.data.occupied}/{occupancy.data.rooms} {tr("phòng (")}{occupancy.data.percent}%)</p>
-    {!!occupancy.data?.rooms && <ReportChart kind="ring" title={tr("Tỷ lệ lấp đầy")} slices={[
-      { label: tr('Đang thuê'), value: occupancy.data.occupied },
-      { label: tr('Chưa cho thuê'), value: occupancy.data.rooms - occupancy.data.occupied },
-    ]} />}</section>}
-    {revenue.data && <section className="report-panel"><h2>{tr("Doanh thu và lợi nhuận")}</h2>
-      {selected && <p>{tr("Đã thu tháng")} {month}: {formatMoney(selected.revenue)}</p>}
-      <ReportChart kind="series" title={`${tr("Doanh thu và lợi nhuận đến ")}${month}${tr(" (đồng)")}`} category="month" rows={revenue.data.months}
+      {money && <RevenueBars months={money.months} selected={month} />}
+      {isBoss && money && <BuildingPerformance rows={rows} month={month} />}
+      {!isBoss && rooms && <section className="report-panel report-occupancy"><h3>{tr('Lấp đầy hiện tại')}</h3>
+        {rooms.rooms > 0 ? <ReportChart kind="ring" title={tr("Tỷ lệ lấp đầy")} slices={[
+          { label: tr('Đang thuê'), value: rooms.occupied }, { label: tr('Chưa cho thuê'), value: rooms.rooms - rooms.occupied },
+        ]} /> : <p>{tr('Chưa có phòng trong phạm vi báo cáo.')}</p>}
+      </section>}
+    </div>
+    {isBoss && rows.length > 0 && <section className="report-buildings"><h3>{tr('Chi tiết doanh thu và công nợ theo tòa')}</h3>
+      <div className="report-table-scroll"><table className="report-building-table"><caption className="rooms-visually-hidden">{tr('So sánh theo tòa')}</caption>
+        <thead><tr>{buildingColumns.map(label => <th scope="col" key={label}>{tr(label)}</th>)}</tr></thead>
+        <tbody>{rows.map(row => <tr key={row.id}><th scope="row">{row.name}</th>
+          {buildingValues(row).map((value, index) => <td key={buildingColumns[index + 1]} data-label={tr(buildingColumns[index + 1])}>
+            {value === undefined ? '—' : index < 2 ? value : formatMoney(value)}</td>)}</tr>)}</tbody>
+      </table></div>
+    </section>}
+    {isBoss && <OverdueList key={scope + ':' + buildingId + ':' + month} scope={scope} buildingId={buildingId} month={month} />}
+    {money && <details className="report-history report-panel" open={historyOpen} onToggle={event => setHistoryOpen(event.currentTarget.open)}>
+      <summary>{tr('Chi tiết 12 tháng và số dư hiện tại')}</summary>
+      {historyOpen && <><ReportChart kind="series" title={`${tr("Doanh thu và lợi nhuận đến ")}${month}${tr(" (đồng)")}`} category="month" rows={money.months}
         series={[{ key: 'revenue', label: tr('Doanh thu'), kind: 'bar' }, { key: 'profit', label: tr('Lợi nhuận'), kind: 'line' }]} format={formatMoney} />
-    </section>}</div>
-    {revenue.data && <><div className="report-panel report-table-scroll"><table className="report-monthly-totals"><caption>{tr("12 tháng đến")} {month}</caption>
-        <thead><tr>{[tr('Tháng'), tr('Doanh thu'), tr('Chi phí'), tr('Lợi nhuận')].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
-        <tbody>{revenue.data.months.map(r => <tr key={r.month}><th scope="row">{r.month}</th>
+      <div className="report-table-scroll"><table className="report-monthly-totals"><caption>{tr("12 tháng đến")} {month}</caption>
+        <thead><tr>{monthlyColumns.map(label => <th scope="col" key={label}>{tr(label)}</th>)}</tr></thead>
+        <tbody>{money.months.map(r => <tr key={r.month}><th scope="row">{r.month}</th>
           <td>{formatMoney(r.revenue)}</td><td>{formatMoney(r.costs)}</td><td>{formatMoney(r.profit)}</td></tr>)}</tbody></table></div>
-      <section className="report-panel"><h2>{tr("Công nợ và tiền cọc hiện tại")}</h2><Balances data={revenue.data} /></section>
-      {user?.role === 'BOSS' && <section className="report-panel"><h2>{tr("So sánh theo tòa")}</h2>{revenue.data.comparison?.map(b => {
-        const m = b.months.find(item => item.month === month)
-        const o = occupancy.data?.comparison?.find(item => item.buildingId === b.buildingId)
-        return <article key={b.buildingId}><h3>{b.name}</h3>{m && <p>{tr("Doanh thu")} {formatMoney(m.revenue)} {tr("· Lợi nhuận")} {formatMoney(m.profit)}</p>}
-          {o && <p>{tr("Lấp đầy:")} {o.occupied}/{o.rooms} {tr("phòng (")}{o.percent}%)</p>}<Balances data={b} /></article>
-      })}</section>}
-    </>}
-    {user?.role === 'BOSS' && <OverdueList key={scope + ':' + buildingId + ':' + month} scope={scope} buildingId={buildingId} month={month} />}
+      <h3>{tr("Công nợ và tiền cọc hiện tại")}</h3><Balances data={money} /></>}
+    </details>}
   </div>
 }
