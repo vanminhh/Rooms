@@ -631,3 +631,11 @@ Số tệp và số dòng dưới đây được ghi tại thời điểm rà m�
 > - **Đơn giá và duyệt giá.** Đơn vị nước theo đúng tòa, kể cả sau 100 tòa đầu. Hộp xác nhận nêu số tiền hoặc các bậc điện. Đề xuất quá hạn hiện đúng nhãn và chỉ cho từ chối. Hai tab lịch sử chỉ đọc. Đã đối chiếu `water-mode.ts:14`, `ApprovalCard.tsx:104,124` và `ApprovalsPage.tsx:46`.
 >
 > Đây là kết quả rà mã độc lập. Kết quả lint, test, trình duyệt và trạng thái áp migration trên cơ sở dữ liệu đang chạy cần ghi riêng trong báo cáo checkpoint.
+
+### 06/12/2026 · Kiểm tra trên rooms.id.vn sau commit `06e6da3`
+
+- Với tài khoản Boss, lưới phòng hiển thị dữ liệu của cả ba tòa. Danh sách tòa trả HTTP 500 ở `GET /api/v1/buildings`, kể cả sau khi bấm Thử lại. Ngăn sửa phòng 601 của Hoàng Mai cũng trả HTTP 500 ở `GET /api/v1/rooms/650`. Cả hai màn báo “Có lỗi xảy ra, vui lòng thử lại sau”. Ba danh sách Chờ duyệt, Đã duyệt và Từ chối tải được.
+- Chạy lại 183/183 kiểm thử frontend liên quan và 166/166 tình huống PostgreSQL nhúng. Với dữ liệu thử có sẵn, hai truy vấn đọc cột mới báo `42703` trước migration. Sau khi áp migration trong bộ thử, cả bốn cột đọc được, hai ràng buộc tồn tại và cả hai mô tả cũ được giữ nguyên.
+- Trên nhánh Production của dự án Supabase Rooms, mã dự án khớp cấu hình và phòng 601 Hoàng Mai khớp ID 650 trên website. Trước khi sửa, database thiếu cả bốn cột và hai ràng buộc mới. Lịch sử Prisma có 0 bản ghi cho migration này và 0 migration đang dang dở.
+- Đã áp riêng `20261206000000_staff_property_details` theo xác nhận của chủ dự án. SQL Editor thực hiện thay đổi schema và ghi lịch sử Prisma trong cùng một giao dịch. Truy vấn sau giao dịch xác nhận đủ bốn cột nullable đúng kiểu, hai ràng buộc đã được kiểm chứng và đúng một bản ghi hoàn tất có SHA-256 khớp tệp trong commit `06e6da3`. Số bản ghi trước và sau đều là 179 tòa và 360 phòng.
+- Đã kiểm lại bằng tài khoản Boss trên rooms.id.vn. `GET /api/v1/buildings` và `GET /api/v1/rooms/650` đều trả HTTP 200. Danh sách hiện Cầu Giấy, Đống Đa và Hoàng Mai. Biểu mẫu sửa tòa Hoàng Mai hiện số tầng, số phòng dự kiến và ghi chú nội bộ. Ngăn sửa phòng 601 hiện ảnh và ô ghi chú của phòng. Cả hai biểu mẫu được đóng sau khi kiểm tra.

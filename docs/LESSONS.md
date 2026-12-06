@@ -70,6 +70,8 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Commands and environment
 
+- Check the staff endpoints that read new columns after a Rooms deployment. Render built the API while the production database still lacked four property columns, and both the building list and room editor returned HTTP 500 [UI-13, BLD-02, ROOM-01, 06/12/2026].
+
 - Finish the baseline test run before editing the same worktree. Vitest picked up new chat privacy assertions alongside pre-edit modules, and both assertions needed a fresh run [BE-CHAT-51..53, 02/12/2026].
 - Python is not installed on this machine (`python` opens the Microsoft Store stub and changes nothing); script file edits with `node` or use the Edit tool [ROOM-11, 27/11/2026].
 

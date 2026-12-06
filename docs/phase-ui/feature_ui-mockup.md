@@ -167,6 +167,7 @@ Cả 3 app · hero theo Stitch · loại phòng/giường/WC/hướng để Đ�
   Xong khi: chủ dự án duyệt bảng kết quả.
 
 - [?] **UI-13 / BLD-02 / ROOM-01 / PRC-12 · Nhà & phòng**. Danh sách tòa, biểu mẫu nội bộ, lưới tầng, bảng đơn giá và lịch sử duyệt giá theo mẫu ngày 06/12/2026.
+  Đã kiểm tra danh sách tòa và ngăn sửa phòng trên rooms.id.vn sau khi áp migration. Chủ dự án có thể kiểm tay giao diện tại `/ql/toa-nha` và `/ql/phong`. Kết quả nằm trong `PROGRESS.md`.
 
 ## Câu hỏi cho chủ dự án
 
@@ -175,6 +176,7 @@ Chưa có.
 ## Nhật ký lỗi
 
 <!-- Khi task [!]: ngày · mã task · lỗi gì · cần gì -->
+- 06/12/2026 · UI-13 / BLD-02 / ROOM-01 · **Đã sửa** lỗi HTTP 500 ở danh sách tòa và chi tiết phòng. Database vận hành thiếu bốn cột mới. Sau migration, cả hai API trả HTTP 200 và hai biểu mẫu mở được bằng tài khoản Boss.
 - 10/11/2026 · UI-03..33 · Giao diện được làm thẳng vào file chính, không có bản nháp và REVIEW.md, spec chưa cập nhật (xử lý ở UI-01). Dấu `[?]` chờ chủ dự án kiểm tay theo mục "Bạn kiểm tay" của từng task.
 - 10/11/2026 · UI-24 · Sau 18:00, chọn "Hôm nay" thì cả 3 khung giờ bị khóa, khách không gửi được (`ViewingForm.tsx:84`). Cần khóa nút "Hôm nay" khi không còn khung nào (P2). **Đã sửa 10/11/2026** (`approved/2026-11-10-UI-P2-fixes`).
 - 10/11/2026 · UI-11 · Chữ "APARTMENTS HANOI" 6–7 px (`Navigation.css:140`), nhãn thanh lọc 9 px (`rooms.css:94`), eyebrow 10 px; nên ≥ 11–12 px (P2). **Đã sửa 10/11/2026**: chữ logo 9/10 px, còn lại ≥ 11 px.
