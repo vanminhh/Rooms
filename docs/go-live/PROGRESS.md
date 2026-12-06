@@ -120,3 +120,34 @@ Ngày 27/11/2026. Phạm vi hiện tại là bản demo đồ án.
 
 The listing gives the two checkbox groups a wider grid area and top-aligns adjacent selects. On the detail page the cost panels use the available width and keep the desktop monthly total on one line. Frontend lint and production build passed. Desktop visual acceptance is pending.
 The first full frontend test run reported a failure in the contract ID photo expiry test. The listing, detail and contract test files passed on focused reruns (21/21). The full frontend suite then exited 0 with test concurrency limited to four.
+
+### 07/12/2026 — Production data cutover (OPS-CUTOVER, G-05, AUTH-03/08, BLD-03/04)
+
+On 07/12/2026 the owner answered “đúng” to the one-time G-05 exception after reviewing the live inventory. The approval covered permanent deletion from Rooms of the deposit of 2,100,000 đồng on HD000054 and the SePay-matched deposit of 5,000 đồng on HD000056, along with the remaining contract, payment, reconciliation and audit history. The owner chose to proceed without a backup. Supabase committed the account replacements and cleanup in one transaction. It removed 176 buildings, 303 rooms, 448 user records, 51 contracts, 341 viewings, 22 invoices, 10 payments and 3 bank transaction records.
+
+The operator independently queried Supabase after commit. The total across the 22 cleared tables was `0` before the login checks, the four stored credentials matched the four verified Argon2id hashes (`4/4`), and the price and service counts matched. After the website checks the 17 business tables still totaled `0`. Fresh authentication activity is expected in the session and audit tables. [Read-only verification in Supabase](https://supabase.com/dashboard/project/dggtsdmrzbkzznxculid/sql/e566c0af-c6a9-4fea-b216-8db91f0a0413)
+
+Three existing staff IDs were retained to preserve price authorship and a fourth was created for the Cầu Giấy manager. The operator signed in and out with each of the four accounts at the production staff portal. All three managers reached the required first-login password change. The Boss saw four accounts and exactly three building options. The table below records the assignments as seen in both SQL and the Boss directory. The operator also checked the public contact link and opened the cover and one room photo for each building. [Boss account directory](https://www.rooms.id.vn/ql/tai-khoan-nguoi-dung) · [Public building galleries](https://www.rooms.id.vn/khu-vuc)
+
+The retained catalog fingerprint before and after commit was `bfe3d4ca654de6fb77d6568a861f1716`. The comparison covered the building details, all room fields, image references and ordering, price history, services, rate plans and tiers. The counts were 57 rooms, 363 room photos, 63 room prices, 12 services, 18 rate plans and 24 tiers. The bank configuration, public contact settings and scheduled job state also matched inside the transaction.
+
+| Building | Manager login suffix | Public contact suffix | Rooms | Room photos | Room price records |
+| --- | --- | --- | ---: | ---: | ---: |
+| Đống Đa (DD01) | `8888` | `0002` | 14 | 84 | 14 |
+| Cầu Giấy (CG01) | `7777` | `0002` | 22 | 140 | 22 |
+| Hoàng Mai (HM01) | `6666` | `0003` | 21 | 139 | 27 |
+
+The cleanup preserved the invoice sequence. If SePay redelivers an old credit after the deletion of its deduplication record, the old invoice ID still has no match. BANK-02..04 stores that transfer as `UNMATCHED` for the Boss to reconcile with the provider before taking any action. An offline check of the production matching function with an absent invoice returned `match = false`. The cutover acted only on the Rooms database.
+
+<details>
+<summary>Rà soát độc lập biên bản OPS-CUTOVER</summary>
+
+**KẾT LUẬN: DUYỆT biên bản OPS-CUTOVER.** Hai lỗi chặn và ghi chú BLD-04 của lần rà soát trước đã được xử lý.
+
+1. Biên bản ghi rõ ngoại lệ G-05 được chủ sở hữu phê duyệt một lần, hai khoản cọc thuộc phạm vi xóa và quyết định bỏ qua sao lưu. Biên bản cũng ghi cách đối soát nếu SePay gửi lại giao dịch cũ sau khi mất bản ghi chống trùng. (`docs/go-live/PROGRESS.md:126`, `:140`)
+2. Biên bản xác định người thực hiện và thời điểm kiểm tra. Trước khi thử đăng nhập, 22 bảng đã xóa có tổng cộng 0 dòng. Sau khi thử cả bốn tài khoản, 17 bảng nghiệp vụ vẫn có tổng cộng 0 dòng. (`docs/go-live/PROGRESS.md:128`, `:130`)
+3. Với BLD-03/04, biên bản ghi việc đối chiếu phân công quản lý qua SQL và danh bạ Boss, kiểm tra liên kết liên hệ công khai và ghi đuôi số quan sát được cho từng tòa DD01, CG01, HM01. (`docs/go-live/PROGRESS.md:130`, `:134–138`)
+
+**Phạm vi chứng cứ:** Reviewer chỉ đọc qua Git các thay đổi chưa commit (2 tệp, +19/−0 dòng) và đối chiếu đặc tả. Kết quả production do người vận hành ghi nhận. Reviewer không mở liên kết, truy cập web hoặc cơ sở dữ liệu, hay chạy kiểm thử.
+
+</details>
