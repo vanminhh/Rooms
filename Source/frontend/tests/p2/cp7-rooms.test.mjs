@@ -438,6 +438,31 @@ test('ROOM-05: the floor grid renders floors in the order the API returns them (
   await app.stop()
 })
 
+test('UI-13/ROOM-01: a floor selection resets pinned details or brings stacked details into view', async t => {
+  const rooms = [baseRoomGridItem({ id: 6, code: '601', floor: 6 }), baseRoomGridItem({ id: 2, code: '201', floor: 2 })]
+  fakeFetch([{ prefix: '/rooms', method: 'GET', handler: () => ok(rooms, pageMeta(rooms)) }])
+  const app = await mount(withRouter(React.createElement(RoomGrid, { selection: 5 })))
+  t.after(app.stop)
+  await t.waitFor(() => assert.ok(app.container.querySelector('aside')))
+  const panel = app.container.querySelector('aside').parentNode
+  const [upper, lower] = buttons(app.container).filter(button => button.hasAttribute('aria-pressed'))
+  const style = t.mock.method(fakeWindow, 'getComputedStyle', () => ({ position: 'sticky' }))
+  panel.scrollIntoView = t.mock.fn()
+  panel.scrollTop = 180
+  lower.focus()
+  dispatch(app.container, lower, 'click')
+  await t.waitFor(() => assert.equal(panel.querySelector('h3').textContent, 'Phòng 201'))
+  assert.equal(panel.scrollTop, 0)
+  assert.ok(fakeDocument.activeElement === lower)
+  assert.equal(panel.scrollIntoView.mock.callCount(), 0)
+
+  style.mock.mockImplementation(() => ({ position: 'static' }))
+  dispatch(app.container, upper, 'click')
+  await t.waitFor(() => assert.equal(panel.querySelector('h3').textContent, 'Phòng 601'))
+  assert.ok(fakeDocument.activeElement === panel)
+  assert.deepEqual(panel.scrollIntoView.mock.calls[0].arguments, [{ block: 'start' }])
+})
+
 test('ROOM-05/KIT-06: the 4 room statuses show their roomStatusLabels text', async () => {
   fakeFetch([{ prefix: '/rooms', method: 'GET', handler: () => ok([
     baseRoomGridItem({ id: 1, code: 'A1', status: 'Trống' }),

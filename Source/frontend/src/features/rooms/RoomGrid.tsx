@@ -82,10 +82,14 @@ export function RoomGrid({ selection, buildings = [], includeInactive }: {
 
   function selectRoom(id: number) {
     setSelectedId(id)
-    if (window.matchMedia?.('(max-width: 760px)').matches) {
-      side.current?.focus({ preventScroll: true })
-      side.current?.scrollIntoView?.({ block: 'start' })
+    const panel = side.current
+    if (!panel) return
+    if (window.getComputedStyle(panel).position === 'sticky') {
+      panel.scrollTop = 0
+      return
     }
+    panel.focus({ preventScroll: true })
+    panel.scrollIntoView?.({ block: 'start' })
   }
 
   return <>
