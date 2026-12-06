@@ -74,7 +74,7 @@ function TransactionCard({ tx, scope }: { tx: BankTransaction; scope: string }) 
   const [mode, setMode] = useState<'assign' | 'refund' | null>(null)
   const status = bankTxLabels[tx.status]
   const received = new Date(tx.receivedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
-  return <ElevatedCard className="invoices-card">
+  return <ElevatedCard className="invoices-card bank-transaction-card">
     <div className="invoices-card-head"><h3>{formatMoney(tx.amount)}</h3><StatusBadge tone={status.tone}>{tr(status.label)}</StatusBadge></div>
     <dl className="invoices-facts">
       <div><dt>{tr("Nội dung")}</dt><dd>{tx.content}</dd></div>
@@ -104,12 +104,12 @@ export function BankTransactionsPage() {
   const chips: [BankTxStatus | undefined, string][] = [['UNMATCHED', tr('Chưa khớp')], [undefined, tr('Tất cả')], ['MATCHED', tr('Đã khớp')], ['ASSIGNED', tr('Đã gán')], ['REFUNDED', tr('Đã hoàn tiền')]]
   return <>
     <SectionHeading description={tr("Tiền chuyển khoản nhận qua ngân hàng. Giao dịch chưa khớp cần gán vào hóa đơn hoặc hoàn lại.")}>{tr("Giao dịch ngân hàng")}</SectionHeading>
-    <div className="invoices-actions" role="group" aria-label={tr("Lọc giao dịch")}>
-      {chips.map(([value, label]) => <FilterChip key={label} selected={status === value} onClick={() => { setStatus(value); setPage(1) }}>{label}</FilterChip>)}
+    <div className="bank-status-filters" role="group" aria-label={tr("Lọc giao dịch")}>
+      {chips.map(([value, label]) => <FilterChip key={value ?? 'all'} selected={status === value} onClick={() => { setStatus(value); setPage(1) }}>{label}</FilterChip>)}
     </div>
     {query.isPending && <Spinner block label={tr("Đang tải giao dịch")} />}
     {query.isError && <div className="invoices-state"><FormError>{query.error.message}</FormError><RoomsButton type="button" onClick={() => void query.refetch()}>{tr("Thử lại")}</RoomsButton></div>}
-    {query.isSuccess && query.data.data.length === 0 && <ElevatedCard><p>{tr("Không có giao dịch phù hợp.")}</p></ElevatedCard>}
+    {query.isSuccess && query.data.data.length === 0 && <ElevatedCard className="billing-empty"><p>{tr("Không có giao dịch phù hợp.")}</p></ElevatedCard>}
     {query.isSuccess && query.data.data.length > 0 && <div className="invoices-list">{query.data.data.map(tx => <TransactionCard key={tx.id} tx={tx} scope={scope} />)}</div>}
     {query.isSuccess && (page > 1 || query.data.meta.total > query.data.meta.limit) && <nav className="invoices-actions" aria-label={tr("Phân trang giao dịch")}>
       <RoomsButton type="button" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>{tr("Trang trước")}</RoomsButton>

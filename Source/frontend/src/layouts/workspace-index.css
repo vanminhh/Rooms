@@ -1,0 +1,48 @@
+/* Shared section headings, navigation and controls for the staff task lists. */
+@media screen {
+  .rooms-theme[data-rooms-ui] .layout-main:is([data-tenants],[data-money]) {
+    --workspace-paper: #fff9ed;
+    --workspace-panel: #f9f3e7;
+    --workspace-card: #fff;
+    --workspace-green: #153d36;
+    --workspace-muted: #414846;
+    --workspace-line: #d6d9cf;
+    min-width: 0;
+    background: var(--workspace-paper);
+
+    & .workspace-intro { margin-bottom: 24px; }
+    & .workspace-intro h1 { margin: 0; font: 500 var(--rooms-type-section)/1.25 var(--rooms-font-display); color: #002721; }
+    & .workspace-intro .layout-building-select { width: min(100%,clamp(200px,16vw,244px)); }
+    & .workspace-scope { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; width: fit-content; border: 1px solid var(--workspace-line); border-radius: 4px; background: var(--workspace-card); }
+    & .workspace-icon { width: 17px; height: 17px; }
+    & .workspace-tabs { gap: 8px; margin-bottom: 24px; padding: 0 0 16px; border-bottom: 1px solid var(--workspace-line); }
+    & .workspace-tabs a { padding: 8px 16px; color: var(--workspace-muted); background: var(--workspace-panel); border: 1px solid transparent; border-radius: 4px; }
+    & .workspace-tabs a:hover { color: var(--workspace-green); border-color: var(--workspace-line); }
+    & .workspace-tabs a[aria-current], & .rooms-button--primary { color: #fff; border-color: var(--workspace-green); background: var(--workspace-green); }
+    & .rooms-button { border-radius: 4px; gap: 8px; }
+    & .rooms-button--outline { color: var(--workspace-green); background: var(--workspace-card); border-color: #bac4bf; }
+    & .rooms-button:enabled:hover, & a.rooms-button:hover { border-color: #41675b; }
+    & .rooms-button--primary:enabled:hover, & a.rooms-button--primary:hover { background: #234e45; color: #fff; }
+    & :is(a,button,summary):focus-visible { outline: 2px solid var(--workspace-green); outline-offset: 3px; }
+    & .rooms-section-heading { margin: 0 0 22px; }
+    & .rooms-section-heading h2 { margin: 0; font: 500 var(--rooms-type-card)/1.35 var(--rooms-font-display); color: #002721; }
+    & .rooms-section-description {
+      /* The kit sets an important top margin on section descriptions. */
+      margin-top: 4px !important; color: var(--workspace-muted); font: 400 var(--rooms-type-detail)/1.55 var(--rooms-font-body);
+    }
+    & .rooms-field { min-width: 0; gap: 6px; }
+    & .rooms-field-label { color: var(--workspace-muted); font-weight: 600; }
+    & .rooms-field-input { width: 100%; min-width: 0; background-color: var(--workspace-card); border: 1px solid #bcc6c0; border-radius: 4px; padding-block: 8px; }
+    & .rooms-field-input:focus-visible { outline: 2px solid var(--workspace-green); outline-offset: 1px; }
+    & .rooms-field-input::placeholder { color: #63706b; opacity: 1; }
+    & .rooms-status { width: fit-content; min-height: 0; max-width: 100%; border: 1px solid color-mix(in srgb,currentColor 18%,transparent); border-radius: 3px; padding: 3px 9px; font: 600 var(--rooms-type-caption)/1.4 var(--rooms-font-body); }
+    & .rooms-status > span { flex: none; width: 6px; height: 6px; box-shadow: none; }
+    & .rooms-status--available { background: #c8eea8; color: #314f19; }
+    & .rooms-status--reserved { background: #ffddb8; color: #633f0c; }
+    & .rooms-status--maintenance { background: #f3ede1; color: var(--workspace-muted); }
+  }
+}
+
+@media screen and (max-width: 560px) {
+  .rooms-theme[data-rooms-ui] .layout-main:is([data-tenants],[data-money]) .workspace-intro .layout-building-select { width: 100%; }
+}

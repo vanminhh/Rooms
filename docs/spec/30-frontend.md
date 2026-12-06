@@ -101,6 +101,8 @@ Tenant screens use the staff portal's hierarchy for headings, status badges, lis
 
 The five “Khách thuê” tabs share the staff layout (UI-13, KIT-16). Viewing cards group the guest, time and notes together. The status sits above the contact actions on desktop, and secondary actions open under “Thao tác khác”. Contract rows become labeled cards on narrow screens. The three request columns share a height on desktop and stack on mobile. Vehicle details pair the dates with the room and the owner with the contract. The announcement form places its send action below the message on the right.
 
+The “Thu tiền” tabs share the same staff navigation. Invoice cards show the room, tenant, period, due date and total, with a link to the invoice. Meter cards represent individual room periods and stack on narrow screens. The save bar counts periods with input and the button counts individual readings. For per-person water rates, the water field and its photo open under “Chỉ số nước (m³)”. The Boss bank tab shows all buildings and filters transactions by matching status. The selected building still applies when returning to invoices or meters.
+
 ### Boss only (5)
 
 | Route | Page | Spec |

@@ -26,6 +26,26 @@ test('FE-P4-02/MTR-09/D-42/MTR-06: due rooms show the last reading, the late mar
   } finally { await app.stop() }
 })
 
+test('FE-P4-02/MTR-09: progress counts each room period once across both meter kinds, including zero', async () => {
+  const room = { id: 17, code: '203' }
+  const app = await mountContractPage(MetersPage, { path: '/ql/chi-so', rules: [{ prefix: '/meter-readings/due', handler: () => ok([
+    due(7, { room }), due(8, { room, periodNo: 3, periodStart: '2026-11-01', periodEnd: '2026-11-30' }),
+  ]) }] })
+  try {
+    await until(() => byName(app.container, '7:ELECTRIC'), 'room periods')
+    assert.match(app.container.textContent, /Đã nhập 0\/2 phòng/)
+    fill(app.container, byName(app.container, '7:WATER'), '0')
+    await until(() => buttonByText(app.container, 'Lưu chỉ số (1)'), 'zero reading')
+    fill(app.container, byName(app.container, '7:ELECTRIC'), '1400')
+    await until(() => buttonByText(app.container, 'Lưu chỉ số (2)'), 'two readings in one period')
+    assert.match(app.container.textContent, /Đã nhập 1\/2 phòng/)
+    fill(app.container, byName(app.container, '8:ELECTRIC'), '1500')
+    await until(() => app.container.textContent.includes('Đã nhập 2/2 phòng'), 'second period of the same room')
+    fill(app.container, byName(app.container, '8:ELECTRIC'), '')
+    await until(() => app.container.textContent.includes('Đã nhập 1/2 phòng'), 'cleared period')
+  } finally { await app.stop() }
+})
+
 test('FE-P4-02/MTR-11/Q-P4-55/Q-P4-60: one batch after a confirm; saved lines leave, a METER_VALUE_DECREASED line keeps its number and error', async () => {
   let posted
   const app = await mountContractPage(MetersPage, { path: '/ql/chi-so', rules: [
@@ -45,6 +65,7 @@ test('FE-P4-02/MTR-11/Q-P4-55/Q-P4-60: one batch after a confirm; saved lines le
     assert.deepEqual(posted.map(item => [item.roomId, item.invoiceId, item.kind, item.value]), [[17, 7, 'ELECTRIC', 1368], [18, 8, 'ELECTRIC', 1200]])
     assert.equal(byName(app.container, '7:ELECTRIC').value, '')
     assert.equal(byName(app.container, '8:ELECTRIC').value, '1200')
+    assert.match(app.container.textContent, /Đã nhập 1\/2 phòng/)
     assert.match(app.container.textContent, /Chỉ số mới nhỏ hơn chỉ số trước/)
     assert.equal(app.calls.filter(c => c.method === 'POST').length, 1)
   } finally { await app.stop() }

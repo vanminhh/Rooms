@@ -1,0 +1,69 @@
+/* UI-02 / UI-13. Scope the collection lists to the staff workspace. */
+@media screen {
+  .rooms-theme[data-rooms-ui] .layout-main[data-money] {
+    container: money-workspace / inline-size;
+    /* Times New Roman keeps Vietnamese tone marks together while Taviraj loads. */
+    &:lang(vi) { --rooms-font-display: 'Taviraj', 'Times New Roman', serif; }
+    & .workspace-scope { min-height: var(--rooms-control-height); }
+    & .rooms-section-description { max-width: 72ch; }
+
+    & .invoices-toolbar {
+      display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) auto; align-items: end; gap: 16px;
+      max-inline-size: none; margin: 0 0 24px; padding: 16px;
+      border: 1px solid var(--workspace-line); border-radius: 5px; background: var(--workspace-panel);
+    }
+    & .invoices-list { gap: 16px; }
+    & :is(.invoice-summary-card,.bank-transaction-card,.meters-card,.billing-empty) {
+      min-width: 0; padding: clamp(16px,1.7vw,24px);
+      border: 1px solid var(--workspace-line); border-radius: 5px; background: var(--workspace-card); box-shadow: none;
+    }
+    & .invoice-summary-card { background: #fbf8ee; }
+    & .invoices-card-head { align-items: start; flex-wrap: nowrap; }
+    & .invoices-card-head h3 {
+      min-width: 0; color: var(--workspace-green); font: 650 var(--rooms-type-lead)/1.45 var(--rooms-font-body); letter-spacing: normal;
+    }
+    & .invoices-card-head .rooms-status { flex-shrink: 0; }
+    & .invoice-summary-card h3 a { color: inherit; text-decoration: none; }
+    & .invoice-summary-card h3 a:is(:hover,:focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
+    & .invoices-facts { margin: 18px 0 0; gap: 12px 16px; }
+    & .invoice-summary-card .invoices-facts { grid-template-columns: repeat(5,minmax(0,1fr)); }
+    & .invoices-facts dt { color: var(--workspace-muted); font: 500 var(--rooms-type-label)/1.5 var(--rooms-font-body); }
+    & .invoices-facts dd { margin: 4px 0 0; font: 600 var(--rooms-type-detail)/1.5 var(--rooms-font-body); }
+    & .invoices-facts time, & .meters-card time { white-space: nowrap; }
+    & .invoices-facts .invoice-summary-amount { color: var(--workspace-green); font-weight: 750; font-variant-numeric: tabular-nums; }
+    & nav.invoices-actions { justify-content: space-between; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--workspace-line); }
+
+    & .bank-status-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; }
+    & .bank-status-filters button {
+      min-height: 40px; padding: 6px 16px; border: 1px solid var(--workspace-line); border-radius: 999px;
+      color: var(--workspace-muted); background: var(--workspace-panel);
+    }
+    & .bank-status-filters button:hover { border-color: var(--workspace-green); }
+    & .bank-status-filters button[aria-pressed='true'] { border-color: var(--workspace-green); background: var(--workspace-green); color: white; }
+    & .bank-transaction-card .invoices-facts { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    & .bank-transaction-card :is(.invoices-actions,.invoices-form) { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--workspace-line); }
+    & .bank-transaction-card .invoices-form { max-inline-size: none; justify-items: start; }
+    & .bank-transaction-card .invoices-form :is(.rooms-field,ul) { width: 100%; }
+    & .bank-transaction-card .invoices-form ul { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+    & .billing-empty { padding: 24px; color: var(--workspace-muted); }
+    & .billing-empty p { margin: 0; }
+    & .billing-empty a { display: inline-block; margin-top: 8px; }
+  }
+}
+
+@container money-workspace (max-width: 700px) {
+  .rooms-theme[data-rooms-ui] .layout-main[data-money] {
+    & .invoices-toolbar, & :is(.invoice-summary-card,.bank-transaction-card) .invoices-facts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    & .workspace-tabs { gap: 6px; }
+    & .workspace-tabs a { padding-inline: 12px; }
+  }
+}
+
+@container money-workspace (max-width: 430px) {
+  .rooms-theme[data-rooms-ui] .layout-main[data-money] {
+    & .invoices-toolbar, & .bank-transaction-card .invoices-facts { grid-template-columns: minmax(0,1fr); }
+    & .invoices-facts { gap: 12px; }
+    & .invoices-card-head { flex-wrap: wrap; }
+    & .bank-status-filters button { min-height: 44px; }
+  }
+}

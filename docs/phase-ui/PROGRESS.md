@@ -1,5 +1,11 @@
 # Phase UI · Tiến độ
 
+## 06/12/2026 · Trang Thu tiền (UI-02, UI-07, UI-13, KIT-16)
+
+- Ba tab dùng thanh điều hướng của Tổng quan. Hóa đơn có bộ lọc và năm trường trên mỗi thẻ. Chốt chỉ số chia thẻ theo phòng và kỳ, có ảnh đồng hồ và thanh lưu đếm số phòng đã nhập cùng số chỉ số sẽ gửi. Tab ngân hàng của Boss mở ở trạng thái Chưa khớp và hiển thị phạm vi tất cả tòa.
+- Đã kiểm bằng dữ liệu mẫu trên Edge ở 360, 390, 960 và 1.280 px với vai trò Boss và quản lý. Các thao tác gồm lọc theo tòa và kỳ, mở chi tiết hóa đơn, nhập điện và nước cho hai kỳ của cùng một phòng, hủy xác nhận lưu và chuyển bộ lọc giao dịch. Đã kiểm lại năm tab Khách thuê ở 390 và 1.280 px sau khi dùng chung kiểu trình bày.
+- ESLint và bản build đạt. Cả 42 kiểm thử cho Thu tiền, hóa đơn cư dân và điều hướng đều đạt. Trong 48 kiểm thử bổ sung có 46 ca đạt. Đã chạy lại hai ca lỗi trên mã nguồn của commit `5db9680`. Một ca coi biểu thức chuẩn hóa chữ “đ” của ChatWidget là nội dung chưa dịch, ca còn lại đòi thuộc tính `findTitle` ở chân trang công khai.
+
 ## 06/12/2026 · Bố cục thẻ Khách thuê (UI-13, KIT-16)
 
 - `ViewingCard.tsx` đặt phòng, khách, giờ xem và ghi chú ở cột trái. Trạng thái, Gọi, Zalo và Xác nhận nằm bên phải. Các thao tác theo trạng thái mở từ **Thao tác khác**. `StaffQuickNav.tsx` cung cấp biểu tượng xác nhận và `staff.ts` bổ sung bản dịch tiếng Anh.

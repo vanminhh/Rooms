@@ -883,6 +883,7 @@ export const vi = {
   "contracts.roommate": "Người ở cùng",
   "contracts.idLast4": "CCCD: •••• {last4}",
   "contracts.noOccupants": "Chưa có người ở.",
+  "meters.roomProgress": "Đã nhập {entered}/{total} phòng",
   "contracts.vehicles": "Xe đã đăng ký",
   "contracts.noVehicles": "Chưa có xe đăng ký.",
   "contracts.vehicleActive": "Đang đăng ký",

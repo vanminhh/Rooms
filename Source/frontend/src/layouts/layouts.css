@@ -1,5 +1,7 @@
 @import '../features/buildings/property-workspace.css';
+@import './workspace-index.css';
 @import '../pages/staff/tenant-workspace.css';
+@import '../pages/staff/money-workspace.css';
 
 /* Frame shared by the three layouts; colors come from the kit tokens inside .rooms-theme. */
 

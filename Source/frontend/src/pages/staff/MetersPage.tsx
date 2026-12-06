@@ -11,6 +11,7 @@ import type { MeterKind } from '../../features/invoices/types'
 import { listDueReadings, recordReadings, uploadMeterPhoto, type DueReading, type ReadingInput } from '../../features/meters/api'
 import { todayHanoi } from '../../features/pricing/labels'
 import { formatDate } from '../../shared/formatters'
+import { useI18n } from '../../shared/i18n'
 import '../../features/meters/meters.css'
 
 const KINDS: { kind: MeterKind; label: string }[] = [{ kind: 'ELECTRIC', label: 'Chỉ số điện (kWh)' }, { kind: 'WATER', label: 'Chỉ số nước (m³)' }]
@@ -30,33 +31,43 @@ function ReadingCard({ row, values, photos, errors, uploading, onValue, onPhoto 
   onValue(key: Key, value: string): void; onPhoto(key: Key, roomId: number, file: File | undefined): void
 }) {
   const tr = useStaffText()
-  return <ElevatedCard className={`meters-card${row.overdue ? ' meters-card--late' : ''}`}>
+  const titleId = `meter-room-${row.invoiceId}`
+  return <ElevatedCard className={`meters-card${row.overdue ? ' meters-card--late' : ''}`} role="group" aria-labelledby={`${titleId} ${titleId}-period`}>
     <div className="meters-card-head">
-      <h3>{tr("Phòng")} {row.room.code} · {row.building.name}</h3>
+      <div>
+        <h3 id={titleId}>{tr("Phòng")} {row.room.code} · {row.building.name}</h3>
+        <p id={`${titleId}-period`}>{row.tenant.fullName} {tr("· kỳ")} <time dateTime={row.periodStart}>{formatDate(row.periodStart)}</time>–<wbr /><time dateTime={row.periodEnd}>{formatDate(row.periodEnd)}</time></p>
+      </div>
       {row.overdue && <StatusBadge tone="reserved">{tr("Quá ngày chốt")}</StatusBadge>}
     </div>
-    <p>{row.tenant.fullName} {tr("· kỳ")} {formatDate(row.periodStart)}–{formatDate(row.periodEnd)}</p>
     {row.reviewRequired && <p className="meters-warning">{tr("Tiêu thụ bất thường, hãy kiểm tra lại chỉ số trước khi phát hành.")}</p>}
     {KINDS.map(({ kind, label }) => {
       const key = keyOf(row.invoiceId, kind)
       const previous = row.previousReadings[kind]
-      return <div key={kind} className="meters-field">
+      const historicalWater = kind === 'WATER' && row.building.waterMode === 'PER_PERSON'
+      const fields = <>
         <TextField label={tr(label)} name={key} type="number" inputMode="numeric" min="0" step="1" value={values[key] ?? ''} error={errors[key]}
           onChange={event => onValue(key, event.target.value)} />
         <p className="meters-hint">{previous ? `${tr("Mốc trước: ")}${previous.value} (${formatDate(previous.readOn)})` : tr('Chưa có mốc')}
-          {kind === 'WATER' && row.building.waterMode === 'PER_PERSON' && tr(' · Nước không tính tiền ở tòa này')}</p>
+          {historicalWater && tr(' · Nước không tính tiền ở tòa này')}</p>
         <label className="meters-photo">{tr("Ảnh đồng hồ (không bắt buộc)")}
-          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading !== null} onChange={event => onPhoto(key, row.room.id, event.target.files?.[0])} />
+          <input type="file" aria-label={`${tr("Ảnh đồng hồ (không bắt buộc)")} · ${tr(label)}`} accept="image/jpeg,image/png,image/webp" disabled={uploading !== null} onChange={event => onPhoto(key, row.room.id, event.target.files?.[0])} />
         </label>
         {uploading === key && <Spinner label={tr("Đang tải ảnh")} />}
         {photos[key] && <p className="meters-hint">{tr("Đã đính kèm ảnh")}</p>}
-      </div>
+      </>
+      return historicalWater
+        ? <details key={kind} className="meters-history" open={errors[key] ? true : undefined}>
+            <summary>{tr(label)}</summary><div className="meters-field">{fields}</div>
+          </details>
+        : <div key={kind} className="meters-field">{fields}</div>
     })}
   </ElevatedCard>
 }
 
 function MetersList({ selection, scope }: { selection: BuildingSelection; scope: string }) {
   const tr = useStaffText()
+  const { t } = useI18n()
   const client = useQueryClient()
   const action = useContractAction()
   const [values, setValues] = useState<Partial<Record<Key, string>>>({})
@@ -73,6 +84,7 @@ function MetersList({ selection, scope }: { selection: BuildingSelection; scope:
     const raw = values[key]?.trim()
     return raw ? [{ key, roomId: row.room.id, invoiceId: row.invoiceId, kind, value: Number(raw), readOn, ...(photos[key] ? { photoUrl: photos[key] } : {}) }] : []
   }))
+  const enteredPeriods = new Set(items.map(item => item.invoiceId)).size
 
   async function attach(key: Key, roomId: number, file: File | undefined) {
     if (!file) return
@@ -108,13 +120,14 @@ function MetersList({ selection, scope }: { selection: BuildingSelection; scope:
   return <>
     {summary && <p role="status" className="meters-summary">{summary}</p>}
     {rows.length === 0
-      ? <ElevatedCard><p>{tr("Chưa có phòng nào chờ chốt chỉ số.")}</p><Link to="/ql/hoa-don">{tr("Xem hóa đơn")}</Link></ElevatedCard>
+      ? <ElevatedCard className="billing-empty"><p>{tr("Chưa có phòng nào chờ chốt chỉ số.")}</p><Link to="/ql/hoa-don">{tr("Xem hóa đơn")}</Link></ElevatedCard>
       : <div className="meters-list">{rows.map(row => <ReadingCard key={row.invoiceId} row={row} values={values} photos={photos} errors={errors} uploading={uploading}
           onValue={(key, value) => setValues(current => ({ ...current, [key]: value }))} onPhoto={(key, roomId, file) => void attach(key, roomId, file)} />)}</div>}
     {rows.length > 0 && <div className="meters-savebar">
-      {action.error && <FormError>{action.error}</FormError>}
+      <span role="status">{t('meters.roomProgress', { entered: enteredPeriods, total: rows.length })}</span>
       <RoomsButton type="button" disabled={items.length === 0 || action.pending || uploading !== null} onClick={() => setConfirm(true)}>
         {action.pending ? tr('Đang lưu') : `${tr("Lưu chỉ số (")}${items.length})`}</RoomsButton>
+      {action.error && <FormError>{action.error}</FormError>}
     </div>}
     <ConfirmDialog open={confirm} title={tr("Lưu chỉ số đã nhập?")} confirmLabel={tr("Lưu chỉ số")} pending={action.pending}
       description={<p>{tr("Sẽ lưu")} {items.length} {tr("chỉ số, ngày đọc")} {formatDate(readOn)}{tr(". Phòng đủ chỉ số sẽ được phát hành hóa đơn và gửi cho người thuê ngay.")}</p>}

@@ -78,6 +78,8 @@ export function StaffLayout() {
   const section = links.find((item): item is RoomsLinkGroup => 'links' in item && item.links.some(link => link.href === pageRoot))
   const home = pageRoot === '/ql'
   const tenantIndex = section?.links[0]?.href === '/ql/lich-hen' && pageRoot === pathname
+  const moneyIndex = section?.links[0]?.href === '/ql/hoa-don' && pageRoot === pathname
+  const fixedBuildingScope = (tenantIndex && pageRoot === '/ql/xe') || (moneyIndex && pageRoot === '/ql/giao-dich')
 
   const layout = <div className="rooms-theme layout-staff" data-rooms-ui={pathname.endsWith('/in') ? undefined : ''} data-rooms-type={pathname.endsWith('/in') ? undefined : 'app'} data-functional={pathname.endsWith('/in') ? undefined : ''} lang={chatPage ? 'vi' : lang} onClick={event => handleInternalLinkClick(event, navigate)}>
     <a className="workspace-skip" href="#workspace-main">{tr("Đến nội dung chính")}</a>
@@ -99,12 +101,12 @@ export function StaffLayout() {
         ]} />
       </>}
     />
-    <main className="layout-main" id="workspace-main" tabIndex={-1} data-home={home || undefined} data-property={section?.links[0]?.href === '/ql/toa-nha' || undefined} data-tenants={tenantIndex || undefined}>
+    <main className="layout-main" id="workspace-main" tabIndex={-1} data-home={home || undefined} data-property={section?.links[0]?.href === '/ql/toa-nha' || undefined} data-tenants={tenantIndex || undefined} data-money={moneyIndex || undefined}>
       <BuildingSelectionProvider>
         {section ? <>
           <div className="workspace-intro"><h1>{section.label}</h1>
-            {tenantIndex && pageRoot === '/ql/xe'
-              ? <span className="vehicle-scope"><StaffIcon name="building" />{isBoss ? tr('Tất cả tòa') : tr('Các tòa phụ trách')}</span>
+            {fixedBuildingScope
+              ? <span className="workspace-scope"><StaffIcon name="building" />{isBoss ? tr('Tất cả tòa') : tr('Các tòa phụ trách')}</span>
               : <BuildingSelector />}
           </div>
           <nav className="workspace-tabs" aria-label={`${tr("Chức năng ")}${section.label}`}>

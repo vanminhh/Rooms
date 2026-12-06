@@ -17,17 +17,19 @@ import '../../features/invoices/invoices.css'
 export function InvoiceRow({ invoice }: { invoice: InvoiceSummary }) {
   const tr = useStaffText()
   const status = invoiceLabel(invoice)
-  return <ElevatedCard className="invoices-card">
+  return <ElevatedCard className="invoices-card invoice-summary-card">
     <div className="invoices-card-head">
-      <h3><Link to={`/ql/hoa-don/${invoice.id}`}>{invoice.code}</Link> · {tr(invoiceTypeLabels[invoice.type])}</h3>
+      <h3><Link to={`/ql/hoa-don/${invoice.id}`}>{invoice.code} · {tr(invoiceTypeLabels[invoice.type])}</Link></h3>
       <StatusBadge tone={status.tone}>{tr(status.label)}</StatusBadge>
     </div>
     <dl className="invoices-facts">
       <div><dt>{tr("Phòng")}</dt><dd>{invoice.contract.room.code} · {invoice.contract.building.name}</dd></div>
-      {invoice.contract.tenant && <div><dt>{tr("Người thuê")}</dt><dd>{invoice.contract.tenant.fullName}</dd></div>}
-      {invoice.periodStart && invoice.periodEnd && <div><dt>{tr("Kỳ")}</dt><dd>{formatDate(invoice.periodStart)}–{formatDate(invoice.periodEnd)}</dd></div>}
+      <div><dt>{tr("Người thuê")}</dt><dd>{invoice.contract.tenant?.fullName ?? '—'}</dd></div>
+      <div><dt>{tr("Kỳ")}</dt><dd>{invoice.periodStart && invoice.periodEnd
+        ? <><time dateTime={invoice.periodStart}>{formatDate(invoice.periodStart)}</time>–<wbr /><time dateTime={invoice.periodEnd}>{formatDate(invoice.periodEnd)}</time></>
+        : '—'}</dd></div>
       <div><dt>{tr("Hạn thanh toán")}</dt><dd>{invoice.dueDate ? formatDate(invoice.dueDate) : '—'}</dd></div>
-      <div><dt>{tr("Tổng tiền")}</dt><dd>{formatMoney(invoice.total)}</dd></div>
+      <div><dt>{tr("Tổng tiền")}</dt><dd className="invoice-summary-amount">{formatMoney(invoice.total)}</dd></div>
     </dl>
   </ElevatedCard>
 }
@@ -82,7 +84,7 @@ function InvoiceList({ selection, scope }: { selection: BuildingSelection; scope
     </form>
     {query.isPending && <Spinner block label={tr("Đang tải hóa đơn")} />}
     {query.isError && <div className="invoices-state"><FormError>{query.error.message}</FormError><RoomsButton type="button" onClick={() => void query.refetch()}>{tr("Thử lại")}</RoomsButton></div>}
-    {query.isSuccess && query.data.data.length === 0 && <ElevatedCard><p>{tr("Không có hóa đơn phù hợp.")}</p></ElevatedCard>}
+    {query.isSuccess && query.data.data.length === 0 && <ElevatedCard className="billing-empty"><p>{tr("Không có hóa đơn phù hợp.")}</p></ElevatedCard>}
     {query.isSuccess && query.data.data.length > 0 && <div className="invoices-list">{query.data.data.map(invoice => <InvoiceRow key={invoice.id} invoice={invoice} />)}</div>}
     {query.isSuccess && (page > 1 || query.data.meta.total > query.data.meta.limit) && <nav className="invoices-actions" aria-label={tr("Phân trang hóa đơn")}>
       <RoomsButton type="button" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>{tr("Trang trước")}</RoomsButton>
