@@ -205,6 +205,21 @@ test('FE-P2-15 #3: "Xóa bộ lọc" clears the URL to /phong and the request dr
   await app.stop()
 })
 
+test('UI-22: clearing unapplied changes restores the keyword and sort on the default catalog URL', async () => {
+  const app = await mountRooms('/phong', [roomsRule([room()]), locationsRule()])
+  try {
+    await until(() => find(app.container, n => n.tagName === 'ARTICLE').length > 0, 'room loaded')
+    const keyword = byName(app.container, 'q')
+    const newest = buttonByText(app.container, 'Mới nhất')
+    fill(app.container, keyword, '203')
+    dispatch(app.container, newest, 'click')
+    await until(() => newest.getAttribute('aria-pressed') === 'true', 'sort draft selected')
+    dispatch(app.container, buttonByText(app.container, 'Xóa bộ lọc'), 'click')
+    await until(() => keyword.value === '' && buttonByText(app.container, 'Giá tăng dần').getAttribute('aria-pressed') === 'true', 'draft cleared')
+    assert.equal(app.path(), '/phong')
+  } finally { await app.stop() }
+})
+
 // ======================================================================================
 // #4 INT32 boundary
 // ======================================================================================

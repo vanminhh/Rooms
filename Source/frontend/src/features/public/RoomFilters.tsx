@@ -151,7 +151,7 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
       )} />
       <div className="public-filter-actions">
         <RoomsButton type="submit">{t('rooms.filters.apply')}</RoomsButton>
-        <RoomsButton variant="outline" onClick={onReset}>{t('rooms.list.clear')}</RoomsButton>
+        <RoomsButton variant="outline" onClick={() => { reset(); onReset() }}>{t('rooms.list.clear')}</RoomsButton>
       </div>
     </div>
     {chips.length > 0 && <div className="mobile-filter-chips">{chips.map(({ label, clear }) =>

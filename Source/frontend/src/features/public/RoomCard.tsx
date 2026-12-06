@@ -14,23 +14,31 @@ interface RoomCardProps {
 
 // One room in a public list; the whole card links to the room detail (PUB-02).
 export function RoomCard({ room, ctaLabel, listing }: RoomCardProps): ReactElement {
-  const { t } = useI18n()
+  const { lang, t } = useI18n()
   const { formatMoney } = usePublicMoney()
   const photo = room.imageUrl
       ? <img className="public-room-image" src={room.imageUrl} alt={t('room.imageAlt', { code: room.code, building: room.buildingName })} />
       : <span className="public-room-media">{t('room.noPhoto')}</span>
   if (listing) {
     const title = `${t('room.name', { code: room.code })} · ${room.buildingName}`
+    const titleId = `catalog-room-${room.id}`
+    const detailId = `${titleId}-detail`
     return <article className="catalog-card">
-      <Link className="public-room-card" to={`/phong/${room.id}`}>
+      <Link className="public-room-card" to={`/phong/${room.id}`} aria-labelledby={ctaLabel ? `${detailId} ${titleId}` : titleId}>
         {photo}
         <div className="catalog-card-body">
-          <h3>{title}</h3>
+          <h3 id={titleId}>{title}</h3>
           <p className="catalog-price"><strong>{formatMoney(room.price)}</strong> <small>{t('rooms.price.month')}</small></p>
-          <p className="catalog-address">{room.ward}, {room.district}</p>
-          <div className="catalog-facts"><span>{room.areaM2.toLocaleString('vi-VN')} m²</span>
-            <span>{t('room.floor')} {room.floor}</span>{listing.typeLabel && <span>{listing.typeLabel}</span>}</div>
-          <div className="catalog-card-footer"><StatusBadge>{t('room.available')}</StatusBadge><span>{ctaLabel}</span></div>
+          <p className="catalog-address">{[room.ward, room.district].filter(Boolean).join(', ')}</p>
+          <ul className="catalog-facts">
+            <li>{room.areaM2.toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN')} m²</li>
+            <li>{t('room.floor')} {room.floor}</li>
+            {listing.typeLabel && <li>{listing.typeLabel}</li>}
+          </ul>
+          <div className="catalog-card-footer">
+            <StatusBadge>{t('room.available')}</StatusBadge>
+            {ctaLabel && <span className="catalog-detail" id={detailId}>{ctaLabel}</span>}
+          </div>
         </div>
       </Link>
       <button type="button" className="catalog-heart" aria-pressed={listing.saved}

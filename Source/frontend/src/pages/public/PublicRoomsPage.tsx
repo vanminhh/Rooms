@@ -92,9 +92,10 @@ export function PublicRoomsPage() {
           <h1 id="public-listing-title" tabIndex={-1} ref={titleRef}>{t('rooms.page.title')}</h1>
           {ready && rooms.isSuccess && <span aria-live="polite">{t('rooms.list.count', { count: rooms.data.meta.total })}</span>}
         </div>
-        <RoomsButton variant={savedOnly ? 'primary' : 'outline'} aria-pressed={savedOnly}
+        <RoomsButton className="catalog-saved" variant={savedOnly ? 'primary' : 'outline'} aria-pressed={savedOnly}
           onClick={() => setFilters(filtersToParams(values), !savedOnly)}>
-          {t('rooms.saved.title')} <span>{saved.ids.length}</span>
+          <span className="catalog-saved-symbol" aria-hidden="true">♥</span>
+          <span>{t('rooms.saved.title')} ({saved.ids.length})</span>
         </RoomsButton>
       </div>
       <RoomFilters locations={locations.data ?? []} catalog={catalog.data} values={values} onChange={apply} onReset={reset} />

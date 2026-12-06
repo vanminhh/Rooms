@@ -1,5 +1,13 @@
 # Phase UI · Tiến độ
 
+## 07/12/2026 · Danh sách Tìm phòng theo hai ảnh mẫu (UI-22, PUB-07, KIT-16)
+
+- Mục **Tìm phòng** mở danh sách `/phong`. Hàng đầu hiển thị số kết quả và số phòng đã lưu. Khung lọc có năm trường chính, mục nâng cao và hàng sắp xếp. Lưới màn hình rộng có bốn thẻ, ảnh tỷ lệ 4:3, thông tin diện tích, tầng và loại phòng, nhãn trạng thái và nút **Xem chi tiết phòng**. Giá thuê tiếp tục dùng màu đỏ cà chua của Rooms và đơn vị tiền người xem chọn.
+- Thay đổi nằm trong `PublicRoomsPage.tsx`, `RoomCard.tsx`, `RoomFilters.tsx` và `public-listing.css`. Kiểm thử mới trong `fe-p2-15-search.test.mjs` kiểm tra **Xóa bộ lọc** sau khi nhập từ khóa và chọn cách sắp xếp nhưng chưa áp dụng.
+- Đã kiểm trên Edge với dữ liệu kiểm tra ở 360, 390, 700, 820, 941 và 1.440 px. Các thao tác gồm lưu phòng, tải lại, bỏ lưu phòng cuối cùng, lọc theo quận, giá và tầng, sắp xếp, mở chi tiết rồi quay lại, chuyển sang tiếng Anh và USD. Header vẫn ở đầu màn hình khi cuộn. Các cỡ đã kiểm đều vừa chiều ngang.
+- Lint và build frontend đạt. Vite báo có gói lớn hơn 500 kB. Nhóm tìm phòng và lọc tòa đạt 24/24, gồm ca mới. Lượt kiểm toàn bộ đạt 1.214/1.243 trước khi bổ sung ca mới. Cả 29 ca lỗi trong lượt đó cũng lỗi khi chạy riêng trên mã của commit `25c1a65`.
+- Để kiểm tay, chọn **Tìm phòng**, lọc một quận, bấm tim rồi mở **Phòng đã lưu**. Mở chi tiết một phòng rồi quay lại để xem bộ lọc được khôi phục. Commit gợi ý `feat(public): align room catalog with reference design (UI-22, PUB-07)`.
+
 ## 07/12/2026 · Kiểu chữ Tin nhắn và Tìm phòng (KIT-16, CHAT-61)
 
 - Trang Tin nhắn lấy bộ font tiêu đề và các cỡ chữ từ giao diện chung. Tiêu đề trang dùng cỡ tiêu đề mục của Tìm phòng. Phần giới thiệu, nội dung trao đổi, bộ chọn tòa, ô soạn và các nút dùng cỡ tương ứng với vai trò của chúng trên trang công khai. Thay đổi giao diện nằm trong `src/pages/staff/staff-chat.css`.
