@@ -4,6 +4,7 @@ import type { RoomsNavItem } from '../components'
 
 const paths = {
   add: 'M12 5v14 M5 12h14',
+  check: 'M4 12l5 5L20 6',
   clock: 'M21 12a9 9 0 1 1-18 0a9 9 0 0 1 18 0 M12 7v5l3 2',
   send: 'M3 11l18-8-7 18-3-8-8-2z M11 13l10-10',
   electric: 'M13 2L4 14h7l-1 8 10-13h-8z',

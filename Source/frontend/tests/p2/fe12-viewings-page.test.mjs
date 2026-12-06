@@ -28,6 +28,19 @@ test('VIEW-09/16a: staff reschedule warns before an explicit acknowledged retry'
  }finally{await app.stop()}
 })
 after(()=>{setTimeout(()=>process.exit(process.exitCode??0),100).unref()})
+test('UI-13/VIEW-15: a new viewing keeps phone contact and confirmation visible alongside its status', async t => {
+  const app = await card()
+  t.after(app.stop)
+  const more = find(app.container, node => node.tagName === 'DETAILS')[0]
+  assert.equal(find(more, node => node.tagName === 'SUMMARY')[0].textContent, 'Thao tác khác')
+  assert.equal(more.hasAttribute('open'), false)
+  assert.ok(buttonByText(more, 'Gửi email xác nhận'))
+  assert.ok(!more.contains(buttonByText(app.container, 'Xác nhận')))
+  const controls = find(app.container, node => node.getAttribute('class') === 'viewings-card-controls')[0]
+  assert.ok(controls.textContent.includes('Chờ xác nhận'))
+  assert.ok(buttonByText(controls, 'Xác nhận'))
+  assert.ok(find(controls, node => node.getAttribute('href') === 'tel:0900000004').length)
+})
 for(const [button,via] of [['Xác nhận','PHONE'],['Gửi email xác nhận','EMAIL']])for(const visitAt of [at,past])test(`VIEW-15/15a: ${via} ${visitAt===at?'future':'late'} uses confirm endpoint`,async()=>{
  const app=await card({visitAt})
  try{dispatch(app.container,buttonByText(app.container,button),'click');await until(()=>app.calls.length===1,'confirm');assert.equal(app.calls[0].url,'/api/v1/viewings/8/confirm');assert.equal(app.calls[0].method,'POST');assert.deepEqual(JSON.parse(app.calls[0].body),{via})}finally{await app.stop()}

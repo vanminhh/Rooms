@@ -41,8 +41,8 @@ function ContractList({ selection, scope }: { selection: BuildingSelection; scop
           <th scope="row"><Link to={`/ql/hop-dong/${contract.id}`}>{contract.code}</Link></th>
           <td data-label={tr('Tòa và phòng')}><span>{contract.building.name}</span><small>{tr('Phòng')} {contract.room.code}</small></td>
           <td data-label={tr('Người thuê')}><span>{contract.tenant.fullName}</span><small>{contract.tenant.phone}</small></td>
-          <td data-label={tr('Thời hạn')}>{formatDate(contract.startDate)} – {formatDate(contract.endDate)}</td>
-          <td data-label={tr('Tiền phòng')}>{formatMoney(contract.rent)}</td>
+          <td data-label={tr('Thời hạn')}><span className="contract-period"><time dateTime={contract.startDate}>{formatDate(contract.startDate)}</time> – <time dateTime={contract.endDate}>{formatDate(contract.endDate)}</time></span></td>
+          <td className="contract-rent" data-label={tr('Tiền phòng')}>{formatMoney(contract.rent)}</td>
           <td data-label={tr('Tiền cọc')}>{formatMoney(contract.deposit)}</td>
           <td data-label={tr('Trạng thái')}><StatusBadge tone={contractStatusTones[contract.status]}>{tr(contractStatusLabels[contract.status])}</StatusBadge></td>
         </tr>)}</tbody>

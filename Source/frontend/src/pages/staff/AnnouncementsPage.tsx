@@ -78,7 +78,9 @@ function Announcements({ user, filter }: { user: Me; filter?: number }) {
       {building && rooms.isError && <><FormError>{rooms.error.message}</FormError><RoomsButton type="button" onClick={() => void rooms.refetch()}>{tr("Tải lại phòng")}</RoomsButton></>}
       <TextField label={tr("Tiêu đề")} name="title" placeholder={tr("Nhập tiêu đề thông báo…")} required maxLength={150} value={title} onChange={e => setTitle(e.target.value)} />
       <TextAreaField label={tr("Nội dung")} name="body" placeholder={tr("Nhập nội dung thông báo gửi đến cư dân…")} required rows={5} value={body} onChange={e => setBody(e.target.value)} />
-      <RoomsButton type="submit" disabled={!canSend || action.pending}><StaffIcon name="send" />{tr("Gửi thông báo")}</RoomsButton>
+      <div className="announcement-compose-actions">
+        <RoomsButton type="submit" disabled={!canSend || action.pending}><StaffIcon name="send" />{tr("Gửi thông báo")}</RoomsButton>
+      </div>
     </form>
     {action.error && <FormError>{action.error}</FormError>}
     {notice && <p role="status">{notice}</p>}

@@ -173,6 +173,8 @@ Cả 3 app · hero theo Stitch · loại phòng/giường/WC/hướng để Đ�
 
 - [?] **UI-13 / VIEW-03 / CON-14 / REQ-06 / NOTI-02 · Khách thuê**. Đã áp năm mẫu Stitch ngày 06/12/2026 cho lịch hẹn, hợp đồng, yêu cầu, tra cứu xe và thông báo của nhân viên. Đã kiểm trên trình duyệt tại 1.440 px và 360 px. Chủ dự án có thể duyệt từ `/ql/lich-hen`. Kết quả và các bước kiểm tay nằm trong `PROGRESS.md`.
 
+- [?] **UI-13 / KIT-16 · Bố cục thẻ Khách thuê**. Đã chỉnh năm tab theo ảnh của chủ dự án và kiểm trên Edge ở 360, 390, 960 và 1.280 px. Kiểm tay ở `/ql/lich-hen`, mở **Thao tác khác**, rồi chuyển qua Hợp đồng, Yêu cầu, Tra cứu xe và Thông báo. Phạm vi tra xe theo tài khoản đã được chủ dự án xác nhận ngày 06/12/2026.
+
 ## Câu hỏi cho chủ dự án
 
 Chưa có.

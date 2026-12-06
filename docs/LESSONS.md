@@ -6,6 +6,8 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Tests and expected values
 
+- Check the computed heading-to-description gap on staff screens. The kit's important top margin overrode the tenant workspace spacing in the rendered cards [UI-13, 06/12/2026].
+
 - Assert report data and labels when the chart renderer changes. The dashboard's old SVG count check timed out after switching to CSS charts [UI-13, 06/12/2026].
 
 - Check the target building before reading room photo fields so unrelated public directory projections remain usable. [UI-11 / ROOM-07, 06/12/2026]

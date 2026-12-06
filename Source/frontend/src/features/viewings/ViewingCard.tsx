@@ -102,11 +102,10 @@ export function ViewingCard({ viewing }: { viewing: ViewingView }) {
     void save(input).catch((error: Error) => setActionError(error.message))
   }
   return <article className="viewings-card">
-    <div className="viewings-card-head"><h4 className="viewings-card-title">{viewing.roomCode} · {viewing.buildingName}</h4>
-      <StatusBadge tone={statusTones[viewing.status]}>{tr(viewing.statusLabel)}</StatusBadge></div>
     <div className="viewings-card-body">
       <div className="viewings-card-details">
-        <p className="viewings-card-meta"><StaffIcon name="people" /><span>{viewing.guestName} · {viewing.guestPhone}</span></p>
+        <h4 className="viewings-card-title">{viewing.roomCode} · {viewing.buildingName}</h4>
+        <p className="viewings-card-meta viewings-guest"><StaffIcon name="people" /><span>{viewing.guestName} · {viewing.guestPhone}</span></p>
         <p className="viewings-card-meta"><StaffIcon name="clock" /><span>{viewingTime(viewing, currentLang())} · {tr(sourceLabels[viewing.source])}</span></p>
         {viewing.overdue && <StatusBadge tone="maintenance">{tr("Quá giờ, chưa xác nhận")}</StatusBadge>}
         {viewing.overlap && <StatusBadge tone="maintenance">{tr("Trùng giờ")}</StatusBadge>}
@@ -114,25 +113,31 @@ export function ViewingCard({ viewing }: { viewing: ViewingView }) {
         {viewing.note && <p className="viewings-note"><StaffIcon name="clipboard" /><span>{tr("Ghi chú:")} {viewing.note}</span></p>}
         {viewing.outcomeNote && <p className="viewings-note"><StaffIcon name="clipboard" /><span>{tr("Ghi chú kết quả:")} {viewing.outcomeNote}</span></p>}
       </div>
-      <div className="viewings-actions viewings-contact">
-        <a className="rooms-button rooms-button--outline" href={`tel:${viewing.guestPhone}`}><StaffIcon name="phone" />{tr("Gọi")}</a>
-        <a className="rooms-button rooms-button--outline" href={`https://zalo.me/${viewing.guestPhone}`} target="_blank" rel="noopener noreferrer"><StaffIcon name="chat" />Zalo</a>
-        {viewing.status === 'NEW' && <RoomsButton disabled={mutation.isPending} onClick={() => change({ via: 'PHONE' })}>{tr("Xác nhận")}</RoomsButton>}
+      <div className="viewings-card-controls">
+        <StatusBadge tone={statusTones[viewing.status]}>{tr(viewing.statusLabel)}</StatusBadge>
+        <div className="viewings-actions viewings-contact">
+          <a className="rooms-button rooms-button--outline" href={`tel:${viewing.guestPhone}`}><StaffIcon name="phone" />{tr("Gọi")}</a>
+          <a className="rooms-button rooms-button--outline" href={`https://zalo.me/${viewing.guestPhone}`} target="_blank" rel="noopener noreferrer"><StaffIcon name="chat" />Zalo</a>
+          {viewing.status === 'NEW' && <RoomsButton disabled={mutation.isPending} onClick={() => change({ via: 'PHONE' })}><StaffIcon name="check" />{tr("Xác nhận")}</RoomsButton>}
+        </div>
       </div>
     </div>
-    <div className="viewings-actions viewings-follow-up">
-      {viewing.status === 'NEW' && <RoomsButton variant="outline" disabled={mutation.isPending || !viewing.guestEmail} onClick={() => change({ via: 'EMAIL' })}>{tr("Gửi email xác nhận")}</RoomsButton>}
-      {open && <>
-        {started && <RoomsButton disabled={mutation.isPending} onClick={() => change({ status: 'DONE' })}>{tr("Đã xem")}</RoomsButton>}
-        <RoomsButton variant="outline" disabled={mutation.isPending} onClick={() => setPanel('CANCELLED')}>{tr("Hủy")}</RoomsButton>
-        <RoomsButton variant="outline" disabled={mutation.isPending} onClick={() => setPanel('RESCHEDULE')}>{tr("Đổi ngày/giờ")}</RoomsButton>
-      </>}
-      {viewing.status === 'DONE' && <RoomsButton disabled={mutation.isPending} onClick={() => setPanel('LOST')}>{tr("Không thành")}</RoomsButton>}
-      {(viewing.status === 'DONE' || viewing.status === 'CONFIRMED') && <RoomsButton disabled={mutation.isPending} onClick={() => navigate('/ql/hop-dong/moi', { state: { viewing: viewingContractPrefill(viewing) } })}>{tr("Chốt")}</RoomsButton>}
-    </div>
-    {viewing.status === 'NEW' && !viewing.guestEmail && <p className="viewings-card-meta">{tr("Lịch này chưa có email tài khoản. Hãy xác nhận qua điện thoại.")}</p>}
+    {(open || viewing.status === 'DONE') && <details className="viewings-more">
+      <summary>{tr("Thao tác khác")}</summary>
+      <div className="viewings-actions viewings-follow-up">
+        {viewing.status === 'NEW' && <RoomsButton variant="outline" disabled={mutation.isPending || !viewing.guestEmail} onClick={() => change({ via: 'EMAIL' })}>{tr("Gửi email xác nhận")}</RoomsButton>}
+        {open && <>
+          {started && <RoomsButton disabled={mutation.isPending} onClick={() => change({ status: 'DONE' })}>{tr("Đã xem")}</RoomsButton>}
+          <RoomsButton variant="outline" disabled={mutation.isPending} onClick={() => setPanel('CANCELLED')}>{tr("Hủy")}</RoomsButton>
+          <RoomsButton variant="outline" disabled={mutation.isPending} onClick={() => setPanel('RESCHEDULE')}>{tr("Đổi ngày/giờ")}</RoomsButton>
+        </>}
+        {viewing.status === 'DONE' && <RoomsButton disabled={mutation.isPending} onClick={() => setPanel('LOST')}>{tr("Không thành")}</RoomsButton>}
+        {(viewing.status === 'DONE' || viewing.status === 'CONFIRMED') && <RoomsButton disabled={mutation.isPending} onClick={() => navigate('/ql/hop-dong/moi', { state: { viewing: viewingContractPrefill(viewing) } })}>{tr("Chốt")}</RoomsButton>}
+      </div>
+      {viewing.status === 'NEW' && !viewing.guestEmail && <p className="viewings-card-meta">{tr("Lịch này chưa có email tài khoản. Hãy xác nhận qua điện thoại.")}</p>}
+      {((open && panel === 'CANCELLED') || (viewing.status === 'DONE' && panel === 'LOST')) && <OutcomePanel key={panel} status={panel} pending={mutation.isPending} onSave={save} onCancel={() => setPanel(null)} />}
+      {open && panel === 'RESCHEDULE' && <ReschedulePanel viewing={viewing} pending={mutation.isPending} onSave={save} onCancel={() => setPanel(null)} />}
+    </details>}
     <FormError>{actionError}</FormError>
-    {((open && panel === 'CANCELLED') || (viewing.status === 'DONE' && panel === 'LOST')) && <OutcomePanel key={panel} status={panel} pending={mutation.isPending} onSave={save} onCancel={() => setPanel(null)} />}
-    {open && panel === 'RESCHEDULE' && <ReschedulePanel viewing={viewing} pending={mutation.isPending} onSave={save} onCancel={() => setPanel(null)} />}
   </article>
 }

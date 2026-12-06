@@ -1,5 +1,15 @@
 # Phase UI · Tiến độ
 
+## 06/12/2026 · Bố cục thẻ Khách thuê (UI-13, KIT-16)
+
+- `ViewingCard.tsx` đặt phòng, khách, giờ xem và ghi chú ở cột trái. Trạng thái, Gọi, Zalo và Xác nhận nằm bên phải. Các thao tác theo trạng thái mở từ **Thao tác khác**. `StaffQuickNav.tsx` cung cấp biểu tượng xác nhận và `staff.ts` bổ sung bản dịch tiếng Anh.
+- `ContractsPage.tsx`, `AnnouncementsPage.tsx` và `tenant-workspace.css` chỉnh bảng bảy cột, các cột yêu cầu, thẻ xe và vị trí nút gửi. Bảng hợp đồng chuyển thành thẻ có nhãn trên màn hình hẹp. Chủ dự án chọn phạm vi tra xe hiện hành theo CON-14. Boss tra toàn hệ thống, quản lý tra các tòa phụ trách.
+- `fe12-viewings-page.test.mjs` kiểm tra hiển thị nút Gọi, xác nhận điện thoại và vị trí của xác nhận bằng email. Bảy bộ kiểm thử liên quan đạt 82/82. ESLint đạt. Bản build tạo 1.465 module trong 15,39 giây và có cảnh báo gói lớn hơn 500 kB.
+- Bộ frontend đầy đủ đạt 1.207/1.235 khi gộp các ca chạy theo nhóm. Đã chạy riêng phần đăng nhập còn lại sau khi tiến trình đầu hết bộ nhớ. Cả 28 ca chưa đạt trùng với các ca đã lỗi trong lượt 1.204/1.232 trước đó. Trong đó, ca UI-23/VIEW-01 về đặt lịch trên trang chi tiết phòng công khai vẫn hết bộ nhớ khi chạy riêng.
+- Đã kiểm đủ năm tab trên Edge với dữ liệu mẫu. Boss dùng tiếng Việt ở 360, 960 và 1.280 px. Quản lý dùng tiếng Anh ở 390 px. Cả bốn lượt đều vừa khung, giữ đúng phạm vi xe và hiển thị nơi nhận trước khi gửi thông báo. Bảng hợp đồng vừa chiều rộng khung tại cả bốn kích thước.
+- Kiểm tay từ **Quản lý → Khách thuê**. Ở Lịch hẹn, chọn một tòa và mở **Thao tác khác** trên lịch chờ xác nhận. Ở Hợp đồng, mở mã hợp đồng. Ở Yêu cầu, mở thẻ rồi chuyển sang Dịch vụ tại nhà. Ở Tra cứu xe, đổi trạng thái gửi xe. Ở Thông báo, chọn một phòng và xem tên người nhận ở bước xác nhận. Thu màn hình về 360 px để kiểm tra nhãn hợp đồng và thứ tự các cột yêu cầu.
+- Phạm vi tra xe đã được chủ dự án chốt. Các vị trí và nhóm thao tác là thay đổi trình bày theo ảnh mẫu. Commit gợi ý `fix(staff): align tenant management cards with approved layouts (UI-13, KIT-16)`.
+
 ## 06/12/2026 · Khách thuê của Boss và quản lý (UI-13, VIEW-03, CON-14, REQ-06, NOTI-02)
 
 - Đã áp năm màn Khách thuê trong dự án Stitch Rooms cho `/ql/lich-hen`, `/ql/hop-dong`, `/ql/yeu-cau`, `/ql/xe` và `/ql/thong-bao`. Các thay đổi nằm ở năm trang staff, `StaffLayout.tsx`, thanh điều hướng, `tenant-workspace.css`, thẻ yêu cầu, thẻ và biểu mẫu lịch hẹn, bản dịch và kiểm thử lịch hẹn. Việc đọc và ghi dữ liệu qua các API hiện hành.

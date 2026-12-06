@@ -1116,6 +1116,7 @@ const english: Readonly<Record<string, string>> = {
   "Gọi": "Call",
   "Xác nhận": "Confirm",
   "Gửi email xác nhận": "Send confirmation email",
+  "Thao tác khác": "More actions",
   "Đã xem": "Viewed",
   "Đổi ngày/giờ": "Change date/time",
   "Không thành": "Unsuccessful",
