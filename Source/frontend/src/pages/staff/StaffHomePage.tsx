@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react'
+import { useLayoutEffect, useRef, type ComponentProps } from 'react'
 import { useI18n } from '../../shared/i18n'
 import { useStaffText } from '../../shared/i18n/staff'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -16,6 +16,8 @@ import { MoneyCards } from '../../features/dashboard/MoneyCards'
 import { DashboardCharts } from '../../features/reports/DashboardCharts'
 import { StaffIcon } from '../../layouts/StaffQuickNav'
 import '../../features/dashboard/dashboard.css'
+
+const newViewingsHref = '/ql/lich-hen?status=NEW'
 
 function DashboardShortcut({ to, icon, count, label }: {
   to: string
@@ -46,9 +48,28 @@ function ViewingRows({ items, showStatus = false }: { items: ViewingView[]; show
   </li>)}</ul>
 }
 
-// NOTI-06 / VIEW-07: every NEW viewing counts (Q-P6-2); the list shows at most 5 of them.
+// NOTI-06 / VIEW-07: the total counts every NEW viewing; the preview fits whole rows.
 function NewViewingsCard({ data }: { data: DashboardView['newViewings'] }) {
   const tr = useStaffText()
+  const previewRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const preview = previewRef.current
+    const list = preview?.querySelector('ul')
+    if (!preview || !list || typeof ResizeObserver === 'undefined') return
+
+    const rows = Array.from(list.children)
+    const fit = () => {
+      const bottom = preview.getBoundingClientRect().bottom + 0.5
+      for (const row of rows) row.toggleAttribute('data-outside-preview', row.getBoundingClientRect().bottom > bottom)
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(preview)
+    for (const row of rows) observer.observe(row)
+    return () => observer.disconnect()
+  }, [data.items])
+
   return <section className="dashboard-card dashboard-viewings-card">
     <div className="dashboard-card-head">
       <div>
@@ -58,9 +79,9 @@ function NewViewingsCard({ data }: { data: DashboardView['newViewings'] }) {
       {data.items.some(item => item.overdue) && <StatusBadge tone="overdue">{tr("Có lịch quá giờ")}</StatusBadge>}
     </div>
     {data.count > 0
-      ? <ViewingRows items={data.items} />
+      ? <div className="dashboard-viewings-preview" ref={previewRef}><ViewingRows items={data.items} /></div>
       : <p className="dashboard-empty">{tr("Chưa có việc nào hôm nay")}</p>}
-    <Link className="dashboard-card-link" to="/ql/lich-hen">{tr("Xem tất cả lịch hẹn")}</Link>
+    <Link className="dashboard-card-link" to={newViewingsHref}>{tr("Xem tất cả lịch hẹn")}</Link>
   </section>
 }
 
@@ -157,7 +178,7 @@ export function StaffHomePage() {
       {data && <div className="dashboard-summary">
         <DashboardCharts scope={scope} buildingId={typeof selectedBuildingId === 'number' ? selectedBuildingId : undefined} />
         <div className="dashboard-shortcuts">
-          <DashboardShortcut to="/ql/lich-hen" icon="calendar" count={data.newViewings.count} label={tr("Lịch hẹn mới")} />
+          <DashboardShortcut to={newViewingsHref} icon="calendar" count={data.newViewings.count} label={tr("Lịch hẹn mới")} />
           {pendingPrices && <DashboardShortcut to="/ql/duyet-gia" icon="tag" count={pendingPrices.count} label={tr("Giá chờ duyệt")} />}
           {data.unpaidDeposits && <DashboardShortcut to="/ql/hop-dong" icon="wallet" count={data.unpaidDeposits.count} label={tr("Cọc chưa thu")} />}
           {data.pendingRequests && <DashboardShortcut to="/ql/yeu-cau?status=PENDING" icon="clipboard" count={data.pendingRequests.count} label={tr("Yêu cầu chờ xử lý")} />}
@@ -177,21 +198,19 @@ export function StaffHomePage() {
         </div>}
         {data && <>
           <div className="dashboard-tasks">
-            <div className="dashboard-task-column">
-              <NewViewingsCard data={data.newViewings} />
-              {data.overlappingViewings?.count > 0 && <section className="dashboard-card">
-                <div>
-                  <h3>{tr("Lịch hẹn trùng giờ")}</h3>
-                  <p>{data.overlappingViewings.count} {tr("lịch cần sắp xếp lại")}</p>
-                </div>
-                <ViewingRows items={data.overlappingViewings.items} showStatus />
-                <Link className="dashboard-card-link" to="/ql/lich-hen">{tr("Xem tất cả lịch hẹn")}</Link>
-              </section>}
-            </div>
+            <NewViewingsCard data={data.newViewings} />
             <div className="dashboard-task-column">
               {pendingPrices && <PendingPricesCard data={pendingPrices} />}
               <ContractTasks data={data} />
             </div>
+            {data.overlappingViewings?.count > 0 && <section className="dashboard-card dashboard-overlapping-viewings">
+              <div>
+                <h3>{tr("Lịch hẹn trùng giờ")}</h3>
+                <p>{data.overlappingViewings.count} {tr("lịch cần sắp xếp lại")}</p>
+              </div>
+              <ViewingRows items={data.overlappingViewings.items} showStatus />
+              <Link className="dashboard-card-link" to="/ql/lich-hen">{tr("Xem lịch hẹn")}</Link>
+            </section>}
           </div>
           <div className="dashboard-money-tasks"><MoneyCards data={data} /></div>
         </>}

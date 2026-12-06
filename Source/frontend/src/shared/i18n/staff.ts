@@ -540,6 +540,8 @@ const english: Readonly<Record<string, string>> = {
   "Không tìm thấy xe phù hợp.": "No matching vehicles.",
   "Phân trang xe": "Vehicle pages",
   "Chưa có lịch hẹn nào trong khoảng ngày này": "No viewings in this date range",
+  "Không có lịch hẹn phù hợp.": "No matching viewings.",
+  "Phân trang lịch hẹn": "Viewing pages",
   "Từ ngày phải trước hoặc bằng Đến ngày": "Start date must be on or before end date",
   "Khách gọi điện hoặc nhắn tin thì thêm ở đây.": "Add guests who called or messaged here.",
   "Lịch hẹn": "Viewings",

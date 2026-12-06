@@ -599,3 +599,9 @@ Changed public-room-detail.css to constrain desktop thumbnails to the gallery ro
 - Thẻ công nợ dùng số tiền quá hạn do API cung cấp. Doanh thu theo tháng và tổng còn phải thu có kỳ khác nhau. Nhãn cập nhật dùng thời điểm tải dữ liệu của trang.
 - Mã giao diện ở `StaffHomePage.tsx`, `DashboardCharts.tsx`, `dashboard.css`, `layouts.css`, `StaffQuickNav.tsx` và `staff.ts` trong `Source/frontend/src/`.
 - Kiểm thử liên quan đạt 96/96. Bộ frontend toàn bộ đạt 1.201/1.229, còn 28 ca lỗi. Lượt xem trên trình duyệt bị ngắt. Kiểm tay ở `/ql` với Boss và Quản lý, đổi tòa và kiểm tra các lối tắt trên desktop và ở 360 px.
+
+## 06/12/2026 · Cân chiều cao Lịch hẹn mới (UI-13, VIEW-07, NOTI-06)
+
+- Khi có hai cột, đáy thẻ Lịch hẹn mới ngang đáy nhóm Khách cần gọi. Khung xem trước chỉ hiện những dòng vừa trọn và giữ tổng số của API. Màn hẹp hiển thị tối đa ba dòng. Thẻ lịch trùng giờ nằm dưới hai cột.
+- Nút Xem tất cả lịch hẹn mở `/ql/lich-hen?status=NEW`. Danh sách bao gồm lịch quá giờ và có phân trang. Thứ tự trong phần xem trước theo API.
+- Lint và build đạt. Kiểm thử nhóm tổng quan và lịch hẹn đạt 62/62, gồm thu giãn số dòng và mở trang sau của danh sách. Ba quy tắc CSS kiểm tra đều có trong bản build. Kiểm tay ở `/ql` với từ năm lịch Mới trở lên, thu hẹp cửa sổ, đối chiếu đáy hai cột và mở danh sách từ nút cuối thẻ.

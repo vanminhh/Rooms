@@ -55,6 +55,7 @@ class FakeElement extends FakeNode {
   getAttribute(k) { return k in this.attributes ? this.attributes[k] : null }
   hasAttribute(k) { return k in this.attributes }
   removeAttribute(k) { delete this.attributes[k] }
+  toggleAttribute(k, force) { if (force) this.setAttribute(k, ''); else this.removeAttribute(k); return force }
   addEventListener(type, listener, options) { this.listeners.push({ type, listener, capture: options === true || options?.capture === true }) }
   removeEventListener(type, listener) { this.listeners = this.listeners.filter(l => !(l.type === type && l.listener === listener)) }
   focus() {}
@@ -286,19 +287,43 @@ test('UI-06: pendingPrices numbers are shown exactly as the API sends them, even
 // VIEW-07/Q-P6-2: newViewings count vs items (at most 5), empty state
 // ======================================================================================
 
-test('UI-13/VIEW-07/Q-P6-2: the shortcut and viewing card show the API count and render the five rows with overdue status', async () => {
+test('UI-13/VIEW-07/Q-P6-2: the preview fits whole rows while the shortcut and card show the API total', async t => {
+  let previewBottom = 255
+  let resize
+  globalThis.ResizeObserver = class {
+    constructor(callback) { resize = callback }
+    observe() {}
+    disconnect() {}
+  }
+  FakeElement.prototype.getBoundingClientRect = function () {
+    const bottom = this.tagName === 'LI' ? 100 + 60 * (this.parentNode.children.indexOf(this) + 1) : previewBottom
+    return { bottom }
+  }
+  t.after(() => {
+    delete globalThis.ResizeObserver
+    delete FakeElement.prototype.getBoundingClientRect
+  })
   const items = Array.from({ length: 5 }, (_, i) => baseViewing({ id: i + 1, guestName: `Khách ${i + 1}`, overdue: i === 0 }))
   fakeFetch([{ prefix: '/dashboard', method: 'GET', handler: () => ok(baseDashboard({ newViewings: { count: 12, items } })) }])
   const app = await mountHome({ user: BOSS_USER })
-  await until(() => app.container.textContent.includes('12 lịch hẹn mới'), 'new viewing count')
-  assert.ok(app.container.textContent.includes('12 lịch hẹn mới'), 'the count shown must be the API count (12), not the item-array length')
-  const listItems = find(app.container, n => n.tagName === 'LI')
-  assert.equal(listItems.length, 5, 'exactly the 5 items from the API must render, no more, no fewer')
-  for (const item of items) assert.ok(app.container.textContent.includes(item.guestName), `item ${item.guestName} must render`)
-  assert.match(listItems[0].textContent, /Quá giờ, chưa xác nhận/)
-  const viewingsShortcut = links(app.container).find(a => a.getAttribute('class') === 'dashboard-shortcut' && a.getAttribute('href') === '/ql/lich-hen')
-  assert.equal(viewingsShortcut?.textContent, '12Lịch hẹn mới')
-  await app.stop()
+  try {
+    await until(() => app.container.textContent.includes('12 lịch hẹn mới') && resize, 'new viewing count and preview measurement')
+    const listItems = find(app.container, n => n.tagName === 'LI')
+    assert.equal(listItems.length, 5)
+    const shown = () => listItems.filter(row => !row.hasAttribute('data-outside-preview'))
+    assert.deepEqual(shown().map(row => row.textContent.match(/Khách \d+/)?.[0]), ['Khách 1', 'Khách 2'])
+    assert.match(listItems[0].textContent, /Quá giờ, chưa xác nhận/)
+    previewBottom = 345
+    resize()
+    assert.equal(shown().length, 4)
+    previewBottom = 180
+    resize()
+    assert.equal(shown().length, 1)
+    const shortcut = links(app.container).find(a => a.getAttribute('class') === 'dashboard-shortcut' && a.getAttribute('href') === '/ql/lich-hen?status=NEW')
+    assert.equal(shortcut?.textContent, '12Lịch hẹn mới')
+  } finally {
+    await app.stop()
+  }
 })
 
 test('VIEW-07: newViewings.count:0 with items:[] shows the empty state "Chưa có việc nào hôm nay", not an empty list or "0 lịch hẹn mới"', async () => {
@@ -329,13 +354,13 @@ test('VIEW-22/NOTI-06: overlap tasks include CONFIRMED and show exact Hanoi time
   await app.stop()
 })
 
-test('"Xem tất cả lịch hẹn" always links to /ql/lich-hen', async () => {
+test('UI-13/VIEW-07: the preview links to the complete list of NEW viewings', async () => {
   fakeFetch([{ prefix: '/dashboard', method: 'GET', handler: () => ok(baseDashboard()) }])
   const app = await mountHome({ user: BOSS_USER })
   await until(() => links(app.container).some(a => a.textContent.trim() === 'Xem tất cả lịch hẹn'), 'viewings link')
   const link = links(app.container).find(a => a.textContent.trim() === 'Xem tất cả lịch hẹn')
   assert.ok(link, '"Xem tất cả lịch hẹn" link must render')
-  assert.equal(link.attributes.href, '/ql/lich-hen')
+  assert.equal(link.attributes.href, '/ql/lich-hen?status=NEW')
   await app.stop()
 })
 

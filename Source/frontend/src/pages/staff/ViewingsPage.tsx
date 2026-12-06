@@ -2,6 +2,7 @@ import { useStaffText } from '../../shared/i18n/staff'
 import { viewingDay } from '../../features/viewings/time'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router'
 import { FormError, RoomsButton, SectionHeading, Spinner, TextField } from '../../components'
 import { useBuildingSelection } from '../../features/buildings/building-selection'
 import type { BuildingSelection } from '../../features/buildings/building-selection'
@@ -16,7 +17,6 @@ import { viewingStatusLabels } from '../../shared/status-labels'
 import type { ViewingStatus } from '../../shared/status-labels'
 import '../../features/viewings/viewings.css'
 
-// shortcut: one page of 100 (the BE maximum) and no pager; add pagination when a date range holds more than 100 viewings.
 const LIST_LIMIT = 100
 
 // The BE sorts by visit date then slot (VIEW-03), so grouping by first appearance keeps that order.
@@ -26,12 +26,14 @@ function groupByDate(rows: ViewingView[]): [string, ViewingView[]][] {
   return [...days]
 }
 
-// The list runs only for a valid range, so a bad "Từ ngày" never sends a request (Q-FE8B-5).
 function ViewingList({ selection, status, from, to }: { selection: BuildingSelection; status: ViewingStatus | ''; from: string; to: string }) {
   const tr = useStaffText()
+  const [page, setPage] = useState(1)
   const query = useQuery({
-    queryKey: ['viewings', 'list', selection, status, from, to],
-    queryFn: () => listViewings({ buildingId: selection, status: status || undefined, from, to, limit: LIST_LIMIT }),
+    queryKey: ['viewings', 'list', selection, status, from, to, page],
+    queryFn: () => listViewings({
+      buildingId: selection, status: status || undefined, from: from || undefined, to: to || undefined, page, limit: LIST_LIMIT,
+    }),
   })
 
   if (query.isPending) return <Spinner block label={tr("Đang xử lý")} />
@@ -39,22 +41,37 @@ function ViewingList({ selection, status, from, to }: { selection: BuildingSelec
     <FormError>{query.error.message}</FormError>
     <RoomsButton variant="sand" onClick={() => void query.refetch()}>{tr("Thử lại")}</RoomsButton>
   </div>
-  if (query.data.data.length === 0) return <p className="rooms-empty">{tr("Chưa có lịch hẹn nào trong khoảng ngày này")}</p>
-  return <div className="viewings-days">
-    {groupByDate(query.data.data).map(([date, rows]) => <section key={date} className="viewings-day" aria-label={formatDate(date)}>
-      <h3>{formatDate(date)}</h3>
-      <div className="viewings-cards">{rows.map(viewing => <ViewingCard key={viewing.id} viewing={viewing} />)}</div>
-    </section>)}
-  </div>
+  const { data: viewings, meta } = query.data
+  return <>
+    {viewings.length === 0
+      ? <p className="rooms-empty">{tr(from || to ? "Chưa có lịch hẹn nào trong khoảng ngày này" : "Không có lịch hẹn phù hợp.")}</p>
+      : <div className="viewings-days">
+        {groupByDate(viewings).map(([date, rows]) => <section key={date} className="viewings-day" aria-label={formatDate(date)}>
+          <h3>{formatDate(date)}</h3>
+          <div className="viewings-cards">{rows.map(viewing => <ViewingCard key={viewing.id} viewing={viewing} />)}</div>
+        </section>)}
+      </div>}
+    {(page > 1 || meta.total > meta.limit) && <nav className="viewings-pagination" aria-label={tr("Phân trang lịch hẹn")}>
+      <RoomsButton variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>{tr("Trang trước")}</RoomsButton>
+      <span>{tr("Trang")} {page}</span>
+      <RoomsButton variant="outline" disabled={page * meta.limit >= meta.total} onClick={() => setPage(page + 1)}>{tr("Trang sau")}</RoomsButton>
+    </nav>}
+  </>
 }
 
 // Staff viewings (VIEW-03, VIEW-04, VIEW-09): by date range (default today to +30 days), by status, add by hand.
 export function ViewingsPage() {
+  const [params] = useSearchParams()
+  const newOnly = params.get('status') === 'NEW'
+  return <ViewingsScreen key={newOnly ? 'new' : 'scheduled'} newOnly={newOnly} />
+}
+
+function ViewingsScreen({ newOnly }: { newOnly: boolean }) {
   const tr = useStaffText()
   const { selectedBuildingId } = useBuildingSelection()
-  const [from, setFrom] = useState(todayHanoi)
-  const [to, setTo] = useState(() => plusDays(todayHanoi(), 30))
-  const [status, setStatus] = useState<ViewingStatus | ''>('')
+  const [from, setFrom] = useState(() => newOnly ? '' : todayHanoi())
+  const [to, setTo] = useState(() => newOnly ? '' : plusDays(todayHanoi(), 30))
+  const [status, setStatus] = useState<ViewingStatus | ''>(newOnly ? 'NEW' : '')
   const [creating, setCreating] = useState(false)
   // A manually added viewing belongs to one building, so "Tất cả tòa" or no pick disables the button.
   const canCreate = typeof selectedBuildingId === 'number'
@@ -74,6 +91,7 @@ export function ViewingsPage() {
     </div>
     {!canCreate && <p className="viewings-hint">{tr("Chọn một tòa ở thanh chọn tòa để thêm lịch hẹn.")}</p>}
     {creating && typeof selectedBuildingId === 'number' && <ViewingForm key={selectedBuildingId} buildingId={selectedBuildingId} onSaved={() => setCreating(false)} onCancel={() => setCreating(false)} />}
-    {rangeOpen && !fromError && <ViewingList selection={selectedBuildingId} status={status} from={from} to={to} />}
+    {(newOnly || rangeOpen) && !fromError && <ViewingList key={`${selectedBuildingId}:${status}:${from}:${to}`}
+      selection={selectedBuildingId} status={status} from={from} to={to} />}
   </>
 }

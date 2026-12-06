@@ -69,3 +69,30 @@ test('VIEW-03/SCOPE-02: staff list sends building and date filter, groups exact 
  const app=await mount(React.createElement(MemoryRouter,null,React.createElement(QueryClientProvider,{client:new QueryClient({defaultOptions:{queries:{retry:false}}})},React.createElement(BuildingSelectionContext.Provider,{value:{selectedBuildingId:10}},React.createElement(ViewingsPage)))))
  try{await until(()=>app.container.textContent.includes('A101'),'list');assert.match(calls[0].url,/buildingId=10/);assert.match(calls[0].url,/from=/);assert.ok(buttonByText(app.container,'Thêm lịch hẹn'))}finally{await app.stop()}
 })
+
+test('UI-13/VIEW-07: view all NEW appointments includes overdue dates and can open another page', async () => {
+  const calls = fakeFetch([{ prefix: '/viewings', handler: call => {
+    const page = Number(new URL(call.url, 'http://rooms.test').searchParams.get('page'))
+    const item = { ...row, id: page, visitAt: past, overdue: true, guestName: `Khách trang ${page}` }
+    return ok([item], { page, limit: 100, total: 101 })
+  } }])
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const app = await mount(React.createElement(MemoryRouter, { initialEntries: ['/ql/lich-hen?status=NEW'] },
+    React.createElement(QueryClientProvider, { client },
+      React.createElement(BuildingSelectionContext.Provider, { value: { selectedBuildingId: 10 } },
+        React.createElement(ViewingsPage)))))
+  try {
+    await until(() => app.container.textContent.includes('Khách trang 1'), 'first page of new viewings')
+    assert.match(app.container.textContent, /Quá giờ, chưa xác nhận/)
+    dispatch(app.container, buttonByText(app.container, 'Trang sau'), 'click')
+    await until(() => app.container.textContent.includes('Khách trang 2'), 'second page of new viewings')
+    assert.equal(buttonByText(app.container, 'Trang sau').hasAttribute('disabled'), true)
+    assert.deepEqual(calls.map(call => Object.fromEntries(new URL(call.url, 'http://rooms.test').searchParams)), [
+      { buildingId: '10', status: 'NEW', page: '1', limit: '100' },
+      { buildingId: '10', status: 'NEW', page: '2', limit: '100' },
+    ])
+  } finally {
+    await app.stop()
+    client.clear()
+  }
+})

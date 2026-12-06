@@ -13,4 +13,5 @@
 .rooms-theme .viewings-card-meta { margin: 0; font-size: var(--rooms-copy-small, 12px); font-weight: 500; color: var(--rooms-muted); }
 .rooms-theme .viewings-status { font-size: var(--rooms-copy-small, 12px); font-weight: 600; color: var(--rooms-text); }
 .rooms-theme .viewings-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+.rooms-theme .viewings-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-top: 20px; }
 .rooms-theme .viewings-panel { display: grid; gap: 12px; margin-top: 6px; }
