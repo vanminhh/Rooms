@@ -2,6 +2,7 @@ import { currentLang } from '../../shared/i18n/core'
 import { useStaffText } from '../../shared/i18n/staff'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { StaffIcon } from '../../layouts/StaffQuickNav'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -16,10 +17,14 @@ import { useViewingStarted } from './useViewingStarted'
 import { outcomeFormSchema, rescheduleFormSchema, type OutcomeFormValues, type RescheduleFormValues } from './schemas'
 import './viewings.css'
 import { viewingContractPrefill } from '../contracts/prefill'
+import type { StatusTone, ViewingStatus } from '../../shared/status-labels'
 
 type ViewingUpdate = Parameters<typeof updateViewing>[1]
 type Panel = 'LOST' | 'CANCELLED' | 'RESCHEDULE'
 const sourceLabels = { WEB: 'Nguồn: khách tự đặt', MANUAL: 'Nguồn: nhân viên thêm' } as const
+const statusTones: Record<ViewingStatus, StatusTone> = {
+  NEW: 'reserved', CONFIRMED: 'available', DONE: 'available', WON: 'available', LOST: 'maintenance', CANCELLED: 'maintenance',
+}
 
 function OutcomePanel({ status, pending, onSave, onCancel }: { status: 'LOST' | 'CANCELLED'; pending: boolean; onSave(input: ViewingUpdate): Promise<void>; onCancel(): void }) {
   const tr = useStaffText()
@@ -97,21 +102,26 @@ export function ViewingCard({ viewing }: { viewing: ViewingView }) {
     void save(input).catch((error: Error) => setActionError(error.message))
   }
   return <article className="viewings-card">
-    <div className="viewings-card-head"><p className="viewings-card-title"><strong>{viewing.roomCode}</strong> · {viewing.buildingName}</p>
-      <StatusBadge tone={open ? 'reserved' : 'maintenance'}>{tr(viewing.statusLabel)}</StatusBadge></div>
-    <p className="viewings-card-meta">{viewing.guestName} · {viewing.guestPhone}</p>
-    <p className="viewings-card-meta">{viewingTime(viewing, currentLang())} · {tr(sourceLabels[viewing.source])}</p>
-    {viewing.overdue && <StatusBadge tone="maintenance">{tr("Quá giờ, chưa xác nhận")}</StatusBadge>}
-    {viewing.overlap && <StatusBadge tone="maintenance">{tr("Trùng giờ")}</StatusBadge>}
-    {viewing.roomLocked && <p className="viewings-card-meta">{tr("Phòng hoặc tòa nhà đang khóa/bảo trì. Liên hệ khách để xử lý lịch.")}</p>}
-    {viewing.note && <p className="viewings-card-meta">{tr("Ghi chú:")} {viewing.note}</p>}
-    {viewing.outcomeNote && <p className="viewings-card-meta">{tr("Ghi chú kết quả:")} {viewing.outcomeNote}</p>}
-    <div className="viewings-actions"><a className="rooms-button rooms-button--outline" href={`tel:${viewing.guestPhone}`}>{tr("Gọi")}</a><a className="rooms-button rooms-button--outline" href={`https://zalo.me/${viewing.guestPhone}`} target="_blank" rel="noopener noreferrer">Zalo</a></div>
-    <div className="viewings-actions">
-      {viewing.status === 'NEW' && <>
-        <RoomsButton disabled={mutation.isPending} onClick={() => change({ via: 'PHONE' })}>{tr("Xác nhận")}</RoomsButton>
-        <RoomsButton disabled={mutation.isPending || !viewing.guestEmail} onClick={() => change({ via: 'EMAIL' })}>{tr("Gửi email xác nhận")}</RoomsButton>
-      </>}
+    <div className="viewings-card-head"><h4 className="viewings-card-title">{viewing.roomCode} · {viewing.buildingName}</h4>
+      <StatusBadge tone={statusTones[viewing.status]}>{tr(viewing.statusLabel)}</StatusBadge></div>
+    <div className="viewings-card-body">
+      <div className="viewings-card-details">
+        <p className="viewings-card-meta"><StaffIcon name="people" /><span>{viewing.guestName} · {viewing.guestPhone}</span></p>
+        <p className="viewings-card-meta"><StaffIcon name="clock" /><span>{viewingTime(viewing, currentLang())} · {tr(sourceLabels[viewing.source])}</span></p>
+        {viewing.overdue && <StatusBadge tone="maintenance">{tr("Quá giờ, chưa xác nhận")}</StatusBadge>}
+        {viewing.overlap && <StatusBadge tone="maintenance">{tr("Trùng giờ")}</StatusBadge>}
+        {viewing.roomLocked && <p className="viewings-card-meta">{tr("Phòng hoặc tòa nhà đang khóa/bảo trì. Liên hệ khách để xử lý lịch.")}</p>}
+        {viewing.note && <p className="viewings-note"><StaffIcon name="clipboard" /><span>{tr("Ghi chú:")} {viewing.note}</span></p>}
+        {viewing.outcomeNote && <p className="viewings-note"><StaffIcon name="clipboard" /><span>{tr("Ghi chú kết quả:")} {viewing.outcomeNote}</span></p>}
+      </div>
+      <div className="viewings-actions viewings-contact">
+        <a className="rooms-button rooms-button--outline" href={`tel:${viewing.guestPhone}`}><StaffIcon name="phone" />{tr("Gọi")}</a>
+        <a className="rooms-button rooms-button--outline" href={`https://zalo.me/${viewing.guestPhone}`} target="_blank" rel="noopener noreferrer"><StaffIcon name="chat" />Zalo</a>
+        {viewing.status === 'NEW' && <RoomsButton disabled={mutation.isPending} onClick={() => change({ via: 'PHONE' })}>{tr("Xác nhận")}</RoomsButton>}
+      </div>
+    </div>
+    <div className="viewings-actions viewings-follow-up">
+      {viewing.status === 'NEW' && <RoomsButton variant="outline" disabled={mutation.isPending || !viewing.guestEmail} onClick={() => change({ via: 'EMAIL' })}>{tr("Gửi email xác nhận")}</RoomsButton>}
       {open && <>
         {started && <RoomsButton disabled={mutation.isPending} onClick={() => change({ status: 'DONE' })}>{tr("Đã xem")}</RoomsButton>}
         <RoomsButton variant="outline" disabled={mutation.isPending} onClick={() => setPanel('CANCELLED')}>{tr("Hủy")}</RoomsButton>

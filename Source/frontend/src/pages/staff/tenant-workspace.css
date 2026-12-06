@@ -1,0 +1,147 @@
+/* UI-13 · The five tenant-management indexes share the staff navigation and kit. */
+@media screen {
+  .rooms-theme[data-rooms-ui] .layout-main[data-tenants] {
+    --tenant-paper: #fff9ed;
+    --tenant-panel: #f9f3e7;
+    --tenant-card: #fff;
+    --tenant-green: #153d36;
+    --tenant-muted: #485550;
+    --tenant-line: #d6d9cf;
+    min-width: 0;
+    background: var(--tenant-paper);
+    container: tenant-workspace / inline-size;
+
+    & .workspace-intro { margin-bottom: 20px; }
+    & .workspace-intro h1 { margin: 0; font: 600 clamp(28px,2.5vw,36px)/1.25 var(--rooms-font-display); color: #002721; }
+    & .workspace-intro .layout-building-select { width: min(100%, clamp(200px,19vw,290px)); }
+    & .vehicle-scope { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; width: fit-content; border: 1px solid var(--tenant-line); border-radius: 4px; background: var(--tenant-card); }
+    & .workspace-tabs { gap: 8px; margin-bottom: 24px; padding: 0 0 16px; border-bottom: 1px solid var(--tenant-line); }
+    & .workspace-tabs a { padding: 8px 16px; color: var(--tenant-muted); background: var(--tenant-panel); border: 1px solid transparent; border-radius: 4px; }
+    & .workspace-tabs a:hover { color: var(--tenant-green); border-color: var(--tenant-line); }
+    & .workspace-tabs a[aria-current], & .rooms-button--primary { color: #fff; border-color: var(--tenant-green); background: var(--tenant-green); }
+    & .rooms-button { border-radius: 4px; gap: 8px; }
+    & .rooms-button--outline { color: var(--tenant-green); background: var(--tenant-card); border-color: #bac4bf; }
+    & .rooms-button:enabled:hover, & a.rooms-button:hover { border-color: #41675b; }
+    & .rooms-button--primary:enabled:hover, & a.rooms-button--primary:hover { background: #234e45; color: #fff; }
+    & :is(a,button,summary):focus-visible { outline: 2px solid var(--tenant-green); outline-offset: 3px; }
+    & .workspace-icon { width: 17px; height: 17px; }
+    & :is(.tenant-section-head,.rooms-section-heading) { margin: 0 0 22px; }
+    & .tenant-section-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 18px; }
+    & .tenant-section-head .rooms-section-heading { margin: 0; }
+    & .rooms-section-heading h2, & .announcement-history-heading, & .rooms-edit-dialog .rooms-dialog-title {
+      margin: 0; font: 600 clamp(22px,1.85vw,26px)/1.35 var(--rooms-font-display); color: #002721;
+    }
+    & .rooms-section-description { margin: 3px 0 0; color: var(--tenant-muted); font: 400 14px/1.6 var(--rooms-font-body); }
+    & :is(.tenant-filters,.announcement-compose,.requests-board > section) { border: 1px solid var(--tenant-line); border-radius: 5px; background: var(--tenant-panel); }
+    & .tenant-filters { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: end; gap: 16px; max-inline-size: none; margin: 0 0 24px; padding: 16px; }
+    & .tenant-filters .rooms-button { justify-self: start; }
+    & .vehicle-filters .rooms-button { justify-self: end; }
+    & .rooms-field { min-width: 0; gap: 6px; }
+    & .rooms-field-label { color: var(--tenant-muted); font-weight: 600; }
+    & .rooms-field-input { width: 100%; min-width: 0; background-color: var(--tenant-card); border: 1px solid #bcc6c0; border-radius: 4px; padding-block: 8px; }
+    & .rooms-field-input:focus-visible { outline: 2px solid var(--tenant-green); outline-offset: 1px; }
+    & .rooms-field-input::placeholder { color: #63706b; opacity: 1; }
+    & .rooms-status { width: fit-content; min-height: 0; max-width: 100%; border: 0; border-radius: 4px; padding: 4px 9px; font: 600 12px/1.4 var(--rooms-font-body); }
+    & .rooms-status > span { flex: none; width: 6px; height: 6px; }
+    & .rooms-status--available, & .contract-table .rooms-status--occupied { background: #ddefc7; color: #34531e; }
+    & .rooms-status--reserved { background: #ffe2b9; color: #664213; }
+    & .rooms-status--maintenance { background: #eeece6; color: #505b55; }
+    & :is(.rooms-empty,.service-inquiries-empty) { padding: 20px; border: 1px dashed #c5cdc3; border-radius: 4px; color: var(--tenant-muted); background: var(--tenant-panel); }
+    & :is(.rooms-elevated-card,.viewings-card,.service-inquiry-card) { border: 1px solid var(--tenant-line); border-radius: 5px; background: var(--tenant-card); box-shadow: none; }
+    & :is(.viewings-pagination,.contracts-actions,.requests-page nav) { justify-content: space-between; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--tenant-line); }
+
+    & .viewings-hint { margin: -8px 0 18px; color: var(--tenant-muted); }
+    & .viewings-day-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    & .viewings-day-heading h3 { margin: 0; font: 500 20px/1.4 var(--rooms-font-display); }
+    & .viewings-day-heading::after { order: 1; flex: 1; content: ''; border-top: 1px solid var(--tenant-line); }
+    & .viewings-day-heading small { order: 2; color: var(--tenant-muted); }
+    & .viewings-cards { gap: 16px; }
+    & .viewings-card { min-width: 0; padding: 20px; gap: 10px; overflow-wrap: anywhere; }
+    & .viewings-card-head { align-items: flex-start; }
+    & .viewings-card-title { margin: 0; color: var(--tenant-green); font: 650 17px/1.45 var(--rooms-font-body); }
+    & .viewings-card-body { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px 20px; }
+    & .viewings-card-details { display: grid; justify-items: start; min-width: 0; gap: 7px; }
+    & :is(.viewings-card-meta,.viewings-note) { display: flex; align-items: baseline; gap: 8px; margin: 0; color: var(--tenant-muted); font: 400 14px/1.55 var(--rooms-font-body); }
+    & :is(.viewings-card-meta,.viewings-note) .workspace-icon { align-self: flex-start; margin-top: 3px; }
+    & .viewings-note { padding: 6px 10px; border-radius: 3px; background: var(--tenant-panel); white-space: pre-wrap; }
+    & .viewings-actions { gap: 8px; margin: 0; }
+    & .viewings-follow-up:not(:empty) { justify-content: flex-end; padding-top: 10px; border-top: 1px solid var(--tenant-line); }
+    & .viewings-follow-up:empty { display: none; }
+    & .rooms-edit-dialog { width: min(620px,calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--tenant-line); border-radius: 6px; background: var(--tenant-paper); }
+    & .rooms-edit-dialog::backdrop { background: rgb(17 40 35 / 45%); }
+    & .rooms-edit-dialog-head { padding: 14px 20px; border-bottom: 1px solid var(--tenant-line); }
+    & .rooms-edit-dialog-head button { padding: 0; border-color: transparent; background: transparent; }
+    & .rooms-edit-dialog-body { padding: 20px; }
+    & .viewings-form { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 16px; }
+    & .viewings-form > :is(.rooms-field:has(textarea),.rooms-form-error,.viewings-form-actions) { grid-column: 1 / -1; }
+    & .viewings-form-actions { justify-content: flex-end; padding-top: 12px; border-top: 1px solid var(--tenant-line); }
+
+    & .contract-table-scroll { background: var(--tenant-card); border: 1px solid var(--tenant-line); border-radius: 5px; }
+    & .contract-table { background: var(--tenant-card); }
+    & .contract-table thead { color: var(--tenant-muted); background: var(--tenant-panel); }
+    & .contract-table thead th { font: 650 12px/1.45 var(--rooms-font-body); }
+    & .contract-table :is(th,td) { padding: 11px 12px; border-color: var(--tenant-line); }
+    & .contract-table :is(th,td) small { margin-top: 2px; color: var(--tenant-muted); }
+    & :is(.contract-table tbody th,.vehicle-facts) a { color: var(--tenant-green); text-decoration: underline; text-underline-offset: 3px; font-weight: 650; }
+    & .contract-table tbody tr:hover { background: #faf9f3; }
+
+    & .request-group-tabs { gap: 8px; margin: 0 0 22px; }
+    & .requests-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    & .requests-board { align-items: start; gap: 16px; }
+    & .requests-board > section { min-width: 0; padding: 16px; }
+    & .requests-board > section > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--tenant-line); }
+    & .requests-board h3 { margin: 0; color: var(--tenant-green); font: 650 17px/1.45 var(--rooms-font-body); letter-spacing: normal; }
+    & .request-column-count { padding: 2px 8px; border-radius: 3px; background: #efe9dc; font-size: 12px; font-variant-numeric: tabular-nums; }
+    & .requests-board > section > p { margin: 0; padding: 30px 0; text-align: center; color: var(--tenant-muted); }
+    & .requests-board details { margin-top: 14px; padding: 15px; border: 1px solid var(--tenant-line); border-radius: 4px; background: var(--tenant-card); }
+    & .requests-board summary { position: relative; display: grid; justify-items: start; gap: 8px; padding-inline-end: 15px; list-style: none; }
+    & .requests-board summary::-webkit-details-marker { display: none; }
+    & .requests-board summary::after { content: ''; position: absolute; inset: 6px 1px auto auto; width: 6px; height: 6px; border: solid var(--tenant-muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+    & .requests-board details[open] summary::after { transform: rotate(225deg); }
+    & .requests-board details[open] summary { margin-bottom: 12px; }
+    & .requests-board details > div:has(> .rooms-button) { display: flex; flex-wrap: wrap; gap: 6px; }
+    & .service-inquiries-panel > .rooms-field { padding: 12px 16px; background: var(--tenant-panel); border: 1px solid var(--tenant-line); border-radius: 4px; }
+
+    & :is(.vehicle-card > header,.announcement-card-head,.announcement-card-meta) { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
+    & .vehicle-card { padding: 20px; }
+    & .vehicle-card h3, & .announcement-card-head h3 { margin: 0; color: var(--tenant-green); font: 500 20px/1.4 var(--rooms-font-display); }
+    & .vehicle-facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 16px 0 0; padding-top: 16px; border-top: 1px solid var(--tenant-line); }
+    & .vehicle-facts dt { color: var(--tenant-muted); font: 600 12px/1.5 var(--rooms-font-body); }
+    & .vehicle-facts dd { margin: 3px 0 0; }
+    & .announcement-compose { max-width: none; margin: 0; padding: clamp(16px,2vw,24px); gap: 18px; }
+    & .announcement-compose .rooms-button { justify-self: start; }
+    & .announcement-compose textarea { resize: vertical; }
+    & .announcement-history-heading { margin-block: 28px 16px; }
+    & .announcement-card-head > span, & .announcement-card-meta { color: var(--tenant-muted); font: 500 13px/1.5 var(--rooms-font-body); }
+    & .announcement-card-meta { border-top: 1px solid var(--tenant-line); padding-top: 10px; }
+  }
+}
+
+@container tenant-workspace (max-width: 780px) {
+  .rooms-theme[data-rooms-ui] .layout-main[data-tenants] .requests-board { grid-template-columns: minmax(0,1fr); }
+}
+@container tenant-workspace (max-width: 650px) {
+  .rooms-theme[data-rooms-ui] .layout-main[data-tenants] {
+    & .tenant-filters, & .vehicle-facts { grid-template-columns: minmax(0,1fr); }
+    & .tenant-filters .rooms-button { justify-self: start; }
+    & .workspace-tabs { gap: 6px; }
+    & .workspace-tabs a { padding: 8px 12px; }
+    & .viewings-follow-up:not(:empty) { justify-content: flex-start; }
+    & .contract-table-scroll { border: 0; background: transparent; }
+    & .contract-table, & .contract-table tbody { display: grid; gap: 12px; background: transparent; }
+    & .contract-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    & .contract-table tbody tr { display: grid; min-width: 0; padding: 12px 16px; background: var(--tenant-card); border: 1px solid var(--tenant-line); border-radius: 5px; }
+    & .contract-table tbody th { text-align: start; padding: 0 0 5px; }
+    & .contract-table tbody td { padding: 7px 0; display: grid; grid-template-columns: minmax(74px, .7fr) minmax(0,1.4fr); gap: 0 12px; text-align: start; white-space: normal; overflow-wrap: anywhere; }
+    & .contract-table td::before { content: attr(data-label); color: var(--tenant-muted); font-weight: 600; }
+    & .contract-table td small { grid-column: 2; }
+    & .contract-table tr > :last-child { border-bottom: 0; }
+  }
+}
+@media screen and (max-width: 560px) {
+  .rooms-theme[data-rooms-ui] .layout-main[data-tenants] {
+    & .viewings-form { grid-template-columns: minmax(0,1fr); }
+    & .viewings-card, & .vehicle-card { padding: 16px; }
+    & .workspace-intro .layout-building-select { width: 100%; }
+  }
+}

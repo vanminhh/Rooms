@@ -76,6 +76,7 @@ export function StaffLayout() {
   const pageRoot = pathname.split('/').slice(0, 3).join('/').replace(/\/$/, '')
   const section = links.find((item): item is RoomsLinkGroup => 'links' in item && item.links.some(link => link.href === pageRoot))
   const home = pageRoot === '/ql'
+  const tenantIndex = section?.links[0]?.href === '/ql/lich-hen' && pageRoot === pathname.replace(/\/$/, '')
 
   const layout = <div className="rooms-theme layout-staff" data-rooms-ui={pathname.endsWith('/in') ? undefined : ''} data-rooms-type={pathname.endsWith('/in') ? undefined : 'app'} data-functional={pathname.endsWith('/in') ? undefined : ''} lang={chatPage ? 'vi' : lang} onClick={event => handleInternalLinkClick(event, navigate)}>
     <a className="workspace-skip" href="#workspace-main">{tr("Đến nội dung chính")}</a>
@@ -97,10 +98,14 @@ export function StaffLayout() {
         ]} />
       </>}
     />
-    <main className="layout-main" id="workspace-main" tabIndex={-1} data-home={home || undefined} data-property={section?.links[0]?.href === '/ql/toa-nha' || undefined}>
+    <main className="layout-main" id="workspace-main" tabIndex={-1} data-home={home || undefined} data-property={section?.links[0]?.href === '/ql/toa-nha' || undefined} data-tenants={tenantIndex || undefined}>
       <BuildingSelectionProvider>
         {section ? <>
-          <div className="workspace-intro"><h1>{section.label}</h1><BuildingSelector /></div>
+          <div className="workspace-intro"><h1>{section.label}</h1>
+            {tenantIndex && pageRoot === '/ql/xe'
+              ? <span className="vehicle-scope"><StaffIcon name="building" />{isBoss ? tr('Tất cả tòa') : tr('Các tòa phụ trách')}</span>
+              : <BuildingSelector />}
+          </div>
           <nav className="workspace-tabs" aria-label={`${tr("Chức năng ")}${section.label}`}>
             {section.links.map(link => <a key={link.href} href={link.href} aria-current={pageRoot === link.href ? (pathname === link.href ? 'page' : 'location') : undefined}>{link.label}</a>)}
           </nav>

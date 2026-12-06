@@ -169,6 +169,10 @@ Cả 3 app · hero theo Stitch · loại phòng/giường/WC/hướng để Đ�
 - [?] **UI-13 / BLD-02 / ROOM-01 / PRC-12 · Nhà & phòng**. Danh sách tòa, biểu mẫu nội bộ, lưới tầng, bảng đơn giá và lịch sử duyệt giá theo mẫu ngày 06/12/2026.
   Đã kiểm tra danh sách tòa và ngăn sửa phòng trên rooms.id.vn sau khi áp migration. Chủ dự án có thể kiểm tay giao diện tại `/ql/toa-nha` và `/ql/phong`. Kết quả nằm trong `PROGRESS.md`.
 
+- [~] **UI-13 / ROOM-01 · Ghim chi tiết phòng**. Khi cuộn danh sách tầng ở `/ql/phong`, người quản lý vẫn xem được thông tin phòng vừa chọn.
+
+- [?] **UI-13 / VIEW-03 / CON-14 / REQ-06 / NOTI-02 · Khách thuê**. Đã áp năm mẫu Stitch ngày 06/12/2026 cho lịch hẹn, hợp đồng, yêu cầu, tra cứu xe và thông báo của nhân viên. Đã kiểm trên trình duyệt tại 1.440 px và 360 px. Chủ dự án có thể duyệt từ `/ql/lich-hen`. Kết quả và các bước kiểm tay nằm trong `PROGRESS.md`.
+
 ## Câu hỏi cho chủ dự án
 
 Chưa có.

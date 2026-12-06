@@ -96,3 +96,28 @@ test('UI-13/VIEW-07: view all NEW appointments includes overdue dates and can op
     client.clear()
   }
 })
+
+test('UI-13/VIEW-03: the add dialog uses the selected building and cancel returns to the grouped list', async () => {
+  const calls = fakeFetch([
+    { prefix: '/viewings', handler: () => ok([row, { ...row, id: 9 }], { page: 1, limit: 100, total: 2 }) },
+    { prefix: '/rooms', handler: () => ok([{ id: 101, code: 'A101' }], { page: 1, limit: 100, total: 1 }) },
+  ])
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const app = await mount(React.createElement(MemoryRouter, null, React.createElement(QueryClientProvider, { client },
+    React.createElement(BuildingSelectionContext.Provider, { value: { selectedBuildingId: 10 } }, React.createElement(ViewingsPage)))))
+  const dialog = () => find(app.container, node => node.tagName === 'DIALOG')[0]
+  try {
+    await until(() => app.container.textContent.includes('2 lịch hẹn'), 'viewings counted by date')
+    assert.equal(dialog(), undefined)
+    dispatch(app.container, buttonByText(app.container, 'Thêm lịch hẹn'), 'click')
+    await until(() => dialog()?.hasAttribute('open') && byName(dialog(), 'guestName'), 'open viewing form')
+    await until(() => calls.some(call => call.url.includes('/rooms?') && call.url.includes('buildingId=10')), 'in-scope room options')
+    dispatch(app.container, buttonByText(dialog(), 'Hủy'), 'click')
+    await until(() => !dialog(), 'closed viewing form')
+    assert.match(app.container.textContent, /2 lịch hẹn/)
+    assert.equal(calls.some(call => call.method === 'POST'), false)
+  } finally {
+    await app.stop()
+    client.clear()
+  }
+})

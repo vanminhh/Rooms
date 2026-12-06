@@ -3,7 +3,8 @@ import { viewingDay } from '../../features/viewings/time'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
-import { FormError, RoomsButton, SectionHeading, Spinner, TextField } from '../../components'
+import { EditDialog, FormError, RoomsButton, SectionHeading, Spinner, TextField } from '../../components'
+import { StaffIcon } from '../../layouts/StaffQuickNav'
 import { useBuildingSelection } from '../../features/buildings/building-selection'
 import type { BuildingSelection } from '../../features/buildings/building-selection'
 import { SelectField } from '../../features/buildings/fields'
@@ -47,7 +48,9 @@ function ViewingList({ selection, status, from, to }: { selection: BuildingSelec
       ? <p className="rooms-empty">{tr(from || to ? "Chưa có lịch hẹn nào trong khoảng ngày này" : "Không có lịch hẹn phù hợp.")}</p>
       : <div className="viewings-days">
         {groupByDate(viewings).map(([date, rows]) => <section key={date} className="viewings-day" aria-label={formatDate(date)}>
-          <h3>{formatDate(date)}</h3>
+          <header className="viewings-day-heading"><h3>{formatDate(date)}</h3>
+            <small>{(rows.length === 1 ? tr('1 lịch hẹn') : tr('{count} lịch hẹn').replace('{count}', String(rows.length)))}{meta.total > meta.limit && <> · {tr('trên trang này')}</>}</small>
+          </header>
           <div className="viewings-cards">{rows.map(viewing => <ViewingCard key={viewing.id} viewing={viewing} />)}</div>
         </section>)}
       </div>}
@@ -72,25 +75,31 @@ function ViewingsScreen({ newOnly }: { newOnly: boolean }) {
   const [from, setFrom] = useState(() => newOnly ? '' : todayHanoi())
   const [to, setTo] = useState(() => newOnly ? '' : plusDays(todayHanoi(), 30))
   const [status, setStatus] = useState<ViewingStatus | ''>(newOnly ? 'NEW' : '')
-  const [creating, setCreating] = useState(false)
+  const [creatingFor, setCreatingFor] = useState<number | null>(null)
   // A manually added viewing belongs to one building, so "Tất cả tòa" or no pick disables the button.
   const canCreate = typeof selectedBuildingId === 'number'
   const rangeOpen = from !== '' && to !== ''
   const fromError = rangeOpen && from > to ? tr('Từ ngày phải trước hoặc bằng Đến ngày') : undefined
 
   return <>
-    <SectionHeading description={tr("Khách gọi điện hoặc nhắn tin thì thêm ở đây.")}>{tr("Lịch hẹn")}</SectionHeading>
-    <div className="viewings-toolbar">
+    <header className="tenant-section-head">
+      <SectionHeading description={tr("Khách gọi điện hoặc nhắn tin thì thêm ở đây.")}>{tr("Lịch hẹn")}</SectionHeading>
+      <RoomsButton disabled={!canCreate} aria-haspopup="dialog" onClick={() => { if (canCreate) setCreatingFor(selectedBuildingId) }}>
+        <StaffIcon name="add" />{tr("Thêm lịch hẹn")}
+      </RoomsButton>
+    </header>
+    <div className="viewings-toolbar tenant-filters">
       <TextField label={tr("Từ ngày")} type="date" value={from} error={fromError} onChange={event => setFrom(event.target.value)} />
       <TextField label={tr("Đến ngày")} type="date" value={to} onChange={event => setTo(event.target.value)} />
       <SelectField label={tr("Trạng thái")} value={status} onChange={event => setStatus(event.target.value as ViewingStatus | '')}>
         <option value="">{tr("Tất cả trạng thái")}</option>
         {(Object.keys(viewingStatusLabels) as ViewingStatus[]).map(value => <option key={value} value={value}>{tr(viewingStatusLabels[value])}</option>)}
       </SelectField>
-      <RoomsButton disabled={!canCreate || creating} onClick={() => setCreating(true)}>{tr("Thêm lịch hẹn")}</RoomsButton>
     </div>
     {!canCreate && <p className="viewings-hint">{tr("Chọn một tòa ở thanh chọn tòa để thêm lịch hẹn.")}</p>}
-    {creating && typeof selectedBuildingId === 'number' && <ViewingForm key={selectedBuildingId} buildingId={selectedBuildingId} onSaved={() => setCreating(false)} onCancel={() => setCreating(false)} />}
+    {creatingFor !== null && creatingFor === selectedBuildingId && <EditDialog title={tr("Thêm lịch hẹn mới")} closeLabel={tr("Đóng biểu mẫu")} onClose={() => setCreatingFor(null)}>
+      <ViewingForm buildingId={creatingFor} onSaved={() => setCreatingFor(null)} onCancel={() => setCreatingFor(null)} />
+    </EditDialog>}
     {(newOnly || rangeOpen) && !fromError && <ViewingList key={`${selectedBuildingId}:${status}:${from}:${to}`}
       selection={selectedBuildingId} status={status} from={from} to={to} />}
   </>

@@ -3,6 +3,21 @@ import type { Lang } from './core'
 
 // Source-language keys only describe application copy. Building names and user-entered values pass through separately.
 const english: Readonly<Record<string, string>> = {
+  "Các tòa phụ trách": "Assigned buildings",
+  "1 lịch hẹn": "1 viewing",
+  "{count} lịch hẹn": "{count} viewings",
+  "trên trang này": "on this page",
+  "Thêm lịch hẹn mới": "Add a viewing",
+  "Quản lý hợp đồng thuê phòng, tiền cọc và thời hạn lưu trú.": "Manage leases, deposits and tenancy dates.",
+  "Theo dõi và xử lý các yêu cầu từ cư dân và dịch vụ tại nhà.": "Track resident requests and home service inquiries.",
+  "Số yêu cầu trên trang này": "Requests on this page",
+  "Tra cứu thông tin phương tiện đã đăng ký theo biển số hoặc trạng thái gửi xe.": "Find registered vehicles by plate or parking status.",
+  "Ví dụ: 29B1, 12345": "e.g. 29B1, 12345",
+  "Ngày đăng ký / ngừng gửi": "Registration / end date",
+  "Chủ xe / Người thuê": "Vehicle owner / tenant",
+  "Gửi thông báo trực tiếp đến cư dân theo tòa nhà hoặc từng phòng.": "Send announcements to residents by building or room.",
+  "Nhập tiêu đề thông báo…": "Enter an announcement title…",
+  "Nhập nội dung thông báo gửi đến cư dân…": "Write your message to residents…",
   "phòng hoạt động": "active rooms",
   "phòng trên trang này": "rooms on this page",
   "/ phòng / kỳ": "/ room / period",

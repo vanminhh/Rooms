@@ -56,10 +56,11 @@ export function RequestsPage() {
     setParams(next)
   }
   const data = query.data
-  if (serviceGroup) return <div className="requests-page"><SectionHeading>{t('services.inquiry.tab')}</SectionHeading>{groupTabs}<ServiceInquiriesPanel /></div>
-  return <div className="requests-page"><SectionHeading>{tr("Yêu cầu")}</SectionHeading>
+  const heading = <SectionHeading description={tr("Theo dõi và xử lý các yêu cầu từ cư dân và dịch vụ tại nhà.")}>{tr("Yêu cầu")}</SectionHeading>
+  if (serviceGroup) return <div className="requests-page">{heading}{groupTabs}<ServiceInquiriesPanel /></div>
+  return <div className="requests-page">{heading}
     {groupTabs}
-    <div className="requests-filters staff-picker">
+    <div className="requests-filters staff-picker tenant-filters">
       <SelectField label={tr("Loại yêu cầu")} value={type} onChange={e => change('type', e.target.value)}>
         <option value="">{tr("Tất cả loại")}</option>
         {Object.entries(requestTypes).map(([key, label]) => <option key={key} value={key}>{tr(label)}</option>)}
@@ -74,7 +75,8 @@ export function RequestsPage() {
     {data && <>{focus > 0 && !data.data.some(row => row.id === focus) && <p>{tr("Yêu cầu đã đổi trạng thái hoặc nằm ngoài bộ lọc hiện tại.")}</p>}
       <div className="requests-board">{columns.map(column => {
         const rows = data.data.filter(row => column.statuses.includes(row.status))
-        return <section key={column.title}><h2>{tr(column.title)}</h2>
+        return <section key={column.title}><header><h3>{tr(column.title)}</h3>
+          <span className="request-column-count" title={tr('Số yêu cầu trên trang này')}>{rows.length}</span></header>
           {rows.length ? rows.map(row => <RequestCard key={`${user?.id}:${row.id}:${row.status}`} row={row} boss={user?.role === 'BOSS'} expanded={row.id === focus} />) : <p>{tr("Chưa có yêu cầu trên trang này.")}</p>}
         </section>
       })}</div>

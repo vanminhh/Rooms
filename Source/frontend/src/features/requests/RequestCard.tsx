@@ -2,11 +2,17 @@ import { useStaffText } from '../../shared/i18n/staff'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { ConfirmDialog, FormError, RoomsButton } from '../../components'
+import { ConfirmDialog, FormError, RoomsButton, StatusBadge } from '../../components'
+import type { StatusTone } from '../../shared/status-labels'
 import { formatMoney } from '../../shared/formatters'
 import { useContractAction, invalidateContracts } from '../contracts/actions'
 import { RequestDetails } from './RequestDetails'
-import { actionLabels, availableActions, applyRequestAction, requestTypes, requestStatuses, type RequestAction, type StaffRequest } from './api'
+import { actionLabels, availableActions, applyRequestAction, requestTypes, requestStatuses, type RequestAction, type RequestStatus, type StaffRequest } from './api'
+
+const requestTones: Record<RequestStatus, StatusTone> = {
+  PENDING: 'reserved', IN_PROGRESS: 'occupied', ESCALATED: 'overdue', APPROVED: 'available',
+  RESOLVED: 'available', CLOSED: 'available', REJECTED: 'maintenance', CANCELLED: 'maintenance',
+}
 
 export function RequestCard({ row, boss, expanded }: { row: StaffRequest; boss: boolean; expanded: boolean }) {
   const tr = useStaffText()
@@ -27,8 +33,8 @@ export function RequestCard({ row, boss, expanded }: { row: StaffRequest; boss: 
     setConfirm(false)
     if (ok) setChoice(null)
   }
-  return <details open={expanded || undefined}><summary>{row.title} · #{row.id}
-    <small>{tr(requestTypes[row.type])} · {tr(requestStatuses[row.status])}</small></summary>
+  return <details open={expanded || undefined}><summary><strong>{row.title} · #{row.id}</strong>
+    <StatusBadge tone={requestTones[row.status]}>{tr(requestTypes[row.type])} · {tr(requestStatuses[row.status])}</StatusBadge></summary>
     <RequestDetails row={row} />
     {row.type === 'RENEW' && row.status === 'APPROVED' && <Link to={row.payload.contractId ? `/ql/hop-dong/${row.payload.contractId}` : renewalUrl}>{row.payload.contractId ? tr('Xem hợp đồng gia hạn') : tr('Lập hợp đồng gia hạn')}</Link>}
     <div>{availableActions(row, boss).map(key => <RoomsButton key={key} type="button" variant="outline" disabled={action.pending} onClick={() => {

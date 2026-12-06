@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useAuth, authScopeKey } from '../../app/auth-context'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
+import { StaffIcon } from '../../layouts/StaffQuickNav'
 import { ElevatedCard, FormError, RoomsButton, SectionHeading, Spinner, StatusBadge, TextField } from '../../components'
 import { useBuildingSelection, type BuildingSelection } from '../../features/buildings/building-selection'
 import { SelectField } from '../../features/buildings/fields'
@@ -22,14 +23,13 @@ function ContractList({ selection, scope }: { selection: BuildingSelection; scop
     queryFn: () => listContracts({ buildingId: selection, status: status || undefined, q: keyword || undefined, page, limit: 20 }),
   })
   return <>
-    <form className="contracts-toolbar" onSubmit={event => { event.preventDefault(); setKeyword(draft.trim()); setPage(1) }}>
-      <TextField label={tr("Tên người thuê, số điện thoại hoặc mã phòng")} name="q" value={draft} onChange={event => setDraft(event.target.value)} />
+    <form className="contracts-toolbar tenant-filters" onSubmit={event => { event.preventDefault(); setKeyword(draft.trim()); setPage(1) }}>
+      <TextField label={tr("Tìm kiếm")} placeholder={tr("Tên người thuê, số điện thoại hoặc mã phòng")} type="search" name="q" value={draft} onChange={event => setDraft(event.target.value)} />
       <SelectField label={tr("Trạng thái hợp đồng")} value={status} onChange={event => { setStatus(event.target.value as ContractStatus | ''); setPage(1) }}>
         <option value="">{tr("Tất cả trạng thái")}</option>
         {(Object.keys(contractStatusLabels) as ContractStatus[]).map(value => <option key={value} value={value}>{tr(contractStatusLabels[value])}</option>)}
       </SelectField>
-      <RoomsButton type="submit">{tr("Tìm kiếm")}</RoomsButton>
-      <Link className="rooms-button rooms-button--outline" to="/ql/hop-dong/moi">{tr("Tạo hợp đồng")}</Link>
+      <RoomsButton type="submit"><StaffIcon name="search" />{tr("Tìm kiếm")}</RoomsButton>
     </form>
     {query.isPending && <Spinner block label={tr("Đang tải hợp đồng")} />}
     {query.isError && <div className="contracts-state"><FormError>{query.error.message}</FormError><RoomsButton type="button" onClick={() => void query.refetch()}>{tr("Thử lại")}</RoomsButton></div>}
@@ -39,11 +39,12 @@ function ContractList({ selection, scope }: { selection: BuildingSelection; scop
         <thead><tr>{['Mã hợp đồng', 'Tòa và phòng', 'Người thuê', 'Thời hạn', 'Tiền phòng', 'Tiền cọc', 'Trạng thái'].map(label => <th scope="col" key={label}>{tr(label)}</th>)}</tr></thead>
         <tbody>{query.data.data.map(contract => <tr key={contract.id}>
           <th scope="row"><Link to={`/ql/hop-dong/${contract.id}`}>{contract.code}</Link></th>
-          <td>{contract.building.name}<small>{tr('Phòng')} {contract.room.code}</small></td>
-          <td>{contract.tenant.fullName}<small>{contract.tenant.phone}</small></td>
-          <td>{formatDate(contract.startDate)} – {formatDate(contract.endDate)}</td>
-          <td>{formatMoney(contract.rent)}</td><td>{formatMoney(contract.deposit)}</td>
-          <td><StatusBadge tone={contractStatusTones[contract.status]}>{tr(contractStatusLabels[contract.status])}</StatusBadge></td>
+          <td data-label={tr('Tòa và phòng')}><span>{contract.building.name}</span><small>{tr('Phòng')} {contract.room.code}</small></td>
+          <td data-label={tr('Người thuê')}><span>{contract.tenant.fullName}</span><small>{contract.tenant.phone}</small></td>
+          <td data-label={tr('Thời hạn')}>{formatDate(contract.startDate)} – {formatDate(contract.endDate)}</td>
+          <td data-label={tr('Tiền phòng')}>{formatMoney(contract.rent)}</td>
+          <td data-label={tr('Tiền cọc')}>{formatMoney(contract.deposit)}</td>
+          <td data-label={tr('Trạng thái')}><StatusBadge tone={contractStatusTones[contract.status]}>{tr(contractStatusLabels[contract.status])}</StatusBadge></td>
         </tr>)}</tbody>
       </table>
     </div>}
@@ -61,7 +62,10 @@ export function ContractsPage() {
   const { user } = useAuth()
   const scope = authScopeKey(user)
   return <>
-    <SectionHeading>{tr("Hợp đồng")}</SectionHeading>
+    <header className="tenant-section-head">
+      <SectionHeading description={tr("Quản lý hợp đồng thuê phòng, tiền cọc và thời hạn lưu trú.")}>{tr("Hợp đồng")}</SectionHeading>
+      <Link className="rooms-button rooms-button--primary" to="/ql/hop-dong/moi"><StaffIcon name="add" />{tr("Tạo hợp đồng")}</Link>
+    </header>
     <ContractList key={`${scope}:${selectedBuildingId}`} selection={selectedBuildingId} scope={scope} />
   </>
 }

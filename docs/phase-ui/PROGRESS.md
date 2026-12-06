@@ -1,5 +1,14 @@
 # Phase UI · Tiến độ
 
+## 06/12/2026 · Khách thuê của Boss và quản lý (UI-13, VIEW-03, CON-14, REQ-06, NOTI-02)
+
+- Đã áp năm màn Khách thuê trong dự án Stitch Rooms cho `/ql/lich-hen`, `/ql/hop-dong`, `/ql/yeu-cau`, `/ql/xe` và `/ql/thong-bao`. Các thay đổi nằm ở năm trang staff, `StaffLayout.tsx`, thanh điều hướng, `tenant-workspace.css`, thẻ yêu cầu, thẻ và biểu mẫu lịch hẹn, bản dịch và kiểm thử lịch hẹn. Việc đọc và ghi dữ liệu qua các API hiện hành.
+- Lịch hẹn nhóm theo ngày xem tại Hà Nội và đếm số lịch trên trang. Chọn một tòa để mở biểu mẫu thêm lịch. Mã hợp đồng mở chi tiết từ cả danh sách hợp đồng lẫn kết quả tra xe. Trên điện thoại, hợp đồng hiện thành thẻ có nhãn cho từng trường. Bảng yêu cầu chia ba trạng thái kèm số thẻ trên trang hiện tại. Thông báo giữ bước xác nhận nơi nhận và lịch sử đã đọc.
+- Theo VIEW-03/16, lịch mới dùng giờ cụ thể. Theo CON-14, tra xe có hai bộ lọc Đang gửi và Đã ngừng gửi. Phần đầu trang tra xe ghi đúng phạm vi mà API tra cứu, toàn hệ thống với Boss và các tòa phụ trách với quản lý.
+- `npm run lint` đạt. `npm run build` đạt, 1.465 module, có cảnh báo gói trên 500 kB. 100/100 ca liên quan đạt, gồm điều hướng, lịch hẹn, hợp đồng, yêu cầu, dịch vụ tại nhà, xe và thông báo. Có thêm ca kiểm tra mở biểu mẫu đúng tòa, hủy và trở lại danh sách theo ngày.
+- Đã chạy cả năm trang trên Edge với dữ liệu thử. Tại 1.440 và 360 px, Boss dùng tiếng Việt đi qua đủ năm tab, bảng yêu cầu, bộ lọc xe và bước xác nhận thông báo. Quản lý dùng tiếng Anh tại 360 px cũng đạt. Biểu mẫu lịch hẹn dùng hai cột trên desktop và một cột trên điện thoại. Cả ba lượt đều không tràn ngang và không có lỗi JavaScript của trang.
+- Kiểm tay từ **Quản lý → Khách thuê**. Chọn một tòa, mở rồi hủy biểu mẫu lịch hẹn. Mở một mã hợp đồng, bung một yêu cầu và đổi trạng thái tra xe. Trong Thông báo, chọn phòng và xem tên nơi nhận ở bước xác nhận.
+
 ## 04/12/2026 · Header khu khách và trang Lịch hẹn (UI-21, KIT-16/17, VIEW-20)
 
 - `GuestLayout.tsx` và `PublicLayout.tsx` dùng cùng kích thước header từ `Navigation.tsx`, `Navigation.css` và `site-theme.css`. Hai mục Lịch hẹn và Tìm phòng ở giữa trên desktop. Nút tài khoản hiện nhãn trên desktop và giữ tên truy cập trên điện thoại. Mục Lịch hẹn được đánh dấu ở danh sách và chi tiết. Người thuê vào lịch xem phòng dùng menu người thuê.

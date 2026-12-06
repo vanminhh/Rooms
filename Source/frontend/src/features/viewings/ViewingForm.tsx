@@ -66,20 +66,20 @@ export function ViewingForm({ buildingId, onSaved, onCancel }: { buildingId: num
   }
 
   const locked = create.isPending || !!overlap
-  return <><form ref={formRef} tabIndex={-1} noValidate inert={!!overlap} className="viewings-form" onSubmit={event => { if (overlap) { event.preventDefault(); return }; void handleSubmit(values => onSubmit(values))(event) }}>
+  return <><form ref={formRef} tabIndex={-1} noValidate aria-busy={locked} inert={!!overlap} className="viewings-form" onSubmit={event => { if (overlap) { event.preventDefault(); return }; void handleSubmit(values => onSubmit(values))(event) }}>
+    <TextField label={tr("Họ tên khách")} disabled={locked} autoComplete="off" error={errors.guestName?.message} {...register('guestName')} />
+    <TextField label={tr("Số điện thoại")} disabled={locked} type="tel" inputMode="tel" autoComplete="off" error={errors.guestPhone?.message} {...register('guestPhone')} />
     <SelectField label={tr("Phòng")} disabled={locked} error={errors.roomId?.message} {...register('roomId', { valueAsNumber: true })}>
       <option value="">—</option>
       {(rooms.data?.data ?? []).map(room => <option key={room.id} value={room.id}>{room.code}</option>)}
     </SelectField>
     {rooms.isError && <FormError>{rooms.error.message}</FormError>}
-    <TextField label={tr("Họ tên khách")} disabled={locked} autoComplete="off" error={errors.guestName?.message} {...register('guestName')} />
-    <TextField label={tr("Số điện thoại")} disabled={locked} type="tel" inputMode="tel" autoComplete="off" error={errors.guestPhone?.message} {...register('guestPhone')} />
     <TextField label={tr("Giờ xem (Hà Nội)")} disabled={locked} type="datetime-local" step={3600} min={`${todayHanoi()}T08:00`} max={`${plusDays(todayHanoi(), 30)}T19:00`} error={errors.visitAt?.message} {...register('visitAt')} />
     <TextAreaField label={tr("Ghi chú")} disabled={locked} rows={3} error={errors.note?.message} {...register('note')} />
     <FormError>{formError}</FormError>
     <div className="viewings-form-actions">
+      <RoomsButton variant="outline" disabled={locked} onClick={onCancel}>{tr("Hủy")}</RoomsButton>
       <RoomsButton type="submit" disabled={locked}>{tr("Lưu")}{create.isPending && <Spinner label={tr("Đang xử lý")} />}</RoomsButton>
-      <RoomsButton variant="outline" onClick={onCancel}>{tr("Hủy")}</RoomsButton>
     </div>
   </form>
   <ConfirmDialog open={!!overlap} returnFocusRef={formRef} title={tr("Lưu ý lịch xem cùng giờ")} description={overlap?.message ?? ''}

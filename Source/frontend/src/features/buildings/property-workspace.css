@@ -1,10 +1,10 @@
-/* UI-13. The staff shell owns navigation. These layouts apply only to Nhà & phòng. */
+/* UI-13. Both redesigned staff sections share the same navigation rail. */
 @media screen {
-  .rooms-theme.layout-staff[data-rooms-ui]:has(> .layout-main[data-property]) {
-    --property-rail: #173c36;
+  .rooms-theme.layout-staff[data-rooms-ui]:has(> .layout-main:is([data-property],[data-tenants])) {
+    --workspace-rail-color: #173c36;
 
     & .workspace-header { background: #fffaf0; }
-    & .workspace-nav { background: var(--property-rail); color: #e3ece3; }
+    & .workspace-nav { background: var(--workspace-rail-color); color: #e3ece3; }
     & .workspace-nav a {
       color: #d4e1d7; border-radius: 2px; border-inline-start: 2px solid transparent;
     }
@@ -13,7 +13,7 @@
     & .workspace-nav a[aria-current] svg { color: #f2c789; }
 
     @media (min-width: 761px) {
-      & .workspace-rail { background: var(--property-rail); }
+      & .workspace-rail { background: var(--workspace-rail-color); }
       & .workspace-rail .rooms-brand { border-bottom: 1px solid #31554d; }
       & .workspace-rail .rooms-brand-mark { padding: 4px; border-radius: 3px; background: #fffaf0; }
       & .workspace-rail .rooms-brand-wordmark strong { color: #fffaf0; }

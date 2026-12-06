@@ -7,6 +7,7 @@ import type { Me } from '../../features/auth/api'
 import { useBuildingSelection } from '../../features/buildings/building-selection'
 import { buildingIdQuery } from '../../features/buildings/api'
 import { SelectField, TextAreaField } from '../../features/buildings/fields'
+import { StaffIcon } from '../../layouts/StaffQuickNav'
 import { useContractAction } from '../../features/contracts/actions'
 import { allPages } from '../../features/contracts/forms'
 import { listRooms } from '../../features/rooms/api'
@@ -62,8 +63,8 @@ function Announcements({ user, filter }: { user: Me; filter?: number }) {
     setConfirmation(null)
   }
   return <>
-    <SectionHeading>{tr("Thông báo")}</SectionHeading>
-    <form className="contracts-form" onSubmit={preview}>
+    <SectionHeading description={tr("Gửi thông báo trực tiếp đến cư dân theo tòa nhà hoặc từng phòng.")}>{tr("Thông báo")}</SectionHeading>
+    <form className="contracts-form announcement-compose" onSubmit={preview}>
       <SelectField name="building" label={tr("Phạm vi gửi")} required value={target} onChange={e => { setTarget(e.target.value); setRoom('') }}>
         <option value="">{tr("Chọn nơi nhận")}</option>
         {user.role === 'BOSS' && filter === undefined && <option value="all">{tr("Toàn hệ thống")}</option>}
@@ -75,24 +76,25 @@ function Announcements({ user, filter }: { user: Me; filter?: number }) {
       </SelectField>}
       {building && rooms.isPending && <Spinner label={tr("Đang tải phòng")} />}
       {building && rooms.isError && <><FormError>{rooms.error.message}</FormError><RoomsButton type="button" onClick={() => void rooms.refetch()}>{tr("Tải lại phòng")}</RoomsButton></>}
-      <TextField label={tr("Tiêu đề")} name="title" required maxLength={150} value={title} onChange={e => setTitle(e.target.value)} />
-      <TextAreaField label={tr("Nội dung")} name="body" required rows={4} value={body} onChange={e => setBody(e.target.value)} />
-      <RoomsButton type="submit" disabled={!canSend || action.pending}>{tr("Gửi thông báo")}</RoomsButton>
+      <TextField label={tr("Tiêu đề")} name="title" placeholder={tr("Nhập tiêu đề thông báo…")} required maxLength={150} value={title} onChange={e => setTitle(e.target.value)} />
+      <TextAreaField label={tr("Nội dung")} name="body" placeholder={tr("Nhập nội dung thông báo gửi đến cư dân…")} required rows={5} value={body} onChange={e => setBody(e.target.value)} />
+      <RoomsButton type="submit" disabled={!canSend || action.pending}><StaffIcon name="send" />{tr("Gửi thông báo")}</RoomsButton>
     </form>
     {action.error && <FormError>{action.error}</FormError>}
     {notice && <p role="status">{notice}</p>}
     {confirmation && <ConfirmDialog open title={tr("Gửi thông báo?")} confirmLabel={tr("Xác nhận gửi")} pending={action.pending}
       description={<><p>{tr("Người thuê đang có hợp đồng tại:")} <strong>{confirmation.audience}</strong></p><p>{confirmation.input.title}</p></>}
       onConfirm={() => void send()} onClose={() => { if (!action.pending) setConfirmation(null) }} />}
-    <h2>{tr("Thông báo đã gửi")}</h2>
+    <h2 className="announcement-history-heading">{tr("Thông báo đã gửi")}</h2>
     {history.isPending && <Spinner block label={tr("Đang tải thông báo")} />}
     {history.isError && <><FormError>{history.error.message}</FormError><RoomsButton onClick={() => void history.refetch()}>{tr("Thử lại")}</RoomsButton></>}
     {history.data && <div className="contracts-list">
-      {history.data.data.length === 0 && <p>{tr("Chưa có thông báo.")}</p>}
+      {history.data.data.length === 0 && <p className="rooms-empty">{tr("Chưa có thông báo.")}</p>}
       {history.data.data.map(a => <ElevatedCard className="contracts-card" key={a.id}>
-        <h3>{a.title}</h3><p>{a.building?.name ?? tr('Toàn hệ thống')}{a.room && tr(' · Phòng ') + a.room.code}</p>
-        <p className="contracts-terms">{a.body}</p><p>{a.author.fullName} · {new Date(a.createdAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</p>
-        <p>{tr("Đã đọc")} {a.readCount} / {a.recipientCount} {tr("người nhận")}</p>
+        <header className="announcement-card-head"><h3>{a.title}</h3><span>{a.building?.name ?? tr('Toàn hệ thống')}{a.room && tr(' · Phòng ') + a.room.code}</span></header>
+        <p className="contracts-terms">{a.body}</p>
+        <footer className="announcement-card-meta"><span>{a.author.fullName} · <time dateTime={a.createdAt}>{new Date(a.createdAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</time></span>
+          <span>{tr("Đã đọc")} {a.readCount} / {a.recipientCount} {tr("người nhận")}</span></footer>
       </ElevatedCard>)}
       {history.data.meta.total > history.data.meta.limit && <nav className="contracts-actions" aria-label={tr("Phân trang thông báo")}>
         <RoomsButton disabled={page <= 1} onClick={() => setPage(page - 1)}>{tr("Trang trước")}</RoomsButton><span>{tr("Trang")} {page}</span>
