@@ -286,8 +286,8 @@ test('UI-06: pendingPrices numbers are shown exactly as the API sends them, even
 // VIEW-07/Q-P6-2: newViewings count vs items (at most 5), empty state
 // ======================================================================================
 
-test('VIEW-07/Q-P6-2: newViewings.count:12 with 5 items shows "12 lịch hẹn mới" (not 5) and renders exactly the 5 items given', async () => {
-  const items = Array.from({ length: 5 }, (_, i) => baseViewing({ id: i + 1, guestName: `Khách ${i + 1}` }))
+test('UI-13/VIEW-07/Q-P6-2: the shortcut and viewing card show the API count and render the five rows with overdue status', async () => {
+  const items = Array.from({ length: 5 }, (_, i) => baseViewing({ id: i + 1, guestName: `Khách ${i + 1}`, overdue: i === 0 }))
   fakeFetch([{ prefix: '/dashboard', method: 'GET', handler: () => ok(baseDashboard({ newViewings: { count: 12, items } })) }])
   const app = await mountHome({ user: BOSS_USER })
   await until(() => app.container.textContent.includes('12 lịch hẹn mới'), 'new viewing count')
@@ -295,6 +295,9 @@ test('VIEW-07/Q-P6-2: newViewings.count:12 with 5 items shows "12 lịch hẹn m
   const listItems = find(app.container, n => n.tagName === 'LI')
   assert.equal(listItems.length, 5, 'exactly the 5 items from the API must render, no more, no fewer')
   for (const item of items) assert.ok(app.container.textContent.includes(item.guestName), `item ${item.guestName} must render`)
+  assert.match(listItems[0].textContent, /Quá giờ, chưa xác nhận/)
+  const viewingsShortcut = links(app.container).find(a => a.getAttribute('class') === 'dashboard-shortcut' && a.getAttribute('href') === '/ql/lich-hen')
+  assert.equal(viewingsShortcut?.textContent, '12Lịch hẹn mới')
   await app.stop()
 })
 

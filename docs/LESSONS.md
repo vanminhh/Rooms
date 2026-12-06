@@ -6,6 +6,8 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Tests and expected values
 
+- Assert report data and labels when the chart renderer changes. The dashboard's old SVG count check timed out after switching to CSS charts [UI-13, 06/12/2026].
+
 - Check the target building before reading room photo fields so unrelated public directory projections remain usable. [UI-11 / ROOM-07, 06/12/2026]
 
 - Check the room detail price against D-6.4 separately from catalog card prices. Reusing the card's monthly suffix in the new detail header broke the detail regression [UI-23, 29/11/2026].

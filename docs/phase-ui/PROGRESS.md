@@ -592,3 +592,10 @@ Updated home-hero.css to use the kit tomato for display text and the 3D icon, it
 
 ## 2026-12-06 — Room detail gallery overflow (UI-23, ROOM-07)
 Changed public-room-detail.css to constrain desktop thumbnails to the gallery row and scroll the rail vertically. Mobile uses horizontal scrolling. A Chromium layout fixture with 20 images measured no overlap with facts at 1422px and 504px. Gallery/lightbox tests passed 2/2. Frontend lint and build exited 0. Manual check: on /phong/653 scroll the thumbnails to the last photo and select it.
+
+## 06/12/2026 · Tổng quan quản lý theo thiết kế mới (UI-13, NOTI-06, RPT-01/02/04/06)
+
+- `/ql` đặt ngày và lời chào cạnh bộ chọn tòa. Hàng đầu có vòng lấp đầy, số tiền đã thu và còn phải thu, cùng các lối tắt lấy số đếm từ API. Bên dưới là lịch hẹn, công việc vận hành và nhóm yêu cầu, phê duyệt. Mục duyệt giá và báo lỗi đã chuyển Boss chỉ xuất hiện với Boss.
+- Thẻ công nợ dùng số tiền quá hạn do API cung cấp. Doanh thu theo tháng và tổng còn phải thu có kỳ khác nhau. Nhãn cập nhật dùng thời điểm tải dữ liệu của trang.
+- Mã giao diện ở `StaffHomePage.tsx`, `DashboardCharts.tsx`, `dashboard.css`, `layouts.css`, `StaffQuickNav.tsx` và `staff.ts` trong `Source/frontend/src/`.
+- Kiểm thử liên quan đạt 96/96. Bộ frontend toàn bộ đạt 1.201/1.229, còn 28 ca lỗi. Lượt xem trên trình duyệt bị ngắt. Kiểm tay ở `/ql` với Boss và Quản lý, đổi tòa và kiểm tra các lối tắt trên desktop và ở 360 px.

@@ -1,41 +1,75 @@
-import { currentLang } from '../../shared/i18n/core'
+import type { ComponentProps } from 'react'
+import { useI18n } from '../../shared/i18n'
 import { useStaffText } from '../../shared/i18n/staff'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { FormError, RoomsButton, SectionHeading, Spinner } from '../../components'
+import { FormError, RoomsButton, Spinner, StatusBadge } from '../../components'
 import { useAuth, authScopeKey } from '../../app/auth-context'
 import { useBuildingSelection } from '../../features/buildings/building-selection'
 import { getDashboard } from '../../features/dashboard/api'
 import type { DashboardView } from '../../features/dashboard/api'
-import { viewingTime } from '../../features/viewings/time'
+import { todayHanoi, viewingTime } from '../../features/viewings/time'
 import { markViewingCalled, type ViewingView } from '../../features/viewings/api'
 import { useContractAction } from '../../features/contracts/actions'
 import { formatDate, formatMoney } from '../../shared/formatters'
 import { MoneyCards } from '../../features/dashboard/MoneyCards'
 import { DashboardCharts } from '../../features/reports/DashboardCharts'
+import { StaffIcon } from '../../layouts/StaffQuickNav'
 import '../../features/dashboard/dashboard.css'
+
+function DashboardShortcut({ to, icon, count, label }: {
+  to: string
+  icon: ComponentProps<typeof StaffIcon>['name']
+  count: number
+  label: string
+}) {
+  return <Link className="dashboard-shortcut" to={to} data-attention={count > 0 || undefined}>
+    <span className="dashboard-shortcut-icon"><StaffIcon name={icon} /></span>
+    <strong>{count}</strong>
+    <span>{label}</span>
+  </Link>
+}
+
+function ViewingRows({ items, showStatus = false }: { items: ViewingView[]; showStatus?: boolean }) {
+  const tr = useStaffText()
+  const { lang } = useI18n()
+  return <ul className="dashboard-viewing-list">{items.map(item => <li key={item.id}>
+    <div className="dashboard-viewing-copy">
+      <strong>{item.guestName}</strong>
+      <p>{[item.buildingName, item.roomCode, viewingTime(item, lang)].filter(Boolean).join(' · ')}</p>
+    </div>
+    {(item.overdue || item.overlap || showStatus) && <div className="dashboard-viewing-status">
+      {item.overdue && <StatusBadge tone="overdue">{tr('Quá giờ, chưa xác nhận')}</StatusBadge>}
+      {item.overlap && !showStatus && <StatusBadge tone="reserved">{tr('Trùng giờ')}</StatusBadge>}
+      {showStatus && <span>{tr(item.statusLabel)}</span>}
+    </div>}
+  </li>)}</ul>
+}
 
 // NOTI-06 / VIEW-07: every NEW viewing counts (Q-P6-2); the list shows at most 5 of them.
 function NewViewingsCard({ data }: { data: DashboardView['newViewings'] }) {
   const tr = useStaffText()
-  return <section className="dashboard-card">
-    <h3>{tr("Lịch hẹn mới")}</h3>
-    {data.count === 0
-      ? <p className="rooms-empty">{tr("Chưa có việc nào hôm nay")}</p>
-      : <>
-        <p>{data.count} {tr("lịch hẹn mới")}</p>
-        <ul>{data.items.map(item => <li key={item.id}>{item.guestName} · {item.roomCode} · {viewingTime(item, currentLang())}{item.overdue ? tr(' · Quá giờ, chưa xác nhận') : ''}{item.overlap ? tr(' · Trùng giờ') : ''}</li>)}</ul>
-      </>}
-    <Link to="/ql/lich-hen">{tr("Xem tất cả lịch hẹn")}</Link>
+  return <section className="dashboard-card dashboard-viewings-card">
+    <div className="dashboard-card-head">
+      <div>
+        <h3>{tr("Lịch hẹn mới")}</h3>
+        {data.count > 0 && <p>{data.count} {tr("lịch hẹn mới")}</p>}
+      </div>
+      {data.items.some(item => item.overdue) && <StatusBadge tone="overdue">{tr("Có lịch quá giờ")}</StatusBadge>}
+    </div>
+    {data.count > 0
+      ? <ViewingRows items={data.items} />
+      : <p className="dashboard-empty">{tr("Chưa có việc nào hôm nay")}</p>}
+    <Link className="dashboard-card-link" to="/ql/lich-hen">{tr("Xem tất cả lịch hẹn")}</Link>
   </section>
 }
 
 function PendingPricesCard({ data }: { data: NonNullable<DashboardView['pendingPrices']> }) {
   const tr = useStaffText()
   return <section className="dashboard-card">
-    <h3>{tr("Giá chờ duyệt")}</h3>
+    <div className="dashboard-card-head"><h3>{tr("Giá chờ duyệt")}</h3><StaffIcon name="tag" /></div>
     <p>{data.count} {tr("đề xuất chờ duyệt (")}{data.rooms} {tr("giá phòng,")} {data.ratePlans} {tr("đơn giá)")}</p>
-    <Link to="/ql/duyet-gia">{tr("Sang trang duyệt giá")}</Link>
+    <Link className="dashboard-card-link" to="/ql/duyet-gia">{tr("Sang trang duyệt giá")}</Link>
   </section>
 }
 
@@ -54,61 +88,115 @@ function CallTask({ viewing }: { viewing: ViewingView }) {
 
 function ContractTasks({ data }: { data: DashboardView }) {
   const tr = useStaffText()
-  return <><section className="dashboard-card"><h3>{tr("Cọc chưa thu")}</h3>
+  return <><section className="dashboard-card">
+    <div className="dashboard-card-head"><h3>{tr("Cọc chưa thu")}</h3><StaffIcon name="wallet" /></div>
     {data.unpaidDeposits?.count ? <><p>{data.unpaidDeposits.count} {tr("hóa đơn tiền cọc chưa thanh toán")}</p><ul>{data.unpaidDeposits.items.map(item => <li key={item.id}>
       <Link to={`/ql/hop-dong/${item.contract.id}`}>{item.code} · {item.contract.room.code}</Link> · {item.contract.tenant.fullName} · {item.contract.tenant.phone} · {formatMoney(item.total)}{item.dueDate && <> {tr("· Hạn")} {formatDate(item.dueDate)}</>}
-    </li>)}</ul></> : <p className="rooms-empty">{tr("Không có tiền cọc chờ thu.")}</p>}
-    <Link to="/ql/hop-dong">{tr("Xem hợp đồng")}</Link>
+    </li>)}</ul></> : <p className="dashboard-empty">{tr("Không có tiền cọc chờ thu.")}</p>}
+    <Link className="dashboard-card-link" to="/ql/hop-dong">{tr("Xem hợp đồng")}</Link>
   </section>
-    <section className="dashboard-card"><h3>{tr("Khách cần gọi sau khi phòng có người cọc")}</h3>
-      {data.depositCancelledViewings?.count ? <><p>{data.depositCancelledViewings.count} {tr("khách cần liên hệ")}</p><ul>{data.depositCancelledViewings.items.map(viewing => <CallTask key={viewing.id} viewing={viewing} />)}</ul></> : <p className="rooms-empty">{tr("Không có khách đang chờ gọi.")}</p>}
-      <Link to="/ql/lich-hen">{tr("Xem lịch hẹn")}</Link>
+    <section className="dashboard-card">
+      <div className="dashboard-card-head"><h3>{tr("Khách cần gọi sau khi phòng có người cọc")}</h3><StaffIcon name="phone" /></div>
+      {data.depositCancelledViewings?.count ? <><p>{data.depositCancelledViewings.count} {tr("khách cần liên hệ")}</p><ul>{data.depositCancelledViewings.items.map(viewing => <CallTask key={viewing.id} viewing={viewing} />)}</ul></> : <p className="dashboard-empty">{tr("Không có khách đang chờ gọi.")}</p>}
+      <Link className="dashboard-card-link" to="/ql/lich-hen">{tr("Xem lịch hẹn")}</Link>
     </section>
   </>
 }
 
+function RequestCards({ data, isBoss }: { data: DashboardView; isBoss: boolean }) {
+  const tr = useStaffText()
+  const groups = [
+    [tr('Yêu cầu chờ xử lý'), data.pendingRequests, 'status=PENDING'],
+    [tr('Gia hạn đã duyệt'), data.approvedRenewals, 'status=APPROVED&type=RENEW'],
+    [tr('Báo lỗi thanh toán đã chuyển Boss'), isBoss ? data.escalatedPaymentIssues : undefined, 'status=ESCALATED&type=PAYMENT_ISSUE'],
+  ] as const
+  const cards = groups.flatMap(([title, group, filters]) => group ? [<section key={filters} className="dashboard-card">
+    <div>
+      <h3>{title}</h3>
+      <p>{group.count} {tr("yêu cầu")}</p>
+    </div>
+    {group.items.length > 0 && <ul>{group.items.map(item => <li key={item.id}>
+      <Link to={`/ql/yeu-cau?${filters}&requestId=${item.id}`}>{item.title}</Link>
+    </li>)}</ul>}
+    <Link className="dashboard-card-link" to={`/ql/yeu-cau?${filters}`}>{tr("Xem danh sách")}</Link>
+  </section>] : [])
+
+  if (cards.length === 0) return null
+  return <section className="dashboard-section" aria-labelledby="staff-request-tasks">
+    <h2 id="staff-request-tasks">{tr("Yêu cầu & Phê duyệt")}</h2>
+    <div className="dashboard-requests">{cards}</div>
+  </section>
+}
+
 export function StaffHomePage() {
   const tr = useStaffText()
+  const { lang } = useI18n()
   const { user } = useAuth()
   const { selectedBuildingId } = useBuildingSelection()
+  const scope = authScopeKey(user)
+  const isBoss = user?.role === 'BOSS'
   const dashboard = useQuery({
-    queryKey: ['dashboard', selectedBuildingId, authScopeKey(user)],
+    queryKey: ['dashboard', selectedBuildingId, scope],
     queryFn: () => getDashboard(selectedBuildingId),
   })
+  const data = dashboard.isSuccess ? dashboard.data : undefined
+  const pendingPrices = isBoss ? data?.pendingPrices : undefined
+  const today = todayHanoi()
+  const locale = lang === 'en' ? 'en-GB' : 'vi-VN'
+  const timeZone = 'Asia/Ho_Chi_Minh'
+  const dateLabel = new Intl.DateTimeFormat(locale, {
+    weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', timeZone,
+  }).format(new Date(`${today}T12:00:00+07:00`))
 
   return <>
-    <div className="workspace-home-heading">
+    <header className="workspace-home-heading">
+      <time className="dashboard-date" dateTime={today}>{dateLabel}</time>
       <h1>{user ? `${tr("Xin chào, ")}${user.fullName}` : tr('Tổng quan')}</h1>
-      <p>{new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())}</p>
-    </div>
-    <SectionHeading>{tr("Việc hôm nay")}</SectionHeading>
-    {dashboard.isPending
-      ? <Spinner block label={tr("Đang xử lý")} />
-      : dashboard.isError
-        ? <div className="dashboard-state">
+    </header>
+    <div className="dashboard-body">
+      {data && <div className="dashboard-summary">
+        <DashboardCharts scope={scope} buildingId={typeof selectedBuildingId === 'number' ? selectedBuildingId : undefined} />
+        <div className="dashboard-shortcuts">
+          <DashboardShortcut to="/ql/lich-hen" icon="calendar" count={data.newViewings.count} label={tr("Lịch hẹn mới")} />
+          {pendingPrices && <DashboardShortcut to="/ql/duyet-gia" icon="tag" count={pendingPrices.count} label={tr("Giá chờ duyệt")} />}
+          {data.unpaidDeposits && <DashboardShortcut to="/ql/hop-dong" icon="wallet" count={data.unpaidDeposits.count} label={tr("Cọc chưa thu")} />}
+          {data.pendingRequests && <DashboardShortcut to="/ql/yeu-cau?status=PENDING" icon="clipboard" count={data.pendingRequests.count} label={tr("Yêu cầu chờ xử lý")} />}
+        </div>
+      </div>}
+      <section className="dashboard-section" aria-labelledby="staff-today-tasks">
+        <header className="dashboard-section-head">
+          <h2 id="staff-today-tasks">{tr("Việc hôm nay")}</h2>
+          {data && <p>{tr("Cập nhật lúc")} <time dateTime={new Date(dashboard.dataUpdatedAt).toISOString()}>
+            {new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone }).format(dashboard.dataUpdatedAt)}
+          </time></p>}
+        </header>
+        {dashboard.isPending && <Spinner block label={tr("Đang xử lý")} />}
+        {dashboard.isError && <div className="dashboard-state">
           <FormError>{dashboard.error.message}</FormError>
           <RoomsButton variant="sand" onClick={() => void dashboard.refetch()}>{tr("Thử lại")}</RoomsButton>
-        </div>
-        : <div className="dashboard-cards">
-          <NewViewingsCard data={dashboard.data.newViewings} />
-          {dashboard.data.overlappingViewings?.count > 0 && <section className="dashboard-card">
-            <h3>{tr("Lịch hẹn trùng giờ")}</h3><p>{dashboard.data.overlappingViewings.count} {tr("lịch cần sắp xếp lại")}</p>
-            <ul>{dashboard.data.overlappingViewings.items.map(item => <li key={item.id}>{item.guestName} · {item.roomCode} · {viewingTime(item, currentLang())} · {tr(item.statusLabel)}</li>)}</ul>
-            <Link to="/ql/lich-hen">{tr("Xem tất cả lịch hẹn")}</Link>
-          </section>}
-          {dashboard.data.pendingPrices !== null && <PendingPricesCard data={dashboard.data.pendingPrices} />}
-          <ContractTasks data={dashboard.data} />
-          {([
-            [tr('Yêu cầu chờ xử lý'), dashboard.data.pendingRequests, 'status=PENDING'],
-            [tr('Gia hạn đã duyệt'), dashboard.data.approvedRenewals, 'status=APPROVED&type=RENEW'],
-            [tr('Báo lỗi thanh toán đã chuyển Boss'), user?.role === 'BOSS' && dashboard.data.escalatedPaymentIssues, 'status=ESCALATED&type=PAYMENT_ISSUE'],
-          ] as const).map(([title, group, filters]) => group && <section key={title} className="dashboard-card">
-            <h3>{title}</h3><p>{group.count} {tr("yêu cầu")}</p>
-            <ul>{group.items.map(item => <li key={item.id}><Link to={`/ql/yeu-cau?${filters}&requestId=${item.id}`}>{item.title}</Link></li>)}</ul>
-            <Link to={`/ql/yeu-cau?${filters}`}>{tr("Xem danh sách")}</Link>
-          </section>)}
-          <MoneyCards data={dashboard.data} />
-          <DashboardCharts scope={authScopeKey(user)} buildingId={typeof selectedBuildingId === 'number' ? selectedBuildingId : undefined} />
         </div>}
+        {data && <>
+          <div className="dashboard-tasks">
+            <div className="dashboard-task-column">
+              <NewViewingsCard data={data.newViewings} />
+              {data.overlappingViewings?.count > 0 && <section className="dashboard-card">
+                <div>
+                  <h3>{tr("Lịch hẹn trùng giờ")}</h3>
+                  <p>{data.overlappingViewings.count} {tr("lịch cần sắp xếp lại")}</p>
+                </div>
+                <ViewingRows items={data.overlappingViewings.items} showStatus />
+                <Link className="dashboard-card-link" to="/ql/lich-hen">{tr("Xem tất cả lịch hẹn")}</Link>
+              </section>}
+            </div>
+            <div className="dashboard-task-column">
+              {pendingPrices && <PendingPricesCard data={pendingPrices} />}
+              <ContractTasks data={data} />
+            </div>
+          </div>
+          <div className="dashboard-money-tasks"><MoneyCards data={data} /></div>
+        </>}
+      </section>
+      {data && <RequestCards data={data} isBoss={isBoss} />}
+    </div>
   </>
 }

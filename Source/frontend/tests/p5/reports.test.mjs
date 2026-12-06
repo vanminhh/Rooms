@@ -36,16 +36,18 @@ test('tenant consumption draws two periods with different units and a missing wa
   } finally { await app.stop() }
 })
 
-test('staff dashboard charts load both reports for the selected building', async t => {
-  mockChartDimensions(t, 360)
+test('UI-13/RPT-01/02/04/06: staff overview shows occupancy and balances for the selected building', async () => {
   const { DashboardCharts } = source('features/reports/DashboardCharts.tsx')
   const app = await mountContractPage(DashboardCharts, { props: { scope: 'manager', buildingId: 2 }, rules: [
     { prefix: '/reports/occupancy?', handler: () => ok(occupancy) },
     { prefix: '/reports/revenue?', handler: c => ok({ ...money, months: [{ month: queryOf(c.url).get('to'), revenue: 45000, costs: 5000, profit: 40000 }] }) },
   ] })
   try {
-    await until(() => find(app.container, n => n.tagName === 'SVG').length >= 2, 'dashboard charts', 15000)
-    assert.ok(app.container.textContent.includes('45.000') && app.container.textContent.includes('135.700'))
+    await until(() => app.container.textContent.includes('70%') && app.container.textContent.includes('135.700 đ'), 'occupancy and balances')
+    assert.match(app.container.textContent, /7\/10 phòng đang thuê/)
+    assert.match(app.container.textContent, /Đã thu trong tháng45\.000 đCòn phải thu hiện tại135\.700 đCông nợ quá hạn1\.200 đ/)
+    assert.deepEqual(app.calls.map(c => new URL(c.url, 'http://rooms.test').pathname).sort(),
+      ['/api/v1/reports/occupancy', '/api/v1/reports/revenue'])
     assert.ok(app.calls.every(c => queryOf(c.url).get('buildingId') === '2'))
   } finally { await app.stop() }
 })
