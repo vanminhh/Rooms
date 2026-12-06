@@ -140,6 +140,7 @@ body:has(.layout-staff) { margin: 0; }
 .workspace-rail .rooms-brand-wordmark strong { font-size: 21px; }
 .workspace-nav { display: grid; gap: 5px; padding: 22px 12px; background: var(--rooms-ink); color: var(--rooms-text); }
 .workspace-nav a { display: flex; align-items: center; gap: 12px; min-height: var(--rooms-control-height); padding: 10px 13px; border-radius: 4px; }
+.workspace-nav .staff-chat-nav-count { margin-inline-start: auto; min-width: 1.7em; padding: 2px 6px; border-radius: 99px; background: #815a28; color: #fffdf5; font-size: var(--rooms-type-caption); font-weight: 650; line-height: 1.3; text-align: center; }
 .workspace-nav a:hover, .workspace-results a:hover, .workspace-tools > button:hover { background: color-mix(in srgb, var(--rooms-ink) 24%, var(--rooms-paper)); }
 .rooms-theme .workspace-nav a[aria-current] { background: var(--rooms-text); color: var(--rooms-paper); }
 .rooms-theme .workspace-tabs a[aria-current] { background: var(--rooms-ink); color: var(--rooms-text); }

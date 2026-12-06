@@ -1,10 +1,12 @@
 import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { formatDateOnly } from '../../common/date/today.js';
 import { isUniqueOn } from '../../common/errors/db-errors.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { pageParams, Paginated } from '../../common/pagination.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
+import { allowedBuildingIds } from '../../common/scope/scope.js';
 import { lockViewingMapping } from '../../common/viewings/viewing-lock.js';
 import { signChatPhoto, signedContractAssetUrl, verifyChatPhoto } from '../files/files.service.js';
 import {
@@ -346,7 +348,7 @@ export class ManagerChatService {
           building: { select: { name: true } },
           tenant: { select: {
             fullName: true,
-            contracts: { where: CHAT_CONTRACTS_WHERE, select: CHAT_CONTRACT_SELECT },
+            contracts: { where: CHAT_CONTRACTS_WHERE, select: { ...CHAT_CONTRACT_SELECT, roomId: true, termMonths: true, endDate: true } },
             chatConversations: { orderBy: { id: 'desc' }, select: CONVERSATION_SELECT },
           } },
         },
@@ -376,11 +378,18 @@ export class ManagerChatService {
         select: { id: true, messages: { take: 1, orderBy: { id: 'desc' }, select: { body: true, imageAssetId: true } } },
       });
       const latest = new Map(previews.map(row => [row.id, row.messages[0]]));
+      // A former manager may read the chat, but rental records follow the current building assignment.
+      const buildingIds = await allowedBuildingIds(tx, actor);
       const data = requested.map(({ row, writable, contract, buildingName }) => {
         const message = latest.get(row.id);
+        const lease = contract && contract.buildingId === row.buildingId && (buildingIds === null || buildingIds.includes(contract.buildingId))
+          ? row.tenant.contracts.find(item => item.id === contract.id) : undefined;
         return {
           id: row.id, buildingId: row.buildingId, buildingName,
           roomCode: contract?.room.code ?? null, tenantName: row.tenant.fullName,
+          contract: lease && (lease.status === 'ACTIVE' || lease.status === 'HOLD') ? {
+            id: lease.id, roomId: lease.roomId, status: lease.status, termMonths: lease.termMonths, endDate: formatDateOnly(lease.endDate),
+          } : null,
           lastBody: message?.body ?? null, lastHasImage: Boolean(message?.imageAssetId),
           lastExchangeAt: row.lastExchangeAt.toISOString(),
           purgeAt: new Date(row.lastExchangeAt.getTime() + CHAT_RETENTION_MS).toISOString(),

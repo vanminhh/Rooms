@@ -1,5 +1,24 @@
 # Phase UI · Tiến độ
 
+## 06/12/2026 · Trang Tin nhắn (FE-CHAT-53/54/56, BE-CHAT-60, CHAT-61, UI-13)
+
+- Boss và quản lý mở hộp thư từ cột điều hướng của Tổng quan tại `/ql/tin-nhan`. Máy tính hiển thị danh sách và nội dung cạnh nhau. Trên điện thoại, nút **Quay lại hội thoại** giữ bộ lọc và trả tiêu điểm về danh sách. Nhãn trong menu đếm hội thoại chưa đọc. Con số ở từng dòng đếm tin chưa đọc của cuộc trò chuyện đó.
+- Phần đầu cuộc trò chuyện hiển thị khách, tòa, phòng và tình trạng thuê theo dữ liệu hiện có. Với hợp đồng hợp lệ trong phạm vi của người xem, **Xem hợp đồng** mở thẻ mới và **Chi tiết phòng** mở hộp thoại tại chỗ để giữ tin đang soạn. Khách nhắn thẳng cho Boss và hội thoại lưu trữ có cách hiển thị riêng. Lịch sử nhóm theo ngày tại Hà Nội và cập nhật khi qua nửa đêm.
+- Các tệp chính gồm `StaffLayout.tsx`, `StaffChatInboxPage.tsx`, `staff-chat.css`, `features/public/StaffChatContact.tsx`, `ManagerChatPanel.tsx`, `staff-chat.ts`, `staff-chat-display.ts` và `manager-chat.service.ts`. API hộp thư bổ sung ID hợp đồng, ID phòng, trạng thái, số tháng và ngày hết hạn vào kết quả đã lọc quyền. Dùng các cột hiện có trong cơ sở dữ liệu.
+- Kiểm thử đạt 85/85 cho chat và điều hướng, 39/39 cho thành phần giao diện và biểu mẫu, 40/40 cho HTTP và WebSocket của chat. Lint frontend đạt. Lint backend có 0 lỗi và 4 cảnh báo ở các tệp kiểm thử dashboard, pricing. Cả hai ứng dụng build thành công. Vite báo có gói trên 500 kB.
+- Đã kiểm trên Edge với dữ liệu thử ở 360, 390, 960 và 1.280 px cho Boss và quản lý. Các thao tác gồm chọn tòa, lọc chưa đọc, gửi tin thử, chọn rồi bỏ ảnh, mở và đóng thông tin phòng, kiểm đích liên kết hợp đồng, quay về danh sách và xem hội thoại chỉ đọc. Nút trợ lý nổi nằm dưới khung tin nhắn ở cả bốn kích thước.
+- Để kiểm lại, mở **Tin nhắn**, bật **Chưa đọc**, chọn một khách đang thuê rồi gõ bản nháp. Mở **Chi tiết phòng** và đóng để xem lại bản nháp. Mở **Xem hợp đồng** để đối chiếu đúng phòng. Trên điện thoại, quay lại để kiểm bộ lọc và các cuộc trò chuyện còn lại.
+- Commit gợi ý `feat(chat): align staff inbox with rental context (CHAT-61, UI-13)`.
+
+### Báo cáo rà soát
+
+**Kết luận DUYỆT** cho 18 tệp tại thời điểm rà soát, thêm 552 dòng, bỏ 112 dòng. Số lỗi chặn còn lại là 0.
+
+- REST và WebSocket dùng chung phép kiểm tra quyền. Chỉ hội thoại đang nhận tin của đúng người thuê, đúng tòa mới trả hợp đồng cho Boss hoặc quản lý đang phụ trách. Quản lý cũ từng tham gia vẫn đọc được lịch sử sau khi mất quyền xem hợp đồng. Đã đối chiếu `manager-chat.service.ts:330,359,385`, `manager-chat.gateway.ts:165` và `manager-chat.http.spec.ts:559,656`.
+- Khi quyền thay đổi, giao diện gỡ liên kết và đóng chi tiết phòng kể cả lúc danh bạ tải chậm hoặc lỗi. Bản sửa cũng xử lý việc đọc hết trang cuối và đổi ngày lúc 00:00 Hà Nội. Đã đối chiếu `StaffChatInboxPage.tsx:53,59,117`, `staff-chat-display.ts:14` và `staff-chat.test.mjs:213,239,311`.
+- Cột điều hướng dùng chung với Tổng quan. Trên màn hình hẹp, nút quay lại giữ bộ lọc. Nút **Xem ảnh** trong tin đã gửi có chữ sáng trên nền xanh. Đã đối chiếu `StaffLayout.tsx:92` và `staff-chat.css:101,130`.
+- Phạm vi rà soát mã và các ca kiểm thử gồm CHAT-50/53/54/56/61, SCOPE-02, UI-13 và KIT-09. `git diff --check` đạt.
+
 ## 06/12/2026 · Trang Quản trị (UI-13, KIT-16, RPT-01..06, ACC-11/12, AUD-04)
 
 - Năm tab dùng cột điều hướng của Tổng quan. Boss xem đủ năm tab. Quản lý tòa xem Báo cáo trong phạm vi phụ trách.

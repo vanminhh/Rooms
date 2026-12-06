@@ -1018,6 +1018,7 @@ export const en: Record<keyof typeof vi, string> = {
   "chat.manager.offline": "Reconnecting. New messages are checked every 15 seconds.",
   "chat.manager.older": "Load older messages",
   "chat.manager.message": "Type a message",
+  "chat.manager.sending": "Sending message",
   "chat.manager.tooLong": "A message can have at most 2,000 characters.",
   "chat.manager.invalidText": "The message contains an invalid character.",
   "chat.manager.viewPhoto": "View photo",

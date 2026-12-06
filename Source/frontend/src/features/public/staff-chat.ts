@@ -4,11 +4,20 @@ import type { ManagerConversation } from './manager-chat'
 
 export const STAFF_CHAT_ROUTE = '/ql/tin-nhan'
 
+export interface StaffChatContract {
+  id: number
+  roomId: number
+  status: 'ACTIVE' | 'HOLD'
+  termMonths: number
+  endDate: string
+}
+
 export interface StaffConversation extends ManagerConversation {
   tenantName: string
   lastBody: string | null
   lastHasImage: boolean
   canChat: boolean
+  contract?: StaffChatContract | null
 }
 
 export interface StaffChatFilters {
@@ -18,7 +27,7 @@ export interface StaffChatFilters {
   unread?: boolean
 }
 
-export type StaffConversationDetails = Pick<StaffConversation, 'id' | 'buildingId' | 'buildingName' | 'roomCode' | 'tenantName' | 'unread' | 'canChat' | 'purgeAt'>
+export type StaffConversationDetails = Pick<StaffConversation, 'id' | 'buildingId' | 'buildingName' | 'roomCode' | 'tenantName' | 'unread' | 'canChat' | 'purgeAt' | 'contract'>
 
 export const staffInboxKey = (scope: string) => ['staff-chat', scope, 'inbox'] as const
 
@@ -43,8 +52,8 @@ export async function getStaffChatDirectory(signal?: AbortSignal): Promise<Staff
   const limit = 100
   for (let page = 1; ; page++) {
     const { data, meta } = await getStaffChatInbox({ page, limit }, signal)
-    for (const { id, buildingId, buildingName, roomCode, tenantName, unread, canChat, purgeAt } of data) {
-      directory.push({ id, buildingId, buildingName, roomCode, tenantName, unread, canChat, purgeAt })
+    for (const { id, buildingId, buildingName, roomCode, tenantName, unread, canChat, purgeAt, contract } of data) {
+      directory.push({ id, buildingId, buildingName, roomCode, tenantName, unread, canChat, purgeAt, contract })
     }
     if (page * limit >= meta.total || data.length === 0) return directory
   }

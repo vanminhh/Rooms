@@ -25,8 +25,9 @@ const users = new Map<number, Role>([
 ]);
 const time = (id: number) => new Date(Date.UTC(2026, 11, 2, 12, id));
 const date = (day: string) => new Date(`${day}T00:00:00.000Z`);
-const lease = (id: number, buildingId: number, override: Partial<ChatContract> = {}): ChatContract => ({
-  id, buildingId, status: 'ACTIVE', startDate: date('2026-09-01'), movedInAt: date('2026-09-01'),
+const lease = (id: number, buildingId: number, override: Partial<ChatContract> = {}) => ({
+  id, buildingId, roomId: 2030 + id, status: 'ACTIVE' as const, termMonths: 12, endDate: date('2027-08-31'),
+  startDate: date('2026-09-01'), movedInAt: date('2026-09-01'),
   endedAt: null, room: { code: '203' }, ...override,
 });
 interface Conversation {
@@ -496,6 +497,10 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
     const open = await call('POST', '', TENANT, { source: 'DIRECT' });
     expect(open.status).toBe(200);
     expect(open.body).toMatchObject({ data: { conversation: { id: 102, buildingId: null, buildingName: null, roomCode: null } } });
+    const inbox = await call('GET', '', 1, undefined, STAFF_ROOT);
+    expect(inbox.body.data).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 102, contract: null }), expect.objectContaining({ id: 11, contract: null }),
+    ]));
     expect((await call('POST', '/102/messages', TENANT, { body: 'Hello' })).status).toBe(201);
     expect((await call('GET', '/102/messages', 2, undefined, STAFF_ROOT)).status).toBe(404);
     expect((await call('GET', '/102/messages', 1, undefined, STAFF_ROOT)).status).toBe(200);
@@ -554,8 +559,8 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
     expect(history.body.data.messages.map((row: { body: string }) => row.body)).toEqual(['After the hold', 'Before renting']);
     const inbox = await call('GET', '', 2, undefined, STAFF_ROOT);
     expect(inbox.body.data).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: 30, canChat: true, unread: 2 }),
-      expect.objectContaining({ id: OWN_CONVERSATION, canChat: false }),
+      expect.objectContaining({ id: 30, canChat: true, unread: 2, contract: { id: 2, roomId: 2032, status: 'HOLD', termMonths: 12, endDate: '2027-08-31' } }),
+      expect.objectContaining({ id: OWN_CONVERSATION, canChat: false, contract: null }),
     ]));
     expect((await call('GET', '/11/messages')).status).toBe(404);
   });
@@ -640,13 +645,16 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
     const inbox = await staff('GET', '?buildingId=21&unread=true', 2);
     expect(inbox.status).toBe(200);
     expect(inbox.body).toMatchObject({
-      data: [{ id: 11, tenantName: 'Tenant 4', buildingName: 'Cầu Giấy', roomCode: '203', lastBody: 'Message 60', unread: 30 }],
+      data: [{ id: 11, tenantName: 'Tenant 4', buildingName: 'Cầu Giấy', roomCode: '203', lastBody: 'Message 60', unread: 30,
+        contract: { id: 1, roomId: 2031, status: 'ACTIVE', termMonths: 12, endDate: '2027-08-31' } }],
       meta: { total: 1, unreadCount: 1 },
     });
     expect((await staff('GET', '?buildingId=22', 2)).body).toMatchObject({ meta: { total: 0 } });
     expect((await staff('POST', '/11/read', 2, { upToId: 60 })).status).toBe(200);
     expect((await staff('GET', '?unread=true', 1)).body).toMatchObject({ data: [], meta: { unreadCount: 0 } });
     assignments.set(BUILDING_A, { id: 7, isActive: true, fullName: 'New manager' });
+    expect((await staff('GET', '?buildingId=21', 2)).body.data).toContainEqual(expect.objectContaining({ id: OWN_CONVERSATION, contract: null }));
+    expect((await staff('GET', '?buildingId=21', 1)).body.data).toContainEqual(expect.objectContaining({ id: OWN_CONVERSATION, contract: expect.objectContaining({ id: 1 }) }));
     expect((await staff('GET', '/11/messages', 2)).status).toBe(200);
     expect((await staff('GET', '/11/messages', 7)).status).toBe(200);
     expect((await staff('POST', '/11/messages', 8, { body: 'Wrong manager' })).status).toBe(404);

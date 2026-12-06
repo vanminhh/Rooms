@@ -69,7 +69,7 @@ async function boot(t, { path = '/ql/tin-nhan', user = staff, rows = threads, ru
       live.messages = [sent, ...live.messages]
       return ok({ message: sent })
     } },
-    { prefix: `${PATH}/8/read`, method: 'POST', handler: () => { live.rows[0].unread = 0; return ok({ ok: true }) } },
+    { prefix: `${PATH}/8/read`, method: 'POST', handler: () => { live.rows.find(row => row.id === 8).unread = 0; return ok({ ok: true }) } },
     { prefix: `${PATH}/12/messages`, method: 'GET', handler: () => ok({ messages: [message(11, 'Lịch sử hợp đồng đã kết thúc')], hasMore: false }) },
     { prefix: `${PATH}/99/messages`, method: 'GET', handler: () => fail(404, 'NOT_FOUND', 'Không tìm thấy hội thoại') },
     { prefix: PATH, method: 'GET', handler: call => {
@@ -95,10 +95,11 @@ test('CHAT-53/57/61: the inbox shows visible rows, both unread badges, and Vietn
   const app = await boot(t)
   try {
     await until(() => anchor(app, '/ql/tin-nhan?c=8') && anchor(app, '/ql/tin-nhan?c=12'), 'staff inbox rows')
-    assert.equal(text(app).includes('Tòa Cầu Giấy · 201'), true)
+    assert.equal(text(app).includes('P.201 · Tòa Cầu Giấy'), true)
+    assert.equal(text(app).includes('2 cuộc trò chuyện'), true)
     assert.equal(text(app).includes('Mai Vũ'), true)
     assert.equal(text(app).includes('Khóa cửa tầng hai'), true)
-    assert.equal(text(app).includes('Tòa Đống Đa · 104'), true, 'a manager retains access to a thread the backend still includes')
+    assert.equal(text(app).includes('P.104 · Tòa Đống Đa'), true, 'a manager retains access to a thread the backend still includes')
     await until(() => {
       const inboxLink = anchor(app, '/ql/tin-nhan')
       return inboxLink && find(inboxLink, node => node.getAttribute('aria-label') === '1 hội thoại chưa đọc').length === 1
@@ -174,7 +175,94 @@ test('CHAT-50/52/61: staff can open a read-only thread after the lease ends', as
   try {
     await until(() => text(app).includes('Lịch sử hợp đồng đã kết thúc') && text(app).includes('Bạn vẫn có thể xem lịch sử'), 'read-only staff thread')
     assert.equal(Boolean(composer(app)), false)
+    assert.equal(Boolean(buttonByText(app.container, 'Chi tiết phòng')), false)
   } finally { await app.stop() }
+})
+
+test('CHAT-61/SCOPE-02: open the linked lease and room, then return to the draft and inbox', async t => {
+  const contract = { id: 73, roomId: 42, status: 'HOLD', termMonths: 6, endDate: '2027-04-30' }
+  const app = await boot(t, { path: '/ql/tin-nhan?c=8', rows: [{ ...threads[0], contract }], rules: [
+    { prefix: '/rooms/42', handler: () => ok({ id: 42, code: '201', floor: 2, areaM2: 27.5, maxOccupants: 2, price: 4300000, status: 'Đã cọc', images: [] }) },
+  ] })
+  try {
+    await until(() => composer(app) && anchor(app, '/ql/hop-dong/73'), 'scoped contract and composer')
+    assert.ok(text(app).includes('Hợp đồng 6 tháng · Hết hạn 30/04/2027'))
+    assert.ok(text(app).includes('Giữ chỗ'))
+    assert.equal(callsTo(app, '/rooms/42').length, 0)
+    fill(app.container, composer(app), 'Đang kiểm tra phòng')
+    dispatch(app.container, buttonByText(app.container, 'Chi tiết phòng'), 'click')
+    await until(() => text(app).includes('27,5 m²') && text(app).includes('4.300.000 đ'), 'exact room facts')
+    const close = find(app.container, el => el.tagName === 'BUTTON' && el.getAttribute('aria-label') === 'Đóng')[0]
+    dispatch(app.container, close, 'click')
+    assert.equal(composer(app).value, 'Đang kiểm tra phòng')
+    const back = find(app.container, el => el.tagName === 'A' && el.textContent === 'Quay lại hội thoại')[0]
+    dispatch(app.container, back, 'click')
+    await until(() => text(app).includes('Chọn một hội thoại để xem tin nhắn.') && !composer(app), 'back to inbox')
+    assert.equal(callsTo(app, '/rooms/42').length, 1)
+  } finally { await app.stop() }
+})
+
+test('CHAT-61: conversation times use midnight in Hà Nội at a year boundary', () => {
+  const { staffChatStamp } = mod('features/public/staff-chat-display.ts')
+  const now = Date.parse('2026-12-31T17:10:00Z')
+  assert.equal(staffChatStamp('2026-12-31T17:02:00Z', now).preview, '00:02')
+  assert.equal(staffChatStamp('2026-12-31T16:59:00Z', now).heading, 'Hôm qua, 31/12/2026')
+  assert.equal(staffChatStamp('2026-11-20T10:00:00Z', now).preview, '20/11/2026')
+})
+
+test('CHAT-61: an open inbox updates both day labels at Hanoi midnight without new messages', async t => {
+  const midnight = Date.parse('2026-12-31T17:00:00Z')
+  const wallNow = Date.now.bind(Date)
+  let offset = midnight - 23_456 - wallNow()
+  t.mock.method(Date, 'now', () => wallNow() + offset)
+  const schedule = window.setTimeout.bind(window)
+  let rollDay
+  t.mock.method(window, 'setTimeout', (callback, delay, ...args) => {
+    if (delay > 20_000 && delay <= 23_456) rollDay = callback
+    return schedule(callback, delay, ...args)
+  })
+  const sent = '2026-12-31T16:59:01Z'
+  const app = await boot(t, { path: '/ql/tin-nhan?c=8', rows: [{ ...threads[0], unread: 0, lastExchangeAt: sent }], rules: [
+    { prefix: `${PATH}/8/messages`, method: 'GET', handler: () => ok({ messages: [{ ...message(9, 'Cuối năm'), createdAt: sent }], hasMore: false }) },
+  ] })
+  try {
+    await until(() => rollDay && text(app).includes('Hôm nay, 31/12/2026'), 'open before midnight')
+    const row = anchor(app, '/ql/tin-nhan?c=8')
+    assert.ok(row.textContent.includes('23:59'))
+    offset = midnight + 2_000 - wallNow()
+    rollDay()
+    await until(() => row.textContent.includes('Hôm qua') && text(app).includes('Hôm qua, 31/12/2026'), 'both panes advance the day')
+    assert.equal(callsTo(app, `${PATH}/8/messages`).length, 1)
+  } finally { await app.stop() }
+})
+
+test('CHAT-53/61/SCOPE-02: an inbox revocation dismisses the room even when the directory refetch stalls or fails', async t => {
+  const lease = { id: 73, roomId: 42, status: 'ACTIVE', termMonths: 12, endDate: '2027-08-31' }
+  let revoked = false, finishDirectory
+  const directory = new Promise(resolve => { finishDirectory = resolve })
+  const app = await boot(t, { path: '/ql/tin-nhan?c=8', rules: [
+    { prefix: PATH + '?', method: 'GET', handler: call => {
+      const limit = Number(queryOf(call.url).get('limit'))
+      if (revoked && limit === 100) return directory
+      return ok([{ ...threads[0], unread: 0, contract: revoked ? null : lease }], { page: 1, limit, total: 1, unreadCount: 0 })
+    } },
+    { prefix: '/rooms/42', handler: () => ok({ id: 42, code: '201', floor: 2, areaM2: 28, maxOccupants: 2, price: null, status: 'Đang thuê' }) },
+  ] })
+  try {
+    await until(() => composer(app) && anchor(app, '/ql/hop-dong/73'), 'granted rental')
+    dispatch(app.container, buttonByText(app.container, 'Chi tiết phòng'), 'click')
+    await until(() => text(app).includes('28 m²'), 'rental details visible')
+    revoked = true
+    app.edge.latest().emit('conversation', { id: 8 })
+    await until(() => !anchor(app, '/ql/hop-dong/73') && !text(app).includes('28 m²'), 'inbox releases rental before directory completes')
+    finishDirectory(fail(500, 'INTERNAL_ERROR', 'Thử lại'))
+    await until(() => !buttonByText(app.container, 'Chi tiết phòng') && composer(app), 'chat history remains usable')
+    revoked = false
+    app.edge.latest().emit('conversation', { id: 8 })
+    await until(() => anchor(app, '/ql/hop-dong/73'), 'rental grant restored')
+    assert.equal(text(app).includes('28 m²'), false)
+    assert.equal(callsTo(app, '/rooms/42').length, 1)
+  } finally { finishDirectory(ok([])); await app.stop() }
 })
 
 test('CHAT-54/57: the inbox event refreshes the navigation badge on another staff page', async t => {
@@ -217,6 +305,25 @@ test('CHAT-57/61: marking read removes the row from Chưa đọc without closing
     await until(() => composer(app) && !anchor(app, '/ql/tin-nhan?c=8'), 'read row removed from inbox')
     assert.equal(text(app).includes('Mai Vũ'), true)
     assert.equal(text(app).includes('Khóa cửa tầng hai'), true)
+  } finally { await app.stop() }
+})
+
+test('CHAT-57/61: reading the final item on page two returns to the remaining unread page', async t => {
+  const rows = [...Array.from({ length: 20 }, (_, i) => ({ ...threads[1], id: 100 + i, unread: 1 })), threads[0]]
+  const app = await boot(t, { rows })
+  try {
+    await until(() => anchor(app, '/ql/tin-nhan?c=100'), 'first page')
+    check(app.container, byName(app.container, 'staffChatUnread'), true)
+    await until(() => callsTo(app, PATH).some(call => queryOf(call.url).get('unread') === 'true') && buttonByText(app.container, 'Trang sau'), 'filtered pages')
+    dispatch(app.container, buttonByText(app.container, 'Trang sau'), 'click')
+    await until(() => anchor(app, '/ql/tin-nhan?c=8') && text(app).includes('Trang 2 / 2'), 'last unread page')
+    dispatch(app.container, anchor(app, '/ql/tin-nhan?c=8'), 'click')
+    await until(() => composer(app) && anchor(app, '/ql/tin-nhan?c=100'), 'previous unread page restored')
+    const back = find(app.container, node => node.tagName === 'A' && node.textContent === 'Quay lại hội thoại')[0]
+    dispatch(app.container, back, 'click')
+    await until(() => !composer(app) && text(app).includes('20 cuộc trò chuyện'), 'back to remaining unread items')
+    assert.equal(Boolean(anchor(app, '/ql/tin-nhan?c=8')), false)
+    assert.ok(byName(app.container, 'staffChatUnread').checked)
   } finally { await app.stop() }
 })
 

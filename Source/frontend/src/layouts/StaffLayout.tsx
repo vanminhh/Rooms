@@ -1,7 +1,7 @@
 import { useStaffText } from '../shared/i18n/staff'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import '../components'
-import { AccountMenu, LanguageSwitch, RoomsHeader, StatusBadge } from '../components'
+import { AccountMenu, LanguageSwitch, RoomsHeader } from '../components'
 import type { RoomsLinkGroup, RoomsNavItem } from '../components'
 import { authScopeKey, useAuth } from '../app/auth-context'
 import { BuildingSelector } from '../features/buildings/BuildingSelector'
@@ -71,7 +71,7 @@ export function StaffLayout() {
       ] : []),
     ] },
     { label: staffChatVi.title, href: STAFF_CHAT_ROUTE,
-      ...(unread ? { badge: <StatusBadge tone="reserved"><span aria-label={staffChatVi.unreadConversations(unread)}>{unread}</span></StatusBadge> } : {}) },
+      ...(unread ? { badge: <span className="staff-chat-nav-count" aria-label={staffChatVi.unreadConversations(unread)}>{unread}</span> } : {}) },
     { label: tr('Tài khoản của tôi'), href: '/ql/tai-khoan' },
   ]
   const pageRoot = pathname.split('/').slice(0, 3).join('/').replace(/\/$/, '')
@@ -100,14 +100,14 @@ export function StaffLayout() {
       accountHref="/ql/tai-khoan"
       closeLabel={chatPage ? staffChatVi.close : t('nav.close')} mainNavLabel={chatPage ? staffChatVi.navigation : t('nav.main')}
       workspace={{ icons: sectionIcons, search: <StaffQuickNav links={links} /> }}
-      action={<>{!chatPage && <LanguageSwitch value={lang} toggle onChange={setLang} viLabel={t('nav.vietnamese')} enLabel={t('nav.english')} groupLabel={t('nav.language')} />}<NotificationBell />
+      action={<>{chatPage ? <span className="staff-chat-language">{staffChatVi.language}</span> : <LanguageSwitch value={lang} toggle onChange={setLang} viLabel={t('nav.vietnamese')} enLabel={t('nav.english')} groupLabel={t('nav.language')} />}<NotificationBell />
         <AccountMenu label={tr('Tài khoản')} name={user?.fullName} detail={isBoss ? 'Boss' : tr('Quản lý')} items={[
           { label: tr('Tài khoản của tôi'), href: '/ql/tai-khoan' },
           { label: tr('Đăng xuất'), disabled: signingOut, onSelect: () => void signOut() },
         ]} />
       </>}
     />
-    <main className="layout-main" id="workspace-main" tabIndex={-1} data-home={home || undefined} data-property={section?.links[0]?.href === '/ql/toa-nha' || undefined} data-tenants={tenantIndex || undefined} data-money={moneyIndex || undefined} data-admin={adminIndex || undefined}>
+    <main className="layout-main" id="workspace-main" tabIndex={-1} data-home={home || undefined} data-property={section?.links[0]?.href === '/ql/toa-nha' || undefined} data-tenants={tenantIndex || undefined} data-money={moneyIndex || undefined} data-admin={adminIndex || undefined} data-chat={chatPage || undefined}>
       <BuildingSelectionProvider>
         {section ? <>
           <div className="workspace-intro">

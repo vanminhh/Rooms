@@ -1,9 +1,10 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
-import type { ChangeEvent, FormEvent } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import type { ChangeEvent, FormEvent, ReactNode } from 'react'
 import { FormError, RoomsButton, Spinner, TextField } from '../../components'
 import { ApiError } from '../../shared/api'
 import { useI18n } from '../../shared/i18n'
+import { StaffIcon } from '../../layouts/StaffQuickNav'
 import type { RoomImageAsset } from '../rooms/api'
 import { CHAT_IMAGE_TYPES, pickImageError } from './chat'
 import {
@@ -14,6 +15,7 @@ import type { ManagerChatAudience, ManagerChatSource, ManagerChatState, ManagerC
 import { useChatExpired } from './use-manager-chat-expiry'
 import { useManagerChatSocket } from './use-manager-chat-socket'
 import type { ManagerChatConnection } from './use-manager-chat-socket'
+import { staffChatStamp } from './staff-chat-display'
 
 export type ManagerChatEntry = { source: ManagerChatSource; draft: string } | { conversationId: number }
 
@@ -71,9 +73,9 @@ function TenantThread({ conversation, tenantId, managerName, canChat, initialDra
     canChat={canChat} initialDraft={initialDraft} connection={connection} />
 }
 
-export function ManagerThread({ id, unread, scope, audience, contactName, caption, canChat, initialDraft = '', connection, purgeAt }: {
+export function ManagerThread({ id, unread, scope, audience, header, contactName, caption, canChat, initialDraft = '', connection, purgeAt, staffDay }: {
   id: number; unread?: number; scope: number | string; audience: ManagerChatAudience; contactName?: string; caption?: string
-  canChat: boolean; initialDraft?: string; connection: ManagerChatConnection; purgeAt?: string
+  header?: ReactNode; canChat: boolean; initialDraft?: string; connection: ManagerChatConnection; purgeAt?: string; staffDay?: number
 }) {
   const { lang, t } = useI18n()
   const client = useQueryClient()
@@ -171,11 +173,12 @@ export function ManagerThread({ id, unread, scope, audience, contactName, captio
   if (expired) return <FormError>{t('chat.manager.unavailable')}</FormError>
   const messages = history.data?.pages.flatMap(page => page.messages).reverse() ?? []
   const dateTime = new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' })
+  const stamps = staff ? messages.map(message => staffChatStamp(message.createdAt, staffDay)) : []
   return <>
-    {(contactName || caption) && <div className="manager-chat-contact">
+    {header ?? ((contactName || caption) && <div className="manager-chat-contact">
       {contactName && <strong>{contactName}</strong>}
       {caption && <span>{caption}</span>}
-    </div>}
+    </div>)}
     {connection === 'offline' && <p className="chat-widget-note manager-chat-status" role="status">{t('chat.manager.offline')}</p>}
     <div className="chat-widget-body" ref={messageList}>
       {history.isPending && <Spinner block label={t('chat.manager.loading')} />}
@@ -183,18 +186,28 @@ export function ManagerThread({ id, unread, scope, audience, contactName, captio
         onClick={() => void history.fetchNextPage()}>{t('chat.manager.older')}</RoomsButton>}
       {history.isSuccess && !messages.length && <p className="chat-widget-note">{t('chat.manager.empty')}</p>}
       <ol className="chat-widget-log" aria-live="polite">
-        {messages.map(message => message.kind === 'SYSTEM'
-          ? <li className="manager-chat-system" key={message.id}>{t('chat.manager.handoffMessage')}</li>
-          : <li className={`chat-widget-msg chat-widget-msg--${message.mine ? 'user' : 'assistant'}`} key={message.id}>
-            <div className="manager-chat-message-meta"><strong>{message.mine ? t('chat.you') : message.senderName}</strong>
-              <time dateTime={message.createdAt}>{dateTime.format(new Date(message.createdAt))}</time></div>
-            {message.body && <div>{message.body}</div>}
-            {message.hasImage && <ManagerPhoto conversationId={id} messageId={message.id} audience={audience} />}
-          </li>)}
+        {messages.map((message, index) => {
+          const stamp = stamps[index]
+          return <Fragment key={message.id}>
+            {stamp && stamp.day !== stamps[index - 1]?.day && <li className="staff-chat-day">{stamp.heading}</li>}
+            {message.kind === 'SYSTEM'
+              ? <li className="manager-chat-system">{t('chat.manager.handoffMessage')}</li>
+              : <li className={`chat-widget-msg chat-widget-msg--${message.mine ? 'user' : 'assistant'}`}>
+                  <div className="manager-chat-message-meta">
+                    <strong className={staff && (message.mine || message.senderName === contactName) ? 'rooms-visually-hidden' : undefined}>{message.mine ? t('chat.you') : message.senderName}</strong>
+                    {!staff && <time dateTime={message.createdAt}>{dateTime.format(new Date(message.createdAt))}</time>}
+                  </div>
+                  {message.body && <div>{message.body}</div>}
+                  {message.hasImage && <ManagerPhoto conversationId={id} messageId={message.id} audience={audience} />}
+                  {stamp && <time className="staff-chat-sent-at" dateTime={message.createdAt} title={stamp.full}>{stamp.clock}</time>}
+                </li>}
+          </Fragment>
+        })}
       </ol>
       <FormError>{history.error?.message}</FormError>
     </div>
     <FormError>{bodyError || photoError || send.error?.message}</FormError>
+    {staff && <p className="staff-chat-retention">{t('chat.manager.retention')}</p>}
     {(!staff || history.data) && (!readOnly ? <form className="chat-widget-form" onSubmit={submit}>
       {photo && <div className="chat-widget-attached manager-chat-attachment">
         <span>{photo.file.name}</span><RoomsButton variant="outline" magnetic={false} disabled={send.isPending}
@@ -202,11 +215,11 @@ export function ManagerThread({ id, unread, scope, audience, contactName, captio
       </div>}
       <div className="chat-widget-pill manager-chat-composer">
         <input ref={fileInput} type="file" accept={CHAT_IMAGE_TYPES.join(',')} hidden onChange={pickPhoto} />
-        <RoomsButton variant="outline" magnetic={false} className="chat-widget-attach" aria-label={t('chat.attach')} disabled={send.isPending}
-          onClick={() => fileInput.current?.click()}><span className="chat-folder" aria-hidden="true" /></RoomsButton>
+        <RoomsButton variant="outline" magnetic={false} className="chat-widget-attach" aria-label={t('chat.attach')} title={t('chat.attach')} disabled={send.isPending}
+          onClick={() => fileInput.current?.click()}>{staff ? <StaffIcon name="photo" /> : <span className="chat-folder" aria-hidden="true" />}</RoomsButton>
         <TextField ref={messageInput} label={t('chat.manager.message')} name="managerMessage" value={draft}
           autoComplete="off" placeholder={t('chat.manager.message')} disabled={send.isPending} onChange={event => setDraft(event.target.value)} />
-        <RoomsButton type="submit" magnetic={false} disabled={!canSend}>{send.isPending ? <Spinner label={t('chat.sending')} /> : t('chat.send')}</RoomsButton>
+        <RoomsButton type="submit" magnetic={false} disabled={!canSend}>{send.isPending ? <Spinner label={t('chat.manager.sending')} /> : <>{t('chat.send')}{staff && <StaffIcon name="send" />}</>}</RoomsButton>
       </div>
     </form> : <p className="chat-widget-note">{t('chat.manager.readOnly')}</p>)}
   </>
