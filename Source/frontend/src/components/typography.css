@@ -87,7 +87,8 @@
     font: 400 var(--rooms-type-detail)/1.55 var(--rooms-font-body);
   }
   .rooms-theme[data-rooms-ui][data-rooms-type="app"] .layout-main :is(th,td) { font-size: inherit; }
-  .rooms-theme[data-rooms-ui][data-rooms-type="app"] :is(.workspace-nav a,.workspace-tabs a,.workspace-search) {
+  .layout-staff .workspace-rail .workspace-nav a,
+  .rooms-theme[data-rooms-ui][data-rooms-type="app"] :is(.workspace-tabs a,.workspace-search) {
     font: 500 var(--rooms-type-nav)/1.4 var(--rooms-font-nav);
   }
   .rooms-theme[data-rooms-ui][data-rooms-type="app"] .rooms-header-panel :is(.rooms-nav > a,.rooms-nav-group-toggle,.rooms-language-toggle) {

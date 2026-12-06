@@ -92,7 +92,6 @@
   .rooms-theme[data-rooms-ui] .auth-login-panel { border-color: var(--ui-border); background: var(--ui-card); }
   .rooms-theme[data-rooms-ui] :is(.workspace-tabs a,.catalog-sort-options button) { border-radius: var(--rooms-radius-button); }
   .rooms-theme[data-rooms-ui] .workspace-tabs a[aria-current] { background: var(--rooms-text); color: var(--rooms-paper); }
-  .rooms-theme[data-rooms-ui] .workspace-nav { background: var(--rooms-ink); color: var(--rooms-text); }
   .rooms-theme[data-rooms-ui] .workspace-search { border-color: var(--ui-border); background: var(--ui-soft); }
   .rooms-theme[data-rooms-ui] .tenant-page-head { padding-bottom: 20px; border-color: var(--ui-border); }
   .rooms-theme[data-rooms-ui] .tenant-panel-head { padding-bottom: 12px; border-bottom: 1px solid var(--ui-border); }
@@ -100,7 +99,7 @@
   .rooms-theme[data-rooms-ui].layout-tenant .rooms-brand-mark { width: 46px; }
   .rooms-theme[data-rooms-ui].layout-tenant .rooms-brand-wordmark strong { font-size: 28px; font-weight: 600; letter-spacing: .015em; }
   .rooms-theme[data-rooms-ui].layout-tenant .rooms-brand-wordmark small { font-size: 10px; }
-  .rooms-theme[data-rooms-ui] .workspace-rail .rooms-brand-wordmark strong { font-size: 26px; }
+  .layout-staff .workspace-rail .rooms-brand-wordmark strong { font-size: 26px; }
   .rooms-theme[data-rooms-ui] .rooms-language-toggle { color: var(--rooms-text); font-weight: 600; }
   .rooms-theme[data-rooms-ui] :is(.public-header,.workspace-header) :is(
     .rooms-nav > a,.rooms-nav-group-toggle,.rooms-menu-toggle,.workspace-menu,.rooms-language-toggle,
@@ -165,7 +164,7 @@
   .rooms-theme[data-rooms-ui].layout-tenant .rooms-brand-mark { width: 32px; }
   .rooms-theme[data-rooms-ui].layout-tenant .rooms-brand-wordmark strong { font-size: 20px; }
   .rooms-theme[data-rooms-ui].layout-tenant .rooms-brand-wordmark small { font-size: 8px; }
-  .rooms-theme[data-rooms-ui] .workspace-rail .rooms-brand-wordmark strong { font-size: 21px; }
+  .layout-staff .workspace-rail .rooms-brand-wordmark strong { font-size: 21px; }
 }
 
 /* KIT-16 / UI-21: portal geometry. Shared type lives in typography.css. */
@@ -175,15 +174,10 @@
     --ui-group-gap: 24px;
     --ui-section-gap: 36px;
   }
-  .rooms-theme[data-rooms-ui].layout-staff {
-    --staff-rail: clamp(236px, 16vw, 280px);
-    --staff-bar: clamp(76px, 6.25vw, 120px);
-    --staff-gutter: clamp(24px, 3vw, 64px);
-  }
-  .rooms-theme[data-rooms-ui].layout-staff :is(.workspace-nav a,.workspace-tabs a) {
+  .rooms-theme[data-rooms-ui].layout-staff .workspace-tabs a {
     min-height: var(--portal-control-height);
   }
-  .rooms-theme[data-rooms-ui].layout-staff .workspace-icon { width: 24px; height: 24px; }
+  .rooms-theme[data-rooms-ui].layout-staff .workspace-icon, .workspace-rail .workspace-icon { width: 24px; height: 24px; }
   .rooms-theme[data-rooms-ui].layout-staff .rooms-account-menu-person { font-size: var(--portal-label); }
   .rooms-theme[data-rooms-ui].layout-staff .rooms-account-menu-person small { font-size: var(--rooms-type-caption); }
 }
@@ -193,14 +187,16 @@
     font: 500 var(--rooms-type-nav)/1.4 var(--rooms-font-nav);
   }
   .rooms-theme[data-rooms-ui].layout-staff .workspace-search { width: min(520px, 44%); min-height: var(--portal-control-height); padding-inline: 16px; }
-  .rooms-theme[data-rooms-ui]:is(.layout-tenant,.layout-staff) .rooms-brand-mark { width: clamp(38px, 3.1vw, 60px); }
-  .rooms-theme[data-rooms-ui]:is(.layout-tenant,.layout-staff) .rooms-brand-wordmark strong { font-size: clamp(23px, 1.65vw, 32px); }
-  .rooms-theme[data-rooms-ui]:is(.layout-tenant,.layout-staff) .rooms-brand-wordmark small { font-size: clamp(10px, .85vw, 16px); letter-spacing: .065em; }
+  .rooms-theme[data-rooms-ui].layout-tenant .rooms-brand-mark,
+  .layout-staff .workspace-rail .rooms-brand-mark { width: clamp(38px, 3.1vw, 60px); }
+  .rooms-theme[data-rooms-ui].layout-tenant .rooms-brand-wordmark strong,
+  .layout-staff .workspace-rail .rooms-brand-wordmark strong { font-size: clamp(23px, 1.65vw, 32px); }
+  .rooms-theme[data-rooms-ui].layout-tenant .rooms-brand-wordmark small,
+  .layout-staff .workspace-rail .rooms-brand-wordmark small { font-size: clamp(10px, .85vw, 16px); letter-spacing: .065em; }
 }
 @media screen and (max-width: 760px) {
   .rooms-theme[data-rooms-ui][data-functional]:is(.layout-tenant,.layout-staff) {
     --ui-group-gap: 16px; --ui-section-gap: 24px;
   }
-  .rooms-theme[data-rooms-ui].layout-staff { --staff-bar: 72px; --staff-gutter: 16px; }
   .rooms-theme[data-rooms-ui].layout-staff .workspace-tools .rooms-language-toggle { font-size: 0; }
 }

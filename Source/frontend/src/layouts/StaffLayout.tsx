@@ -19,8 +19,9 @@ import './layouts.css'
 
 export function StaffLayout() {
   const translate = useStaffText()
-  const { pathname, search } = useLocation()
-  const chatPage = pathname.replace(/\/$/, '') === STAFF_CHAT_ROUTE
+  const { pathname: currentPath, search } = useLocation()
+  const pathname = currentPath.replace(/\/+$/, '') || '/'
+  const chatPage = pathname === STAFF_CHAT_ROUTE
   const tr = chatPage ? (text: string) => text : translate
   const sectionIcons = {
     [tr('Tổng quan')]: <StaffIcon name="overview" />,
@@ -76,7 +77,7 @@ export function StaffLayout() {
   const pageRoot = pathname.split('/').slice(0, 3).join('/').replace(/\/$/, '')
   const section = links.find((item): item is RoomsLinkGroup => 'links' in item && item.links.some(link => link.href === pageRoot))
   const home = pageRoot === '/ql'
-  const tenantIndex = section?.links[0]?.href === '/ql/lich-hen' && pageRoot === pathname.replace(/\/$/, '')
+  const tenantIndex = section?.links[0]?.href === '/ql/lich-hen' && pageRoot === pathname
 
   const layout = <div className="rooms-theme layout-staff" data-rooms-ui={pathname.endsWith('/in') ? undefined : ''} data-rooms-type={pathname.endsWith('/in') ? undefined : 'app'} data-functional={pathname.endsWith('/in') ? undefined : ''} lang={chatPage ? 'vi' : lang} onClick={event => handleInternalLinkClick(event, navigate)}>
     <a className="workspace-skip" href="#workspace-main">{tr("Đến nội dung chính")}</a>

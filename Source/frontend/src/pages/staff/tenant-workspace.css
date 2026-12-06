@@ -1,11 +1,4 @@
 /* UI-13 · The five tenant-management indexes share the staff navigation and kit. */
-@media screen and (width > 760px) {
-  .rooms-theme.layout-staff:has(> .layout-main[data-tenants]) {
-    --staff-rail: clamp(176px, 20vw, 256px);
-    --staff-bar: 64px;
-    --staff-gutter: clamp(18px, 2.5vw, 32px);
-  }
-}
 @media screen {
   .rooms-theme[data-rooms-ui] .layout-main[data-tenants] {
     --tenant-paper: #fff9ed;

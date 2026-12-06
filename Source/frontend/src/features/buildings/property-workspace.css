@@ -1,25 +1,6 @@
-/* UI-13. Both redesigned staff sections share the same navigation rail. */
+/* UI-13. Property management screens. */
 @media screen {
-  .rooms-theme.layout-staff[data-rooms-ui]:has(> .layout-main:is([data-property],[data-tenants])) {
-    --workspace-rail-color: #173c36;
-
-    & .workspace-header { background: #fffaf0; }
-    & .workspace-nav { background: var(--workspace-rail-color); color: #e3ece3; }
-    & .workspace-nav a {
-      color: #d4e1d7; border-radius: 2px; border-inline-start: 2px solid transparent;
-    }
-    & .workspace-nav a:is(:hover,:focus-visible) { color: white; background: #294c46; }
-    & .workspace-nav a[aria-current] { color: white; background: #31554d; border-inline-start-color: #dfb576; }
-    & .workspace-nav a[aria-current] svg { color: #f2c789; }
-
-    @media (min-width: 761px) {
-      & .workspace-rail { background: var(--workspace-rail-color); }
-      & .workspace-rail .rooms-brand { border-bottom: 1px solid #31554d; }
-      & .workspace-rail .rooms-brand-mark { padding: 4px; border-radius: 3px; background: #fffaf0; }
-      & .workspace-rail .rooms-brand-wordmark strong { color: #fffaf0; }
-      & .workspace-rail .rooms-brand-wordmark small { color: #d4e1d7; }
-    }
-  }
+  .rooms-theme.layout-staff[data-rooms-ui]:has(> .layout-main:is([data-property],[data-tenants])) .workspace-header { background: #fffaf0; }
 
   .rooms-theme[data-rooms-ui] .layout-main[data-property] {
     --property-paper: #fffaf0;

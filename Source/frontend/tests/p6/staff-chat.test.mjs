@@ -99,7 +99,10 @@ test('CHAT-53/57/61: the inbox shows visible rows, both unread badges, and Vietn
     assert.equal(text(app).includes('Mai Vũ'), true)
     assert.equal(text(app).includes('Khóa cửa tầng hai'), true)
     assert.equal(text(app).includes('Tòa Đống Đa · 104'), true, 'a manager retains access to a thread the backend still includes')
-    assert.ok(find(app.container, node => node.getAttribute('aria-label') === '1 hội thoại chưa đọc').length)
+    await until(() => {
+      const inboxLink = anchor(app, '/ql/tin-nhan')
+      return inboxLink && find(inboxLink, node => node.getAttribute('aria-label') === '1 hội thoại chưa đọc').length === 1
+    }, 'unread conversation count on the sidebar link')
     assert.ok(find(app.container, node => node.getAttribute('aria-label') === '2 tin nhắn chưa đọc').length)
     assert.equal(text(app).includes('Chọn một hội thoại để xem tin nhắn.'), true)
     assert.equal(find(app.container, node => node.tagName === 'BUTTON' && /English|Tiếng Anh/.test(node.getAttribute('aria-label') ?? '')).length, 0)

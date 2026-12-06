@@ -36,6 +36,14 @@ test('UI-13: the staff header owns one continuous divider across the logo and to
   assert.doesNotMatch(layout, /\.workspace-rail \.rooms-brand\s*\{[^}]*border-bottom:/)
 })
 
+test('UI-13/KIT-09: staff sections share the overview rail and its dimensions', () => {
+  const layout = read('../../src/layouts/layouts.css')
+  assert.match(layout, /\.workspace-nav\s*\{[^}]*background: var\(--staff-rail-bg\)/)
+  for (const file of ['features/dashboard/dashboard.css', 'features/buildings/property-workspace.css', 'pages/staff/tenant-workspace.css']) {
+    assert.doesNotMatch(read('../../src/' + file), /\.workspace-(?:rail|nav)\b|--staff-(?:rail|bar|gutter)\s*:/, file)
+  }
+})
+
 function compile(path, requireModule) {
   const code = ts.transpileModule(read(path), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },

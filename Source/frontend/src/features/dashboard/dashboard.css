@@ -4,7 +4,7 @@
   --dashboard-border: color-mix(in srgb, var(--rooms-text) 13%, var(--rooms-paper));
   --dashboard-muted: color-mix(in srgb, var(--rooms-text) 76%, var(--rooms-paper));
   --dashboard-track: color-mix(in srgb, var(--rooms-text) 8%, var(--rooms-paper));
-  background: var(--dashboard-page);
+  background-color: var(--dashboard-page);
 }
 .layout-staff:has(> .layout-main[data-home]) .workspace-header {
   background: var(--dashboard-page);
@@ -12,33 +12,6 @@
 }
 
 @media screen and (width > 760px) {
-  .rooms-theme.layout-staff:has(> .layout-main[data-home]) {
-    --dashboard-rail: color-mix(in srgb, var(--rooms-text) 92%, var(--rooms-ink));
-    background: linear-gradient(to right, var(--dashboard-rail) var(--staff-rail), var(--dashboard-page) var(--staff-rail));
-  }
-  .layout-staff:has(> .layout-main[data-home]) .workspace-rail {
-    color: var(--rooms-paper);
-    background: linear-gradient(color-mix(in srgb, var(--dashboard-rail) 68%, var(--rooms-ink)), var(--dashboard-rail));
-  }
-  .layout-staff:has(> .layout-main[data-home]) .workspace-rail .rooms-brand-wordmark small {
-    color: color-mix(in srgb, var(--rooms-paper) 85%, var(--rooms-ink));
-  }
-  .rooms-theme.layout-staff:has(> .layout-main[data-home]) .workspace-nav {
-    inset-block-start: 100%;
-    height: calc(100dvh - 100%);
-    color: var(--rooms-paper);
-    background: var(--dashboard-rail);
-    border-inline-end: 0;
-  }
-  .rooms-theme.layout-staff:has(> .layout-main[data-home]) .workspace-nav a[aria-current] {
-    background: color-mix(in srgb, var(--rooms-text) 88%, black);
-  }
-  .layout-staff:has(> .layout-main[data-home]) .workspace-nav a:hover:not([aria-current]) {
-    background: color-mix(in srgb, var(--rooms-paper) 12%, var(--dashboard-rail));
-  }
-  .layout-staff:has(> .layout-main[data-home]) .workspace-rail a:focus-visible { outline-color: var(--rooms-paper); outline-offset: -2px; }
-  .layout-staff:has(> .layout-main[data-home]) .workspace-nav a .workspace-icon { color: var(--rooms-ink); }
-  .layout-staff:has(> .layout-main[data-home]) .workspace-nav a[aria-current] .workspace-icon { color: var(--rooms-paper); }
   .layout-staff:has(> .layout-main[data-home]) .rooms-account-menu-icon {
     width: 44px;
     height: 44px;
