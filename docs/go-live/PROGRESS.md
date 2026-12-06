@@ -151,3 +151,52 @@ The cleanup preserved the invoice sequence. If SePay redelivers an old credit af
 **Phạm vi chứng cứ:** Reviewer chỉ đọc qua Git các thay đổi chưa commit (2 tệp, +19/−0 dòng) và đối chiếu đặc tả. Kết quả production do người vận hành ghi nhận. Reviewer không mở liên kết, truy cập web hoặc cơ sở dữ liệu, hay chạy kiểm thử.
 
 </details>
+
+### 07/12/2026 — Five months of activity for the thesis presentation (OPS-PRESENTATION, RATE-04, BIL-07/08, RPT-01..06)
+
+The owner requested fictional rental activity from July through November on the existing Rooms deployment. The three buildings, 57 rooms, 363 room images, 63 room price records and four staff accounts passed the before-and-after comparison. The 18 original tariffs started on 1 September. The presentation adds 18 historical plans and 24 tiers effective 1 July at the same unit prices so July and August bills can be calculated. November consumption is invoiced on 1 December under postpaid billing. A few bookings made in November schedule December visits or handovers.
+
+The operator counted 3,371 presentation records across 21 tables in Supabase. They include 47 tenants, 25 guests, 96 viewings, 47 contracts (40 active, 3 held, 3 ended and 1 cancelled), 366 meter readings, 187 invoices and 161 payments. Residents submitted 28 requests and 15 service inquiries. The inbox contains 31 conversations and 89 messages. The 66 reconciliation entries carry `academic_presentation` in their stored source payload. The import performed no external bank or mail operations. Customer email addresses use the reserved `.invalid` suffix.
+
+| Month | Rooms occupied at month end | Revenue (đồng) | Resolved incident costs (đồng) |
+| --- | ---: | ---: | ---: |
+| July | 12 | 350,000 | 1,465,000 |
+| August | 22 | 32,065,805 | 740,000 |
+| September | 30 | 89,414,081 | 920,000 |
+| October | 35 | 126,096,044 | 1,180,000 |
+| November | 40 | 144,543,243 | 320,000 |
+
+July revenue came from the agreed portion of a cancelled reservation deposit. July rent first generated cash receipts in August. Month-end occupancy reached 16/22 at Cầu Giấy, 10/14 at Đống Đa and 14/21 at Hoàng Mai. On 7 December four overdue monthly invoices totaled 18,079,000 đồng. One September invoice for 4,590,000 đồng was due on 31 October. Three October invoices totaling 13,489,000 đồng were due on 30 November. November consumption is due on 31 December. [Read-only Supabase report](https://supabase.com/dashboard/project/dggtsdmrzbkzznxculid/sql/42fae96d-5e2a-4660-9143-6f8bbc4d49e2)
+
+The operator independently recalculated rent and metered charges for all 137 issued monthly invoices and checked the quantities and prorated prices on all 363 service and parking lines. All 187 invoice totals matched their lines and all payments matched their invoices. No occupied lease periods overlapped. The live Boss chart displayed the same five revenue figures and 40/57 current occupancy. In the tenant portal, Nguyễn Khánh Linh saw overdue invoice TT395 alongside paid bills. In the guest portal, Nguyễn Bảo Trâm saw her completed visit at Cầu Giấy and her confirmed visit at Đống Đa on 10 December at 19:00. All verification logins were signed out.
+
+For a later owner-authorized removal, `public.settings` contains the separate key `presentation_202607_202611`. Its `value.ids` lists the actual primary keys by table, including pairs for `contract_services`. `value.rowCounts` records the counts at import. Before removal, inspect subsequent sessions, notices, audit events and any later operational records referring to these IDs. The existing four staff are outside the list of new user IDs. The July tariff copies are included and the original September rates remain outside the batch.
+
+<details>
+<summary>Rà soát độc lập biên bản OPS-PRESENTATION</summary>
+
+**KẾT LUẬN: DUYỆT** biên bản OPS-PRESENTATION.
+
+**Phạm vi:** Diff chưa commit so với `HEAD`, 2 tệp, +21/−0 dòng. `git diff --check HEAD` không báo lỗi khoảng trắng.
+
+#### Lỗi chặn
+
+Không phát hiện.
+
+#### Nên sửa
+
+`docs/go-live/PROGRESS.md:169` — Nên ghi rõ kỳ tiêu thụ hoặc ngày đến hạn của bốn hóa đơn quá hạn tổng cộng 18.079.000 đồng. Theo BIL-08, hóa đơn tiêu thụ tháng 11 phát hành ngày 01/12 đến hạn ngày 31/12. Chi tiết này giúp người thuyết trình giải thích đúng số nợ tại ngày 07/12.
+
+#### Ghi chú
+
+- **Số liệu.** Bốn trạng thái hợp đồng cộng đủ 47. Số phòng đang thuê theo tòa cộng thành 40/57, khớp số cuối tháng 11 và số người vận hành ghi nhận trên màn hình Boss. Khoản thu 350.000 đồng tháng 7 từ phần cọc giữ lại khi hủy phù hợp CON-12 và RPT-01. (`docs/go-live/PROGRESS.md:159`, `:163`, `:169`, `:171`)
+- **Deployment.** Biên bản ghi nhận ba điểm trình diễn cụ thể trên hệ thống đang triển khai gồm biểu đồ doanh thu năm tháng của Boss, hóa đơn quá hạn TT395 của người thuê và lịch xem phòng đã xác nhận lúc 19:00 ngày 10/12 của khách. Đây là quan sát của người vận hành. (`docs/go-live/PROGRESS.md:171`)
+- **Dọn riêng.** Khóa `presentation_202607_202611` xác định lô theo ID từng bảng và lưu số dòng đối chiếu. Khóa ghép `(contract_id, service_id)` khớp schema. Danh sách loại trừ bốn tài khoản nhân sự và biểu giá gốc tháng 9. Khi chủ dự án duyệt dọn, cần đối chiếu `value.ids` với `value.rowCounts` và kiểm tra các bản ghi phát sinh sau nhập có tham chiếu đến lô. (`docs/go-live/PROGRESS.md:173`, `Source/backend/prisma/schema.prisma:569`)
+
+#### Đã kiểm
+
+Đã đọc diff `docs/LESSONS.md`, `docs/go-live/PROGRESS.md` và đối chiếu G-02/G-05, VIEW-06, RATE-04, CON-12, BIL-07/08, RPT-01..06 cùng khóa chính `contract_services`. Reviewer chỉ dùng Git đọc, không sửa tệp, truy cập DB/web hoặc chạy test. Tổng 3.371 bản ghi, nội dung thực tế của danh sách ID và kết quả trên deployment là số liệu do người vận hành ghi nhận.
+
+Đã bổ sung số hóa đơn, số tiền và hạn thu theo hai kỳ sau khi đối chiếu lại trên Supabase.
+
+</details>

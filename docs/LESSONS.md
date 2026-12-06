@@ -249,3 +249,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Verify the staff shell's rendered language and a translated control after mount. The Vietnamese chat widget can set the document language while the staff page is in English (LOC-01, UI-13, 06/12/2026).
 - In staff inbox tests, match the conversation ID when checking its contract. Filtering by building can still return several conversations in last-exchange order (CHAT-61, 06/12/2026).
 - Order database fingerprints by each table's actual primary key. For `contract_services`, use `(contract_id, service_id)` (OPS-CUTOVER, 07/12/2026).
+- A viewing's `called_at` and `called_by_id` record a follow-up to cancellation after a deposit. Leave both empty for ordinary appointment confirmations (OPS-PRESENTATION, VIEW-06, 07/12/2026).
