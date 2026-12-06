@@ -255,7 +255,8 @@ function fakeFetch(rules) {
 }
 
 // A page-1/limit-N slice, like the real BE would return for GET /room-prices and GET /rate-plans.
-function sliceList(all, call) {
+function sliceList(rows, call) {
+  const all = rows.filter(row => row.status === queryOf(call.url).get('status'))
   const limit = Number(queryOf(call.url).get('limit') ?? 20)
   const page = Number(queryOf(call.url).get('page') ?? 1)
   const start = (page - 1) * limit
@@ -517,7 +518,7 @@ test('FE8B-16: 20 PENDING room prices (2 expired) + 20 PENDING rate plans (0 exp
   await app.stop()
 })
 
-test('FE8B-16: 25 PENDING of each kind still requests page=1&limit=20 and renders no pagination control', async () => {
+test('PRC-03/UI-13: more than one page can be reviewed, and the combined queue stays chronological', async t => {
   const rooms = Array.from({ length: 25 }, (_, i) => baseRoomPriceView({ id: i + 1, roomCode: `R${i + 1}`, createdAt: `2026-05-01T00:${String(i).padStart(2, '0')}:00Z` }))
   const rates = Array.from({ length: 25 }, (_, i) => baseRatePlanView({ id: 1000 + i, createdAt: `2026-05-02T00:${String(i).padStart(2, '0')}:00Z` }))
   const { calls, tree } = mountApprovals({ rooms, rates })
@@ -525,10 +526,10 @@ test('FE8B-16: 25 PENDING of each kind still requests page=1&limit=20 and render
   const roomCall = calls.find(c => c.url.startsWith('/api/v1/room-prices') && c.method === 'GET')
   assert.equal(queryOf(roomCall.url).get('page'), '1')
   assert.equal(queryOf(roomCall.url).get('limit'), '20')
-  const text = app.container.textContent
-  assert.ok(!/Trang (sau|trước|tiếp)/.test(text), 'no pager text expected')
-  const source = readFileSync(resolve(draftSrcRoot, 'pages/staff/ApprovalsPage.tsx'), 'utf8')
-  assert.ok(!/pager|pagination/i.test(source), 'ApprovalsPage must not reference a pager component (no next-page control, FE8B-16)')
+  assert.equal(find(app.container, n => n.tagName === 'ARTICLE').length, 20)
+  click(app.container, buttonByText(app.container, 'Xem thêm đề xuất'))
+  await t.waitFor(() => assert.equal(find(app.container, n => n.tagName === 'ARTICLE').length, 50))
+  assert.equal(buttonByText(app.container, 'Xem thêm đề xuất'), undefined)
   await app.stop()
 })
 
@@ -843,4 +844,28 @@ test('UI-03: the pricing surfaces touched by CP-4 use only "Đang xử lý", nev
   }
   const approvalsSource = readFileSync(resolve(draftSrcRoot, 'pages/staff/ApprovalsPage.tsx'), 'utf8')
   assert.ok(approvalsSource.includes('Đang xử lý'))
+})
+
+test('PRC-03/UI-13: reviewed proposals display the proposer and decision note without decision buttons', async () => {
+  for (const status of ['APPROVED', 'REJECTED']) {
+    const item = { type: 'room', row: baseRoomPriceView({ status, proposedByName: 'Ngọc Anh', reviewNote: status === 'REJECTED' ? 'Chưa đủ thông tin' : null }) }
+    const { tree } = mountCard(item)
+    const app = await mount(tree)
+    assert.ok(app.container.textContent.includes('Ngọc Anh'))
+    if (status === 'REJECTED') assert.ok(app.container.textContent.includes('Chưa đủ thông tin'))
+    assert.equal(buttonByText(app.container, 'Duyệt giá'), undefined)
+    assert.equal(buttonByText(app.container, 'Từ chối'), undefined)
+    await app.stop()
+  }
+})
+
+test('PRC-12/UI-04: a service approval confirmation shows the proposed amount and its billing unit', async t => {
+  const { tree } = mountCard({ type: 'rate', row: baseRatePlanView({ kind: 'SERVICE', serviceId: 9, serviceName: 'Gửi xe', serviceUnit: 'VEHICLE',
+    tiers: [{ tierNo: 1, upTo: null, unitPrice: 180000 }], comparison: { oldValue: 150000, newValue: 180000, changePercent: 20, label: null } }) })
+  const app = await mount(tree)
+  try {
+    click(app.container, buttonByText(app.container, 'Duyệt giá'))
+    await t.waitFor(() => assert.ok(find(app.container, n => n.getAttribute?.('role') === 'dialog')
+      .some(dialog => dialog.textContent.includes('180.000 đ/ xe / kỳ') || dialog.textContent.includes('180.000 đ / xe / kỳ'))))
+  } finally { await app.stop() }
 })

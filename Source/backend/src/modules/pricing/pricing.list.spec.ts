@@ -494,12 +494,16 @@ describe('CP-6 · BE-P2-27 · listRatePlans: PRC-10/12, API-02/08, empty-tiers g
   });
 
   // PLAN §CP-2 scenario 9: assert the include shape itself, not just the call count.
-  it('Q-FE8B-7, API-02: listRatePlans\' findMany include selects service.name alongside building.name', async () => {
+  it('Q-FE8B-7, API-02: listRatePlans\' findMany includes building name, service billing unit and proposer for staff review', async () => {
     const { service, prisma } = fixture();
     await service.listRatePlans(boss, {} as any);
     expect(prisma.ratePlan.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        include: expect.objectContaining({ service: { select: { name: true } } }),
+        include: expect.objectContaining({
+          building: { select: { name: true } },
+          service: { select: { name: true, unit: true } },
+          proposedBy: { select: { fullName: true } },
+        }),
       }),
     );
   });
@@ -513,12 +517,12 @@ describe('CP-6 · BE-P2-27 · listRatePlans: PRC-10/12, API-02/08, empty-tiers g
           effectiveFrom: addDays(today(), -5), reason: null, proposedById: 2,
           reviewedById: 1, reviewedAt: t(6), reviewNote: null, createdAt: t(6),
           tiers: [{ tierNo: 1, upTo: null, unitPrice: 60_000 }], building: { name: 'Chùa Gà' },
-          service: { name: 'Bảo vệ' }, // the service row itself may be is_active:false; the view never carries that flag
+          proposedBy: { fullName: 'Mai Hà' }, service: { name: 'Bảo vệ', unit: 'PERSON' }, // the service row itself may be is_active:false; the view never carries that flag
         },
       ],
     });
     const result = await service.listRatePlans(boss, {} as any);
-    expect(result.data[0]).toMatchObject({ serviceId: 303, serviceName: 'Bảo vệ' });
+    expect(result.data[0]).toMatchObject({ serviceId: 303, serviceName: 'Bảo vệ', serviceUnit: 'PERSON', proposedByName: 'Mai Hà' });
     expect(result.data[0]).not.toHaveProperty('isActive');
   });
 

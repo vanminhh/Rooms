@@ -47,6 +47,7 @@ const ROOM_GRID_INCLUDE = {
     select: { id: true, price: true, effectiveFrom: true },
     take: 1,
   },
+  images: { select: { url: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], take: 1 },
   _count: { select: { images: true } },
 } satisfies PrismaTypes.RoomInclude;
 type RoomGridRecord = PrismaTypes.RoomGetPayload<{ include: typeof ROOM_GRID_INCLUDE }>;
@@ -219,7 +220,7 @@ export class RoomsService {
 
   async get(user: AuthUser, id: number): Promise<RoomView> {
     this.assertStaff(user);
-    const room = await this.prisma.room.findUnique({ where: { id }, include: ROOM_INCLUDE });
+    const room = await this.prisma.room.findUnique({ where: { id }, include: ROOM_INCLUDE, omit: { internalNote: false } });
     if (!room) throw new NotFoundException(ErrorCode.NOT_FOUND);
     this.assertRoomScope(user, room);
     const view = this.toView(room);
@@ -253,13 +254,14 @@ export class RoomsService {
             maxOccupants: dto.maxOccupants ?? 2,
             furniture: (dto.furniture ?? []) as Prisma.InputJsonValue,
             description: dto.description ?? null,
+            internalNote: dto.internalNote?.trim() || null,
             // ROOM-10: a missing key stays NULL ("chưa nhập"); an explicit null or false is kept as sent.
             roomType: dto.roomType,
             hasBalcony: dto.hasBalcony,
             hasWindow: dto.hasWindow,
             petsAllowed: dto.petsAllowed,
           },
-          include: ROOM_INCLUDE,
+          include: ROOM_INCLUDE, omit: { internalNote: false },
         });
       });
       return this.toView(row);
@@ -308,7 +310,7 @@ export class RoomsService {
 
         let row: RoomRecord;
         if (Object.keys(data).length === 0) {
-          const unchanged = await tx.room.findUnique({ where: { id }, include: ROOM_INCLUDE });
+          const unchanged = await tx.room.findUnique({ where: { id }, include: ROOM_INCLUDE, omit: { internalNote: false } });
           if (!unchanged) throw new NotFoundException(ErrorCode.NOT_FOUND);
           row = unchanged;
         } else {
@@ -323,7 +325,7 @@ export class RoomsService {
           if (result.count === 0) throw new ConflictException(ErrorCode.CONFLICT_STATE);
           // Q-P5-5 A: unlocking applies the current approved price in this transaction (skipped while the building is locked).
           if (dto.isActive === true && !current.isActive) await syncRoomPrices(tx, [id]);
-          const updated = await tx.room.findUnique({ where: { id }, include: ROOM_INCLUDE });
+          const updated = await tx.room.findUnique({ where: { id }, include: ROOM_INCLUDE, omit: { internalNote: false } });
           if (!updated) throw new NotFoundException(ErrorCode.NOT_FOUND);
           row = updated;
         }
@@ -350,6 +352,7 @@ export class RoomsService {
     if (dto.maxOccupants !== undefined) data.maxOccupants = dto.maxOccupants;
     if (dto.furniture !== undefined) data.furniture = dto.furniture as Prisma.InputJsonValue;
     if (dto.description !== undefined) data.description = dto.description;
+    if (dto.internalNote !== undefined) data.internalNote = dto.internalNote?.trim() || null;
     if (dto.roomType !== undefined) data.roomType = dto.roomType;
     if (dto.hasBalcony !== undefined) data.hasBalcony = dto.hasBalcony;
     if (dto.hasWindow !== undefined) data.hasWindow = dto.hasWindow;
@@ -404,6 +407,12 @@ export class RoomsService {
         expired: formatDateOnly(pending.effectiveFrom) < formatDateOnly(today),
       } : null,
       imageCount: row._count.images,
+      preview: {
+        imageUrl: row.images?.[0]?.url ?? null,
+        hasBalcony: row.hasBalcony,
+        hasWindow: row.hasWindow,
+        furniture: Array.isArray(row.furniture) ? row.furniture.filter((item): item is string => typeof item === 'string') : [],
+      },
       occupancy: this.toOccupancy(contracts, today),
     };
   }
@@ -449,6 +458,7 @@ export class RoomsService {
       maxOccupants: row.maxOccupants,
       furniture,
       description: row.description,
+      internalNote: row.internalNote,
       roomType: row.roomType,
       hasBalcony: row.hasBalcony,
       hasWindow: row.hasWindow,

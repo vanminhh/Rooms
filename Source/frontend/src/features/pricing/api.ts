@@ -1,5 +1,6 @@
 import { apiRequest, apiRequestPage, listPath, type ListPage } from '../../shared/api'
 import type { ApprovalStatus } from '../../shared/status-labels'
+import type { ServiceUnit } from '../buildings/api'
 import { buildingIdQuery } from '../buildings/api'
 import type { BuildingSelection } from '../buildings/building-selection'
 
@@ -50,6 +51,7 @@ export interface RoomPriceView {
   status: ApprovalStatus
   reason: string | null
   proposedById: number
+  proposedByName?: string
   reviewedById: number | null
   reviewedAt: string | null
   reviewNote: string | null
@@ -64,11 +66,13 @@ export interface RatePlanView {
   buildingName: string
   kind: RateKind
   serviceId: number | null
+  serviceUnit?: ServiceUnit
   serviceName: string | null
   effectiveFrom: string
   status: ApprovalStatus
   reason: string | null
   proposedById: number
+  proposedByName?: string
   reviewedById: number | null
   reviewedAt: string | null
   reviewNote: string | null

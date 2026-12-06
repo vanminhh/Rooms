@@ -14,6 +14,10 @@ export interface BuildingView {
   amenities: string[]; // catalog codes only (BLD-08)
   legacyAmenities: string[]; // old free text, for staff only, until they choose from the list
   description: string | null;
+  floorCount: number | null;
+  plannedRoomCount: number | null;
+  internalNote: string | null;
+  roomCount: number;
   isActive: boolean;
   pendingViewingCount: number;
   createdAt: string;

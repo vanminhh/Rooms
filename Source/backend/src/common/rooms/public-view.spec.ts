@@ -5,13 +5,14 @@ import { PUBLIC_ROOM_LIST_INCLUDE, toPublicRoomListItem } from './public-view.js
 function room(overrides: Partial<Record<string, unknown>> = {}) {
   return {
     id: 101,
+    internalNote: 'private room note',
     code: 'A101',
     floor: 1,
     areaM2: 20,
     price: 3_000_000,
     maxOccupants: 2,
     buildingId: 10,
-    building: { code: 'DD01', name: 'Dương Đình 1', district: 'Cầu Giấy', ward: 'Dịch Vọng', amenities: ['PARKING', 'wifi cũ', 'ELEVATOR'] },
+    building: { internalNote: 'private building note', plannedRoomCount: 24, floorCount: 6, code: 'DD01', name: 'Dương Đình 1', district: 'Cầu Giấy', ward: 'Dịch Vọng', amenities: ['PARKING', 'wifi cũ', 'ELEVATOR'] },
     roomType: 'STUDIO', hasBalcony: true, hasWindow: null, petsAllowed: false,
     images: [],
     ...overrides,

@@ -26,11 +26,11 @@ it('groups receipts, used deposits and repairs by building and Hanoi month', asy
 it('computes chain occupancy from room counts, including an empty building', async () => {
   const occupied = { underMaintenance: false, contracts: [{ status: 'ACTIVE' }, { status: 'HOLD' }] };
   const vacant = { underMaintenance: false, contracts: [] };
-  const findMany = vi.fn().mockResolvedValue([{ id: 1, name: 'A', rooms: [occupied, vacant, vacant] },
+  const findMany = vi.fn().mockResolvedValue([{ id: 1, name: 'A', rooms: [occupied, vacant, vacant, { underMaintenance: true, contracts: [] }, { underMaintenance: false, contracts: [{ status: 'HOLD' }] }] },
     { id: 2, name: 'B', rooms: [] }]);
   const reports = new ReportsService({ building: { findMany } } as unknown as PrismaService);
-  expect(await reports.occupancy(null, true)).toMatchObject({ occupied: 1, rooms: 3, percent: 33.33,
-    comparison: [{ occupied: 1 }, { percent: 0 }] });
+  expect(await reports.occupancy(null, true)).toMatchObject({ occupied: 1, vacant: 2, rooms: 5, percent: 20,
+    comparison: [{ occupied: 1, vacant: 2 }, { vacant: 0, percent: 0 }] });
   expect(await reports.occupancy([1], false)).not.toHaveProperty('comparison');
   expect(findMany.mock.lastCall?.[0].where).toEqual({ id: { in: [1] } });
 });

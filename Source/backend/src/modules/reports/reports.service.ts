@@ -4,8 +4,8 @@ import { todayHanoi } from '../../common/date/today.js';
 import { deriveRoomStatus } from '../rooms/room-status.js';
 import { collected, debt, depositUsed, monthResult, type reportRange } from './report-math.js';
 
-function occupancyCounts(occupied: number, rooms: number) {
-  return { occupied, rooms, percent: rooms ? Math.round(10000 * occupied / rooms) / 100 : 0 };
+function occupancyCounts(occupied: number, vacant: number, rooms: number) {
+  return { occupied, vacant, rooms, percent: rooms ? Math.round(10000 * occupied / rooms) / 100 : 0 };
 }
 
 @Injectable()
@@ -19,10 +19,19 @@ export class ReportsService {
         underMaintenance: true, contracts: { where: { status: { in: ['ACTIVE', 'HOLD'] } }, select: { status: true } },
       } } },
     });
-    const comparison = buildings.map(({ id, name, rooms }) => ({
-      buildingId: id, name, ...occupancyCounts(rooms.filter(r => deriveRoomStatus(r) === 'Đang thuê').length, rooms.length),
-    }));
-    const total = occupancyCounts(comparison.reduce((n, b) => n + b.occupied, 0), comparison.reduce((n, b) => n + b.rooms, 0));
+    const comparison = buildings.map(({ id, name, rooms }) => {
+      const statuses = rooms.map(deriveRoomStatus);
+      return { buildingId: id, name, ...occupancyCounts(
+        statuses.filter(status => status === 'Đang thuê').length,
+        statuses.filter(status => status === 'Trống').length,
+        rooms.length,
+      ) };
+    });
+    const total = occupancyCounts(
+      comparison.reduce((n, b) => n + b.occupied, 0),
+      comparison.reduce((n, b) => n + b.vacant, 0),
+      comparison.reduce((n, b) => n + b.rooms, 0),
+    );
     return { ...total, ...(compare ? { comparison } : {}) };
   }
 

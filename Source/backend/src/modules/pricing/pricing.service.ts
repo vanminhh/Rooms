@@ -423,10 +423,10 @@ export class PricingService {
       ...(query.status === undefined ? {} : { status: query.status }),
     };
     const [rows, total] = await Promise.all([
-      this.prisma.roomPrice.findMany({ where, include: ROOM_PRICE_INCLUDE, orderBy: listOrder(query.sort), skip, take }),
+      this.prisma.roomPrice.findMany({ where, include: { ...ROOM_PRICE_INCLUDE, proposedBy: { select: { fullName: true } } }, orderBy: listOrder(query.sort), skip, take }),
       this.prisma.roomPrice.count({ where }),
     ]);
-    const data = await Promise.all(rows.map((row) => this.toView(this.prisma, row, row.room)));
+    const data = await Promise.all(rows.map(async (row) => ({ ...await this.toView(this.prisma, row, row.room), proposedByName: row.proposedBy?.fullName })));
     return paginated(data, page, limit, total);
   }
 
@@ -442,14 +442,14 @@ export class PricingService {
     const [rows, total] = await Promise.all([
       this.prisma.ratePlan.findMany({
         where,
-        include: RATE_PLAN_INCLUDE,
+        include: { ...RATE_PLAN_INCLUDE, service: { select: { name: true, unit: true } }, proposedBy: { select: { fullName: true } } },
         orderBy: listOrder(query.sort),
         skip,
         take,
       }),
       this.prisma.ratePlan.count({ where }),
     ]);
-    const data = await Promise.all(rows.map((row) => this.toRatePlanView(this.prisma, row)));
+    const data = await Promise.all(rows.map(async (row) => ({ ...await this.toRatePlanView(this.prisma, row), proposedByName: row.proposedBy?.fullName, serviceUnit: row.service?.unit })));
     return paginated(data, page, limit, total);
   }
 

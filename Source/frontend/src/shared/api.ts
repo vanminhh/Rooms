@@ -196,3 +196,13 @@ export async function apiRequestPage<T>(path: string, options?: { method?: 'POST
   if (!meta) throw new ApiError({ code: 'NETWORK_ERROR', message: t('common.apiGeneric', undefined, messageLang(path)), status: 200 })
   return { data, meta }
 }
+
+// Staff pickers must not silently omit services/rooms beyond the first API page.
+export async function allPages<T>(load: (page: number) => Promise<{ data: T[]; meta: { page: number; limit: number; total: number } }>): Promise<T[]> {
+  const rows: T[] = []
+  for (let page = 1; ; page++) {
+    const result = await load(page)
+    rows.push(...result.data)
+    if (page * result.meta.limit >= result.meta.total || result.data.length === 0) return rows
+  }
+}

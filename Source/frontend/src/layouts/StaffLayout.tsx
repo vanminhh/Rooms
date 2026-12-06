@@ -97,7 +97,7 @@ export function StaffLayout() {
         ]} />
       </>}
     />
-    <main className="layout-main" id="workspace-main" tabIndex={-1} data-home={home || undefined}>
+    <main className="layout-main" id="workspace-main" tabIndex={-1} data-home={home || undefined} data-property={section?.links[0]?.href === '/ql/toa-nha' || undefined}>
       <BuildingSelectionProvider>
         {section ? <>
           <div className="workspace-intro"><h1>{section.label}</h1><BuildingSelector /></div>

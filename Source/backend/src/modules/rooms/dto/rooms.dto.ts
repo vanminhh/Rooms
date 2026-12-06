@@ -77,7 +77,13 @@ export class RoomsQueryDto extends PaginationQuery {
   sort?: 'code' | '-code' | 'floor' | '-floor';
 }
 
-export class CreateRoomDto {
+class RoomNotesDto {
+  @IsOptional()
+  @IsString({ message: 'Ghi chú nội bộ phải là chuỗi' })
+  internalNote?: string | null;
+}
+
+export class CreateRoomDto extends RoomNotesDto {
   @Type(() => Number)
   @IsInt({ message: 'Mã tòa không hợp lệ' })
   @Min(1, { message: 'Mã tòa không hợp lệ' })
@@ -135,7 +141,7 @@ export class CreateRoomDto {
   petsAllowed?: boolean | null;
 }
 
-export class UpdateRoomDto {
+export class UpdateRoomDto extends RoomNotesDto {
   @ValidateIf((_object, value) => value !== undefined)
   @IsString({ message: 'Mã phòng phải là chuỗi từ 1 đến 10 ký tự' })
   @MinLength(1, { message: 'Mã phòng phải là chuỗi từ 1 đến 10 ký tự' })

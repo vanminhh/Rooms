@@ -713,7 +713,7 @@ test('Q5 CP-4: a valid id whose list comes back empty shows "Không tìm thấy 
   await app.stop()
 })
 
-for (const [user, label] of [[BOSS, 'Sửa thông tin tòa'], [MANAGER, 'Sửa tiện ích và mô tả']]) {
+for (const [user, label] of [[BOSS, 'Sửa thông tin tòa'], [MANAGER, 'Sửa thông tin tòa']]) {
   test(`UI-13/BLD-02: ${user.role} edits a building in a modal and can retry without losing the draft`, async t => {
     let building = baseBuilding()
     let reject = true
@@ -738,6 +738,9 @@ for (const [user, label] of [[BOSS, 'Sửa thông tin tòa'], [MANAGER, 'Sửa t
       const description = byName(dialog, 'description')
       assert.equal(description.value, building.description)
       fill(app.container, description, 'Mô tả mới')
+      fill(app.container, byName(dialog, 'internalNote'), 'Ghi chú vận hành')
+      fill(app.container, byName(dialog, 'floorCount'), '6')
+      fill(app.container, byName(dialog, 'plannedRoomCount'), '0')
       const form = find(dialog, n => n.tagName === 'FORM')[0]
       dispatch(app.container, form, 'submit')
       await t.waitFor(() => assert.ok(dialog.textContent.includes('Chưa lưu được thay đổi')))
@@ -749,7 +752,7 @@ for (const [user, label] of [[BOSS, 'Sửa thông tin tòa'], [MANAGER, 'Sửa t
       await t.waitFor(() => assert.ok(app.container.textContent.includes('Mô tả mới')))
       const patches = calls.filter(call => call.method === 'PATCH')
       assert.equal(patches.length, 2)
-      if (user.role === 'MANAGER') assert.deepEqual(JSON.parse(patches[1].body), { amenities: ['ELEVATOR'], description: 'Mô tả mới' })
+      if (user.role === 'MANAGER') assert.deepEqual(JSON.parse(patches[1].body), { amenities: ['ELEVATOR'], description: 'Mô tả mới', internalNote: 'Ghi chú vận hành', floorCount: 6, plannedRoomCount: 0 })
     } finally { await app.stop() }
   })
 }

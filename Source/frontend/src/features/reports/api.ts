@@ -6,7 +6,7 @@ export interface Revenue {
   overdue: number
   depositsHeld: number
 }
-export interface Occupancy { occupied: number; rooms: number; percent: number }
+export interface Occupancy { occupied: number; vacant: number; rooms: number; percent: number }
 type Report<T> = T & { comparison?: (T & { buildingId: number; name: string })[] }
 
 export function getRevenue(buildingId?: number, to?: string) {

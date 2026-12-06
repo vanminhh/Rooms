@@ -304,6 +304,9 @@ model Building {
   dueDays     Int       @default(5) @map("due_days")
   amenities   Json      @default("[]")
   description String?
+  floorCount       Int?    @map("floor_count")
+  plannedRoomCount Int?    @map("planned_room_count")
+  internalNote     String? @map("internal_note")
   isActive    Boolean   @default(true) @map("is_active")
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
@@ -332,6 +335,7 @@ model Room {
   maxOccupants     Int      @default(2) @map("max_occupants")
   furniture        Json     @default("[]")
   description      String?
+  internalNote     String?  @map("internal_note")
   roomType         RoomType? @map("room_type") // null = chưa nhập (ROOM-10)
   hasBalcony       Boolean?  @map("has_balcony") // null = chưa nhập, khác false
   hasWindow        Boolean?  @map("has_window")

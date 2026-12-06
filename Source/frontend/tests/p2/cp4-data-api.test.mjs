@@ -282,7 +282,8 @@ test('BLD-06: buildingFormSchema.code rejects 1 char, 7 chars, and non A-Z0-9 ch
   }
 })
 
-test('BLD-02: buildingNotesFormSchema only has amenities and description (manager edit scope)', () => {
+test('BLD-02: assigned managers can edit amenities, public description and private planning details', () => {
   const { buildingSchemas } = load()
-  assert.deepEqual(Object.keys(buildingSchemas.buildingNotesFormSchema.shape).sort(), ['amenities', 'description'])
+  assert.deepEqual(Object.keys(buildingSchemas.buildingNotesFormSchema.shape).sort(),
+    ['amenities', 'description', 'floorCount', 'internalNote', 'plannedRoomCount'])
 })

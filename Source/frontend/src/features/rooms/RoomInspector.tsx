@@ -36,13 +36,27 @@ function toggleCopy(toggle: PendingToggle, code: string) {
 // Edit needs furniture and description, which the grid item does not carry: read the room first (GET /rooms/:id).
 function RoomEditPanel({ room, onDone }: { room: RoomGridItem; onDone(): void }) {
   const tr = useStaffText()
+  const [editingImages, setEditingImages] = useState(false)
   const detail = useQuery({ queryKey: ['rooms', 'detail', room.id], queryFn: () => getRoom(room.id) })
   if (detail.isPending) return <Spinner block label={tr("Đang tải thông tin phòng")} />
   if (detail.isError) return <div className="staff-room-state">
     <FormError>{detail.error.message}</FormError>
     <RoomsButton variant="sand" onClick={() => void detail.refetch()}>{tr("Thử lại")}</RoomsButton>
   </div>
-  return <RoomForm buildingId={room.buildingId} room={detail.data} onSaved={onDone} onCancel={onDone} />
+  const current = detail.data
+  const cover = current.images?.[0]
+  return <>
+    <section className="property-edit-photo">
+      <p>{tr('Ảnh phòng hiện tại')}</p>
+      {cover ? <img src={cover.url} alt={`${tr('Phòng')} ${room.code}`} /> : <div className="room-photo-empty">{tr('Chưa có ảnh')}</div>}
+      <div className="property-photo-actions"><small>{current.images?.length ?? 0} {tr('ảnh')}</small>
+        <RoomsButton variant="outline" aria-expanded={editingImages} onClick={() => setEditingImages(!editingImages)}>{tr(editingImages ? 'Đóng ảnh phòng' : 'Quản lý ảnh phòng')}</RoomsButton></div>
+      {editingImages && <><p className="staff-room-hint">{tr('Thay đổi ảnh được lưu ngay.')}</p><RoomImages roomId={room.id} /></>}
+    </section>
+    <div className="property-edit-facts"><span>{tr('Trạng thái')} · <strong>{tr(roomStatusLabels[room.status].label)}</strong></span>
+      <span>{tr('Giá thuê niêm yết')} · <strong>{room.price === null ? tr('Chưa có giá') : formatMoney(room.price)}</strong></span></div>
+    <RoomForm buildingId={room.buildingId} room={current} onSaved={onDone} onCancel={onDone} />
+  </>
 }
 
 // Selected room: facts, edit, lock and maintenance with the VIEW-13 count, and the price proposal dialog.
@@ -60,7 +74,10 @@ export function RoomInspector({ room, buildingLabel }: { room: RoomGridItem; bui
     mutationFn: ({ field, value }: PendingToggle) => updateRoom(room.id, field === 'isActive' ? { isActive: value } : { underMaintenance: value }),
     onSuccess: () => setDialog(null),
     // A 409 (contract, capacity) stays in the dialog; the refetch shows the state the server kept, and the user may retry.
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['rooms'] }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['rooms'] })
+      void queryClient.invalidateQueries({ queryKey: ['reports', 'occupancy'] })
+    },
   })
 
   // Taking a room out of use reads the open viewing count first; it is never guessed or shown as 0 on failure.
@@ -86,16 +103,24 @@ export function RoomInspector({ room, buildingLabel }: { room: RoomGridItem; bui
   const occupancy = room.occupancy
 
   return <aside className="staff-room-inspector" aria-label={`${tr("Chi tiết phòng ")}${room.code}`}>
+    {room.preview?.imageUrl
+      ? <img className="staff-room-cover" src={room.preview.imageUrl} alt={`${tr('Phòng')} ${room.code}`} />
+      : <div className="room-photo-empty">{tr('Chưa có ảnh')}</div>}
     <div className="staff-room-head">
-      <h3>{tr("Phòng")} {room.code}</h3>
+      <div><p className="staff-room-meta">{buildingLabel && `${buildingLabel} · `}{tr("Tầng")} {room.floor}</p>
+        <h3>{tr("Phòng")} {room.code}</h3></div>
       <StatusBadge tone={status.tone}>{tr(status.label)}</StatusBadge>
     </div>
-    <p className="staff-room-meta">{buildingLabel && `${buildingLabel} · `}{tr("Tầng")} {room.floor}</p>
     <dl className="staff-room-facts">
-      <div><dt>{tr("Giá hiện tại")}</dt><dd>{room.price === null ? tr('Chưa có giá') : formatMoney(room.price)}</dd></div>
+      <div><dt>{tr("Giá thuê niêm yết")}</dt><dd>{room.price === null ? tr('Chưa có giá') : <>{formatMoney(room.price)} {tr('/ tháng')}</>}</dd></div>
       <div><dt>{tr("Diện tích")}</dt><dd>{room.areaM2.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} m²</dd></div>
       <div><dt>{tr("Số người tối đa")}</dt><dd>{room.maxOccupants} {tr("người")}</dd></div>
+      <div><dt>{tr('Tiện ích')}</dt><dd>{[room.preview?.hasBalcony && tr('Ban công'), room.preview?.hasWindow && tr('Cửa sổ')].filter(Boolean).join(' · ')
+        || (room.preview?.hasBalcony === false && room.preview?.hasWindow === false ? tr('Không') : tr('Chưa nhập'))}</dd></div>
+      <div><dt>{tr('Trang bị')}</dt><dd>{room.preview?.furniture.join(', ') || tr('Chưa nhập')}</dd></div>
     </dl>
+    <RoomsButton aria-haspopup="dialog" onClick={() => setEditing(true)}>{tr("Sửa thông tin")}</RoomsButton>
+    <details className="room-management"><summary>{tr('Quản lý phòng')}</summary>
     <section className="staff-room-members">
       <h4>{t('room.members')}</h4>
       {occupancy?.contractId
@@ -111,7 +136,6 @@ export function RoomInspector({ room, buildingLabel }: { room: RoomGridItem; bui
     </div>}
 
     <div className="staff-room-actions">
-      <RoomsButton variant="outline" aria-haspopup="dialog" onClick={() => setEditing(true)}>{tr("Sửa thông tin")}</RoomsButton>
       <RoomsButton variant="outline" aria-expanded={showImages} onClick={() => setShowImages(!showImages)}>{showImages ? tr('Đóng ảnh phòng') : tr('Ảnh phòng')}</RoomsButton>
       <RoomsButton variant="outline" onClick={() => void openToggle('isActive', !room.isActive)}>{room.isActive ? tr('Khóa phòng') : tr('Mở khóa phòng')}</RoomsButton>
       <RoomsButton variant="outline" onClick={() => void openToggle('underMaintenance', !room.underMaintenance)}>{room.underMaintenance ? tr('Tắt bảo trì') : tr('Bật bảo trì')}</RoomsButton>
@@ -121,12 +145,13 @@ export function RoomInspector({ room, buildingLabel }: { room: RoomGridItem; bui
 
     {/* Gallery loads only when opened: opening, unlocking or turning maintenance off must not call GET /rooms/:id (ROOM-09). */}
     {showImages && <RoomImages roomId={room.id} />}
+    </details>
     {showMembers && occupancy?.contractId && <EditDialog
       title={`${t('room.members')} · ${tr('Phòng')} ${room.code}`} closeLabel={t('nav.close')} onClose={() => setShowMembers(false)}>
       <RoomMembers key={occupancy.contractId} occupancy={occupancy} />
     </EditDialog>}
 
-    {editing && <EditDialog title={`${tr("Sửa phòng ")}${room.code}${buildingLabel ? ` · ${buildingLabel}` : ''}`} onClose={() => setEditing(false)}>
+    {editing && <EditDialog placement="side" eyebrow={tr('Cập nhật dữ liệu phòng')} closeLabel={tr('Đóng biểu mẫu')} title={`${tr("Sửa phòng ")}${room.code}${buildingLabel ? ` · ${buildingLabel}` : ''} · ${tr('Tầng')} ${room.floor}`} onClose={() => setEditing(false)}>
       <RoomEditPanel room={room} onDone={() => setEditing(false)} />
     </EditDialog>}
 

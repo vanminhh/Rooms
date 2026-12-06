@@ -166,6 +166,8 @@ Cả 3 app · hero theo Stitch · loại phòng/giường/WC/hướng để Đ�
   10/11/2026: đã chạy review (impeccable audit, 14/20). Còn lỗi P2/P3 ở Nhật ký lỗi; chưa cập nhật Status trong CLAUDE.md.
   Xong khi: chủ dự án duyệt bảng kết quả.
 
+- [?] **UI-13 / BLD-02 / ROOM-01 / PRC-12 · Nhà & phòng**. Danh sách tòa, biểu mẫu nội bộ, lưới tầng, bảng đơn giá và lịch sử duyệt giá theo mẫu ngày 06/12/2026.
+
 ## Câu hỏi cho chủ dự án
 
 Chưa có.

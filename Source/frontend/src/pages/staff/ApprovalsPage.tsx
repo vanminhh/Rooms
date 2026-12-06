@@ -1,5 +1,8 @@
 import { useStaffText } from '../../shared/i18n/staff'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { approvalStatusLabels } from '../../shared/status-labels'
+import type { ListMeta } from '../../shared/api'
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { FormError, RoomsButton, SectionHeading, Spinner } from '../../components'
 import { useBuildingSelection } from '../../features/buildings/building-selection'
 import { ApprovalCard } from '../../features/pricing/ApprovalCard'
@@ -7,27 +10,43 @@ import type { ApprovalItem } from '../../features/pricing/ApprovalCard'
 import { listRatePlans, listRoomPrices } from '../../features/pricing/api'
 import '../../features/pricing/pricing.css'
 
-// /ql/duyet-gia (FE-P2-11, Boss): PENDING room prices and rate plans of the selected scope, oldest first (PRC-03).
+const statuses = ['PENDING', 'APPROVED', 'REJECTED'] as const
+type ReviewStatus = typeof statuses[number]
+function nextPage({ meta }: { meta: ListMeta }) {
+  return meta.page * meta.limit < meta.total ? meta.page + 1 : undefined
+}
 export function ApprovalsPage() {
   const tr = useStaffText()
   const queryClient = useQueryClient()
   const { selectedBuildingId } = useBuildingSelection()
-  // shortcut: the first 20 proposals of each kind (FE8B-16); no next-page control yet.
-  const rooms = useQuery({
-    queryKey: ['room-prices', 'approvals', selectedBuildingId],
-    queryFn: () => listRoomPrices({ buildingId: selectedBuildingId, status: 'PENDING', page: 1, limit: 20, sort: 'createdAt' }),
+  const [status, setStatus] = useState<ReviewStatus>('PENDING')
+  const pending = status === 'PENDING'
+  const sort = pending ? 'createdAt' : '-createdAt'
+  const rooms = useInfiniteQuery({
+    queryKey: ['room-prices', 'approvals', selectedBuildingId, status], initialPageParam: 1, getNextPageParam: nextPage,
+    queryFn: ({ pageParam }) => listRoomPrices({ buildingId: selectedBuildingId, status, page: pageParam, limit: 20, sort }),
   })
-  const rates = useQuery({
-    queryKey: ['rate-plans', 'approvals', selectedBuildingId],
-    queryFn: () => listRatePlans({ buildingId: selectedBuildingId, status: 'PENDING', page: 1, limit: 20, sort: 'createdAt' }),
+  const rates = useInfiniteQuery({
+    queryKey: ['rate-plans', 'approvals', selectedBuildingId, status], initialPageParam: 1, getNextPageParam: nextPage,
+    queryFn: ({ pageParam }) => listRatePlans({ buildingId: selectedBuildingId, status, page: pageParam, limit: 20, sort }),
   })
   const failed = rooms.error ?? rates.error
+  const roomPages = rooms.data?.pages ?? []
+  const ratePages = rates.data?.pages ?? []
+  const direction = pending ? 1 : -1
+  const compare = (a: string, b: string) => direction * a.localeCompare(b)
+  // Do not show later proposals from one list until the other list has reached the same date.
+  const cutoffs = [rooms.hasNextPage && roomPages.at(-1)?.data.at(-1)?.createdAt,
+    rates.hasNextPage && ratePages.at(-1)?.data.at(-1)?.createdAt].filter((date): date is string => !!date)
   const items: ApprovalItem[] = [
-    ...(rooms.data?.data ?? []).map(row => ({ type: 'room' as const, row })),
-    ...(rates.data?.data ?? []).map(row => ({ type: 'rate' as const, row })),
-  ].sort((a, b) => a.row.createdAt.localeCompare(b.row.createdAt))
-  const live = items.filter(item => !item.row.expired)
-  const overdue = items.filter(item => item.row.expired)
+    ...roomPages.flatMap(page => page.data.map(row => ({ type: 'room' as const, row }))),
+    ...ratePages.flatMap(page => page.data.map(row => ({ type: 'rate' as const, row }))),
+  ].filter(item => cutoffs.every(date => compare(item.row.createdAt, date) <= 0))
+    .sort((a, b) => compare(a.row.createdAt, b.row.createdAt) || a.type.localeCompare(b.type) || a.row.id - b.row.id)
+  const live = items.filter(item => !pending || !item.row.expired)
+  const overdue = pending ? items.filter(item => item.row.expired) : []
+  const hasMore = rooms.hasNextPage || rates.hasNextPage
+  const total = (roomPages[0]?.meta.total ?? 0) + (ratePages[0]?.meta.total ?? 0)
 
   // After a decision the proposal leaves PENDING: refresh the lists and the room grid that shows the price.
   function refresh() {
@@ -37,8 +56,14 @@ export function ApprovalsPage() {
   }
 
   return <>
-    <SectionHeading>{tr("Duyệt giá")}</SectionHeading>
-    <p className="pricing-hint">{tr("Đối chiếu trước khi giá mới có hiệu lực.")}</p>
+    <header className="property-section-head"><div><SectionHeading>{tr('Duyệt giá')}</SectionHeading>
+      <p className="pricing-hint">{tr('Đối chiếu trước khi giá mới có hiệu lực.')}</p></div>
+      <fieldset className="property-status-filter" aria-label={tr('Trạng thái đề xuất')}>
+        {statuses.map(value => <label key={value}><input type="radio" name="reviewStatus" value={value}
+          checked={status === value} onChange={() => setStatus(value)} />
+          <span>{tr(approvalStatusLabels[value])}{status === value && total > 0 ? ' · ' + total : ''}</span></label>)}
+      </fieldset>
+    </header>
     {failed
       ? <div className="pricing-state">
         <FormError>{failed.message}</FormError>
@@ -47,8 +72,8 @@ export function ApprovalsPage() {
       : rooms.isPending || rates.isPending
         ? <Spinner block label={tr("Đang xử lý")} />
         : <>
-          {items.length > 0 && <p className="pricing-hint">{live.length} {tr("đề xuất chờ duyệt (chỉ còn hạn)")}</p>}
-          {items.length === 0 && <p className="rooms-empty">{tr("Chưa có đề xuất nào chờ duyệt")}</p>}
+          {pending && !hasMore && items.length > 0 && <p className="pricing-hint">{live.length} {tr("đề xuất chờ duyệt (chỉ còn hạn)")}</p>}
+          {items.length === 0 && <p className="rooms-empty">{tr(pending ? 'Chưa có đề xuất nào chờ duyệt' : status === 'APPROVED' ? 'Chưa có đề xuất đã duyệt' : 'Chưa có đề xuất bị từ chối')}</p>}
           <div className="pricing-list">
             {live.map(item => <ApprovalCard key={`${item.type}-${item.row.id}`} item={item} onDone={refresh} />)}
           </div>
@@ -59,6 +84,8 @@ export function ApprovalsPage() {
               {overdue.map(item => <ApprovalCard key={`${item.type}-${item.row.id}`} item={item} onDone={refresh} />)}
             </div>
           </div>}
+          {hasMore && <RoomsButton variant="outline" disabled={rooms.isFetchingNextPage || rates.isFetchingNextPage}
+            onClick={() => { if (rooms.hasNextPage) void rooms.fetchNextPage(); if (rates.hasNextPage) void rates.fetchNextPage() }}>{tr('Xem thêm đề xuất')}</RoomsButton>}
         </>}
   </>
 }

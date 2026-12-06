@@ -20,7 +20,9 @@ import { assertAssignableManager } from './manager-assignment.js';
 import type { BuildingView } from './buildings.types.js';
 import type { BuildingsQueryDto, CreateBuildingDto, UpdateBuildingDto } from './dto/buildings.dto.js';
 
+const STAFF_BUILDING_FIELDS = { floorCount: false, plannedRoomCount: false, internalNote: false } as const;
 const BUILDING_INCLUDE = {
+  _count: { select: { rooms: true } },
   manager: { select: { id: true, fullName: true, isActive: true } },
 } satisfies PrismaTypes.BuildingInclude;
 
@@ -66,6 +68,7 @@ export class BuildingsService {
       this.prisma.building.findMany({
         where,
         include: BUILDING_INCLUDE,
+        omit: STAFF_BUILDING_FIELDS,
         orderBy,
         skip,
         take,
@@ -84,6 +87,7 @@ export class BuildingsService {
   async create(user: AuthUser, dto: CreateBuildingDto, ip?: string): Promise<BuildingView> {
     if (user.role !== 'BOSS') throw new ForbiddenException(ErrorCode.FORBIDDEN);
     const managerId = dto.managerId ?? null;
+    if (dto.isActive === false && managerId !== null) throw new ConflictException(ErrorCode.CONFLICT_STATE);
 
     let row: BuildingRecord;
     try {
@@ -92,6 +96,7 @@ export class BuildingsService {
       const building = await tx.building.create({
         data: {
           code: dto.code.toUpperCase(),
+          isActive: dto.isActive,
           name: dto.name,
           address: dto.address,
           district: dto.district,
@@ -101,8 +106,12 @@ export class BuildingsService {
           managerId,
           amenities: splitAmenities(dto.amenities).codes as Prisma.InputJsonValue,
           description: dto.description ?? null,
+          floorCount: dto.floorCount,
+          plannedRoomCount: dto.plannedRoomCount,
+          internalNote: dto.internalNote?.trim() || null,
         },
         include: BUILDING_INCLUDE,
+        omit: STAFF_BUILDING_FIELDS,
       });
       if (managerId !== null) {
         await this.audit.log(
@@ -145,6 +154,7 @@ export class BuildingsService {
       const current = await tx.building.findUnique({
         where: { id },
         include: BUILDING_INCLUDE,
+        omit: STAFF_BUILDING_FIELDS,
       });
       if (!current) {
         if (user.role === 'MANAGER') throw new ForbiddenException(ErrorCode.OUT_OF_SCOPE);
@@ -187,6 +197,9 @@ export class BuildingsService {
         data.amenities = [...codes, ...legacy] as Prisma.InputJsonValue;
       }
       if (dto.description !== undefined) data.description = dto.description;
+      if (dto.floorCount !== undefined) data.floorCount = dto.floorCount;
+      if (dto.plannedRoomCount !== undefined) data.plannedRoomCount = dto.plannedRoomCount;
+      if (dto.internalNote !== undefined) data.internalNote = dto.internalNote?.trim() || null;
       if (statusChanged) data.isActive = finalIsActive;
       if (!finalIsActive) data.managerId = null;
 
@@ -207,12 +220,14 @@ export class BuildingsService {
         updated = (await tx.building.findUnique({
           where: { id },
           include: BUILDING_INCLUDE,
+          omit: STAFF_BUILDING_FIELDS,
         }))!;
       } else {
         updated = await tx.building.update({
           where: { id },
           data,
           include: BUILDING_INCLUDE,
+          omit: STAFF_BUILDING_FIELDS,
         });
       }
       if (updated.managerId !== previousManagerId) {
@@ -307,6 +322,10 @@ export class BuildingsService {
       amenities,
       legacyAmenities,
       description: building.description,
+      floorCount: building.floorCount,
+      plannedRoomCount: building.plannedRoomCount,
+      internalNote: building.internalNote,
+      roomCount: building._count?.rooms,
       isActive: building.isActive,
       pendingViewingCount,
       createdAt: building.createdAt.toISOString(),

@@ -12,6 +12,8 @@ export const serviceUnitLabels: Record<ServiceUnit, string> = {
   VEHICLE: 'Theo xe',
 }
 
+export const serviceBillingUnits: Record<ServiceUnit, string> = { ROOM: '/ phòng / kỳ', PERSON: '/ người / kỳ', VEHICLE: '/ xe / kỳ' }
+
 // A locked manager stays on his building until Boss assigns another one (BLD-06), so the name is still shown.
 export function managerText(manager: BuildingManager | null): string {
   if (!manager) return staffText('Chưa có quản lý')

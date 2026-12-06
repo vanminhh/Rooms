@@ -49,7 +49,29 @@ export class BuildingsQueryDto extends PaginationQuery {
   sort?: (typeof SORT_VALUES)[number];
 }
 
-export class CreateBuildingDto {
+class BuildingPlanningDto {
+  @IsOptional()
+  @IsInt({ message: 'Số tầng phải là số nguyên dương' })
+  @Min(1, { message: 'Số tầng phải là số nguyên dương' })
+  @Max(2147483647)
+  floorCount?: number | null;
+
+  @IsOptional()
+  @IsInt({ message: 'Số phòng dự kiến phải là số nguyên không âm' })
+  @Min(0, { message: 'Số phòng dự kiến phải là số nguyên không âm' })
+  @Max(2147483647)
+  plannedRoomCount?: number | null;
+
+  @IsOptional()
+  @IsString({ message: 'Ghi chú nội bộ phải là chuỗi' })
+  internalNote?: string | null;
+}
+
+export class CreateBuildingDto extends BuildingPlanningDto {
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsBoolean({ message: 'Trạng thái tòa không hợp lệ' })
+  isActive?: boolean;
+
   @Transform(({ value }) => (typeof value === 'string' ? value.toUpperCase() : value))
   @IsString({ message: CODE_MESSAGE })
   @Matches(/^[A-Z0-9]{2,6}$/, { message: CODE_MESSAGE })
@@ -101,7 +123,7 @@ export class CreateBuildingDto {
   description?: string | null;
 }
 
-export class UpdateBuildingDto {
+export class UpdateBuildingDto extends BuildingPlanningDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.toUpperCase() : value))
   @ValidateIf((_object, value) => value !== undefined)
   @IsString({ message: CODE_MESSAGE })

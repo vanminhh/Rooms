@@ -9,9 +9,8 @@ export function PricesPage() {
   const { selectedBuildingId } = useBuildingSelection()
 
   return <>
-    <SectionHeading>{tr("Đơn giá")}</SectionHeading>
     {typeof selectedBuildingId === 'number'
       ? <RatePlanList key={selectedBuildingId} buildingId={selectedBuildingId} />
-      : <p className="pricing-hint">{tr("Chọn một tòa ở thanh chọn tòa để xem và đề xuất đơn giá.")}</p>}
+      : <><SectionHeading>{tr('Đơn giá dịch vụ')}</SectionHeading><p className="pricing-hint">{tr("Chọn một tòa ở thanh chọn tòa để xem và đề xuất đơn giá.")}</p></>}
   </>
 }

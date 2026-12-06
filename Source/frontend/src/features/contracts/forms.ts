@@ -28,12 +28,4 @@ export const createContractSchema = z.object({
 })
 export type CreateContractValues = z.infer<typeof createContractSchema>
 
-// Staff pickers must not silently omit services/rooms beyond the first API page.
-export async function allPages<T>(load: (page: number) => Promise<{ data: T[]; meta: { page: number; limit: number; total: number } }>): Promise<T[]> {
-  const rows: T[] = []
-  for (let page = 1; ; page++) {
-    const result = await load(page)
-    rows.push(...result.data)
-    if (page * result.meta.limit >= result.meta.total || result.data.length === 0) return rows
-  }
-}
+export { allPages } from '../../shared/api'

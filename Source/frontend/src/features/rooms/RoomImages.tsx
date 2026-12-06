@@ -29,7 +29,7 @@ export function RoomImages({ roomId }: { roomId: number }) {
   // A 200 with a payload that is not a RoomView must not crash the inspector: show an empty gallery instead.
   const images = Array.isArray(detail.data?.images) ? detail.data.images : []
   return <section aria-label={tr("Ảnh phòng")}>
-    <ImageUploader
+    <ImageUploader translate={tr}
       images={images.map(image => ({ id: image.id, url: image.url, alt: '' }))}
       maxImages={MAX_ROOM_IMAGES}
       maxBytes={ROOM_IMAGE_MAX_BYTES}

@@ -53,7 +53,7 @@ Seed tiers until Q-02 is answered: 0–50: 3.000 đ · 51–100: 3.500 đ · 101
 | GET/POST | `/rate-plans?buildingId&kind&status` | staff |
 | POST | `/rate-plans/:id/approve` · `/reject` | **Boss** |
 
-Boss's "Duyệt giá" page lists all PENDING room prices and rate plans with old → new and % change (PRC-12); expired ones are shown separately and can only be rejected (PRC-07).
+Boss's "Duyệt giá" page lists all PENDING room prices and rate plans with old → new and % change (PRC-12); expired ones are shown separately and can only be rejected (PRC-07). The same workspace includes read-only approved and rejected histories for the selected scope. All three lists can load more results. Proposer names and applicable billing units are returned on the staff lists.
 
 ## Acceptance
 

@@ -25,18 +25,29 @@ export interface BuildingView {
   legacyAmenities: string[] // old free text, kept until staff clear it
   description: string | null
   isActive: boolean
+  floorCount: number | null
+  plannedRoomCount: number | null
+  internalNote: string | null
+  roomCount: number
   pendingViewingCount: number
   createdAt: string
   updatedAt: string
 }
 
-export interface CreateBuildingInput {
+export interface BuildingPlanningInput {
+  floorCount?: number | null
+  plannedRoomCount?: number | null
+  internalNote?: string | null
+}
+
+export interface CreateBuildingInput extends BuildingPlanningInput {
   code: string
   name: string
   address: string
   district: string
   ward: string
   waterMode: WaterMode
+  isActive?: boolean
   dueDays?: number
   managerId?: number | null
   amenities?: string[]
@@ -46,7 +57,7 @@ export interface CreateBuildingInput {
 export type UpdateBuildingInput = Partial<CreateBuildingInput> & { isActive?: boolean }
 
 // BLD-02: a manager may edit only these two fields of his own buildings.
-export interface BuildingNotesInput {
+export interface BuildingNotesInput extends BuildingPlanningInput {
   amenities?: string[]
   legacyAmenities?: [] // the only accepted value: "Xóa tiện ích cũ"
   description?: string | null
@@ -82,6 +93,9 @@ function buildingBody(input: UpdateBuildingInput) {
     amenities: input.amenities,
     description: input.description,
     isActive: input.isActive,
+    floorCount: input.floorCount,
+    plannedRoomCount: input.plannedRoomCount,
+    internalNote: input.internalNote,
   }
 }
 
@@ -106,7 +120,8 @@ export function updateBuilding(id: number, input: UpdateBuildingInput) {
 export function updateBuildingNotes(id: number, input: BuildingNotesInput) {
   return apiRequest<BuildingView>(`/buildings/${id}`, {
     method: 'PATCH',
-    body: { amenities: input.amenities, legacyAmenities: input.legacyAmenities, description: input.description },
+    body: { amenities: input.amenities, legacyAmenities: input.legacyAmenities, description: input.description,
+      floorCount: input.floorCount, plannedRoomCount: input.plannedRoomCount, internalNote: input.internalNote },
   })
 }
 

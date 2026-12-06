@@ -19,6 +19,7 @@ export const roomFormSchema = z.object({
   // Comma-separated text in the form; RoomForm turns it into a list before the API call.
   furniture: z.string(),
   description: z.string(),
+  internalNote: z.string().optional(),
   // ROOM-10: '' = chưa nhập (sent as null); 'true' / 'false' = Có / Không. roomType '' or one of the 4 codes.
   roomType: z.string(),
   hasBalcony: z.enum(['', 'true', 'false']),

@@ -9,7 +9,11 @@ import { txTimeoutMs } from './tx-timeout.js';
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
   constructor() {
-    super({ transactionOptions: { maxWait: 10_000, timeout: txTimeoutMs() } });
+    super({
+      transactionOptions: { maxWait: 10_000, timeout: txTimeoutMs() },
+      // Only staff property projections opt in, including when another feature loads an entire relation.
+      omit: { building: { floorCount: true, plannedRoomCount: true, internalNote: true }, room: { internalNote: true } },
+    });
   }
 
   async onModuleDestroy(): Promise<void> {

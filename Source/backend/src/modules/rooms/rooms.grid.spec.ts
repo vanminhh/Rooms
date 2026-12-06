@@ -34,6 +34,16 @@ const boss = { id: 1, role: 'BOSS', mustChangePassword: false, buildingIds: null
 const manager = { id: 2, role: 'MANAGER', mustChangePassword: false, buildingIds: [10, 12] } as any;
 
 describe('BE-P2-20 · rooms floor grid', () => {
+  it('ROOM-01/07: the grid returns one ordered cover and equipment without internal notes', async () => {
+    const h = harness([room({ images: [{ url: '/cover.jpg' }], furniture: ['Bed'], hasBalcony: false, hasWindow: null, internalNote: 'private' })]);
+    const page = await h.service.list(manager, { buildingId: 10 });
+    expect(page.data[0]).toMatchObject({ preview: { imageUrl: '/cover.jpg', furniture: ['Bed'], hasBalcony: false, hasWindow: null } });
+    expect(page.data[0]).not.toHaveProperty('internalNote');
+    expect(h.prisma.room.findMany).toHaveBeenCalledWith(expect.objectContaining({ include: expect.objectContaining({
+      images: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], take: 1, select: { url: true } },
+    }) }));
+  });
+
   it('CON-02 / SCOPE-02: contract options identify the building and eligible room among duplicate room codes', async () => {
     const first = { code: 'A', name: 'Tòa A', isActive: true };
     const second = { code: 'B', name: 'Tòa B', isActive: true };

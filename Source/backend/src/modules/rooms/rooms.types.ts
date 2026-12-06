@@ -18,6 +18,7 @@ export interface RoomView {
   maxOccupants: number;
   furniture: string[];
   description: string | null;
+  internalNote: string | null;
   roomType: 'STUDIO' | 'LOFT' | 'ONE_BEDROOM' | 'TWO_BEDROOM' | null; // ROOM-10: null = chưa nhập
   hasBalcony: boolean | null;
   hasWindow: boolean | null;
@@ -29,9 +30,10 @@ export interface RoomView {
   pendingViewingCount?: number;
 }
 
-export interface RoomGridItem extends Omit<RoomView, 'furniture' | 'description' | 'images' | 'roomType' | 'hasBalcony' | 'hasWindow' | 'petsAllowed'> {
+export interface RoomGridItem extends Omit<RoomView, 'furniture' | 'description' | 'internalNote' | 'images' | 'roomType' | 'hasBalcony' | 'hasWindow' | 'petsAllowed'> {
   pendingProposal: null | { id: number; price: number; effectiveFrom: string; expired: boolean };
   imageCount: number;
+  preview: { imageUrl: string | null; hasBalcony: boolean | null; hasWindow: boolean | null; furniture: string[] };
   // Current HOLD/ACTIVE contract's signer and people not yet moved out; null when the room has none.
   occupancy: null | { contractId: number; contractStatus: 'HOLD' | 'ACTIVE'; signerName: string | null; signerPhone: string | null; occupantCount: number };
 }

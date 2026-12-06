@@ -19,11 +19,14 @@ export const buildingFormSchema = z.object({
   dueDays: z.number({ error: DUE_DAYS_MESSAGE }).int(DUE_DAYS_MESSAGE).min(1, DUE_DAYS_MESSAGE).max(31, DUE_DAYS_MESSAGE),
   managerId: z.number().int().min(1).nullable(),
   amenities: z.array(z.string()),
+  floorCount: z.number({ error: 'Số tầng phải là số nguyên dương' }).int().min(1, 'Số tầng phải là số nguyên dương').max(2147483647).nullable().optional(),
+  plannedRoomCount: z.number({ error: 'Số phòng dự kiến phải là số nguyên không âm' }).int().min(0, 'Số phòng dự kiến phải là số nguyên không âm').max(2147483647).nullable().optional(),
+  internalNote: z.string().optional(),
   description: z.string().nullable(),
 })
 
-// The manager's edit form (BLD-02) covers only these two fields.
-export const buildingNotesFormSchema = buildingFormSchema.pick({ amenities: true, description: true })
+// BLD-02: assigned managers can also maintain planning details and a private note.
+export const buildingNotesFormSchema = buildingFormSchema.pick({ amenities: true, description: true, floorCount: true, plannedRoomCount: true, internalNote: true })
 
 export type BuildingFormValues = z.infer<typeof buildingFormSchema>
 export type BuildingNotesFormValues = z.infer<typeof buildingNotesFormSchema>

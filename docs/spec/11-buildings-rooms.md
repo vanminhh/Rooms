@@ -5,7 +5,7 @@ Modules: `buildings`, `rooms`. Tables: `buildings`, `rooms`, `room_images`, `ser
 ## Buildings
 
 - **BLD-01** Only Boss creates buildings and sets `code`, `name`, `address`, `district`, `ward`, `water_mode`, `due_days`, `manager_id`.
-- **BLD-02** A manager MAY edit `amenities` and `description` of their own buildings only.
+- **BLD-02** An assigned manager may edit the amenities, public description and staff planning details of their own buildings. Boss may also set these details at creation. Floor count (positive integer), planned room count (nonnegative integer) and internal note are optional. A missing PATCH field preserves its value and null clears it. Planned counts do not create or limit room records. Staff see actual room counts separately.
 - **BLD-03** Assigning a manager: target must be an active MANAGER with fewer than 2 buildings (`MANAGER_MAX_2_BUILDINGS`). `manager_id = null` is allowed. The Boss may also start an assignment from a manager's account detail (ACC-13); it is the same `PATCH /buildings/:id`, with the same rules and audit.
 - **BLD-04** Public contact of a building = its active manager's `contact_phone`/`zalo_url`/`facebook_url`; if none, Boss's (`settings.default_contact`). "None" also covers: no manager, an inactive manager (AUTH-08), and an active manager without `contact_phone` (owner 01/11/2026). The manager's login phone is never shown. Computed at read time, never copied.
 - **BLD-05** A building is public iff it is active and has at least one public room (ROOM-05). Because ROOM-05 requires the building's ELECTRIC and WATER rates, a new building is not public until both are approved and in effect.
@@ -14,6 +14,8 @@ Modules: `buildings`, `rooms`. Tables: `buildings`, `rooms`, `room_images`, `ser
 - **BLD-07** Staff lists hide locked buildings and locked rooms by default; `?includeInactive=true` shows them: "Hiện tòa đã khóa" (Boss; managers never see locked buildings, SCOPE-02) and "Hiện phòng đã khóa" (staff in scope).
 
 ## Rooms
+
+- **ROOM-01 / PUB-04** Boss and assigned managers may store a separate internal note for each room. Internal notes and building planning details are staff-only and never enter the public description or tenant-facing projections.
 
 - **ROOM-01** Managers and Boss create/edit rooms in scope: `code` (unique in building), `floor`, `area_m2`, `max_occupants`, `furniture`, `description`, images. Reducing `max_occupants` below the active occupant count defined by DB-B6/CON-13 is refused in the same transaction with 409 `CONFLICT_STATE` (owner 04/11/2026).
 - **ROOM-02** `rooms.price` is never written by the room form. A new room has `price = null` until a room price proposal is approved ([12-pricing.md](12-pricing.md)).

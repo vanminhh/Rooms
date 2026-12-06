@@ -15,15 +15,18 @@ import '../../features/buildings/buildings.css'
 
 function BuildingEditor({ building, isBoss }: { building: BuildingView; isBoss: boolean }) {
   const tr = useStaffText()
+  const { refreshMe } = useAuth()
+  const [scopeError, setScopeError] = useState('')
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
   return <>
     <RoomsButton variant="outline" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-      {isBoss ? tr('Sửa thông tin tòa') : tr('Sửa tiện ích và mô tả')}
+      {tr('Sửa thông tin tòa')}
     </RoomsButton>
-    {open && <EditDialog title={`${tr("Sửa tòa ")}${building.code} · ${building.name}`} onClose={close}>
+    {scopeError && <FormError>{scopeError}</FormError>}
+    {open && <EditDialog closeLabel={tr("Đóng biểu mẫu")} title={`${tr("Sửa tòa ")}${building.code} · ${building.name}`} onClose={close}>
       {isBoss
-        ? <BuildingForm key={building.updatedAt} building={building} onSaved={close} onCancel={close} />
+        ? <BuildingForm key={building.updatedAt} building={building} onSaved={() => { close(); setScopeError(''); void refreshMe().catch((error: Error) => setScopeError(error.message)) }} onCancel={close} />
         : <BuildingNotesForm building={building} onSaved={close} onCancel={close} />}
     </EditDialog>}
   </>
@@ -77,6 +80,9 @@ export function BuildingDetailPage() {
       <div><dt>{tr("Lịch hẹn chưa xử lý")}</dt><dd>{building.pendingViewingCount}</dd></div>
       <div><dt>{tr("Tiện ích")}</dt><dd>{building.amenities.length > 0 ? building.amenities.map(code => labelOf(code, catalog.data?.amenities)).join(', ') : tr('Chưa có')}</dd></div>
       {building.legacyAmenities.length > 0 && <div><dt>{tr("Tiện ích cũ (chưa chọn lại)")}</dt><dd>{building.legacyAmenities.join(', ')}</dd></div>}
+      <div><dt>{tr('Số tầng')}</dt><dd>{building.floorCount ?? tr('Chưa nhập')}</dd></div>
+      <div><dt>{tr('Số phòng dự kiến')}</dt><dd>{building.plannedRoomCount ?? tr('Chưa nhập')}</dd></div>
+      <div><dt>{tr('Ghi chú nội bộ')}</dt><dd className="property-note">{building.internalNote || tr('Chưa nhập')}</dd></div>
       <div><dt>{tr("Mô tả")}</dt><dd>{building.description ?? tr('Chưa có mô tả')}</dd></div>
     </dl>
 

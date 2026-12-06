@@ -104,7 +104,7 @@ export function RatePlanForm({ buildingId, kind, serviceId, services, prefillTie
   // Array-level zod issues (path ['tiers']) land in errors.tiers.root once tiers.N.* is registered (@hookform/resolvers toNestErrors).
   const planError = errors.serviceId?.message ?? errors.tiers?.root?.message ?? errors.tiers?.message
 
-  return <form noValidate className="pricing-form" onSubmit={handleSubmit(onSubmit)}>
+  return <form noValidate aria-busy={propose.isPending} className="pricing-form" onSubmit={handleSubmit(onSubmit)}>
     <p className="pricing-form-title">{tr("Đề xuất đơn giá")}{serviceName ? ` · ${serviceName}` : ''}</p>
     <TextField label={tr("Áp dụng từ ngày")} type="date" min={todayHanoi()} error={errors.effectiveFrom?.message} {...register('effectiveFrom')} />
     {isTiered
@@ -122,7 +122,7 @@ export function RatePlanForm({ buildingId, kind, serviceId, services, prefillTie
     <TextField label={tr("Lý do (tuỳ chọn)")} autoComplete="off" {...register('reason')} />
     <FormError>{formError}</FormError>
     <div className="rooms-dialog-actions">
-      <RoomsButton variant="outline" onClick={onCancel}>{tr("Đóng")}</RoomsButton>
+      <RoomsButton variant="outline" disabled={propose.isPending} onClick={onCancel}>{tr("Đóng")}</RoomsButton>
       <RoomsButton type="submit" disabled={propose.isPending}>{tr("Gửi đề xuất")}{propose.isPending && <Spinner label={tr("Đang xử lý")} />}</RoomsButton>
     </div>
   </form>

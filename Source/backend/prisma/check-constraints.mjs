@@ -296,6 +296,14 @@ cases.push(
   ['CHAT-57', 'A chat notification is stored', `INSERT INTO notifications (user_id, kind, title, link) VALUES (4,'CHAT_MESSAGE','Tin nhắn mới','/thue?chat=900')`, 'ok'],
 );
 
+cases.push(
+  ['BLD-02', 'Legacy building planning fields default to null', `DO $$ BEGIN IF EXISTS (SELECT 1 FROM buildings WHERE floor_count IS NOT NULL OR planned_room_count IS NOT NULL OR internal_note IS NOT NULL) THEN RAISE EXCEPTION 'unexpected planning values'; END IF; END $$`, 'ok'],
+  ['BLD-02', 'One floor and zero planned rooms are valid', `UPDATE buildings SET floor_count=1, planned_room_count=0, internal_note='staff' WHERE id=1`, 'ok'],
+  ['BLD-02', 'Floor count must be positive', `UPDATE buildings SET floor_count=0 WHERE id=1`, 'buildings_floor_count_positive'],
+  ['BLD-02', 'Planned room count cannot be negative', `UPDATE buildings SET planned_room_count=-1 WHERE id=1`, 'buildings_planned_rooms_nonnegative'],
+  ['ROOM-01', 'A room note can be set and cleared independently', `UPDATE rooms SET internal_note='staff room' WHERE id=1; UPDATE rooms SET internal_note=NULL WHERE id=1`, 'ok'],
+);
+
 let failed = 0;
 const rows = [];
 for (const [group, name, sql, expect] of cases) {

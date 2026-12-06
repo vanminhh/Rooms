@@ -99,8 +99,14 @@ describe('BE-P2-GET-ROOM · RoomsService.get', () => {
     }
     expect(roomFindUnique).toHaveBeenCalledWith({
       where: { id: 101 },
+      omit: { internalNote: false },
       include: { images: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }, contracts: { select: { status: true } } },
     });
+  });
+
+  it('ROOM-01: staff room detail keeps the internal note separate from its description', async () => {
+    const { service } = makeHarness(makeRoom({ internalNote: 'Staff only', description: 'Studio' }), []);
+    expect(await service.get(boss, 101)).toMatchObject({ internalNote: 'Staff only', description: 'Studio' });
   });
 
   it('ROOM-07: a room with no images returns images: []', async () => {

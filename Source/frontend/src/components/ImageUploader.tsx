@@ -4,6 +4,7 @@ import { RoomsButton } from './Button'
 import { FormError, Spinner } from './FormFields'
 
 export type ImageUploaderProps = {
+  translate?(source: string): string
   images: { id: number; url: string; alt: string }[]
   maxImages: number
   maxBytes: number
@@ -14,7 +15,7 @@ export type ImageUploaderProps = {
 }
 
 // Size and type are checked here, before onUpload, so a rejected file never starts an upload.
-export function ImageUploader({ images, maxImages, maxBytes, accept, onUpload, onDelete, onReorder }: ImageUploaderProps) {
+export function ImageUploader({ images, maxImages, maxBytes, accept, onUpload, onDelete, onReorder, translate = text => text }: ImageUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -27,7 +28,7 @@ export function ImageUploader({ images, maxImages, maxBytes, accept, onUpload, o
     try {
       await action()
     } catch (caught) {
-      setError(caught instanceof Error && caught.message ? caught.message : 'Thao tác chưa thành công, thử lại sau.')
+      setError(caught instanceof Error && caught.message ? caught.message : translate('Thao tác chưa thành công, thử lại sau.'))
     } finally {
       setBusy(false)
     }
@@ -38,11 +39,11 @@ export function ImageUploader({ images, maxImages, maxBytes, accept, onUpload, o
     event.target.value = ''
     if (!file || !canAdd) return
     if (!accept.split(',').map(type => type.trim()).includes(file.type)) {
-      setError('Ảnh không đúng định dạng cho phép.')
+      setError(translate('Ảnh không đúng định dạng cho phép.'))
       return
     }
     if (file.size > maxBytes) {
-      setError(`Ảnh vượt quá ${limitMb} MB, hãy chọn ảnh nhỏ hơn.`)
+      setError(translate('Ảnh vượt quá {size} MB, hãy chọn ảnh nhỏ hơn.').replace('{size}', String(limitMb)))
       return
     }
     void run(() => onUpload(file))
@@ -60,24 +61,24 @@ export function ImageUploader({ images, maxImages, maxBytes, accept, onUpload, o
 
   return <div className="rooms-uploader">
     <div className="rooms-uploader-head">
-      <p className="rooms-uploader-hint">{images.length}/{maxImages} ảnh · mỗi ảnh tối đa {limitMb} MB</p>
-      <RoomsButton variant="outline" disabled={!canAdd || busy} onClick={() => inputRef.current?.click()}>Thêm ảnh</RoomsButton>
+      <p className="rooms-uploader-hint">{images.length}/{maxImages} {translate('ảnh · mỗi ảnh tối đa {size} MB').replace('{size}', String(limitMb))}</p>
+      <RoomsButton variant="outline" disabled={!canAdd || busy} onClick={() => inputRef.current?.click()}>{translate('Thêm ảnh')}</RoomsButton>
     </div>
-    <input ref={inputRef} type="file" accept={accept} className="rooms-visually-hidden" tabIndex={-1} aria-label="Chọn ảnh tải lên" disabled={!canAdd || busy} onChange={pick} />
-    {!canAdd && <p className="rooms-uploader-hint">Đã đủ {maxImages} ảnh. Xóa bớt ảnh để thêm ảnh mới.</p>}
-    {busy && <Spinner label="Đang xử lý ảnh" />}
+    <input ref={inputRef} type="file" accept={accept} className="rooms-visually-hidden" tabIndex={-1} aria-label={translate('Chọn ảnh tải lên')} disabled={!canAdd || busy} onChange={pick} />
+    {!canAdd && <p className="rooms-uploader-hint">{translate('Đã đủ {count} ảnh. Xóa bớt ảnh để thêm ảnh mới.').replace('{count}', String(maxImages))}</p>}
+    {busy && <Spinner label={translate('Đang xử lý ảnh')} />}
     <FormError>{error}</FormError>
     {images.length === 0
-      ? <p className="rooms-empty">Chưa có ảnh. Bấm “Thêm ảnh” để tải ảnh lên.</p>
+      ? <p className="rooms-empty">{translate('Chưa có ảnh. Bấm “Thêm ảnh” để tải ảnh lên.')}</p>
       : <ol className="rooms-uploader-list">
         {images.map((image, index) => <li key={image.id} className="rooms-uploader-item">
-          <img src={image.url} alt={image.alt || `Ảnh ${index + 1}`} />
+          <img src={image.url} alt={image.alt || translate('Ảnh {n}').replace('{n}', String(index + 1))} />
           <div className="rooms-uploader-actions">
             {onReorder && <>
-              <RoomsButton variant="sand" aria-label={`Chuyển ảnh ${index + 1} lên trước`} disabled={busy || index === 0} onClick={() => move(index, -1)}>Lên</RoomsButton>
-              <RoomsButton variant="sand" aria-label={`Chuyển ảnh ${index + 1} xuống sau`} disabled={busy || index === images.length - 1} onClick={() => move(index, 1)}>Xuống</RoomsButton>
+              <RoomsButton variant="sand" aria-label={translate('Chuyển ảnh {n} lên trước').replace('{n}', String(index + 1))} disabled={busy || index === 0} onClick={() => move(index, -1)}>{translate('Lên')}</RoomsButton>
+              <RoomsButton variant="sand" aria-label={translate('Chuyển ảnh {n} xuống sau').replace('{n}', String(index + 1))} disabled={busy || index === images.length - 1} onClick={() => move(index, 1)}>{translate('Xuống')}</RoomsButton>
             </>}
-            <RoomsButton variant="outline" aria-label={`Xóa ảnh ${index + 1}`} disabled={busy} onClick={() => void run(() => onDelete(image.id))}>Xóa</RoomsButton>
+            <RoomsButton variant="outline" aria-label={translate('Xóa ảnh {n}').replace('{n}', String(index + 1))} disabled={busy} onClick={() => void run(() => onDelete(image.id))}>{translate('Xóa')}</RoomsButton>
           </div>
         </li>)}
       </ol>}

@@ -1,4 +1,4 @@
-import type { ApprovalStatus, RateKind } from '@prisma/client';
+import type { ApprovalStatus, RateKind, ServiceUnit } from '@prisma/client';
 
 // PRC-12 comparison. Water/service/room use PriceChange; electric uses TierComparison.
 // label is "Giá mới" when there is no old value (then no %); changePercent is null for old 0 (Q-P5-2 A).
@@ -35,6 +35,7 @@ export interface RoomPriceView {
   status: ApprovalStatus;
   reason: string | null;
   proposedById: number;
+  proposedByName?: string;
   reviewedById: number | null;
   reviewedAt: string | null;
   reviewNote: string | null;
@@ -60,6 +61,7 @@ export interface RatePlanView {
   status: ApprovalStatus;
   reason: string | null;
   proposedById: number;
+  proposedByName?: string;
   reviewedById: number | null;
   reviewedAt: string | null;
   reviewNote: string | null;
@@ -68,5 +70,6 @@ export interface RatePlanView {
   tiers: RateTierView[];
   comparison: RatePlanComparison | null; // null when the plan has no tiers to compare
   buildingName: string; // buildings.name (Q-FE8B-2)
+  serviceUnit?: ServiceUnit;
   serviceName: string | null; // Q-FE8B-7: services.name when kind = SERVICE, null for ELECTRIC/WATER
 }

@@ -14,7 +14,7 @@ import { roomFormSchema } from './schemas'
 import type { RoomFormValues } from './schemas'
 import './staff-rooms.css'
 
-const roomFields = ['code', 'floor', 'areaM2', 'maxOccupants'] as const
+const roomFields = ['code', 'floor', 'areaM2', 'maxOccupants', 'internalNote'] as const
 
 // "ghế, bàn" becomes ["ghế", "bàn"]; the API takes lists for furniture.
 function toList(text: string): string[] {
@@ -32,11 +32,12 @@ export function RoomForm({ buildingId, room, onSaved, onCancel }: { buildingId: 
   const [formError, setFormError] = useState('')
   const { lang } = useI18n()
   const catalog = useQuery({ queryKey: publicQueryKeys.filters, queryFn: getPublicFilters })
-  const { register, handleSubmit, setError, formState: { errors } } = useForm<RoomFormValues>({
+  const { register, handleSubmit, setError, formState: { errors, dirtyFields } } = useForm<RoomFormValues>({
     resolver: zodResolver(roomFormSchema),
     defaultValues: room
       ? {
         code: room.code,
+        internalNote: room.internalNote ?? '',
         floor: room.floor,
         areaM2: room.areaM2,
         maxOccupants: room.maxOccupants,
@@ -48,7 +49,7 @@ export function RoomForm({ buildingId, room, onSaved, onCancel }: { buildingId: 
         petsAllowed: triState(room.petsAllowed),
       }
       // shortcut: 2 is the BE default when maxOccupants is omitted (rooms.service create).
-      : { maxOccupants: 2, furniture: '', description: '', roomType: '', hasBalcony: '', hasWindow: '', petsAllowed: '' },
+      : { internalNote: '', maxOccupants: 2, furniture: '', description: '', roomType: '', hasBalcony: '', hasWindow: '', petsAllowed: '' },
   })
 
   const save = useMutation({
@@ -59,6 +60,7 @@ export function RoomForm({ buildingId, room, onSaved, onCancel }: { buildingId: 
         areaM2: values.areaM2,
         maxOccupants: values.maxOccupants,
         furniture: toList(values.furniture),
+        internalNote: dirtyFields.internalNote ? values.internalNote?.trim() || null : undefined,
         description: values.description.trim() || null,
         roomType: (values.roomType || null) as RoomType | null,
         hasBalcony: fromTriState(values.hasBalcony),
@@ -69,7 +71,11 @@ export function RoomForm({ buildingId, room, onSaved, onCancel }: { buildingId: 
     },
     onSuccess: saved => onSaved?.(saved),
     // After success or a 409 (capacity, locked building, duplicate code) the list refetches what the server kept.
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['rooms'] }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['rooms'] })
+      void queryClient.invalidateQueries({ queryKey: ['buildings'] })
+      void queryClient.invalidateQueries({ queryKey: ['reports', 'occupancy'] })
+    },
   })
 
   async function onSubmit(values: RoomFormValues) {
@@ -98,6 +104,7 @@ export function RoomForm({ buildingId, room, onSaved, onCancel }: { buildingId: 
         <option value="false">{tr("Không")}</option>
       </SelectField>)}
     <TextAreaField label={tr("Mô tả")} rows={4} {...register('description')} />
+    <TextAreaField label={tr('Ghi chú nội bộ')} rows={3} error={errors.internalNote?.message} {...register('internalNote')} />
     <FormError>{formError}</FormError>
     <div className="staff-room-form-actions">
       <RoomsButton type="submit" disabled={save.isPending}>{tr("Lưu")}{save.isPending && <Spinner label={tr("Đang lưu")} />}</RoomsButton>

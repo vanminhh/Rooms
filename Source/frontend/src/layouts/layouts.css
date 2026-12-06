@@ -1,3 +1,5 @@
+@import '../features/buildings/property-workspace.css';
+
 /* Frame shared by the three layouts; colors come from the kit tokens inside .rooms-theme. */
 
 /* Session check before a protected layout renders (RequireAuth): fill the screen with sand, not white. */

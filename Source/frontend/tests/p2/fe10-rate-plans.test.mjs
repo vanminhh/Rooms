@@ -57,6 +57,8 @@ class FakeElement extends FakeNode {
   get children() { return this.childNodes.filter(n => n.nodeType === 1) }
   get name() { return this._name ?? '' }
   set name(v) { this._name = v == null ? '' : String(v) }
+  showModal() { this.setAttribute('open', '') }
+  close() { this.removeAttribute('open') }
   setAttribute(k, v) { this.attributes[k] = String(v); if (k === 'name') this._name = String(v) }
   getAttribute(k) { return k in this.attributes ? this.attributes[k] : null }
   hasAttribute(k) { return k in this.attributes }
@@ -198,6 +200,13 @@ function submitForm(container, scope) {
   dispatch(container, form, 'submit')
 }
 
+async function openRateForm(container, section) {
+  click(container, buttonByText(section, 'Sửa'))
+  const deadline = Date.now() + 3000
+  while (!byName(section, 'tiers.0.unitPrice') && Date.now() < deadline) await wait(10)
+  assert.ok(byName(section, 'tiers.0.unitPrice'), 'rate form loads the current plan before editing')
+}
+
 async function mount(element) {
   const container = fakeDocument.createElement('div')
   fakeDocument.body.appendChild(container)
@@ -289,16 +298,16 @@ test.beforeEach(() => { /* no shared mutable state between tests besides fetch, 
 // RATE-01 — proposing an electric plan with 3 tiers (0–50 / 51–100 / 101+)
 // ======================================================================================
 
-test('RATE-01: proposing electric with 3 tiers POSTs /rate-plans with buildingId/kind/effectiveFrom/reason/tiers and no serviceId', async () => {
+test('RATE-01: proposing electric with 3 tiers POSTs /rate-plans with buildingId/kind/effectiveFrom/reason/tiers and no serviceId', async t => {
   const calls = fakeFetchRatePlans({})
   const app = await mount(withAuthedQuery(React.createElement(RatePlanList, { buildingId: 5 })))
   const electric = sectionByLabel(app.container, 'Điện')
-  click(app.container, buttonByText(electric, 'Đề xuất đơn giá'))
-  await wait(30)
+  await openRateForm(app.container, electric)
+  await t.waitFor(() => assert.ok(buttonByText(electric, 'Thêm bậc')))
   click(app.container, buttonByText(electric, 'Thêm bậc'))
-  await wait(20)
+  await t.waitFor(() => assert.ok(byName(app.container, 'tiers.1.unitPrice')))
   click(app.container, buttonByText(electric, 'Thêm bậc'))
-  await wait(20)
+  await t.waitFor(() => assert.ok(byName(app.container, 'tiers.2.unitPrice')))
   fill(app.container, byName(app.container, 'tiers.0.upTo'), '50')
   fill(app.container, byName(app.container, 'tiers.0.unitPrice'), '2000')
   fill(app.container, byName(app.container, 'tiers.1.upTo'), '100')
@@ -326,8 +335,7 @@ test('RATE-01: proposing for a service sends the matching serviceId', async () =
   await wait(30)
   const section = sectionByLabel(app.container, 'Dịch vụ · Vệ sinh')
   assert.ok(section, 'the service section must render')
-  click(app.container, buttonByText(section, 'Đề xuất đơn giá'))
-  await wait(30)
+  await openRateForm(app.container, section)
   fill(app.container, byName(app.container, 'tiers.0.unitPrice'), '15000')
   fill(app.container, byName(app.container, 'effectiveFrom'), todayHanoi())
   submitForm(app.container, section)
@@ -348,8 +356,7 @@ test('RATE-02: "Thêm bậc" then "Xóa bậc" keep tierNo sequential 1..n, and 
   fakeFetchRatePlans({})
   const app = await mount(withAuthedQuery(React.createElement(RatePlanList, { buildingId: 5 })))
   const electric = sectionByLabel(app.container, 'Điện')
-  click(app.container, buttonByText(electric, 'Đề xuất đơn giá'))
-  await wait(30)
+  await openRateForm(app.container, electric)
   click(app.container, buttonByText(electric, 'Thêm bậc'))
   await wait(20)
   click(app.container, buttonByText(electric, 'Thêm bậc'))
@@ -371,8 +378,7 @@ test('RATE-02: a non-increasing upTo between tiers (bậc 2 <= bậc 1) is block
   const calls = fakeFetchRatePlans({})
   const app = await mount(withAuthedQuery(React.createElement(RatePlanList, { buildingId: 5 })))
   const electric = sectionByLabel(app.container, 'Điện')
-  click(app.container, buttonByText(electric, 'Đề xuất đơn giá'))
-  await wait(30)
+  await openRateForm(app.container, electric)
   click(app.container, buttonByText(electric, 'Thêm bậc'))
   await wait(20)
   click(app.container, buttonByText(electric, 'Thêm bậc'))
@@ -397,8 +403,7 @@ test('RATE-02: water and service forms have exactly 1 tier, no "Thêm bậc" but
   await wait(30)
 
   const water = sectionByLabel(app.container, 'Nước')
-  click(app.container, buttonByText(water, 'Đề xuất đơn giá'))
-  await wait(30)
+  await openRateForm(app.container, water)
   assert.equal(buttonByText(water, 'Thêm bậc'), undefined, 'water must not offer "Thêm bậc"')
   fill(app.container, byName(app.container, 'tiers.0.unitPrice'), '18000')
   fill(app.container, byName(app.container, 'effectiveFrom'), todayHanoi())
@@ -409,8 +414,7 @@ test('RATE-02: water and service forms have exactly 1 tier, no "Thêm bậc" but
   assert.equal(JSON.parse(post.body).kind, 'WATER')
 
   const service = sectionByLabel(app.container, 'Dịch vụ · Vệ sinh')
-  click(app.container, buttonByText(service, 'Đề xuất đơn giá'))
-  await wait(30)
+  await openRateForm(app.container, service)
   assert.equal(buttonByText(service, 'Thêm bậc'), undefined, 'a service must not offer "Thêm bậc"')
   await app.stop()
 })
@@ -420,8 +424,7 @@ test('RATE-02: unitPrice 0 (the boundary) is accepted; -1 is blocked client-side
     const calls = fakeFetchRatePlans({})
     const app = await mount(withAuthedQuery(React.createElement(RatePlanList, { buildingId: 5 })))
     const water = sectionByLabel(app.container, 'Nước')
-    click(app.container, buttonByText(water, 'Đề xuất đơn giá'))
-    await wait(30)
+    await openRateForm(app.container, water)
     fill(app.container, byName(app.container, 'tiers.0.unitPrice'), String(price))
     fill(app.container, byName(app.container, 'effectiveFrom'), todayHanoi())
     submitForm(app.container, water)
@@ -435,8 +438,7 @@ test('RATE-02: an empty unitPrice shows "Bậc giá không hợp lệ" and never
   const calls = fakeFetchRatePlans({})
   const app = await mount(withAuthedQuery(React.createElement(RatePlanList, { buildingId: 5 })))
   const water = sectionByLabel(app.container, 'Nước')
-  click(app.container, buttonByText(water, 'Đề xuất đơn giá'))
-  await wait(30)
+  await openRateForm(app.container, water)
   fill(app.container, byName(app.container, 'effectiveFrom'), todayHanoi())
   // unitPrice left untouched (empty / NaN default) on purpose.
   submitForm(app.container, water)
@@ -459,7 +461,7 @@ test('SVC-04: a locked service (isActive:false) still shows its section and pric
   const section = sectionByLabel(app.container, 'Dịch vụ · Giặt ủi')
   assert.ok(section, 'the locked service\'s section must still render')
   assert.ok(section.textContent.includes('Đang áp dụng'), 'its price history must still render')
-  assert.equal(buttonByText(section, 'Đề xuất đơn giá'), undefined, 'a locked service must have no "Đề xuất đơn giá" button')
+  assert.equal(buttonByText(section, 'Sửa'), undefined, 'a locked service must have no "Đề xuất đơn giá" button')
   await app.stop()
 })
 
@@ -476,8 +478,7 @@ test('FE8B-15: with a 3-tier "đang áp dụng" electric plan, the form opens pr
   const app = await mount(withAuthedQuery(React.createElement(RatePlanList, { buildingId: 5 })))
   await wait(30)
   const electric = sectionByLabel(app.container, 'Điện')
-  click(app.container, buttonByText(electric, 'Đề xuất đơn giá'))
-  await wait(30)
+  await openRateForm(app.container, electric)
   assert.equal(byName(electric, 'tiers.0.upTo').value, '50')
   assert.equal(byName(electric, 'tiers.0.unitPrice').value, '1678')
   assert.equal(byName(electric, 'tiers.1.upTo').value, '100')
@@ -501,8 +502,7 @@ test('FE8B-15: with no "đang áp dụng" plan, the form opens empty — 1 tier,
   const app = await mount(withAuthedQuery(React.createElement(RatePlanList, { buildingId: 5 })))
   await wait(30)
   const electric = sectionByLabel(app.container, 'Điện')
-  click(app.container, buttonByText(electric, 'Đề xuất đơn giá'))
-  await wait(30)
+  await openRateForm(app.container, electric)
   assert.ok(electric.textContent.includes('Bậc cuối không giới hạn'), 'a fresh form has exactly one, open-ended tier')
   const price = byName(electric, 'tiers.0.unitPrice')
   assert.notEqual(price.value, '9999', 'must never prefill from a REJECTED plan')
@@ -546,8 +546,7 @@ test('RATE-05: a 409 PRICE_PROPOSAL_EXPIRED shows error.message and the form sta
   const calls = fakeFetchRatePlans({ onPost: () => fail(409, 'PRICE_PROPOSAL_EXPIRED', 'Đề xuất đã quá hạn, không thể duyệt') })
   const app = await mount(withAuthedQuery(React.createElement(RatePlanList, { buildingId: 5 })))
   const water = sectionByLabel(app.container, 'Nước')
-  click(app.container, buttonByText(water, 'Đề xuất đơn giá'))
-  await wait(30)
+  await openRateForm(app.container, water)
   fill(app.container, byName(app.container, 'tiers.0.unitPrice'), '18000')
   fill(app.container, byName(app.container, 'effectiveFrom'), todayHanoi())
   submitForm(app.container, water)
@@ -613,8 +612,7 @@ test('Q-FE8B-3: waterMode PER_M3 shows "đ/m³" on the Nước block, never "đ/
   const app = await mount(withAuthedQuery(React.createElement(RatePlanList, { buildingId: 5 })))
   await wait(30)
   const water = sectionByLabel(app.container, 'Nước')
-  click(app.container, buttonByText(water, 'Đề xuất đơn giá'))
-  await wait(30)
+  await openRateForm(app.container, water)
   assert.ok(water.textContent.includes('đ/m³'))
   assert.ok(!water.textContent.includes('đ/người/kỳ'))
   await app.stop()
@@ -625,8 +623,7 @@ test('Q-FE8B-3: waterMode PER_PERSON shows "đ/người/kỳ" on the Nước blo
   const app = await mount(withAuthedQuery(React.createElement(RatePlanList, { buildingId: 5 })))
   await wait(30)
   const water = sectionByLabel(app.container, 'Nước')
-  click(app.container, buttonByText(water, 'Đề xuất đơn giá'))
-  await wait(30)
+  await openRateForm(app.container, water)
   assert.ok(water.textContent.includes('đ/người/kỳ'))
   assert.ok(!water.textContent.includes('đ/m³'))
   await app.stop()
@@ -719,8 +716,7 @@ test('PRC-04: when the API returns the newly-created plan as APPROVED (Boss), th
   ])
   const app = await mount(withAuthedQuery(React.createElement(RatePlanList, { buildingId: 5 }), { user: BOSS }))
   const water = sectionByLabel(app.container, 'Nước')
-  click(app.container, buttonByText(water, 'Đề xuất đơn giá'))
-  await wait(30)
+  await openRateForm(app.container, water)
   fill(app.container, byName(app.container, 'tiers.0.unitPrice'), '18000')
   fill(app.container, byName(app.container, 'effectiveFrom'), todayHanoi())
   submitForm(app.container, water)

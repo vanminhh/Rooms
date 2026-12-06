@@ -433,7 +433,7 @@ test('ROOM-05: the floor grid renders floors in the order the API returns them (
   ], pageMeta([1, 2, 3])) }])
   const app = await mount(withRouter(React.createElement(RoomGrid, { selection: 5 })))
   await wait(30)
-  const headings = find(app.container, n => n.tagName === 'H3').map(h => h.textContent.trim())
+  const headings = find(app.container, n => n.tagName === 'H3' && n.parentNode.getAttribute('class') === 'room-floor-heading').map(h => h.textContent.trim())
   assert.deepEqual(headings, ['Tầng 5', 'Tầng 3', 'Tầng 1'], 'floors must render top-first, matching the API order')
   await app.stop()
 })
@@ -620,11 +620,13 @@ test('ROOM-01/UI-03/SCOPE-02: identical room numbers belong to separate building
       await t.waitFor(() => assert.equal(byName(app.container, 'code')?.value, '101'))
       const reopened = find(app.container, n => n.tagName === 'DIALOG')[0]
       fill(app.container, byName(reopened, 'code'), '106')
+      fill(app.container, byName(reopened, 'internalNote'), 'Kiểm tra rèm cửa')
       dispatch(app.container, find(reopened, n => n.tagName === 'FORM')[0], 'submit')
       await t.waitFor(() => assert.ok(!byName(app.container, 'code')))
       const patch = calls.find(call => call.method === 'PATCH')
       assert.ok(patch.url.endsWith('/rooms/32'))
       assert.equal(JSON.parse(patch.body).code, '106')
+      assert.equal(JSON.parse(patch.body).internalNote, 'Kiểm tra rèm cửa')
     } finally { await app.stop() }
   }
 })

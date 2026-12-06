@@ -605,3 +605,29 @@ Changed public-room-detail.css to constrain desktop thumbnails to the gallery ro
 - Khi có hai cột, đáy thẻ Lịch hẹn mới ngang đáy nhóm Khách cần gọi. Khung xem trước chỉ hiện những dòng vừa trọn và giữ tổng số của API. Màn hẹp hiển thị tối đa ba dòng. Thẻ lịch trùng giờ nằm dưới hai cột.
 - Nút Xem tất cả lịch hẹn mở `/ql/lich-hen?status=NEW`. Danh sách bao gồm lịch quá giờ và có phân trang. Thứ tự trong phần xem trước theo API.
 - Lint và build đạt. Kiểm thử nhóm tổng quan và lịch hẹn đạt 62/62, gồm thu giãn số dòng và mở trang sau của danh sách. Ba quy tắc CSS kiểm tra đều có trong bản build. Kiểm tay ở `/ql` với từ năm lịch Mới trở lên, thu hẹp cửa sổ, đối chiếu đáy hai cột và mở danh sách từ nút cuối thẻ.
+
+## 06/12/2026 · Nhà & phòng cho Boss và quản lý tòa (UI-13, BLD-02, ROOM-01, PRC-12)
+
+- **Tòa nhà** hiển thị từng tòa với địa chỉ, quản lý, cách tính nước và số phòng thực tế. Boss có thể mở hộp thêm tòa. Boss và quản lý phụ trách có thể lưu số tầng, số phòng dự kiến và ghi chú nội bộ.
+- **Phòng** nhóm phòng theo tòa và tầng. Chọn một phòng để xem ảnh, giá, tiện ích và trang bị. Ngăn chỉnh sửa bên phải cho phép quản lý ảnh, thuộc tính và ghi chú của riêng phòng. Số phòng trống và số phòng đang thuê của tòa lấy từ API báo cáo.
+- **Đơn giá và Duyệt giá** hiển thị giá đang áp dụng, đơn vị tính, các bậc điện và lịch sử. Boss đối chiếu giá cũ với đề xuất trong ba tab Chờ duyệt, Đã duyệt và Từ chối.
+- **Tệp chính** gồm các trang trong `Source/frontend/src/pages/staff`, biểu mẫu tòa/phòng, `RoomGrid.tsx`, `RoomInspector.tsx`, các thành phần giá trong `features/pricing`, `property-workspace.css`, kit hộp thoại/ảnh và bản dịch. Backend thay đổi schema và migration Prisma, các module `buildings`, `rooms`, `pricing`, `reports`, phép đọc các trường nội bộ và kiểm thử liên quan. Đặc tả được cập nhật ở tài liệu 11, 12, 30 và 31.
+- **[ASSUMPTION]** Hai số dùng kiểu số nguyên PostgreSQL như các trường đếm hiện có. Số phòng dự kiến là thông tin lập kế hoạch. Số phòng thực tế lấy từ các bản ghi phòng.
+- **Cơ sở dữ liệu** có migration `20261206000000_staff_property_details`. Đã chạy thử trên PostgreSQL nhúng có sẵn tòa và phòng, giữ được mô tả công khai, lưu độc lập từng ghi chú, chấp nhận 0 phòng dự kiến và thực thi cả hai ràng buộc. Bộ kiểm tra database đạt 166/166. Việc áp dụng lên database đang chạy thuộc bước triển khai.
+- **Trình duyệt** dùng ứng dụng thực với API mẫu ở 360 và 1440 px. Đã kiểm tra bốn tab bằng cả tiếng Việt và tiếng Anh, hộp tạo tòa, chọn phòng 602, ghi chú của đúng phòng, đơn giá nước được điền sẵn và đề xuất bị từ chối chỉ đọc. Lưới có hai cột trên điện thoại và bốn cột trên desktop. Ngăn sửa rộng tương ứng 360 và 510 px. Bốn tab vừa chiều ngang ở cả hai kích thước. Đã kiểm tra cả màu chữ của tab đang chọn, tab còn lại và nền xanh đậm của thanh bên.
+- **Kiểm thử liên quan** đạt 246/246 frontend (174 ca về bố cục, tòa, phòng, ảnh và giá, cộng 72 ca về quyền, dữ liệu và trạng thái tải) và 128/128 backend chạy độc lập với kết nối HTTP (75 ca tòa/phòng/báo cáo/quyền riêng tư, 53 ca giá). Lint và build của cả hai ứng dụng trả mã 0. Backend lint báo bốn cảnh báo. Vite cảnh báo kích thước bundle.
+- **Bộ toàn phần** đạt 1.204/1.232 frontend, còn 28 ca lỗi ở các màn công khai, đăng nhập, điều hướng và hợp đồng người thuê. Đợt trước ghi nhận 1.201/1.229. Backend đạt 2.041/3.363, trong đó 1.321 ca không kết nối được HTTP nội bộ (`connect EACCES`), và một ca ở hợp đồng (`CON-02`) chưa đạt.
+- **Kiểm tay** ở `/ql/toa-nha`. Với tài khoản quản lý, chọn tòa được giao, lưu ba trường mới rồi mở lại. Chọn hai phòng cùng mã ở hai tòa để kiểm tra ghi chú và ảnh của từng phòng. Với Boss, mở Đơn giá, chọn Sửa, rồi đối chiếu một đề xuất trong Duyệt giá.
+- **Commit đề xuất** `feat(staff): redesign property workspace (UI-13, BLD-02, ROOM-01, PRC-12)`.
+
+### Rà soát độc lập
+
+Số tệp và số dòng dưới đây được ghi tại thời điểm rà mã.
+
+> **KẾT LUẬN · DUYỆT.** Đã rà 61 tệp chưa commit của UI-13, gồm 948 dòng thêm và 256 dòng bỏ. Các lỗi chặn phát hiện trong lượt rà đã được sửa. `git diff --check HEAD` trả mã 0.
+>
+> - **Schema và quyền riêng tư.** Migration thêm bốn cột nullable, giữ dữ liệu cũ và cho phép 0 phòng dự kiến. Prisma mặc định ẩn ghi chú và thông tin quy hoạch. API nhân viên mở đúng trường sau khi kiểm tra vai trò và phạm vi tòa. Đã đối chiếu `migration.sql:2`, `prisma.service.ts:15`, `buildings.service.ts:163` và `rooms.service.ts:225`.
+> - **Tòa và phòng.** Bộ chọn tòa tải lại sau khi Boss tạo hoặc đổi tên tòa. Lưới phân biệt số phòng trên trang với số phòng hoạt động toàn tòa. Trình quản lý ảnh trong ngăn sửa đã dùng bản dịch. Đã đối chiếu `BuildingsPage.tsx:46`, `BuildingDetailPage.tsx:29`, `RoomGrid.tsx:21,37` và `RoomImages.tsx:32`.
+> - **Đơn giá và duyệt giá.** Đơn vị nước theo đúng tòa, kể cả sau 100 tòa đầu. Hộp xác nhận nêu số tiền hoặc các bậc điện. Đề xuất quá hạn hiện đúng nhãn và chỉ cho từ chối. Hai tab lịch sử chỉ đọc. Đã đối chiếu `water-mode.ts:14`, `ApprovalCard.tsx:104,124` và `ApprovalsPage.tsx:46`.
+>
+> Đây là kết quả rà mã độc lập. Kết quả lint, test, trình duyệt và trạng thái áp migration trên cơ sở dữ liệu đang chạy cần ghi riêng trong báo cáo checkpoint.

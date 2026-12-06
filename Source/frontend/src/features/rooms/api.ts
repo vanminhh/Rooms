@@ -20,6 +20,7 @@ export interface RoomView {
   price: number | null
   maxOccupants: number
   furniture: string[]
+  internalNote: string | null
   description: string | null
   roomType: RoomType | null // ROOM-10: null = chưa nhập
   hasBalcony: boolean | null
@@ -35,6 +36,7 @@ export interface RoomView {
 export type RoomType = 'STUDIO' | 'LOFT' | 'ONE_BEDROOM' | 'TWO_BEDROOM'
 
 export interface RoomAttributesInput {
+  internalNote?: string | null
   roomType?: RoomType | null
   hasBalcony?: boolean | null
   hasWindow?: boolean | null
@@ -48,11 +50,12 @@ export interface RoomPendingProposal {
   expired: boolean
 }
 
-// The grid item carries no furniture, description, images or viewing count (those come from GET /rooms/:id).
-export type RoomGridItem = Omit<RoomView, 'furniture' | 'description' | 'images' | 'pendingViewingCount' | 'roomType' | 'hasBalcony' | 'hasWindow' | 'petsAllowed'> & {
+// The grid has a cover and furnishings. The full gallery, descriptions and staff note come from GET /rooms/:id.
+export type RoomGridItem = Omit<RoomView, 'furniture' | 'description' | 'internalNote' | 'images' | 'pendingViewingCount' | 'roomType' | 'hasBalcony' | 'hasWindow' | 'petsAllowed'> & {
   contractEligible?: boolean
   building?: { name: string; code: string; isActive: boolean }
   pendingProposal: RoomPendingProposal | null
+  preview?: { imageUrl: string | null; hasBalcony: boolean | null; hasWindow: boolean | null; furniture: string[] }
   imageCount: number
   // ROOM-11: signer and people not yet moved out of the HOLD/ACTIVE contract; null for other rooms.
   occupancy: null | { contractId: number; contractStatus: 'HOLD' | 'ACTIVE'; signerName: string | null; signerPhone: string | null; occupantCount: number }
@@ -127,6 +130,7 @@ export function createRoom(input: CreateRoomInput) {
       maxOccupants: input.maxOccupants,
       furniture: input.furniture,
       description: input.description,
+      internalNote: input.internalNote,
       roomType: input.roomType,
       hasBalcony: input.hasBalcony,
       hasWindow: input.hasWindow,
@@ -145,6 +149,7 @@ export function updateRoom(id: number, input: UpdateRoomInput) {
       maxOccupants: input.maxOccupants,
       furniture: input.furniture,
       description: input.description,
+      internalNote: input.internalNote,
       roomType: input.roomType,
       hasBalcony: input.hasBalcony,
       hasWindow: input.hasWindow,

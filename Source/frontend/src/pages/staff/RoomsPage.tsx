@@ -1,7 +1,7 @@
 import { useStaffText } from '../../shared/i18n/staff'
 import { useState } from 'react'
 import { useAuth } from '../../app/auth-context'
-import { Checkbox, RoomsButton, SectionHeading } from '../../components'
+import { Checkbox, EditDialog, RoomsButton } from '../../components'
 import { useBuildingSelection } from '../../features/buildings/building-selection'
 import { RoomForm } from '../../features/rooms/RoomForm'
 import { RoomGrid } from '../../features/rooms/RoomGrid'
@@ -18,13 +18,14 @@ export function RoomsPage() {
   const canCreate = typeof selectedBuildingId === 'number'
 
   return <>
-    <SectionHeading>{tr("Phòng")}</SectionHeading>
     <div className="staff-room-toolbar">
-      <RoomsButton disabled={!canCreate || creating} onClick={() => setCreating(true)}>{tr("Thêm phòng")}</RoomsButton>
+      <RoomsButton className="property-add" aria-haspopup="dialog" disabled={!canCreate || creating} onClick={() => setCreating(true)}>{tr("Thêm phòng")}</RoomsButton>
+      {!canCreate && <p className="staff-room-hint">{tr("Chọn một tòa ở thanh chọn tòa để thêm phòng.")}</p>}
       <Checkbox label={tr("Hiện phòng đã khóa")} checked={showLocked} onChange={event => setShowLocked(event.target.checked)} />
     </div>
-    {!canCreate && <p className="staff-room-hint">{tr("Chọn một tòa ở thanh chọn tòa để thêm phòng.")}</p>}
-    {creating && typeof selectedBuildingId === 'number' && <RoomForm key={selectedBuildingId} buildingId={selectedBuildingId} onSaved={() => setCreating(false)} onCancel={() => setCreating(false)} />}
+    {creating && typeof selectedBuildingId === 'number' && <EditDialog title={tr('Thêm phòng')} placement="side" closeLabel={tr('Đóng biểu mẫu')} onClose={() => setCreating(false)}>
+      <RoomForm key={selectedBuildingId} buildingId={selectedBuildingId} onSaved={() => setCreating(false)} onCancel={() => setCreating(false)} />
+    </EditDialog>}
     {/* Keyed by scope: page and selection restart when the building or the locked filter changes. */}
     <RoomGrid key={`${selectedBuildingId}-${showLocked}`} selection={selectedBuildingId} buildings={user?.buildings} includeInactive={showLocked || undefined} />
   </>

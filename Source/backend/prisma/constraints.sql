@@ -20,6 +20,8 @@ CREATE UNIQUE INDEX email_otps_one_active ON email_otps (email) WHERE used_at IS
 -- ── Tòa, phòng ──
 ALTER TABLE buildings ADD CONSTRAINT buildings_code_format CHECK (code ~ '^[A-Z0-9]{2,6}$');
 ALTER TABLE buildings ADD CONSTRAINT buildings_due_days CHECK (due_days BETWEEN 1 AND 31);
+ALTER TABLE buildings ADD CONSTRAINT buildings_floor_count_positive CHECK (floor_count > 0);
+ALTER TABLE buildings ADD CONSTRAINT buildings_planned_rooms_nonnegative CHECK (planned_room_count >= 0);
 ALTER TABLE rooms ADD CONSTRAINT rooms_price_positive CHECK (price IS NULL OR price > 0);
 ALTER TABLE rooms ADD CONSTRAINT rooms_area_positive CHECK (area_m2 > 0);
 ALTER TABLE rooms ADD CONSTRAINT rooms_max_occupants CHECK (max_occupants >= 1);

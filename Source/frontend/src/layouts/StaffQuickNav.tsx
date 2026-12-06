@@ -3,6 +3,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { RoomsNavItem } from '../components'
 
 const paths = {
+  electric: 'M13 2L4 14h7l-1 8 10-13h-8z',
+  water: 'M12 3s-7 8-7 12a7 7 0 0 0 14 0c0-4-7-12-7-12z M8 15a4 4 0 0 0 3 4',
   calendar: 'M4 6h16v15H4z M4 10h16 M8 3v5m8-5v5 M8 14h2m4 0h2m-8 3h2',
   clipboard: 'M9 5H5v16h14V5h-4 M9 3h6v4H9z M8 11h8m-8 4h8',
   tag: 'M3 4h8l10 10-7 7L3 10z M7 8h.01',

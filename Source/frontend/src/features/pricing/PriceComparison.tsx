@@ -5,23 +5,24 @@ import type { PriceChange, RateKind, RatePlanComparison, RateTierView, TierCompa
 import { formatPercent, tierRangeLabel } from './labels'
 
 // PRC-12: shows the comparison the API sends; the percent and the labels are never recalculated here (UI-06).
-export function PriceComparison({ comparison, kind }: { comparison: PriceChange | RatePlanComparison; kind?: RateKind }) {
+export function PriceComparison({ comparison, kind, unit }: { comparison: PriceChange | RatePlanComparison; kind?: RateKind; unit?: string }) {
   return isTierComparison(comparison)
     ? <TierComparisonView comparison={comparison} kind={kind} />
-    : <PriceChangeView comparison={comparison} />
+    : <PriceChangeView comparison={comparison} unit={unit} />
 }
 
-function PriceChangeView({ comparison }: { comparison: PriceChange }) {
+function PriceChangeView({ comparison, unit }: { comparison: PriceChange; unit?: string }) {
+  const suffix = unit ? ` ${unit}` : ''
   const tr = useStaffText()
   // No old price, or the API's own label: the new value only, no % and no old value (PRC-12).
   if (comparison.oldValue === null || comparison.label !== null) {
     return <dl className="pricing-tiers">
-      <div><dt>{comparison.label ?? tr('Giá mới')}</dt><dd>{formatMoney(comparison.newValue)}</dd></div>
+      <div><dt>{tr(comparison.label ?? 'Giá mới')}</dt><dd>{formatMoney(comparison.newValue)}{suffix}</dd></div>
     </dl>
   }
   return <dl className="pricing-tiers">
-    <div><dt>{tr("Hiện tại")}</dt><dd>{formatMoney(comparison.oldValue)}</dd></div>
-    <div><dt>{tr("Đề xuất")}</dt><dd>{formatMoney(comparison.newValue)}{comparison.changePercent !== null && <span> {formatPercent(comparison.changePercent)}</span>}</dd></div>
+    <div><dt>{tr("Hiện tại")}</dt><dd>{formatMoney(comparison.oldValue)}{suffix}</dd></div>
+    <div><dt>{tr("Đề xuất")}</dt><dd>{formatMoney(comparison.newValue)}{suffix}{comparison.changePercent !== null && <span> {formatPercent(comparison.changePercent)}</span>}</dd></div>
   </dl>
 }
 
@@ -30,7 +31,7 @@ function TierComparisonView({ comparison, kind }: { comparison: TierComparison; 
   const { oldTiers, newTiers, tierChanges, label } = comparison
   return <div>
     {kind === 'ELECTRIC' && <p className="pricing-plan-meta">{tr("Đơn giá điện theo bậc (đ/kWh)")}</p>}
-    {oldTiers === null && <TierTable caption={label ?? tr('Giá mới')} tiers={newTiers} />}
+    {oldTiers === null && <TierTable caption={tr(label ?? 'Giá mới')} tiers={newTiers} />}
     {oldTiers !== null && tierChanges !== null && <table className="pricing-tiers">
       <thead><tr><th>{tr("Bậc")}</th><th>{tr("Hiện tại")}</th><th>{tr("Đề xuất")}</th><th>{tr("Thay đổi")}</th></tr></thead>
       <tbody>{tierChanges.map((change, index) => <tr key={change.tierNo}>

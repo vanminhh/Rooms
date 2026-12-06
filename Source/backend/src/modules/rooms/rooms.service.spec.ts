@@ -208,3 +208,14 @@ describe('ROOM-10 · RoomsService attributes', () => {
     expect(cleared).toMatchObject({ roomType: null, hasBalcony: null, hasWindow: true, petsAllowed: false });
   });
 });
+
+it('ROOM-01/SCOPE-02: staff may store and clear a scoped room note independently of its public description', async () => {
+  const { service, tx } = makeHarness({ buildingId: 10 });
+  const first = await service.update(manager, 101, { internalNote: '  Replace curtains  ' });
+  expect(first.internalNote).toBe('Replace curtains');
+  expect(await service.update(boss, 101, { description: 'Public listing' })).toMatchObject({ description: 'Public listing', internalNote: 'Replace curtains' });
+  expect(await service.update(manager, 101, { internalNote: null })).toMatchObject({ description: 'Public listing', internalNote: null });
+  const writes = tx.room.updateMany.mock.calls.length;
+  await expect(service.update({ ...manager, buildingIds: [11] }, 101, { internalNote: 'other building' })).rejects.toThrow(ForbiddenException);
+  expect(tx.room.updateMany).toHaveBeenCalledTimes(writes);
+});

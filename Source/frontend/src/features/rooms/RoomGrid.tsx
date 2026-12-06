@@ -1,5 +1,5 @@
 import { useStaffText } from '../../shared/i18n/staff'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { FormError, RoomsButton, Spinner, StatusBadge } from '../../components'
 import { formatMoney } from '../../shared/formatters'
@@ -10,15 +10,31 @@ import { listRooms } from './api'
 import type { RoomGridItem } from './api'
 import { RoomInspector } from './RoomInspector'
 import { groupRooms } from './group-rooms'
+import { getOccupancy } from '../reports/api'
 
 const PAGE_SIZE = 20
 
-function RoomFloors({ rooms, heading: Heading, selectedId, onSelect }: {
-  rooms: RoomGridItem[]; heading: 'h3' | 'h4'; selectedId: number | null; onSelect(id: number): void
+function BuildingSummary({ id, label, compact = false }: { id: number; label: string; compact?: boolean }) {
+  const tr = useStaffText()
+  const totals = useQuery({ queryKey: ['reports', 'occupancy', id], queryFn: () => getOccupancy(id) })
+  const data = totals.data
+  if (compact) return data?.vacant != null ? <small>{data.rooms} {tr('phòng hoạt động')} · {data.vacant} {tr('phòng trống')}</small> : null
+  return <section className="room-building-summary" aria-label={tr('Tóm tắt tòa')}>
+    <strong>{tr('Tóm tắt tòa')} · {label}</strong>
+    {totals.isPending && <Spinner block label={tr('Đang xử lý')} />}
+    {totals.isError && <><FormError>{totals.error.message}</FormError><RoomsButton variant="outline" onClick={() => void totals.refetch()}>{tr('Thử lại')}</RoomsButton></>}
+    {data && <dl><div><dt>{tr('Phòng trống')}</dt><dd>{data.vacant ?? '—'}</dd></div>
+      <div><dt>{tr('Đang thuê')}</dt><dd>{data.occupied ?? '—'}</dd></div></dl>}
+  </section>
+}
+
+function RoomFloors({ rooms, partial, heading: Heading, selectedId, onSelect }: {
+  rooms: RoomGridItem[]; partial: boolean; heading: 'h3' | 'h4'; selectedId: number | null; onSelect(id: number): void
 }) {
   const tr = useStaffText()
   return groupRooms(rooms, 'floor').map(([floor, floorRooms]) => <section key={floor} className="staff-room-floor" aria-label={`${tr("Tầng ")}${floor}`}>
-    <Heading>{tr("Tầng")} {floor}</Heading>
+    <div className="room-floor-heading"><Heading>{tr("Tầng")} {floor}</Heading>
+      <small>{floorRooms.length} {tr(partial ? 'phòng trên trang này' : 'phòng')}</small></div>
     <div className="staff-room-cards">
       {floorRooms.map(room => {
         const status = roomStatusLabels[room.status]
@@ -50,17 +66,26 @@ export function RoomGrid({ selection, buildings = [], includeInactive }: {
 }) {
   const tr = useStaffText()
   const [page, setPage] = useState(1)
+  const side = useRef<HTMLDivElement>(null)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const query = useQuery({
     queryKey: ['rooms', 'list', selection, includeInactive, page],
     queryFn: () => listRooms({ buildingId: selection, includeInactive, page, limit: PAGE_SIZE, sort: '-floor' }),
   })
-  const selected = query.data?.data.find(room => room.id === selectedId)
+  const selected = query.data?.data.find(room => room.id === selectedId) ?? query.data?.data[0]
   const meta = query.data?.meta
   const multipleBuildings = typeof selection !== 'number'
   function buildingLabel(id: number) {
     const building = buildings.find(item => item.id === id)
     return building ? `${building.code} · ${building.name}` : `${tr("Tòa #")}${id}`
+  }
+
+  function selectRoom(id: number) {
+    setSelectedId(id)
+    if (window.matchMedia?.('(max-width: 760px)').matches) {
+      side.current?.focus({ preventScroll: true })
+      side.current?.scrollIntoView?.({ block: 'start' })
+    }
   }
 
   return <>
@@ -69,31 +94,35 @@ export function RoomGrid({ selection, buildings = [], includeInactive }: {
       <FormError>{query.error.message}</FormError>
       <RoomsButton variant="sand" onClick={() => void query.refetch()}>{tr("Thử lại")}</RoomsButton>
     </div>}
-    {query.isSuccess && query.data.data.length === 0 && <p className="rooms-empty">
+    {query.isSuccess && query.data.meta.total === 0 && <p className="rooms-empty">
       {typeof selection === 'number' ? tr('Chưa có phòng nào ở tòa này. Bấm “Thêm phòng” để tạo phòng đầu tiên.') : tr('Chưa có phòng nào trong phạm vi của bạn.')}
     </p>}
     {query.isSuccess && query.data.data.length > 0 && <>
       <div className="staff-room-layout">
         <div className="staff-room-floors">
-          {multipleBuildings ? groupRooms(query.data.data, 'buildingId').map(([id, rooms]) => {
+          {groupRooms(query.data.data, 'buildingId').map(([id, rooms]) => {
             const label = buildingLabel(id)
             return <section key={id} className="staff-room-building" aria-label={label}>
-              <h3>{label}</h3>
-              <RoomFloors rooms={rooms} heading="h4" selectedId={selectedId} onSelect={setSelectedId} />
+              <header className="room-building-heading">
+                {multipleBuildings ? <h3>{label}</h3> : <h2>{label}</h2>}
+                <BuildingSummary id={id} label={label} compact />
+              </header>
+              <RoomFloors rooms={rooms} partial={!!meta && meta.total > meta.limit} heading={multipleBuildings ? 'h4' : 'h3'} selectedId={selected?.id ?? null} onSelect={selectRoom} />
             </section>
-          }) : <RoomFloors rooms={query.data.data} heading="h3" selectedId={selectedId} onSelect={setSelectedId} />}
+          })}
         </div>
-        <div className="staff-room-side">
-          {selected
-            ? <RoomInspector key={selected.id} room={selected} buildingLabel={multipleBuildings ? buildingLabel(selected.buildingId) : undefined} />
-            : <p className="rooms-empty">{tr("Chọn một phòng trong lưới để xem và sửa.")}</p>}
+        <div className="staff-room-side" tabIndex={-1} ref={side}>
+          {selected && <>
+            <RoomInspector key={selected.id} room={selected} buildingLabel={buildingLabel(selected.buildingId)} />
+            <BuildingSummary id={selected.buildingId} label={buildingLabel(selected.buildingId)} />
+          </>}
         </div>
       </div>
-      {meta && (page > 1 || meta.total > meta.limit) && <nav className="staff-room-pager" aria-label={tr("Phân trang phòng")}>
+    </>}
+    {meta && (page > 1 || meta.total > meta.limit) && <nav className="staff-room-pager" aria-label={tr("Phân trang phòng")}>
         <RoomsButton variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>{tr("Trang trước")}</RoomsButton>
         <span>{tr("Trang")} {page}/{Math.max(1, Math.ceil(meta.total / meta.limit))}</span>
         <RoomsButton variant="outline" disabled={page * meta.limit >= meta.total} onClick={() => setPage(page + 1)}>{tr("Trang sau")}</RoomsButton>
-      </nav>}
-    </>}
+    </nav>}
   </>
 }

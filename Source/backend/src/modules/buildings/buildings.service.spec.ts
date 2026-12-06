@@ -55,6 +55,27 @@ describe('BE-P2-11/12 · BuildingsService', () => {
     expect(h.state.audits).toEqual([expect.objectContaining({ action: 'building.manager_change', before: { managerId: null }, after: { managerId: 2 }, actorId: 1, ip: '127.0.0.1' })]);
   });
 
+  it('BLD-02: Boss creates a locked building with separate planning fields', async () => {
+    const h = harness();
+    const input = { code: 'HM02', name: 'New', address: 'A', district: 'B', ward: 'C', waterMode: 'PER_M3' as const, isActive: false,
+      floorCount: 6, plannedRoomCount: 0, internalNote: ' staff only ', description: 'Public' };
+    const result = await h.service.create(boss, input);
+    expect(result).toMatchObject({ isActive: false, floorCount: 6, plannedRoomCount: 0, internalNote: 'staff only', description: 'Public' });
+    await expect(h.service.create(boss, { ...input, code: 'HM03', managerId: 2 })).rejects.toThrow();
+  });
+
+  it('BLD-02/SCOPE-02: assigned manager can edit, omit and clear each planning field independently', async () => {
+    const h = harness();
+    const actor = { id: 2, role: 'MANAGER' as const, mustChangePassword: false, buildingIds: [10] };
+    h.state.buildings[0] = building({ managerId: 2, description: 'Public' });
+    expect(await h.service.update(actor, 10, { floorCount: 6, plannedRoomCount: 0, internalNote: ' Staff ' })).toMatchObject({
+      floorCount: 6, plannedRoomCount: 0, internalNote: 'Staff', description: 'Public',
+    });
+    expect(await h.service.update(actor, 10, { internalNote: '  ' })).toMatchObject({ floorCount: 6, plannedRoomCount: 0, internalNote: null });
+    expect(await h.service.update(actor, 10, { floorCount: null })).toMatchObject({ floorCount: null, plannedRoomCount: 0 });
+    await expect(h.service.update({ ...actor, id: 3, buildingIds: [] }, 10, { internalNote: 'other' })).rejects.toThrow(ForbiddenException);
+  });
+
   it('BLD-03: assigning a manager with two existing buildings conflicts, including inactive buildings', async () => {
     const h = harness();
     h.state.buildings.push(building({ id: 11, managerId: 2, isActive: false }), building({ id: 12, managerId: 2 }));
