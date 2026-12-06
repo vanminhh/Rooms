@@ -1,5 +1,11 @@
 # Phase UI · Tiến độ
 
+## 07/12/2026 · Ảnh Hoàng Mai trong mục Chọn nhanh theo quận (UI-22, KIT-12)
+
+- Bổ sung đường dẫn ảnh mặt tiền `public/images/hoang-mai/exterior.jpg` vào `features/public/district-images.ts` để thẻ **Hoàng Mai** trên `/phong` hiển thị ảnh của tòa.
+- Ca kiểm thử mới trong `fe-p2-15-search.test.mjs` tái hiện thẻ thiếu ảnh trước khi sửa. Sau khi sửa, 34/34 kiểm thử tìm phòng và khu vực đạt. Lint và build frontend đạt. Vite báo có gói lớn hơn 500 kB.
+- Trên bản build cục bộ với dữ liệu kiểm thử, Edge ở chiều rộng 390 và 1.440 px tải được ảnh 1.680 × 944 và ảnh phủ kín thẻ. Để kiểm tra lại, mở **Tìm phòng**, cuộn tới **Chọn nhanh theo quận** rồi bấm **Hoàng Mai** để xem kết quả lọc. Commit gợi ý `fix(public): restore Hoang Mai district photo (UI-22, KIT-12)`.
+
 ## 07/12/2026 · Danh sách Tìm phòng theo hai ảnh mẫu (UI-22, PUB-07, KIT-16)
 
 - Mục **Tìm phòng** mở danh sách `/phong`. Hàng đầu hiển thị số kết quả và số phòng đã lưu. Khung lọc có năm trường chính, mục nâng cao và hàng sắp xếp. Lưới màn hình rộng có bốn thẻ, ảnh tỷ lệ 4:3, thông tin diện tích, tầng và loại phòng, nhãn trạng thái và nút **Xem chi tiết phòng**. Giá thuê tiếp tục dùng màu đỏ cà chua của Rooms và đơn vị tiền người xem chọn.

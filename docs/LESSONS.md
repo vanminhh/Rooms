@@ -252,3 +252,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - A viewing's `called_at` and `called_by_id` record a follow-up to cancellation after a deposit. Leave both empty for ordinary appointment confirmations (OPS-PRESENTATION, VIEW-06, 07/12/2026).
 - Compare the same Vietnamese text in both rendered pages with web fonts unavailable. Shared primary font names can hide different fallbacks, and the chat composer has its own control styles (KIT-16, CHAT-61, 07/12/2026).
 - Reset the local filter form when clearing a search. A user can edit a keyword or sort order while the URL is already empty, so navigating to the same URL alone leaves those drafts on screen (UI-22, 07/12/2026).
+- Check the photos on the district shortcuts as well as the room cards. The Hoàng Mai exterior was bundled, but its missing district mapping left the shortcut blank (UI-22, KIT-12, 07/12/2026).

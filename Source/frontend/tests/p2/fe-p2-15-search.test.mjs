@@ -7,6 +7,7 @@
 // room-filters.ts, ListState, RoomCard, the kit, @tanstack/react-query and react-router — runs unmodified via
 // `loadModule`/`draftFirst`.
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import test, { after } from 'node:test'
 import {
@@ -97,6 +98,19 @@ async function mountRooms(initialPath, rules) {
 
 function formOf(app) { return find(app.container, n => n.tagName === 'FORM')[0] }
 function submit(app) { dispatch(app.container, formOf(app), 'submit') }
+
+test('UI-22/KIT-12: the Hoàng Mai district shortcut shows its bundled exterior image', async () => {
+  const app = await mountRooms('/phong', [
+    locationsRule([{ district: 'Hoàng Mai', roomCount: 5, wards: [] }]), roomsRule([]),
+  ])
+  try {
+    const shortcut = () => find(app.container, n => n.tagName === 'BUTTON' && n.textContent.includes('Hoàng Mai'))[0]
+    await until(() => shortcut(), 'Hoàng Mai shortcut rendered')
+    const src = shortcut().querySelector('img')?.getAttribute('src')
+    assert.equal(src, '/images/hoang-mai/exterior.jpg')
+    assert.ok(existsSync(new URL('../../public' + src, import.meta.url)), 'district photo ships with the frontend')
+  } finally { await app.stop() }
+})
 
 test('PUB-07/UI-22: saved room ids survive remount, keyword applies before paging and removing the last saved room updates the selection', async () => {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
