@@ -1,4 +1,4 @@
-/* CHAT-61 / UI-13. The inbox lives inside the same rail and toolbar as the staff overview. */
+/* CHAT-61 / UI-13 / KIT-16. Staff inbox in the overview shell, using the public site's type scale. */
 @media screen {
   .rooms-theme.layout-staff:has(> .layout-main[data-chat]) .workspace-header { background: #fffaf0; }
   body:has(.layout-main[data-chat]) .app-chat .chat-widget:has(.chat-widget-toggle [aria-expanded="false"]) {
@@ -18,15 +18,17 @@
   .rooms-theme[data-rooms-ui] .layout-main[data-chat] .staff-chat-page {
     container: chat-workspace / inline-size;
     min-width: 0;
-    --rooms-font-display: 'Taviraj', 'Times New Roman', serif;
 
+    & :is(.rooms-button,.staff-chat-back,.staff-chat-filters select,.manager-chat-composer input.rooms-field-input) {
+      font-size: var(--rooms-type-control);
+    }
     & .staff-chat-heading, & .staff-chat-list-heading, & .staff-chat-contact-title, & .staff-chat-contact-actions {
       display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px;
     }
     & .staff-chat-heading { justify-content: space-between; margin-bottom: 24px; }
     & .staff-chat-heading > div { flex: 1 1 260px; }
-    & .staff-chat-heading h1 { margin: 0; font: 500 var(--rooms-type-section)/1.25 var(--rooms-font-display); }
-    & .staff-chat-heading p { margin: 4px 0 0; color: var(--chat-muted); font-size: var(--rooms-type-detail); }
+    & .staff-chat-heading h1 { margin: 0; font: 500 var(--rooms-type-section)/1.23 var(--rooms-font-display); }
+    & .staff-chat-heading p { margin: 4px 0 0; color: var(--chat-muted); font-size: var(--rooms-type-intro); }
     & .staff-chat-heading a { gap: 8px; padding: 8px 16px; border: 1px solid #c7cdbd; border-radius: 12px; background: #fffefa; }
     & .staff-chat-heading img { width: 23px; height: 23px; object-fit: contain; }
 
@@ -43,7 +45,7 @@
     & .staff-chat-filters { display: flex; align-items: end; flex-wrap: wrap; gap: 6px 10px; padding: 3px 16px 14px; }
     & .staff-chat-filters > .rooms-field { flex: 1 1 115px; min-width: 0; }
     & .staff-chat-filters .rooms-field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    & .staff-chat-filters select { min-height: 40px; padding-block: 7px; background-color: #fff; border: 1px solid var(--chat-line); font-size: var(--rooms-type-detail); }
+    & .staff-chat-filters select { min-height: 40px; padding-block: 7px; background-color: #fff; border: 1px solid var(--chat-line); }
     & .staff-chat-filters .rooms-checkbox label { display: flex; align-items: center; gap: 6px; min-height: 40px; font-size: var(--rooms-type-caption); white-space: nowrap; }
     & .staff-chat-filters input[type=checkbox] { accent-color: var(--chat-ink); }
     & .staff-chat-list { flex: 1; min-height: 0; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
@@ -67,7 +69,7 @@
     & :is(.staff-chat-name,.staff-chat-room,.staff-chat-preview) { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     & .staff-chat-unread { grid-area: unread; justify-self: end; min-width: 1.5em; padding: 1px 5px; border-radius: 99px; background: var(--chat-gold); color: white; font-size: var(--rooms-type-caption); line-height: 1.4; text-align: center; }
     & .staff-chat-pages { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 8px; border-top: 1px solid var(--chat-line); font-size: var(--rooms-type-caption); }
-    & .staff-chat-pages button { min-height: 36px; padding: 5px 9px; font-size: inherit; }
+    & .staff-chat-pages button { min-height: 36px; padding: 5px 9px; }
     & .staff-chat-empty, & .staff-chat-inbox > :is(.rooms-form-error,.rooms-button) { margin: 10px 16px; }
 
     & .staff-chat-thread { background: var(--chat-thread); }
@@ -81,7 +83,7 @@
     & .staff-chat-contact .rooms-status--occupied { color: #305126; background: #e2eed4; }
     & .staff-chat-contact .rooms-status--reserved { color: #69461d; background: #f5e6c9; }
     & .staff-chat-contact-actions { margin-top: 12px; gap: 8px; }
-    & .staff-chat-contact-actions .rooms-button { min-height: 36px; padding: 6px 12px; gap: 6px; border: 1px solid var(--chat-line); border-radius: 5px; background: var(--chat-paper); font-size: var(--rooms-type-detail); }
+    & .staff-chat-contact-actions .rooms-button { min-height: 36px; padding: 6px 12px; gap: 6px; border: 1px solid var(--chat-line); border-radius: 5px; background: var(--chat-paper); }
     & .staff-chat-contact-actions svg { width: 16px; height: 16px; }
     & .staff-chat-room-detail { display: grid; gap: 14px; }
     & .staff-chat-room-detail img { width: 100%; max-height: 32dvh; object-fit: contain; background: var(--chat-paper); }
@@ -95,7 +97,7 @@
     & .staff-chat-thread .chat-widget-body { flex: 1; min-height: 0; padding: 16px clamp(16px,1.6vw,25px); overscroll-behavior: contain; }
     & .chat-widget-log { gap: 14px; }
     & .staff-chat-day { align-self: center; padding: 3px 12px; border-radius: 99px; background: #f0eddf; color: var(--chat-muted); font-size: var(--rooms-type-caption); }
-    & .chat-widget-msg { max-width: min(76%,65ch); border-radius: 9px; padding: 12px 16px 9px; font-size: var(--rooms-type-detail); line-height: 1.55; }
+    & .chat-widget-msg { max-width: min(76%,65ch); border-radius: 9px; padding: 12px 16px 9px; font-size: var(--rooms-type-body); line-height: 1.55; }
     & .chat-widget-msg--assistant { color: var(--chat-ink); background: #f0ede2; border-end-start-radius: 3px; }
     & .chat-widget-msg--user { color: #fffdf5; background: var(--chat-ink); border-end-end-radius: 3px; }
     & .chat-widget-msg--user .rooms-button { color: inherit; background: transparent; border: 1px solid #fff9; }
@@ -124,17 +126,16 @@
     & .staff-chat-heading > div { display: contents; }
     & .staff-chat-heading h1 { grid-area: 1/1; }
     & .staff-chat-heading p { grid-column: 1/-1; grid-row: 2; }
-    & .staff-chat-heading a { grid-area: 1/2; padding: 6px 9px; font-size: var(--rooms-type-detail); }
+    & .staff-chat-heading a { grid-area: 1/2; padding: 6px 9px; }
     & .staff-chat-grid { grid-template-columns: minmax(0,1fr); height: clamp(380px,calc(100dvh - var(--staff-bar) - 202px),680px); }
     & .staff-chat-inbox { border: 0; }
     & .staff-chat-grid[data-thread-open] .staff-chat-inbox, & .staff-chat-grid:not([data-thread-open]) .staff-chat-thread { display: none; }
-    & .staff-chat-back { display: inline-flex; align-items: center; gap: 8px; align-self: start; min-height: 40px; padding: 5px 14px; font-size: var(--rooms-type-detail); }
+    & .staff-chat-back { display: inline-flex; align-items: center; gap: 8px; align-self: start; min-height: 40px; padding: 5px 14px; }
     & .staff-chat-back:focus-visible { outline-offset: -3px; border-radius: 5px; }
     & .staff-chat-back svg { width: 16px; height: 16px; }
     & .staff-chat-contact { padding: 5px 14px 10px; }
     & .staff-chat-contact h2 { font-size: var(--rooms-type-body); }
     & .staff-chat-contact-actions { margin-top: 8px; }
-    & .staff-chat-contact-actions .rooms-button { font-size: var(--rooms-type-caption); }
     & .staff-chat-retention { padding: 4px 10px; font-size: 12px; }
     & .staff-chat-thread .chat-widget-body { padding: 10px 12px; }
     & .chat-widget-form { padding: 8px; }

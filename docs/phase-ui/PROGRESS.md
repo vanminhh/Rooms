@@ -1,5 +1,12 @@
 # Phase UI · Tiến độ
 
+## 07/12/2026 · Kiểu chữ Tin nhắn và Tìm phòng (KIT-16, CHAT-61)
+
+- Trang Tin nhắn lấy bộ font tiêu đề và các cỡ chữ từ giao diện chung. Tiêu đề trang dùng cỡ tiêu đề mục của Tìm phòng. Phần giới thiệu, nội dung trao đổi, bộ chọn tòa, ô soạn và các nút dùng cỡ tương ứng với vai trò của chúng trên trang công khai. Thay đổi giao diện nằm trong `src/pages/staff/staff-chat.css`.
+- Đo trên Edge với hai trang `/timphong` và `/ql/tin-nhan` ở chiều rộng 1.832 px. Chữ ô soạn và nút Gửi tăng từ 14 px lên 19,24 px, bằng bộ lọc Tìm phòng. Nội dung chính trên hai trang là 20,52 px. Ở 360 và 390 px, các điều khiển đều dùng 16 px và hộp thư vừa chiều ngang.
+- Đối chiếu cùng mẫu chữ tiếng Việt khi Google Fonts không tải được. Trước khi sửa, tiêu đề Tin nhắn dùng Times New Roman còn tiêu đề Tìm phòng ưu tiên Georgia. Sau khi sửa, trình duyệt chọn cùng các font dự phòng cho cả hai trang. Lint và build frontend đạt, 85/85 kiểm thử chat và điều hướng đạt.
+- Kiểm tay bằng cách mở một hội thoại và so sánh ô soạn, nút **Gửi** với bộ lọc trên **Tìm phòng** ở cùng chiều rộng trình duyệt. Commit gợi ý `fix(staff): align inbox typography with room search (KIT-16, CHAT-61)`.
+
 ## 06/12/2026 · Trang Tin nhắn (FE-CHAT-53/54/56, BE-CHAT-60, CHAT-61, UI-13)
 
 - Boss và quản lý mở hộp thư từ cột điều hướng của Tổng quan tại `/ql/tin-nhan`. Máy tính hiển thị danh sách và nội dung cạnh nhau. Trên điện thoại, nút **Quay lại hội thoại** giữ bộ lọc và trả tiêu điểm về danh sách. Nhãn trong menu đếm hội thoại chưa đọc. Con số ở từng dòng đếm tin chưa đọc của cuộc trò chuyện đó.

@@ -250,3 +250,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - In staff inbox tests, match the conversation ID when checking its contract. Filtering by building can still return several conversations in last-exchange order (CHAT-61, 06/12/2026).
 - Order database fingerprints by each table's actual primary key. For `contract_services`, use `(contract_id, service_id)` (OPS-CUTOVER, 07/12/2026).
 - A viewing's `called_at` and `called_by_id` record a follow-up to cancellation after a deposit. Leave both empty for ordinary appointment confirmations (OPS-PRESENTATION, VIEW-06, 07/12/2026).
+- Compare the same Vietnamese text in both rendered pages with web fonts unavailable. Shared primary font names can hide different fallbacks, and the chat composer has its own control styles (KIT-16, CHAT-61, 07/12/2026).
