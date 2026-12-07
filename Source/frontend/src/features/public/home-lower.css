@@ -3,7 +3,7 @@
 .rooms-theme .public-room-card:active .public-room-cta { scale: .98; }
 .layout-public-home .public-process {
   margin-inline: calc(0px - var(--page-gutter));
-  padding: clamp(40px, 3.125vw, 80px) var(--home-gutter);
+  padding: var(--rooms-section-space) var(--home-gutter);
   scroll-margin-top: 100px;
   background: color-mix(in srgb, var(--rooms-paper) 86%, var(--rooms-ink));
 }
@@ -36,14 +36,14 @@
 .public-step-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(16px, 1.875vw, 48px);
-  margin: clamp(32px, 3.125vw, 80px) 0 0;
+  gap: var(--rooms-grid-gap);
+  margin: var(--rooms-group-space) 0 0;
   padding: 0;
   list-style: none;
 }
 .public-step-grid li {
   min-width: 0;
-  padding: clamp(24px, 3.125vw, 80px);
+  padding: var(--rooms-card-padding);
   border-radius: var(--rooms-radius-card);
   background: color-mix(in srgb, white 78%, var(--rooms-paper));
   box-shadow: 0 2px 3px color-mix(in srgb, var(--rooms-text) 6%, transparent);
@@ -56,7 +56,7 @@
 .public-step-symbols span {
   display: grid;
   place-items: center;
-  width: clamp(48px, 3.75vw, 96px);
+  width: 2.5rem;
   aspect-ratio: 1;
   border-radius: 24%;
   background: var(--rooms-text);
@@ -68,7 +68,7 @@
   color: var(--rooms-text);
 }
 .public-step-symbols svg {
-  width: clamp(24px, 1.8vw, 46px);
+  width: 1.5rem;
   height: auto;
   fill: none;
   stroke: var(--rooms-text);
@@ -77,7 +77,7 @@
   stroke-linejoin: round;
 }
 .layout-public-home .public-step-grid h3 {
-  margin: clamp(18px, 1.45vw, 37px) 0 .25em;
+  margin: .75rem 0 .25em;
   font-size: var(--rooms-type-card);
   line-height: 1.3;
 }

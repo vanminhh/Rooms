@@ -10,12 +10,12 @@
     min-width: 0;
     background: var(--workspace-paper);
 
-    & .workspace-intro { margin-bottom: 24px; }
+    & .workspace-intro { margin-bottom: var(--rooms-grid-gap); }
     & .workspace-intro h1 { margin: 0; font: 700 var(--rooms-type-page)/1.25 var(--rooms-font-display); color: #002721; }
     & .workspace-intro .layout-building-select { width: min(100%,clamp(200px,16vw,244px)); }
     & .workspace-scope { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; width: fit-content; border: 1px solid var(--workspace-line); border-radius: 4px; background: var(--workspace-card); }
     & .workspace-icon { width: 17px; height: 17px; }
-    & .workspace-tabs { gap: 8px; margin-bottom: 24px; padding: 0 0 16px; border-bottom: 1px solid var(--workspace-line); }
+    & .workspace-tabs { gap: 8px; margin-bottom: var(--rooms-group-space); padding: 0 0 .75rem; border-bottom: 1px solid var(--workspace-line); }
     & .workspace-tabs a { padding: 8px 16px; color: var(--workspace-muted); background: var(--workspace-panel); border: 1px solid transparent; border-radius: 4px; }
     & .workspace-tabs a:hover { color: var(--workspace-green); border-color: var(--workspace-line); }
     & .workspace-tabs a[aria-current], & .rooms-button--primary { color: #fff; border-color: var(--workspace-green); background: var(--workspace-green); }
@@ -24,7 +24,7 @@
     & .rooms-button:enabled:hover, & a.rooms-button:hover { border-color: #41675b; }
     & .rooms-button--primary:enabled:hover, & a.rooms-button--primary:hover { background: #234e45; color: #fff; }
     & :is(a,button,summary):focus-visible { outline: 2px solid var(--workspace-green); outline-offset: 3px; }
-    & .rooms-section-heading { margin: 0 0 22px; }
+    & .rooms-section-heading { margin: 0 0 var(--rooms-grid-gap); }
     & .rooms-section-heading h2 { margin: 0; font: 600 var(--rooms-type-card)/1.35 var(--rooms-font-display); color: #002721; }
     & .rooms-section-description {
       /* The kit sets an important top margin on section descriptions. */

@@ -2,7 +2,7 @@
 
 .home-viewing-invitation {
   margin-inline: calc(0px - var(--page-gutter));
-  padding: clamp(40px, 3.125vw, 80px) var(--home-gutter);
+  padding: var(--rooms-section-space) var(--home-gutter);
   scroll-margin-top: 6rem;
   background-color: color-mix(in srgb, var(--rooms-text) 90%, var(--rooms-ink));
   background-image: radial-gradient(color-mix(in srgb, var(--rooms-ink) 20%, transparent) 1px, transparent 1px);
@@ -14,8 +14,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 39.25%);
   align-items: center;
-  gap: clamp(32px, 3.125vw, 80px);
-  padding: clamp(32px, 3.125vw, 80px);
+  gap: var(--rooms-group-space);
+  padding: var(--rooms-group-space);
   border-radius: clamp(16px, 1.25vw, 32px);
   background: var(--rooms-text);
   color: var(--rooms-paper);
@@ -41,7 +41,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0 1.35em;
-  margin-top: clamp(12px, 1.1vw, 28px);
+  margin-top: .75rem;
 }
 .home-viewing-channels a {
   display: inline-flex;
@@ -69,7 +69,7 @@
   display: grid;
   gap: clamp(10px, .63vw, 16px);
   align-content: center;
-  padding: clamp(20px, 1.25vw, 32px);
+  padding: var(--rooms-card-padding);
   border-radius: var(--rooms-radius-card);
   background: color-mix(in srgb, white 82%, var(--rooms-paper));
   color: var(--rooms-text);
@@ -81,7 +81,7 @@
 }
 .home-viewing-form .rooms-field-input {
   min-width: 0;
-  min-height: clamp(44px, 2.75vw, 70px);
+  min-height: var(--rooms-control-height);
   border: 1px solid var(--home-soft-line);
   border-radius: 4px;
   color: var(--rooms-text);
@@ -107,7 +107,7 @@
 .rooms-theme .home-viewing-form .rooms-button {
   justify-content: center;
   width: 100%;
-  min-height: clamp(46px, 2.8vw, 72px);
+  min-height: var(--rooms-control-height);
   border-radius: 4px;
   background: var(--rooms-text);
   color: var(--rooms-paper);
@@ -123,5 +123,5 @@
   .home-viewing-panel { width: min(100%, 880px); }
 }
 @media (max-width: 760px) {
-  .home-viewing-panel { grid-template-columns: 1fr; gap: 24px; padding: clamp(20px, 4vw, 30px); }
+  .home-viewing-panel { grid-template-columns: 1fr; gap: var(--rooms-grid-gap); padding: var(--rooms-card-padding); }
 }

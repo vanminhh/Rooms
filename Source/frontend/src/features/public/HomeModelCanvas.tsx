@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { t as translate, useI18n } from '../../shared/i18n'
-import { modelBuildings, type ModelBuildingId, type ModelRoomStatus, type ModelSide } from './model-catalog'
+import { findModelBuilding, haDongModel, modelBuildings, type ModelBuildingId, type ModelRoomStatus, type ModelSide } from './model-catalog'
 import type { createBuildingScene } from './home-model-scene'
 import { ApprovedModelCanvas } from './ApprovedModelCanvas'
 import { approvedLayer } from './home-approved-layout'
@@ -18,23 +18,30 @@ interface Props {
   onPickRoom: (id: string) => void
   onPickFloor?: (floor: number) => void
   focus?: 'core' | 'exit' | null
+  showLofts?: boolean
   legacy?: boolean
 }
 
 export function HomeModelCanvas(props: Props) {
   const { lang } = useI18n()
-  const building = modelBuildings.find(item => item.id === props.buildingId)
+  const building = findModelBuilding(props.buildingId)
   const layer = approvedLayer(props.floor)
-  if (building && layer && !props.legacy) return <ApprovedOrLegacy key={lang + building.id + layer} building={building} layer={layer} {...props} />
+  if (building && layer && (!props.legacy || building.id === haDongModel.id)) {
+    return <ApprovedOrLegacy key={lang + building.id + layer} building={building} layer={layer} {...props} />
+  }
   return <ModelViewport key={lang} {...props} />
 }
 
 function ApprovedOrLegacy({ building, layer, ...props }: Props & Pick<Parameters<typeof ApprovedModelCanvas>[0], 'building' | 'layer'>) {
+  const { t } = useI18n()
   const [unavailable, setUnavailable] = useState(false)
+  if (unavailable && building.id === haDongModel.id) return <div className="home-model-viewport">
+    <p className="home-model-message" role="status">{t('home.scene.unavailable')}</p>
+  </div>
   if (unavailable) return <ModelViewport {...props} />
   return <ApprovedModelCanvas building={building} layer={layer}
     view={{ floor: props.floor, roomId: props.roomId, side: props.side, focus: props.focus ?? null,
-      resetKey: props.resetKey, statuses: props.roomStatuses }}
+      resetKey: props.resetKey, statuses: props.roomStatuses, showLofts: props.showLofts ?? false }}
     onFallback={() => setUnavailable(true)} onPickFloor={floor => props.onPickFloor?.(floor)} onPickRoom={props.onPickRoom} />
 }
 
@@ -104,7 +111,7 @@ function ModelViewport({ buildingId, floor, roomId, side, resetKey, roomStatuses
   useEffect(() => { scene?.setFloor(floor) }, [scene, buildingId, floor])
   useEffect(() => {
     if (!scene) return
-    if (side === 'iso') scene.resetView()
+    if (side === 'iso' || side === 'top') scene.resetView()
     else scene.viewSide(side)
   }, [scene, buildingId, floor, side, resetKey])
   useEffect(() => { scene?.selectRoom(roomId) }, [scene, buildingId, roomId])

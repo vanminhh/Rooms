@@ -6,6 +6,8 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Tests and expected values
 
+- Match homepage 3D fixtures to the by-code public inventory endpoint. Numeric building URLs left the model picker empty in the room-preview regression [UI-21, 07/12/2026].
+
 - Use a relative path or a `file:` URL for Node `--import` on Windows. A bare drive-letter path was treated as an unsupported `d:` URL during the homepage baseline check [FE-P2-14, 07/12/2026].
 
 - Check computed text and background colors on both pointer hover and focus for links styled as buttons. The shared link hover color matched the viewing button's background on the home page [UI-21, KIT-05, 07/12/2026].
@@ -263,3 +265,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Scope presentation exports by both the contract IDs and tenant IDs in the import manifest. Eleven of the 43 tenants who moved in have a null email and are omitted by a suffix-only filter (OPS-PRESENTATION, CON-22, 07/12/2026).
 - For a private contract scan uploaded through Cloudinary Media Library, open the target contract folder first. Check both its public ID path and authenticated delivery on the asset summary before attaching its immutable ID (CON-16, FILE-02, 07/12/2026).
 - For image optimization, use the bundled workspace `sharp` when it is not a frontend dependency; do not assume the app can import it (UI-21, 07/12/2026).
+- When reducing the type scale, measure the rendered section padding, photo height and card height on desktop and mobile together. A fixed minimum can leave a short heading surrounded by empty space (KIT-16, UI-21, 07/12/2026).

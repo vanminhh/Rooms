@@ -1,11 +1,11 @@
 .public-search .home-room-search {
-  --home-search-control: clamp(44px, 3.2vw, 52px);
+  --home-search-control: var(--rooms-control-height);
   --home-search-value: var(--rooms-type-input);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1.08fr)) minmax(0, .85fr) minmax(0, 1fr);
   align-items: end;
-  gap: clamp(9px, 1.1vw, 16px);
-  padding: clamp(14px, 1.65vw, 24px);
+  gap: var(--rooms-grid-gap);
+  padding: var(--rooms-card-padding);
   border: 1px solid var(--home-soft-line);
   border-radius: var(--rooms-radius-card);
   background: var(--rooms-paper);
@@ -96,7 +96,7 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 374px) {
   .public-search .home-room-search {
     grid-template-columns: minmax(0, 1fr);
   }

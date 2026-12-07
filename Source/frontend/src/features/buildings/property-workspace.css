@@ -54,7 +54,7 @@
     & .staff-room-floor { padding-bottom: 18px; border-color: var(--property-line); }
     & .staff-room-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
     & .staff-room-card {
-      min-height: 102px; gap: 12px; padding: 14px; border: 1px solid var(--property-line); border-radius: 4px; background: var(--property-card);
+      min-height: var(--rooms-control-height); gap: 12px; padding: 14px; border: 1px solid var(--property-line); border-radius: 4px; background: var(--property-card);
     }
     & .staff-room-card-head { gap: 4px 8px; }
     & .staff-room-code { font: 650 var(--rooms-type-control)/1.4 var(--ui-family); }
@@ -64,7 +64,7 @@
     & .staff-room-card:focus-visible { outline: 2px solid var(--property-green); outline-offset: 3px; }
     & .staff-room-card.is-locked { border-style: dashed; }
     & .staff-room-side { display: grid; gap: 14px; scroll-margin-top: 90px; }
-    & .staff-room-inspector { gap: 14px; padding: clamp(16px, 1.8vw, 24px); background: var(--property-panel); }
+    & .staff-room-inspector { gap: 14px; padding: var(--rooms-card-padding); background: var(--property-panel); }
     & :is(.staff-room-cover,.property-edit-photo > img,.room-photo-empty) {
       width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-radius: 3px;
     }

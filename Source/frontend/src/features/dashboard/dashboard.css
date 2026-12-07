@@ -28,10 +28,10 @@
   font: 600 var(--rooms-type-eyebrow)/1.4 var(--rooms-font-body);
 }
 .dashboard-body {
-  --dashboard-gap: clamp(12px, 1.8vw, 28px);
+  --dashboard-gap: var(--rooms-grid-gap);
   container: staff-dashboard / inline-size;
   display: grid;
-  gap: clamp(24px, 3vw, 54px);
+  gap: var(--rooms-group-space);
   padding-top: var(--dashboard-gap);
   border-top: 1px solid var(--dashboard-border);
 }
@@ -51,7 +51,7 @@
 
 .rooms-theme .layout-main[data-home] .dashboard-body :is(.dashboard-card, .dashboard-shortcut) {
   min-width: 0;
-  padding: var(--dashboard-inset, clamp(16px, 1.9vw, 32px));
+  padding: var(--dashboard-inset, var(--rooms-card-padding));
   border: 1px solid var(--dashboard-border);
   border-radius: var(--rooms-radius-input);
   background: var(--rooms-paper);
@@ -68,7 +68,7 @@
 .dashboard-card-head > :first-child { flex: 1 1 9rem; min-width: 0; }
 .dashboard-card-head > .workspace-icon { margin-top: 2px; color: var(--dashboard-muted); }
 .dashboard-section-head { align-items: baseline; }
-.dashboard-section { display: grid; gap: clamp(12px, 1.35vw, 20px); }
+.dashboard-section { display: grid; gap: var(--rooms-grid-gap); }
 .rooms-theme .layout-main[data-home] .dashboard-section h2 {
   font-size: var(--rooms-type-section);
 }
@@ -109,12 +109,11 @@
 .dashboard-empty { padding: 10px 12px; border-radius: var(--rooms-radius-input); background: var(--dashboard-track); }
 
 .dashboard-shortcut {
-  --dashboard-inset: clamp(12px, 1.25vw, 22px);
+  --dashboard-inset: var(--rooms-grid-gap);
   display: grid;
   align-content: center;
   justify-items: start;
   gap: 5px;
-  min-height: 110px;
   line-height: 1.35;
 }
 .dashboard-shortcut-icon { position: relative; align-self: start; display: flex; margin-bottom: 6px; }
@@ -131,7 +130,7 @@
   content: '';
 }
 
-.dashboard-report { gap: clamp(12px, 1.25vw, 22px); }
+.dashboard-report { gap: var(--rooms-grid-gap); }
 .dashboard-rate {
   padding: 3px 8px;
   border-radius: var(--rooms-radius-input);
@@ -243,7 +242,6 @@
 }
 @container staff-dashboard (width >= 880px) {
   .dashboard-summary, .dashboard-money-tasks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .dashboard-report { min-height: clamp(242px, 19vw, 324px); }
   .dashboard-shortcuts { grid-column: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dashboard-shortcut:last-child:nth-child(3) { grid-column: 1 / -1; }
 }

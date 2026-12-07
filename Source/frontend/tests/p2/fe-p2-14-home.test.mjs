@@ -359,8 +359,9 @@ test('PUB-02/UI-21: matching room codes in two 3D buildings open their own publi
     ...emptyRules, publicRoomList(rooms),
     ...rooms.map((room, i) => ({ prefix: "/public/rooms/" + room.id, handler: () => ok({ ...room, images: [], furniture: [], deposit: room.price, building: { ...buildings[i], amenities: [] } }) })),
     ...buildings.map((building, i) => ({
-      prefix: '/public/buildings/' + building.id,
-      handler: () => ok({ ...building, amenities: [], rooms: [rooms[i]] }),
+      prefix: '/public/buildings/by-code/' + building.code,
+      handler: () => ok({ ...building, amenities: [], rooms: [rooms[i]],
+        unavailableRooms: [{ ...rooms[i], id: 61 + i, code: '202', status: 'Chưa mở thuê' }] }),
     })),
   ])
   try {
@@ -376,11 +377,11 @@ test('PUB-02/UI-21: matching room codes in two 3D buildings open their own publi
       dispatch(app.container, buttonByText(model, 'Phòng 201'), 'click')
       await until(() => roomLink(rooms[i].id), 'booking link scoped to ' + building.code)
       assert.equal(roomLink(rooms[1 - i].id), undefined)
-      const unlisted = buttonByText(model, 'Phòng 202')
-      assert.ok(unlisted)
-      dispatch(app.container, unlisted, 'click')
-      await until(() => !roomLink(rooms[i].id), 'no booking link for an unlisted model slot')
-      assert.match(model.textContent, /Chưa đăng cho thuê/)
+      assert.equal(buttonByText(model, 'Phòng 202'), undefined)
+      assert.equal(roomLink(61 + i), undefined)
+      const close = find(app.container, node => node.tagName === 'BUTTON' && node.getAttribute('aria-label') === 'Đóng')[0]
+      dispatch(app.container, close, 'click')
+      await until(() => !roomLink(rooms[i].id), 'room preview closed')
     }
   } finally { await app.stop() }
 })
@@ -394,6 +395,32 @@ test('UI-21: Đống Đa ground floor is labeled as parking and has no room slot
     await until(() => buttonByText(model, 'Tầng trệt · Khu để xe')?.getAttribute('aria-pressed') === 'true', 'parking floor selected')
     assert.equal(buttonByText(model, 'Phòng 101'), undefined)
     assert.equal(buttonByText(model, 'Phòng 102'), undefined)
+  } finally { await app.stop() }
+})
+
+test('UI-21: Hà Đông opens the three illustrative cutaways without publishing room inventory', async () => {
+  const app = await mountHome(emptyRules)
+  try {
+    const model = find(app.container, node => node.getAttribute('id') === 'mo-hinh-3d')[0]
+    const picker = find(model, node => node.tagName === 'SELECT')[0]
+    picker.value = find(picker, node => node.tagName === 'OPTION' && node.textContent === 'Nhà Hà Đông')[0].value
+    dispatch(app.container, picker, 'change')
+    await until(() => buttonByText(model, 'Phòng A'), 'Hà Đông rooms')
+    assert.match(model.textContent, /Mô hình minh họa/)
+    assert.equal(buttonByText(model, 'Tầng hầm'), undefined)
+    assert.equal(buttonByText(model, 'Cụm thang'), undefined)
+    for (const code of ['A', 'B', 'C']) {
+      const button = buttonByText(model, 'Phòng ' + code)
+      assert.equal(button.getAttribute('data-state'), null)
+      dispatch(app.container, button, 'click')
+      await until(() => buttonByText(model, 'Phòng ' + code)?.getAttribute('aria-pressed') === 'true', 'cutaway ' + code)
+    }
+    assert.match(model.textContent, /Bàn ăn gỗ/)
+    const lofts = buttonByText(model, 'Hiện gác lửng')
+    dispatch(app.container, lofts, 'click')
+    await until(() => lofts.getAttribute('aria-pressed') === 'true', 'lofts enabled')
+    assert.equal(find(app.container, node => node.tagName === 'DIALOG').length, 0)
+    assert.ok(!app.calls.some(call => call.url.includes('/public/buildings/by-code/ha-dong')))
   } finally { await app.stop() }
 })
 

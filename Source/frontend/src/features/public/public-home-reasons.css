@@ -1,7 +1,7 @@
 /* Public home 01. The section spans the viewport; its cards share the hero's gutters. */
 .layout-public-home .public-home-reasons {
   margin: 0 calc(0px - var(--page-gutter));
-  padding: clamp(42px, 3.55vw, 91px) var(--home-gutter) clamp(44px, 3.2vw, 82px);
+  padding: var(--rooms-section-space) var(--home-gutter);
   background: color-mix(in srgb, var(--rooms-paper) 94%, var(--rooms-ink));
   color: var(--rooms-text);
 }
@@ -53,13 +53,12 @@
 .public-home-reasons-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(16px, 1.85vw, 48px);
-  margin-top: clamp(30px, 3.2vw, 82px);
+  gap: var(--rooms-grid-gap);
+  margin-top: var(--rooms-group-space);
 }
 .public-home-reason {
   min-width: 0;
-  min-height: clamp(320px, 23vw, 590px);
-  padding: clamp(20px, 1.85vw, 48px);
+  padding: var(--rooms-card-padding);
   border-radius: 6px;
   border: 1px solid color-mix(in srgb, var(--rooms-ink) 20%, var(--rooms-paper));
   background: color-mix(in srgb, white 78%, var(--rooms-paper));
@@ -68,7 +67,7 @@
 .public-home-reason-icon {
   display: grid;
   place-items: center;
-  width: clamp(48px, 3.75vw, 96px);
+  width: 2.5rem;
   aspect-ratio: 1;
   border-radius: 24%;
   background: color-mix(in srgb, var(--rooms-ink) 30%, white);
@@ -79,7 +78,7 @@
 .public-home-reason:last-child .public-home-reason-icon { background: color-mix(in srgb, var(--rooms-ink) 43%, white); }
 .public-home-reason-icon svg { width: 48%; height: 48%; }
 .layout-public-home .public-home-reason h3 {
-  margin: clamp(18px, 1.5vw, 39px) 0 6px;
+  margin: .75rem 0 .375rem;
   font-size: var(--rooms-type-card);
   line-height: 1.3;
 }
@@ -90,7 +89,7 @@
 }
 .public-home-reason small {
   display: block;
-  margin-top: clamp(16px, 1.35vw, 35px);
+  margin-top: .75rem;
   font-size: var(--rooms-type-caption);
   font-weight: 700;
   line-height: 1.4;
@@ -104,7 +103,6 @@
 }
 @media (max-width: 1100px) {
   .public-home-reasons-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .public-home-reason { min-height: 0; }
 }
 @media (max-width: 640px) {
   .public-home-reasons-intro p { max-width: 100%; }

@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { DictKey } from '../../shared/i18n/core'
 import { approvedAssets } from './home-approved-assets'
 import { approvedFloorBase, approvedRoomFootprint, type ApprovedLayer } from './home-approved-layout'
-import type { ModelBuilding, ModelRoomStatus, ModelSide } from './model-catalog'
+import { haDongModel, type ModelBuilding, type ModelRoomStatus, type ModelSide } from './model-catalog'
 
 export interface ApprovedView {
   floor: number | null
@@ -12,6 +12,7 @@ export interface ApprovedView {
   side: ModelSide
   focus: 'core' | 'exit' | null
   statuses: ReadonlyMap<string, ModelRoomStatus>
+  showLofts: boolean
   resetKey: number | undefined
 }
 
@@ -26,7 +27,8 @@ interface Options {
   signal: AbortSignal
 }
 
-type Pick = { floor: number } | { roomId: string }
+type Pick = { floor: number } | { roomId: string; surface?: 'facade' | 'roof' }
+type Pin = { element: HTMLElement; point: THREE.Vector3; roomId?: string; context?: 'alley' | 'front' }
 
 async function loadModel(url: string, signal: AbortSignal) {
   const response = await fetch(url, { signal })
@@ -57,7 +59,10 @@ export type ApprovedScene = { update: (next: ApprovedView) => void; dispose: () 
 
 export async function createApprovedScene(target: HTMLDivElement, options: Options): Promise<ApprovedScene> {
   const { building, layer, translate: t, initial, signal } = options
-  const model = await loadModel(approvedAssets[building.id][layer], signal)
+  const haDong = building.id === haDongModel.id
+  const url = approvedAssets[building.id][layer]
+  if (!url) throw new Error('Model view unavailable')
+  const model = await loadModel(url, signal)
   if (signal.aborted) {
     disposeModel(model)
     signal.throwIfAborted()
@@ -98,8 +103,16 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
   const fill = new THREE.DirectionalLight(0xfff1d6, .95)
   fill.position.set(9, 15, -20)
   scene.add(fill)
+  const neighbors: THREE.Object3D[] = []
+  const roomParts: Array<{ node: THREE.Object3D; code: string; loft: boolean }> = []
   model.traverse(node => {
-    if (node instanceof THREE.Mesh) { node.castShadow = true; node.receiveShadow = true }
+    if (!(node instanceof THREE.Mesh)) return
+    node.castShadow = !haDong || ![node.material].flat().some(material => material.transparent)
+    node.receiveShadow = true
+    if (!haDong) return
+    if (node.name.startsWith('Context_')) neighbors.push(node)
+    const part = layer === 'ground' && /^(Room|Loft)_([ABC])/.exec(node.name)
+    if (part) roomParts.push({ node, code: part[2], loft: part[1] === 'Loft' })
   })
   const camera = new THREE.OrthographicCamera(-20, 20, 10, -10, .1, 130)
   const controls = new OrbitControls(camera, canvas)
@@ -107,15 +120,17 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
   controls.enableDamping = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
   controls.minZoom = .7
   controls.maxZoom = 2.8
-  controls.minPolarAngle = layer === 'exterior' ? .4 : .10
-  controls.maxPolarAngle = layer === 'exterior' ? Math.PI * .495 : Math.PI * .38
+  controls.minPolarAngle = haDong ? .018 : layer === 'exterior' ? .4 : .10
+  controls.maxPolarAngle = haDong || layer === 'exterior' ? Math.PI * .495 : Math.PI * .38
   const pickMaterial = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })
   const picks: Array<THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>> = []
-  const pins: Array<{ element: HTMLElement; point: THREE.Vector3; roomId?: string }> = []
+  const pins: Pin[] = []
   const ray = new THREE.Raycaster()
   const cursor = new THREE.Vector2()
   const shot = new THREE.Vector3()
+  const viewOffset = new THREE.Vector3()
   let current = initial
+  let neighborhood = false
   let frame = 0
   let disposed = false
   let press: { id: number; x: number; y: number } | null = null
@@ -128,16 +143,26 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
     frame = 0
     if (disposed) return
     controls.update()
+    if (haDong) {
+      const offset = viewOffset.subVectors(camera.position, controls.target)
+      if (shouldShowNeighborhood(offset) !== neighborhood) {
+        centerHaDong(offset)
+        fitCamera()
+      }
+    }
     renderer.render(scene, camera)
     const width = target.clientWidth
     const height = target.clientHeight
-    for (const { element, point, roomId } of pins) {
+    for (const { element, point, roomId, context } of pins) {
+      if (haDong && roomId && layer === 'exterior') point.z = camera.position.z >= controls.target.z ? 3.56 : -3.49
       shot.copy(point).project(camera)
       const x = (shot.x + 1) * width / 2
       const y = (1 - shot.y) * height / 2
       element.style.left = x + 'px'
       element.style.top = y + 'px'
-      element.toggleAttribute('data-shown', (!roomId || current.statuses.has(roomId)) && shot.z >= -1 && shot.z <= 1 && x >= 28 && x <= width - 28 && y >= 14 && y <= height - 14)
+      const visibleRoom = !roomId || (haDong ? !current.roomId || roomId === current.roomId : current.statuses.has(roomId))
+      const visibleContext = context === undefined || (context === 'alley' ? neighborhood : !neighborhood)
+      element.toggleAttribute('data-shown', visibleRoom && visibleContext && shot.z >= -1 && shot.z <= 1 && x >= 28 && x <= width - 28 && y >= 14 && y <= height - 14)
     }
   }
 
@@ -150,17 +175,17 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
     picks.push(mesh)
   }
 
-  function tag(text: string, x: number, y: number, z: number, roomId?: string) {
+  function tag(text: string, x: number, y: number, z: number, roomId?: string, context?: Pin['context']) {
     const element = roomId ? document.createElement('button') : document.createElement('span')
     if (element instanceof HTMLButtonElement && roomId) {
       element.type = 'button'
       element.className = 'home-model-pin home-approved-room-pin'
-      element.setAttribute('aria-label', text)
+      element.setAttribute('aria-label', haDong ? t('room.name', { code: text }) : text)
       element.onclick = () => options.onPickRoom(roomId)
     } else element.className = 'home-approved-tag'
     element.textContent = text
     overlay.append(element)
-    pins.push({ element, point: new THREE.Vector3(x, y, z), roomId })
+    pins.push({ element, point: new THREE.Vector3(x, y, z), roomId, context })
   }
 
   function resetTargets() {
@@ -168,6 +193,26 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
     picks.length = 0
     pins.length = 0
     overlay.replaceChildren()
+    if (haDong) {
+      tag(t('home.scene.alley'), 0, .08, 6.34, undefined, 'alley')
+      if (layer === 'ground') {
+        tag(t('home.scene.alleyFront'), 0, .04, 4.52, undefined, 'front')
+        tag(t('home.scene.back'), 0, .06, -3.84)
+      }
+      for (const room of building.rooms) {
+        const plan = approvedRoomFootprint(building.id, room)
+        if (!plan) continue
+        if (layer === 'exterior') {
+          for (const z of [3.343, -3.30]) pane(plan.width, 3.46, { roomId: room.id, surface: 'facade' }, plan.x, 1.9, z, false)
+          pane(plan.width, plan.depth, { roomId: room.id, surface: 'roof' }, plan.x, 4.92, plan.z, true)
+          tag(room.code, plan.x, .73, 3.56, room.id)
+        } else {
+          pane(plan.width, plan.depth, { roomId: room.id }, plan.x, .20, plan.z, true)
+          tag(room.code, plan.x, .24, 3.62, room.id)
+        }
+      }
+      return
+    }
     if (layer === 'exterior') {
       for (let floor = 1; floor <= building.floors; floor++) {
         const bottom = approvedFloorBase[floor - 1]
@@ -198,11 +243,67 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
     }
   }
 
+  function fromAbove(offset: THREE.Vector3) {
+    return offset.y > .86 * offset.length()
+  }
+
+  function shouldShowNeighborhood(offset: THREE.Vector3) {
+    return !current.roomId && (fromAbove(offset) || (layer === 'exterior' && offset.z < -.19 * offset.length()))
+  }
+
+  function selectedRoomPlan() {
+    const room = building.rooms.find(slot => slot.id === current.roomId)
+    return room ? approvedRoomFootprint(building.id, room) : null
+  }
+
+  function haDongBounds() {
+    const plan = selectedRoomPlan()
+    if (plan) return new THREE.Box3(new THREE.Vector3(plan.x - 3.33, -.04, -3.6), new THREE.Vector3(plan.x + 3.33, 3.39, 4.48))
+    if (neighborhood) return new THREE.Box3(new THREE.Vector3(-14.42, -.23, -5.35), new THREE.Vector3(14.42, 6.64, 14.61))
+    if (layer === 'ground') return new THREE.Box3(new THREE.Vector3(-9.39, -.12, -3.4), new THREE.Vector3(9.39, 3.29, 4.72))
+    return new THREE.Box3(new THREE.Vector3(-9.75, -.08, -3.7), new THREE.Vector3(9.75, 4.97, 5.7))
+  }
+
+  function centerHaDong(offset: THREE.Vector3) {
+    neighborhood = shouldShowNeighborhood(offset)
+    for (const node of neighbors) node.visible = neighborhood
+    canvas.dataset.neighborhood = neighborhood ? 'visible' : 'hidden'
+    haDongBounds().getCenter(controls.target)
+    camera.position.copy(controls.target).add(offset)
+    renderer.shadowMap.needsUpdate = true
+  }
+
+  function updateHaDongRooms() {
+    const room = building.rooms.find(slot => slot.id === current.roomId)
+    const plan = selectedRoomPlan()
+    for (const part of roomParts) {
+      part.node.visible = (!room || part.code === room.code) && (!part.loft || current.showLofts)
+    }
+    renderer.clippingPlanes = plan ? [
+      new THREE.Plane(new THREE.Vector3(1, 0, 0), 3.15 - plan.x),
+      new THREE.Plane(new THREE.Vector3(-1, 0, 0), 3.15 + plan.x),
+    ] : []
+    renderer.shadowMap.needsUpdate = true
+  }
+
   function frameView() {
-    if (layer === 'exterior') {
+    if (haDong) {
+      const exterior = {
+        iso: [-17, 7.5, 30], front: [0, 3.7, 34], back: [8.5, 35, -22], top: [0, 35, 1.15],
+        left: [-29, 10, 13], right: [29, 10, 13],
+      } as const
+      const offset = layer === 'exterior' ? exterior[current.side]
+        : current.side === 'top' ? [0, 30, 1.7] as const : [-4.5, 19, 14] as const
+      const damping = controls.enableDamping
+      controls.enableDamping = false
+      controls.update()
+      centerHaDong(viewOffset.set(offset[0], offset[1], offset[2]))
+      controls.enableDamping = damping
+      camera.zoom = 1
+    } else if (layer === 'exterior') {
       const center = building.floors === 4 ? 6.18 : 8.92
       controls.target.set(0, center, .1)
-      const angle = { front: 0, iso: Math.PI / 6, right: Math.PI / 3, back: Math.PI * .88, left: -Math.PI / 2 }[current.side]
+      const angle = { front: 0, iso: Math.PI / 6, right: Math.PI / 3, back: Math.PI * .88, left: -Math.PI / 2, top: 0 }[current.side]
       const rise = current.side === 'front' ? 2.7 : current.side === 'back' ? 7.4 : 10.7
       camera.position.set(34 * Math.sin(angle), center + rise, 34 * Math.cos(angle))
       camera.zoom = 1
@@ -216,20 +317,35 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
       camera.position.set(x + (current.focus === 'core' ? 1.4 : 0), 15, z + 5.7)
       camera.zoom = current.focus === 'exit' ? 1.55 : current.focus === 'core' ? 1.25 : plan ? 1.6 : 1
     }
-    camera.updateProjectionMatrix()
     controls.update()
+    if (haDong) fitCamera()
+    else camera.updateProjectionMatrix()
     queue()
   }
 
-  function setSize() {
-    const width = Math.max(1, target.clientWidth)
-    const height = Math.max(1, target.clientHeight)
-    const ratio = width / height
-    const fit = layer !== 'exterior' ? Math.max(5.25, 6.2 / ratio)
+  function fitCamera() {
+    const ratio = Math.max(1, target.clientWidth) / Math.max(1, target.clientHeight)
+    let fit = layer !== 'exterior' ? Math.max(5.25, 6.2 / ratio)
       : Math.max(building.floors === 4 ? 10.55 : 12.8, 10.2 / ratio)
+    if (haDong) {
+      const { min, max } = haDongBounds()
+      camera.updateMatrixWorld(true)
+      let halfWidth = 0
+      let halfHeight = 0
+      for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) {
+        shot.set(x, y, z).applyMatrix4(camera.matrixWorldInverse)
+        halfWidth = Math.max(halfWidth, Math.abs(shot.x))
+        halfHeight = Math.max(halfHeight, Math.abs(shot.y))
+      }
+      fit = Math.max(halfWidth / ratio, halfHeight) * 1.12
+    }
     Object.assign(camera, { left: -fit * ratio, right: fit * ratio, top: fit, bottom: -fit })
     camera.updateProjectionMatrix()
-    renderer.setSize(width, height, false)
+  }
+
+  function setSize() {
+    fitCamera()
+    renderer.setSize(Math.max(1, target.clientWidth), Math.max(1, target.clientHeight), false)
     queue()
   }
 
@@ -238,7 +354,16 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
     cursor.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2)
     camera.updateMatrixWorld()
     ray.setFromCamera(cursor, camera)
-    const pick = ray.intersectObjects(picks, false)[0]?.object.userData.pick as Pick | undefined
+    const intersections = ray.intersectObjects(picks, false)
+    if (haDong) {
+      const surface = fromAbove(viewOffset.subVectors(camera.position, controls.target)) ? 'roof' : 'facade'
+      for (const { object } of intersections) {
+        const pick = object.userData.pick as Pick
+        if ('roomId' in pick && (!pick.surface || pick.surface === surface) && (!current.roomId || current.roomId === pick.roomId)) return pick
+      }
+      return undefined
+    }
+    const pick = intersections[0]?.object.userData.pick as Pick | undefined
     return pick && 'roomId' in pick && !current.statuses.has(pick.roomId) ? undefined : pick
   }
 
@@ -268,6 +393,7 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
   const observer = new ResizeObserver(setSize)
   observer.observe(target)
   resetTargets()
+  if (haDong) updateHaDongRooms()
   frameView()
   setSize()
 
@@ -275,8 +401,10 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
     update(next) {
       const reset = current.floor !== next.floor || current.focus !== next.focus
       const recenter = reset || current.roomId !== next.roomId || current.side !== next.side || current.resetKey !== next.resetKey
+      const roomPartsChanged = current.roomId !== next.roomId || current.showLofts !== next.showLofts
       current = next
       if (reset) resetTargets()
+      if (haDong && roomPartsChanged) updateHaDongRooms()
       for (const pin of pins) {
         if (!pin.roomId) continue
         const selected = next.roomId === pin.roomId

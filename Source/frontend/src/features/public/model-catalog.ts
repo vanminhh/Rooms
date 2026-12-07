@@ -1,16 +1,15 @@
 // Geometry slots in the owner's v14 model. Availability and prices come from the public catalog.
-export type ModelBuildingId = 'DD01' | 'HM02' | 'CG03'
-export type ModelSide = 'iso' | 'front' | 'right' | 'back' | 'left'
+export type ModelBuildingId = 'DD01' | 'HM02' | 'CG03' | 'ha-dong'
+export type ModelSide = 'iso' | 'front' | 'right' | 'back' | 'left' | 'top'
 export type ModelRoomStatus = 'available' | 'rented'
 export type ModelRoom = { id: string; code: string; floor: number; row: number; col: number }
 export type ModelBuilding = {
   id: ModelBuildingId
   district: string
-  style: 'lang-ha' | 'hoang-mai' | 'duy-tan'
-  cols: number
   floors: number
   rooms: ModelRoom[]
 }
+type LegacyBuilding = ModelBuilding & { style: 'lang-ha' | 'hoang-mai' | 'duy-tan'; cols: number }
 
 // UI-21: these former ground-floor rooms have no place in the building explorer.
 export function isHiddenGroundModelRoom(buildingId: ModelBuildingId | null, room: Pick<ModelRoom, 'floor' | 'code'>) {
@@ -31,8 +30,19 @@ function roomSlots(building: ModelBuildingId, floors: number, groundFloorRooms: 
   return slots
 }
 
-export const modelBuildings: ModelBuilding[] = [
+export const modelBuildings: LegacyBuilding[] = [
   { id: 'DD01', district: 'Đống Đa', style: 'lang-ha', cols: 2, floors: 4, rooms: roomSlots('DD01', 4, 0) },
   { id: 'HM02', district: 'Hoàng Mai', style: 'hoang-mai', cols: 2, floors: 6, rooms: roomSlots('HM02', 6, 1) },
   { id: 'CG03', district: 'Cầu Giấy', style: 'duy-tan', cols: 2, floors: 6, rooms: roomSlots('CG03', 6, 0) },
 ]
+
+export const haDongModel: ModelBuilding = {
+  id: 'ha-dong',
+  district: 'Hà Đông',
+  floors: 1,
+  rooms: ['A', 'B', 'C'].map((code, col) => ({ id: 'ha-dong-' + code, code, floor: 1, row: 0, col })),
+}
+
+export function findModelBuilding(id: string | null) {
+  return id === haDongModel.id ? haDongModel : modelBuildings.find(building => building.id === id)
+}

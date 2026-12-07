@@ -30,7 +30,7 @@
   .layout-tenant .tenant-page-head .rooms-section-heading { margin: 0; }
   .layout-tenant .tenant-panel,
   .layout-tenant .tenant-metric {
-    padding: clamp(16px, 1.5vw, 24px);
+    padding: var(--rooms-card-padding);
     border: 1px solid var(--tenant-rule);
     border-radius: var(--rooms-radius-card);
     background: var(--rooms-paper);
@@ -60,10 +60,10 @@
     text-underline-offset: 3px;
     font-weight: 600;
   }
-  .layout-tenant .tenant-overview-grid { display: grid; align-content: start; gap: 16px 24px; }
+  .layout-tenant .tenant-overview-grid { display: grid; align-content: start; gap: var(--rooms-grid-gap); }
   .layout-tenant .tenant-overview-contract { display: grid; align-content: start; min-width: 0; gap: 8px; }
   .layout-tenant .tenant-overview-contract .tenant-contract-summary {
-    padding: clamp(20px, 2vw, 32px);
+    padding: var(--rooms-card-padding);
     border-color: var(--rooms-ink);
     border-top: 4px solid var(--rooms-text);
     background: var(--tenant-wash);

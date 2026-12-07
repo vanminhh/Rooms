@@ -7,12 +7,12 @@
 
     & .invoices-toolbar {
       display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) auto; align-items: end; gap: 16px;
-      max-inline-size: none; margin: 0 0 24px; padding: 16px;
+      max-inline-size: none; margin: 0 0 var(--rooms-grid-gap); padding: 16px;
       border: 1px solid var(--workspace-line); border-radius: 5px; background: var(--workspace-panel);
     }
     & .invoices-list { gap: 16px; }
     & :is(.invoice-summary-card,.bank-transaction-card,.meters-card,.billing-empty) {
-      min-width: 0; padding: clamp(16px,1.7vw,24px);
+      min-width: 0; padding: var(--rooms-card-padding);
       border: 1px solid var(--workspace-line); border-radius: 5px; background: var(--workspace-card); box-shadow: none;
     }
     & .invoice-summary-card { background: #fbf8ee; }
@@ -31,7 +31,7 @@
     & .invoices-facts .invoice-summary-amount { color: var(--workspace-green); font-weight: 750; font-variant-numeric: tabular-nums; }
     & nav.invoices-actions { justify-content: space-between; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--workspace-line); }
 
-    & .bank-status-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; }
+    & .bank-status-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 var(--rooms-grid-gap); }
     & .bank-status-filters button {
       min-height: 40px; padding: 6px 16px; border: 1px solid var(--workspace-line); border-radius: 999px;
       color: var(--workspace-muted); background: var(--workspace-panel);
@@ -43,7 +43,7 @@
     & .bank-transaction-card .invoices-form { max-inline-size: none; justify-items: start; }
     & .bank-transaction-card .invoices-form :is(.rooms-field,ul) { width: 100%; }
     & .bank-transaction-card .invoices-form ul { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
-    & .billing-empty { padding: 24px; color: var(--workspace-muted); }
+    & .billing-empty { padding: var(--rooms-card-padding); color: var(--workspace-muted); }
     & .billing-empty p { margin: 0; }
     & .billing-empty a { display: inline-block; margin-top: 8px; }
   }

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
 import test from 'node:test'
 import { approvedLayer, approvedRoomFootprint, hasApprovedRoomPosition } from '../../src/features/public/home-approved-layout.ts'
-import { isHiddenGroundModelRoom, modelBuildings } from '../../src/features/public/model-catalog.ts'
+import { findModelBuilding, isHiddenGroundModelRoom, modelBuildings } from '../../src/features/public/model-catalog.ts'
 import { modelListings } from '../../src/features/public/home-model-inventory.ts'
 
 test('UI-21 red only indicates an explicitly rented room, and updates from the latest inventory', () => {
@@ -63,18 +63,35 @@ test('UI-21 front and back affordances map to the selected room layout rather th
   }
 })
 
-test('UI-21 all nine approved build assets are valid GLBs and each compressed view is under 900 KB', async () => {
+async function inspectModel(name) {
+  const packed = await readFile(new URL('../../src/assets/building-models/' + name + '.glb.gz', import.meta.url))
+  const data = gunzipSync(packed)
+  assert.ok(packed.length < 900_000, name)
+  assert.equal(data.subarray(0, 4).toString('ascii'), 'glTF', name)
+  assert.equal(data.readUInt32LE(4), 2, name)
+  assert.equal(data.readUInt32LE(8), data.length, name)
+  const info = JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12)).toString('utf8'))
+  assert.ok(info.meshes.length > 15, name)
+  return info
+}
+
+test('UI-21 the existing tower views continue to ship as valid GLBs under 900 KB', async () => {
   for (const building of ['cau-giay', 'dong-da', 'hoang-mai']) {
-    for (const layer of ['exterior', 'ground', 'typical']) {
-      const name = building + '-' + layer + '.glb.gz'
-      const packed = await readFile(new URL('../../src/assets/building-models/' + name, import.meta.url))
-      const data = gunzipSync(packed)
-      assert.ok(packed.length < 900_000, name)
-      assert.equal(data.subarray(0, 4).toString('ascii'), 'glTF', name)
-      assert.equal(data.readUInt32LE(4), 2, name)
-      assert.equal(data.readUInt32LE(8), data.length, name)
-      const info = JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12)).toString('utf8'))
-      assert.ok(info.meshes.length > 15, name)
+    for (const layer of ['exterior', 'ground', 'typical']) await inspectModel(building + '-' + layer)
+  }
+})
+
+test('UI-21 Hà Đông has three aligned single-storey rooms and separate contextual model views', async () => {
+  const building = findModelBuilding('ha-dong')
+  assert.equal(building.floors, 1)
+  assert.deepEqual(building.rooms.map(room => [room.code, room.floor]), [['A', 1], ['B', 1], ['C', 1]])
+  assert.deepEqual(building.rooms.map(room => approvedRoomFootprint(building.id, room).x), [-6.1, 0, 6.1])
+  for (const layer of ['exterior', 'ground']) {
+    const model = await inspectModel('ha-dong-' + layer)
+    assert.ok(model.nodes.some(node => node.name?.startsWith('Context_Opposite')), layer)
+    for (const code of ['A', 'B', 'C']) {
+      assert.ok(model.nodes.some(node => node.name?.startsWith('Room_' + code)), layer + ' ' + code)
+      assert.ok(model.nodes.some(node => node.name?.startsWith('Loft_' + code)), layer + ' loft ' + code)
     }
   }
 })

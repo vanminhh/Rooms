@@ -17,18 +17,18 @@
     & :is(.report-panel,.report-metric,.accounts-filters,.accounts-table-wrap,.accounts-detail,.managers-item,.managers-form,.audit-filters,.audit-entry,.settings-panel) {
       min-width: 0; border: 1px solid var(--workspace-line); border-radius: 10px; background: var(--workspace-card); box-shadow: 0 2px 6px #153d3605;
     }
-    & :is(.accounts-filters,.managers-form,.audit-filters,.settings-panel,.report-panel,.report-metric) { padding: clamp(16px,1.8vw,26px); }
+    & :is(.accounts-filters,.managers-form,.audit-filters,.settings-panel,.report-panel,.report-metric) { padding: var(--rooms-card-padding); }
     & .managers-toolbar { margin: -6px 0 22px; }
     & .managers-list { gap: 16px; }
-    & .managers-item { align-items: center; padding: clamp(16px,1.8vw,26px); }
+    & .managers-item { align-items: center; padding: var(--rooms-card-padding); }
     & .managers-item > button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
     & .managers-assignment { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 5px; font-size: var(--rooms-type-detail); }
     & .managers-form { max-width: 720px; }
 
-    & .accounts-filters { grid-template-columns: repeat(3,minmax(0,1fr)) auto; margin: 0 0 24px; gap: 14px 16px; max-inline-size: none; }
+    & .accounts-filters { grid-template-columns: repeat(3,minmax(0,1fr)) auto; margin: 0 0 var(--rooms-grid-gap); gap: 14px 16px; max-inline-size: none; }
     & .accounts-actions { gap: 8px; }
     & .accounts-table { table-layout: auto; }
-    & .accounts-table :is(th,td) { padding: 14px clamp(8px,1vw,16px); white-space: normal; border-color: var(--workspace-line); }
+    & .accounts-table :is(th,td) { padding: .625rem .75rem; white-space: normal; border-color: var(--workspace-line); }
     & .accounts-table th { background: #f2ecde; font: 650 var(--rooms-type-label)/1.45 var(--rooms-font-body); }
     & .accounts-table tr:last-child td { border-bottom: 0; }
     & .accounts-table .rooms-checkbox label { min-height: 32px; min-width: 28px; }
@@ -40,7 +40,7 @@
     & .audit-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
     & .audit-heading .rooms-section-heading { margin: 0; }
     & .audit-heading > span, & .audit-label { width: fit-content; border-radius: 999px; background: #f2ecde; padding: 3px 10px; color: var(--workspace-muted); font-size: var(--rooms-type-caption); }
-    & .audit-filters { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; align-items: end; max-inline-size: none; margin: 0 0 24px; }
+    & .audit-filters { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; align-items: end; max-inline-size: none; margin: 0 0 var(--rooms-grid-gap); }
     & .audit-filters .contracts-actions { align-items: end; gap: 8px; margin: 0; }
     & .audit-list { display: grid; gap: 12px; }
     & .audit-entry { padding: 0 20px; overflow-wrap: anywhere; }

@@ -3,9 +3,9 @@
   .rooms-theme[data-rooms-ui] {
     --ui-family: var(--rooms-font-body);
     --ui-heading: var(--rooms-font-display);
-    --ui-gap: 12px;
-    --ui-group-gap: 20px;
-    --ui-section-gap: 32px;
+    --ui-gap: .75rem;
+    --ui-group-gap: var(--rooms-grid-gap);
+    --ui-section-gap: var(--rooms-group-space);
     --ui-dialog-padding: 24px;
     --rooms-radius-button: 4px;
     --rooms-radius-input: 4px;
@@ -24,8 +24,6 @@
     --ui-heading: var(--rooms-font-display);
     --ui-page: var(--rooms-type-page);
     --ui-page-line: 1.2;
-    --ui-group-gap: 20px;
-    --ui-section-gap: 32px;
     font: 400 var(--rooms-type-body)/1.5 var(--ui-family);
   }
   .rooms-theme[data-rooms-ui][data-functional] .layout-main :is(h1,h2,h3),
@@ -64,7 +62,7 @@
     .auth-account-card,.accounts-detail
   ) {
     min-width: 0;
-    padding: clamp(18px, 1.8vw, 30px);
+    padding: var(--rooms-card-padding);
     border: 1px solid var(--ui-border);
     border-radius: var(--rooms-radius-card);
     background: var(--ui-card);
@@ -77,22 +75,22 @@
   }
   .rooms-theme[data-rooms-ui] .layout-main .staff-room-card.is-selected { border-color: var(--rooms-text); outline-color: var(--rooms-text); }
   .rooms-theme[data-rooms-ui] .layout-main .meters-card--late { border-inline-start: 4px solid var(--rooms-error); }
-  .rooms-theme[data-rooms-ui] .layout-main :is(.dashboard-grid,.buildings-list,.contracts-list,.invoices-list,.viewings-list) { gap: 20px; }
+  .rooms-theme[data-rooms-ui] .layout-main :is(.dashboard-grid,.buildings-list,.contracts-list,.invoices-list,.viewings-list) { gap: var(--rooms-grid-gap); }
   .rooms-theme[data-rooms-ui] .layout-main :is(.public-filters,.contracts-toolbar,.invoices-toolbar,.viewings-filters,.pricing-filters) {
     gap: 16px;
     align-items: end;
   }
   .rooms-theme[data-rooms-ui] .layout-main :is(.contract-table,.invoices-lines,.report-monthly-totals,.accounts-table) { border-collapse: collapse; }
   .rooms-theme[data-rooms-ui] .layout-main :is(.contract-table,.invoices-lines,.report-monthly-totals,.accounts-table) thead { background: var(--ui-soft); }
-  .rooms-theme[data-rooms-ui] .layout-main :is(.contract-table,.invoices-lines,.report-monthly-totals,.accounts-table) :is(th,td) { padding: 14px 16px; border-bottom-color: var(--ui-border); }
+  .rooms-theme[data-rooms-ui] .layout-main :is(.contract-table,.invoices-lines,.report-monthly-totals,.accounts-table) :is(th,td) { padding: .625rem .75rem; border-bottom-color: var(--ui-border); }
   .rooms-theme[data-rooms-ui] .layout-main :is(.contract-table,.invoices-lines,.report-monthly-totals,.accounts-table) tbody tr:hover { background: color-mix(in srgb, var(--rooms-ink) 5%, var(--rooms-paper)); }
-  .rooms-theme[data-rooms-ui] .rooms-empty { padding: 28px; border-color: var(--ui-border); border-radius: var(--rooms-radius-card); background: var(--ui-soft); }
-  .rooms-theme[data-rooms-ui] .layout-main > .auth-column { max-width: 560px; padding: clamp(24px, 3vw, 40px); border: 1px solid var(--ui-border); border-radius: var(--rooms-radius-card); background: var(--ui-card); }
+  .rooms-theme[data-rooms-ui] .rooms-empty { padding: var(--rooms-card-padding); border-color: var(--ui-border); border-radius: var(--rooms-radius-card); background: var(--ui-soft); }
+  .rooms-theme[data-rooms-ui] .layout-main > .auth-column { max-width: 560px; padding: var(--rooms-group-space); border: 1px solid var(--ui-border); border-radius: var(--rooms-radius-card); background: var(--ui-card); }
   .rooms-theme[data-rooms-ui] .auth-login-panel { border-color: var(--ui-border); background: var(--ui-card); }
   .rooms-theme[data-rooms-ui] :is(.workspace-tabs a,.catalog-sort-options button) { border-radius: var(--rooms-radius-button); }
   .rooms-theme[data-rooms-ui] .workspace-tabs a[aria-current] { background: var(--rooms-text); color: var(--rooms-paper); }
   .rooms-theme[data-rooms-ui] .workspace-search { border-color: var(--ui-border); background: var(--ui-soft); }
-  .rooms-theme[data-rooms-ui] .tenant-page-head { padding-bottom: 20px; border-color: var(--ui-border); }
+  .rooms-theme[data-rooms-ui] .tenant-page-head { padding-bottom: .75rem; border-color: var(--ui-border); }
   .rooms-theme[data-rooms-ui] .tenant-panel-head { padding-bottom: 12px; border-bottom: 1px solid var(--ui-border); }
   .rooms-theme[data-rooms-ui].layout-tenant > .rooms-header { min-height: 88px; }
   .rooms-theme[data-rooms-ui].layout-tenant .rooms-brand-mark { width: 46px; }
@@ -155,10 +153,7 @@
 @media screen and (max-width: 700px) {
   .rooms-theme[data-rooms-ui] .layout-site,
   .rooms-theme[data-rooms-ui].layout-site { --page-gutter: 16px; }
-  .rooms-theme[data-rooms-ui] { --ui-group-gap: 16px; --ui-section-gap: 24px; --ui-dialog-padding: 16px; }
-  .rooms-theme[data-rooms-ui][data-functional] { --ui-page: var(--rooms-type-page); --ui-group-gap: 16px; --ui-section-gap: 24px; }
-  .rooms-theme[data-rooms-ui] .layout-main :is(.rooms-elevated-card,.dashboard-card,.tenant-panel,.invoices-card,.contracts-card) { padding: 18px; }
-  .rooms-theme[data-rooms-ui] .layout-main :is(.contract-table,.invoices-lines,.report-monthly-totals,.accounts-table) :is(th,td) { padding: 12px; }
+  .rooms-theme[data-rooms-ui] { --ui-dialog-padding: 16px; }
   .rooms-theme[data-rooms-ui].layout-tenant > .rooms-header { min-height: 72px; }
   .rooms-theme[data-rooms-ui].layout-tenant .rooms-brand-mark { width: 32px; }
   .rooms-theme[data-rooms-ui].layout-tenant .rooms-brand-wordmark strong { font-size: 20px; }
@@ -168,11 +163,6 @@
 
 /* KIT-16 / UI-21: portal geometry. Shared type lives in typography.css. */
 @media screen {
-  .rooms-theme[data-rooms-ui][data-functional]:is(.layout-tenant,.layout-staff) {
-    --ui-gap: 14px;
-    --ui-group-gap: 24px;
-    --ui-section-gap: 36px;
-  }
   .rooms-theme[data-rooms-ui].layout-staff .workspace-tabs a {
     min-height: var(--portal-control-height);
   }
@@ -194,8 +184,5 @@
   .layout-staff .workspace-rail .rooms-brand-wordmark small { font-size: clamp(10px, .85vw, 16px); letter-spacing: .065em; }
 }
 @media screen and (max-width: 760px) {
-  .rooms-theme[data-rooms-ui][data-functional]:is(.layout-tenant,.layout-staff) {
-    --ui-group-gap: 16px; --ui-section-gap: 24px;
-  }
   .rooms-theme[data-rooms-ui].layout-staff .workspace-tools .rooms-language-toggle { font-size: 0; }
 }

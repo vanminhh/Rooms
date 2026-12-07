@@ -5,7 +5,7 @@
   --model-rented: #bd302a;
   --model-unlisted: color-mix(in srgb, var(--rooms-paper) 78%, var(--rooms-muted));
   margin-inline: calc(0px - var(--page-gutter));
-  padding: clamp(40px, 3.12vw, 80px) var(--home-gutter);
+  padding: var(--rooms-section-space) var(--home-gutter);
   background: var(--rooms-paper);
   color: var(--rooms-text);
 }
@@ -66,20 +66,20 @@
 .home-model-grid {
   display: grid;
   grid-template-columns: minmax(0, 2.06fr) minmax(0, 1fr);
-  gap: clamp(18px, 1.86vw, 48px);
-  margin-top: clamp(26px, 3.12vw, 80px);
+  gap: var(--rooms-grid-gap);
+  margin-top: var(--rooms-group-space);
 }
 .home-model-stage,
 .home-model-info {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: clamp(18px, 1.875vw, 48px);
+  padding: var(--rooms-card-padding);
   border-radius: var(--rooms-radius-card);
   box-shadow: 0 1px 3px color-mix(in srgb, var(--rooms-text) 11%, transparent);
 }
 .home-model-stage {
-  gap: clamp(18px, 1.95vw, 50px);
+  gap: var(--rooms-grid-gap);
   background: var(--model-panel);
 }
 .home-model-toolbar { color: var(--rooms-muted); }
@@ -186,7 +186,7 @@
   color: var(--rooms-muted);
   font-size: .94em;
 }
-.home-model-facts { margin: clamp(18px, 1.75vw, 45px) 0 0; }
+.home-model-facts { margin: 1rem 0 0; }
 .home-model-facts > div {
   display: grid;
   grid-template-columns: minmax(0, .85fr) minmax(0, 1.65fr);
@@ -204,8 +204,8 @@
   font-variant-numeric: tabular-nums;
 }
 .home-model-note {
-  margin-block: clamp(14px, 1.25vw, 32px);
-  padding: clamp(12px, 1.2vw, 30px);
+  margin-block: 1rem;
+  padding: .75rem;
   border-radius: 4px;
   background: color-mix(in srgb, var(--rooms-paper) 90%, var(--rooms-ink));
   font-size: .92em;
@@ -229,7 +229,7 @@
   display: grid;
   gap: clamp(8px, .6vw, 15px);
   margin-top: auto;
-  padding-top: clamp(15px, 1.25vw, 32px);
+  padding-top: .75rem;
 }
 .home-model-links a,
 .home-model-links > button {
@@ -237,7 +237,7 @@
   align-items: center;
   justify-content: center;
   gap: .4em;
-  min-height: clamp(44px, 3.35vw, 86px);
+  min-height: var(--rooms-control-height);
   padding: .5em 1em;
   border: 0;
   border-radius: 4px;
@@ -260,7 +260,6 @@
 }
 @media (max-width: 640px) {
   .home-model-heading { align-items: start; gap: 12px; }
-  .home-model-stage, .home-model-info { padding: 16px; }
   .home-model-canvas { aspect-ratio: 1; }
   .home-model-controls { align-items: start; }
   .home-model-picker select { font-size: 16px; }

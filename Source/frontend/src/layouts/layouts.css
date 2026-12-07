@@ -24,7 +24,7 @@
 
 .rooms-theme .layout-main {
   min-width: 0;
-  padding-block: 32px 64px;
+  padding-block: var(--rooms-group-space) var(--rooms-section-space);
 }
 
 body:has(.layout-site),
@@ -96,10 +96,6 @@ body:has(.layout-staff) { margin: 0; }
 }
 
 @media (max-width: 480px) {
-  .rooms-theme .layout-main {
-    padding-block: 24px 48px;
-  }
-
   .rooms-theme .staff-room-facts > div {
     flex-wrap: wrap;
   }
@@ -166,7 +162,7 @@ body:has(.layout-staff) { margin: 0; }
 .workspace-results { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px; }
 .workspace-results a { min-height: 44px; padding: 6px 10px; border-radius: var(--rooms-radius-input); }
 .workspace-results small { color: var(--rooms-muted); }
-.layout-staff .layout-main { padding: 23px var(--staff-gutter) 48px; }
+.layout-staff .layout-main { padding: var(--rooms-group-space) var(--staff-gutter) var(--rooms-section-space); }
 .workspace-intro { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
 .workspace-intro h1 { font-size: var(--rooms-type-page); }
 .layout-staff .layout-building-select { position: relative; width: min(210px, 100%); margin: 0; }

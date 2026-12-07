@@ -7,11 +7,11 @@
 .area-map { height: clamp(340px, 34vw, 470px); overflow: hidden; border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-card); background: var(--rooms-paper); }
 .area-map iframe { display: block; width: 100%; height: 100%; border: 0; }
 .area-address > a:last-child { text-decoration: underline; text-underline-offset: 3px; }
-.area-list-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin: 30px 0 16px; }
+.area-list-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin: var(--rooms-group-space) 0 var(--rooms-grid-gap); }
 .area-list-bar h2 { display: flex; align-items: center; gap: 10px; font-size: var(--rooms-type-section); }
 .area-list-bar h2 span { font: 600 var(--rooms-type-label)/1.5 var(--rooms-font-body); background: var(--rooms-paper); border: 1px solid var(--rooms-line); padding: 1px 7px; border-radius: 6px; }
 .area-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.area-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px,2vw,24px); }
+.area-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rooms-grid-gap); }
 .area-cards .area-card { position: relative; padding: 0; overflow: hidden; background: var(--rooms-paper); display: flex; flex-direction: column; border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-card); }
 .area-card-media, .area-gallery { background: var(--rooms-sand); color: var(--rooms-muted); display: grid; place-items: center; }
 .area-card-media { position: relative; aspect-ratio: 2.1; overflow: hidden; }

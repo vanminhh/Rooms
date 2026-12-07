@@ -9,11 +9,13 @@ export function approvedLayer(floor: number | null): ApprovedLayer | null {
 }
 
 export function hasApprovedRoomPosition(building: ModelBuildingId, room: ModelRoom) {
+  if (building === 'ha-dong') return room.floor === 1 && ['A', 'B', 'C'].includes(room.code)
   return room.floor > 1 || (building === 'HM02' && room.floor === 1 && room.code === '101')
 }
 
 export function approvedRoomFootprint(building: ModelBuildingId, room: ModelRoom) {
   if (!hasApprovedRoomPosition(building, room)) return null
+  if (building === 'ha-dong') return { x: (room.col - 1) * 6.1, z: 0, width: 5.94, depth: 6.35 }
   if (room.floor === 1) return { x: -3.66, z: .76, width: 3.08, depth: 6.7 }
   const rear = room.row === 1
   const left = room.col === 0

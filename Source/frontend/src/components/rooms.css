@@ -37,6 +37,10 @@
   --rooms-type-action: var(--rooms-type-control);
   --rooms-type-nav: var(--rooms-type-control);
   --rooms-control-height: 44px;
+  --rooms-section-space: clamp(1.5rem, 2.5vw, 2.25rem);
+  --rooms-group-space: clamp(1rem, 1.8vw, 1.5rem);
+  --rooms-grid-gap: clamp(.75rem, 1.25vw, 1rem);
+  --rooms-card-padding: clamp(.875rem, 1.5vw, 1.25rem);
   color: var(--rooms-text);
   background: var(--rooms-sand);
   font: 400 var(--rooms-type-body)/1.5 var(--rooms-font-body);

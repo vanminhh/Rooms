@@ -11,7 +11,7 @@
 }
 .home-intro-band {
   margin-inline: calc(0px - var(--page-gutter));
-  padding: clamp(32px, 4.8vw, 72px) var(--home-gutter) clamp(48px, 7vw, 108px);
+  padding: var(--rooms-section-space) var(--home-gutter);
   background: var(--rooms-paper);
 }
 .home-intro-band > :is(.public-hero, .public-search) {
@@ -20,37 +20,38 @@
 }
 .home-intro-band .public-hero {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 38%);
-  align-items: center; gap: clamp(26px, 4.3vw, 68px); scroll-margin-top: 1rem;
+  align-items: center; gap: var(--rooms-section-space); scroll-margin-top: 1rem;
 }
-.public-hero-copy { min-width: 0; }
+.public-hero-copy { min-width: 0; font-family: 'Manrope', Inter, Arial, sans-serif; }
 .public-hero-copy .rooms-eyebrow {
-  color: var(--rooms-gold-text); line-height: 1.4; font-size: var(--rooms-type-eyebrow);
+  color: var(--rooms-gold-text); font-size: clamp(.6875rem, .8vw, .8125rem); line-height: 1.4;
+  letter-spacing: .09em; text-transform: uppercase;
 }
 .home-intro-band .public-hero-copy h1 {
-  margin-block: clamp(12px, 1.45vw, 22px); font-size: var(--rooms-type-display);
-  line-height: 1.12; color: var(--rooms-text);
+  margin-block: .23em .3em;
+  font: 500 clamp(2rem, 3.9vw, 3.625rem)/1.14 'Taviraj', Georgia, serif;
+  letter-spacing: -.035em; text-wrap: balance; color: var(--rooms-text);
 }
 .public-hero-copy h1 span { display: block; }
-.public-hero-copy h1 em { font-weight: inherit; color: var(--rooms-gold-text); }
+.public-hero-copy h1 em { font-style: italic; font-weight: inherit; color: var(--rooms-gold-text); }
 .public-hero-copy .public-hero-intro {
-  max-inline-size: 48ch; font-size: var(--rooms-type-body); line-height: 1.65;
+  max-inline-size: 48ch; font-size: clamp(.875rem, 1.1vw, 1.0625rem); line-height: 1.6;
   color: color-mix(in srgb, var(--rooms-text) 83%, var(--rooms-paper));
 }
 .home-intro-band .home-hero-inventory {
-  margin-block-start: clamp(14px, 1.6vw, 26px);
-  padding-block-end: clamp(10px, 1.1vw, 16px);
+  margin-block-start: 1em;
+  padding-block-end: .75em;
   border-block-end: 1px solid var(--home-soft-line);
-  color: var(--rooms-muted); font-size: var(--rooms-type-caption);
+  color: var(--rooms-muted); font-size: clamp(.75rem, .9vw, .875rem);
 }
 .home-hero-actions {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
-  gap: clamp(10px, 1.2vw, 18px); margin-block-start: clamp(20px, 2.6vw, 36px);
+  display: flex; flex-wrap: wrap; gap: .625rem; margin-block-start: 1rem;
 }
 .home-hero-actions a {
   display: inline-flex; align-items: center; justify-content: center; gap: .5em;
-  min-height: clamp(44px, 3.4vw, 54px); min-width: 0; padding: 9px clamp(8px, .9vw, 14px);
+  min-height: var(--rooms-control-height); min-width: 0; padding: .5rem 1rem;
   border: 1px solid var(--home-soft-line); border-radius: var(--rooms-radius-input);
-  font: 600 var(--rooms-type-control)/1.35 var(--rooms-font-body); text-align: center;
+  font-family: inherit; font-size: clamp(.8125rem, 1vw, .875rem); font-weight: 600; line-height: 1.4; text-align: center;
 }
 .rooms-theme .home-hero-actions .public-hero-link {
   background: var(--rooms-text); color: var(--rooms-paper); border-color: var(--rooms-text);
@@ -62,12 +63,12 @@
   .rooms-theme .home-hero-actions .home-hero-model:hover { background: var(--ui-soft); color: var(--rooms-text); }
 }
 .public-hero-visual {
-  min-width: 0; padding: clamp(8px, .95vw, 14px);
+  min-width: 0; padding: .5rem;
   border: 1px solid var(--home-soft-line); border-radius: var(--rooms-radius-card);
   background: var(--rooms-paper);
 }
 .public-hero-image {
-  width: 100%; aspect-ratio: 9 / 16; max-block-size: 540px;
+  width: 100%; aspect-ratio: 4 / 5; max-block-size: 26rem;
   object-fit: cover; object-position: 65% center; border-radius: var(--rooms-radius-input);
 }
 .hero-photo-label { padding: 7px 2px 0; }
@@ -75,15 +76,14 @@
   position: static; max-width: none; padding: 0; border: 0; background: transparent;
   color: var(--rooms-muted); font-size: var(--rooms-type-caption);
 }
-.home-intro-band > .public-search { margin-block-start: clamp(24px, 3.15vw, 44px); }
+.home-intro-band > .public-search { margin-block-start: var(--rooms-group-space); }
 @media (max-width: 700px) {
   .layout-public-home { --home-gutter: 16px; }
-  .home-intro-band { padding-block-start: 30px; }
-  .home-intro-band .public-hero { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .public-hero-image { aspect-ratio: 4 / 3; max-block-size: 390px; }
+  .home-intro-band .public-hero { grid-template-columns: minmax(0, 1fr); gap: var(--rooms-group-space); }
+  .public-hero-image { aspect-ratio: 16 / 10; max-block-size: 16rem; }
 }
 @media (max-width: 480px) {
-  .home-hero-actions { grid-template-columns: minmax(0, 1fr); }
+  .home-hero-actions a { flex: 1 1 max-content; }
 }
 
 .layout-public-home .public-header .rooms-brand-wordmark small { color: var(--rooms-price-text); }

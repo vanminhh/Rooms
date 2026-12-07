@@ -1,6 +1,6 @@
 .layout-public-home .home-resident-stories {
   margin-inline: calc(0px - var(--page-gutter));
-  padding: clamp(40px, 3.125vw, 80px) var(--home-gutter);
+  padding: var(--rooms-section-space) var(--home-gutter);
   background: var(--rooms-paper);
   color: var(--rooms-text);
 }
@@ -22,14 +22,14 @@
 .home-stories-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(16px, 1.85vw, 48px);
-  margin-top: clamp(24px, 1.65vw, 42px);
+  gap: var(--rooms-grid-gap);
+  margin-top: var(--rooms-group-space);
 }
 .home-story {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: clamp(22px, 1.875vw, 48px);
+  padding: var(--rooms-card-padding);
   border-radius: var(--rooms-radius-card);
   background: color-mix(in srgb, var(--rooms-paper) 86%, var(--rooms-ink));
 }
@@ -48,7 +48,7 @@
   display: flex;
   align-items: center;
   gap: clamp(10px, .64vw, 17px);
-  padding-top: clamp(12px, .7vw, 18px);
+  padding-top: .75rem;
   border-top: 1px solid var(--home-soft-line);
   font-size: var(--rooms-type-caption);
   line-height: 1.45;
@@ -57,7 +57,7 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: clamp(44px, 3.13vw, 80px);
+  width: 2.5rem;
   aspect-ratio: 1;
   border-radius: 28%;
   background: color-mix(in srgb, var(--rooms-paper) 65%, var(--rooms-ink));

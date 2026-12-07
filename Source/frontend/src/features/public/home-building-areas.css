@@ -1,6 +1,6 @@
 .layout-public-home .home-building-areas {
   margin-inline: calc(0px - var(--page-gutter));
-  padding: clamp(42px, 3.12vw, 80px) var(--home-gutter);
+  padding: var(--rooms-section-space) var(--home-gutter);
   scroll-margin-top: 6rem;
   background: var(--rooms-paper);
   color: var(--rooms-text);
@@ -47,8 +47,8 @@
 .home-building-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(18px, 1.85vw, 48px);
-  margin-top: clamp(25px, 3.12vw, 80px);
+  gap: var(--rooms-grid-gap);
+  margin-top: var(--rooms-group-space);
 }
 .home-building-areas > .rooms-spinner,
 .home-building-error { margin-top: 16px; }
@@ -84,8 +84,7 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-height: clamp(180px, 15.6vw, 400px);
-  padding: clamp(18px, 1.85vw, 48px);
+  padding: var(--rooms-card-padding);
 }
 .home-building-card h3 {
   margin: 0 0 .3em;
@@ -112,7 +111,7 @@
   font-size: var(--rooms-type-caption);
   font-weight: 600;
 }
-.home-building-details > p:last-of-type { margin-bottom: clamp(16px, 1.4vw, 36px); }
+.home-building-details > p:last-of-type { margin-bottom: .75rem; }
 .home-building-facts strong { font-weight: 700; }
 @media (hover: hover) and (pointer: fine) {
   .home-building-card:hover img { transform: scale(1.025); }
@@ -121,11 +120,9 @@
 @media (max-width: 880px) {
   .home-building-intro { flex-direction: column; align-items: start; gap: 4px; }
   .home-building-map { white-space: normal; }
-  .home-building-details { padding: 18px; }
 }
 @media (max-width: 700px) {
   .home-building-grid { grid-template-columns: minmax(0, 1fr); }
-  .home-building-details { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .home-building-image img { transition: none; transform: none !important; }

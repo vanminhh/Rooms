@@ -1,5 +1,20 @@
 # Phase UI · Tiến độ
 
+## 07/12/2026 · Mô hình 3D nhà Hà Đông (UI-21)
+
+- Thêm Nhà Hà Đông vào trình xem ở `/timphong#mo-hinh-3d`. Góc trước tập trung vào nhà chính. Góc sau và góc từ trên cho thấy ngõ cùng dãy nhà đối diện. Mặt cắt mở từng phòng A–C và cho phép bật gác lửng.
+- Mô hình Hà Đông dùng dữ liệu bố trí minh họa. Hai tệp GLB nén tải theo lựa chọn, với nhãn trung tính cho ba phòng.
+- TypeScript, Vite build và lint đạt. 38/38 ca mô hình và trang chủ đạt. Chrome kiểm qua 15 thao tác ở 1440 và 390 px, gồm chọn phòng từ mái và dùng nút khi tệp mô hình không tải được. Hai ca kiểm kiểu dùng từ điển đã thất bại trên bản gốc `45e439c`.
+- Kiểm tay bằng cách mở `/timphong#mo-hinh-3d`, chọn Nhà Hà Đông rồi chuyển giữa Mặt trước, Mặt sau, Từ trên và Mặt cắt. Commit gợi ý `feat(public): add Ha Dong 3D model (UI-21)`.
+
+## 07/12/2026 · Thu gọn section và thẻ, khôi phục tiêu đề trang chủ (KIT-16, UI-20/21/22)
+
+- Tiêu đề “Một nơi ở / vừa vặn giữa phố.” dùng lại Taviraj 500, nhấn nghiêng “vừa vặn” và co theo màn hình từ 32 đến 58 px. Mô tả và hai nút dùng Manrope. Thẻ phòng, thẻ tòa, bộ lọc và các nhóm nội dung dùng chung khoảng cách theo cỡ màn hình. Thẻ văn bản và thẻ số liệu tự lấy chiều cao theo nội dung.
+- Đối chiếu cùng dữ liệu trên hai bản build ở màn hình 1440 px. Khối giới thiệu kèm bộ lọc giảm từ 902 xuống 639 px, mỗi thẻ quy trình từ 328 xuống 210 px. Khoảng cách giữa các nhóm trên Tổng quan quản lý giảm từ 43 xuống 24 px. Ở 390 px, khối giới thiệu kèm bộ lọc giảm từ 1124 xuống 882 px.
+- Đã kiểm tra trang chủ ở 320, 360, 390, 768, 1024, 1440 và 1920 px. Các nút chính cao 44 px và trang không tràn ngang. Đã kiểm tra thêm danh mục phòng, Liên hệ và Tổng quan quản lý ở 390 và 1440 px, cùng bộ lọc Lịch hẹn ở 390 px.
+- Lint, TypeScript và build frontend đạt. Hai tệp kiểm thử phòng và ảnh hết bộ nhớ trong lần chạy chung, rồi đạt đủ 62/62 khi chạy lại lần lượt. Tổng cộng 1129/1175 ca đạt. Cả 46 ca còn lỗi cũng thất bại khi chạy lại trên bản gốc `45e439c`.
+- Kiểm tay bằng cách mở `/timphong`, so phần giới thiệu với hàng thẻ quy trình bên dưới, rồi chuyển sang `/phong` và `/ql` trên điện thoại. Commit gợi ý `style(ui): tighten section spacing and restore homepage hero type (KIT-16, UI-21)`.
+
 ## 07/12/2026 — Bộ lọc phòng công khai
 
 - Trang chủ và danh mục dùng bốn bộ chọn loại phòng, giá thuê tháng, diện tích và quận. Thu gọn header, căn giữa trang Liên hệ, đổi nền danh mục sang #FAFAFA và gỡ nhãn phủ ảnh.

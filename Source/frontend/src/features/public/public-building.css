@@ -20,7 +20,7 @@
   }
   & .public-building-intro {
     display: grid; align-content: center; gap: 8px; min-width: 0;
-    padding: clamp(18px, 2.5vw, 44px);
+    padding: var(--rooms-group-space);
   }
   & .rooms-eyebrow { color: var(--catalog-muted); }
   & .public-building-address { color: var(--catalog-green); font-weight: 600; }
@@ -43,8 +43,8 @@
     padding: 6px 12px; border: 1px solid var(--catalog-line); border-radius: var(--rooms-radius-button);
     background: var(--catalog-panel); color: var(--catalog-green); font-size: var(--rooms-type-detail);
   }
-  & .public-building-panels { display: grid; gap: clamp(16px, 1.85vw, 36px); }
-  & .public-building-panel { padding: clamp(18px, 2vw, 36px); }
+  & .public-building-panels { display: grid; gap: var(--rooms-grid-gap); }
+  & .public-building-panel { padding: var(--rooms-card-padding); }
   & .public-rates header p { margin-top: 4px; }
   & .public-rate-list > div { border-color: var(--catalog-line); }
   & .public-rate-list dd { font-variant-numeric: tabular-nums; }
