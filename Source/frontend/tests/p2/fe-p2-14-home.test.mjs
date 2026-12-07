@@ -139,6 +139,24 @@ test('PUB-01/UI-21: show three public vacancies in API order, save a room, and b
   } finally { await app.stop() }
 })
 
+test('UI-20/PUB-01: nearby action ranks all vacancies including rooms beyond the preview', async t => {
+  const rooms = ['CG01', 'HM01', 'DD01', 'HD01', 'TX01'].map((buildingCode, i) =>
+    room({ id: i + 1, buildingCode, code: 'N' + i }))
+  document.getElementById = () => ({ scrollIntoView() {} })
+  t.after(() => { delete document.getElementById })
+  Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
+    getCurrentPosition(resolve) { resolve({ coords: { latitude: 20.9741, longitude: 105.7762 } }) },
+  } })
+  const app = await mountHome([publicRoomList(rooms), ...emptyRules])
+  try {
+    const button = find(app.container, n => n.tagName === 'BUTTON' && n.textContent.includes('Tìm phòng gần tôi'))[0]
+    dispatch(app.container, button, 'click')
+    await until(() => roomCards(app.container).length === 5, 'all five vacancies')
+    assert.match(roomCards(app.container)[0].textContent, /N3/)
+    assert.match(roomCards(app.container)[0].textContent, /Cách bạn khoảng/)
+  } finally { delete navigator.geolocation; await app.stop() }
+})
+
 test('UI-20: hero summarizes vacancies by district from /public/locations; filter uses approved labels', async () => {
   const locations = [
     location({ district: 'Cầu Giấy', roomCount: 5, wards: [{ ward: 'Dịch Vọng', roomCount: 3 }] }),
@@ -309,8 +327,11 @@ test('UI-20: hero contains the approved UI-02 strings', async () => {
   await app.stop()
 })
 
-test('UI-20/FE-P2-15: "Tìm phòng trống" is an <a href="/phong">; clicking it navigates via the router', async () => {
+test('UI-20/FE-P2-15: when location is unavailable the visitor can open the ordinary room search', async () => {
   const app = await mountHome(emptyRules)
+  const button = find(app.container, n => n.tagName === 'BUTTON' && n.textContent.includes('Tìm phòng gần tôi'))[0]
+  dispatch(app.container, button, 'click')
+  await until(() => app.container.textContent.includes('Chưa lấy được vị trí'), 'location unavailable')
   const link = find(app.container, n => n.tagName === 'A' && n.textContent.includes('Tìm phòng trống'))[0]
   assert.ok(link, 'hero link not found')
   assert.equal(link.getAttribute('href'), '/phong')
@@ -447,7 +468,7 @@ test('UI-21/PUB-02: a building card shows the lowest public rent in its district
     const areas = sectionByLabel(app.container, 'Khu vực')
     await until(() => areas.textContent.includes('2.500.000 đ'), 'starting price')
     const cards = find(areas, n => n.tagName === 'A' && n.getAttribute('href')?.startsWith('/phong?'))
-    assert.equal(cards.length, 3)
+    assert.equal(cards.length, 5)
     const available = cards.find(card => card.textContent.includes('Cầu Giấy'))
     assert.match(available.textContent, /2 phòng trống/)
     assert.match(available.textContent, /Tòa B/)

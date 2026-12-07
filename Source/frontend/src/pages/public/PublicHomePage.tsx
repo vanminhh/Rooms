@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { RoomSearch } from '../../components'
 import type { RoomSearchValues } from '../../components'
@@ -50,6 +51,17 @@ function roomsSearch({ district, maxPrice, area, roomType }: RoomSearchValues): 
 export function PublicHomePage() {
   const { prices: budgets, areas } = useSearchPresets()
   const { lang, t } = useI18n()
+  const [origin, setOrigin] = useState<GeolocationCoordinates>()
+  const [geoStatus, setGeoStatus] = useState<'idle' | 'waiting' | 'error'>('idle')
+  function findNearby() {
+    if (!navigator.geolocation) { setGeoStatus('error'); return }
+    setGeoStatus('waiting')
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      setOrigin(coords)
+      setGeoStatus('idle')
+      document.getElementById('phong-trong')?.scrollIntoView({ block: 'start' })
+    }, () => setGeoStatus('error'), { timeout: 15000, maximumAge: 60000 })
+  }
   const navigate = useNavigate()
   // AUTH-22: after deleting the account the visitor lands here with a notice.
   const deleted = (useLocation().state as { notice?: string } | null)?.notice === 'account-deleted'
@@ -70,13 +82,16 @@ export function PublicHomePage() {
           <p className="public-hero-intro">{t('home.hero.intro')}</p>
           <p className="home-hero-inventory">{summary}</p>
           <div className="home-hero-actions">
-            <Link className="public-hero-link" to="/phong">{t('home.findVacant')} <span aria-hidden="true">→</span></Link>
+            <button type="button" className="public-hero-link" disabled={geoStatus === 'waiting'} onClick={findNearby}>
+              {t(geoStatus === 'waiting' ? 'nearby.wait' : 'nearby.find')} <span aria-hidden="true">→</span>
+            </button>
             <a className="home-hero-model" href="#mo-hinh-3d">
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
                 <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9" />
               </svg>{t('home.hero.model')}
             </a>
           </div>
+          {geoStatus === 'error' && <p role="status">{t('nearby.error')} <Link to="/phong">{t('home.findVacant')}</Link></p>}
         </div>
         <figure className="public-hero-visual">
           <img className="public-hero-image" src="/images/hero-building.webp" alt={t('home.hero.imageAlt')} />
@@ -101,7 +116,7 @@ export function PublicHomePage() {
         </p>}
       </div>
     </div>
-    <HomeVacantRooms />
+    <HomeVacantRooms origin={origin} />
     <section className="public-home-reasons" aria-labelledby="public-reasons-title">
       <header className="public-home-reasons-intro">
         <span className="public-home-reasons-mark" aria-hidden="true">

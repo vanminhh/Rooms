@@ -10,11 +10,14 @@ import { labelOf } from './attributes'
 import { ListState } from './ListState'
 import { useSavedRooms } from './saved-rooms'
 import { RoomPreviewDialog } from './RoomPreviewDialog'
+import { allPages } from '../../shared/api'
+import { publicBuildingLocations } from './building-locations'
 import './home-vacant-rooms.css'
 
-function VacantRoomCard({ room, catalog, saved, onToggle, onPreview }: {
+function VacantRoomCard({ room, catalog, distanceLabel, saved, onToggle, onPreview }: {
   room: PublicRoomListItem
   catalog?: PublicFiltersView
+  distanceLabel?: string
   saved: boolean
   onToggle: () => void
   onPreview: (pointer: boolean) => void
@@ -42,6 +45,7 @@ function VacantRoomCard({ room, catalog, saved, onToggle, onPreview }: {
     <div className="home-vacancy-copy">
       <p className="home-vacancy-building">{room.buildingName} · {t('room.floor')} {room.floor}</p>
       <h3>{roomName} · {room.district}</h3>
+      {distanceLabel && <p>{distanceLabel}</p>}
       <dl className="home-vacancy-facts">
         <div><dt>{t('room.area')}</dt><dd>{room.areaM2.toLocaleString('vi-VN')} m²</dd></div>
         {type && <div><dt>{t('room.type')}</dt><dd>{type}</dd></div>}
@@ -68,7 +72,7 @@ function VacantRoomCard({ room, catalog, saved, onToggle, onPreview }: {
   </article>
 }
 
-export function HomeVacantRooms() {
+export function HomeVacantRooms({ origin }: { origin?: GeolocationCoordinates }) {
   const { lang, t } = useI18n()
   const [district, setDistrict] = useState('')
   const [preview, setPreview] = useState<(PublicRoomListItem & { animateOpen: boolean }) | null>(null)
@@ -77,13 +81,35 @@ export function HomeVacantRooms() {
   const catalog = useQuery({ queryKey: [...publicQueryKeys.filters, lang], queryFn: getPublicFilters })
   const filter = { page: 1, limit: 3, district: district || undefined }
   const rooms = useQuery({ queryKey: [...publicQueryKeys.rooms(filter), lang], queryFn: () => listPublicRooms(filter) })
+  const nearby = useQuery({
+    queryKey: ['public', 'nearby-vacancies', district, lang],
+    enabled: !!origin,
+    queryFn: () => allPages(page => listPublicRooms({ page, limit: 100, district: district || undefined })),
+  })
+  const distances = new Map<string, number>()
+  if (origin) {
+    const radians = Math.PI / 180
+    for (const building of publicBuildingLocations) {
+      const center = /!2d([\d.-]+)!3d([\d.-]+)/.exec(building.src)
+      if (!center) continue
+      const latitude = Number(center[2]) * radians
+      const from = origin.latitude * radians
+      const deltaLon = (Number(center[1]) - origin.longitude) * radians
+      const a = Math.sin((latitude - from) / 2) ** 2 +
+        Math.cos(from) * Math.cos(latitude) * Math.sin(deltaLon / 2) ** 2
+      distances.set(building.code, 12742 * Math.asin(Math.sqrt(Math.min(1, a))))
+    }
+  }
+  const visible = origin ? [...nearby.data ?? []].sort((a, b) =>
+    (distances.get(a.buildingCode) ?? Infinity) - (distances.get(b.buildingCode) ?? Infinity)) : rooms.data?.data
+  const active = origin ? nearby : rooms
   const total = locations.data?.reduce((sum, item) => sum + item.roomCount, 0) ?? (district ? undefined : rooms.data?.meta.total)
   const moreRooms = { pathname: '/phong', search: district ? new URLSearchParams({ district }).toString() : '' }
 
   return <section id="phong-trong" className="home-vacancies" aria-labelledby="home-vacancies-title">
     <div className="home-vacancies-heading">
       <SectionHeading eyebrow={t('home.vacant.eyebrow')} description={t('home.vacant.intro')}>
-        <span id="home-vacancies-title">{t('home.vacant.title')}</span>
+        <span id="home-vacancies-title">{t(origin ? 'nearby.title' : 'home.vacant.title')}</span>
       </SectionHeading>
       <div className="home-vacancies-filters" role="group" aria-label={t('rooms.district.quickLabel')}>
         <FilterChip selected={!district} count={total} onClick={() => setDistrict('')}>{t('home.vacant.all')}</FilterChip>
@@ -94,14 +120,17 @@ export function HomeVacantRooms() {
         {locations.isError && <RoomsButton variant="outline" onClick={() => void locations.refetch()}>{t('home.vacant.retryDistricts')}</RoomsButton>}
       </div>
     </div>
-    <ListState status={rooms.status} error={rooms.error} isEmpty={!rooms.data?.data.length}
+    <ListState status={active.status} error={active.error} isEmpty={!visible?.length}
       loadingLabel={t('rooms.list.loading')} emptyTitle={t(district ? 'rooms.list.empty' : 'rooms.list.noVacancy')}
-      onRetry={() => void rooms.refetch()} emptyHint={<Link to="/phong">{t('home.featured.all')}</Link>}>
+      onRetry={() => void active.refetch()} emptyHint={<Link to="/phong">{t('home.featured.all')}</Link>}>
       <div className="home-vacancies-grid">
-        {rooms.data?.data.map(room => <VacantRoomCard key={room.id} room={room} catalog={catalog.data}
+        {visible?.map(room => <VacantRoomCard key={room.id} room={room} catalog={catalog.data}
+          distanceLabel={origin && (distances.has(room.buildingCode)
+            ? t('nearby.distance', { km: distances.get(room.buildingCode)!.toLocaleString(lang, { maximumFractionDigits: 1 }) })
+            : t('nearby.unknown'))}
           saved={saved.ids.includes(room.id)} onToggle={() => saved.toggle(room.id)} onPreview={animateOpen => setPreview({ ...room, animateOpen })} />)}
       </div>
-      {rooms.data && rooms.data.meta.total > rooms.data.data.length &&
+      {!origin && rooms.data && rooms.data.meta.total > rooms.data.data.length &&
         <p className="home-vacancies-more"><Link to={moreRooms}>{t('home.vacant.more', { count: rooms.data.meta.total })} <span aria-hidden="true">→</span></Link></p>}
     </ListState>
     {preview && <RoomPreviewDialog animateOpen={preview.animateOpen} key={preview.id} selection={{ id: preview.id, code: preview.code, building: preview.buildingName }} onClose={() => setPreview(null)} />}

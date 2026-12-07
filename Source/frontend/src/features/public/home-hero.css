@@ -62,7 +62,7 @@
 .home-hero-actions {
   display: flex; flex-wrap: wrap; gap: .625rem; margin-block-start: 1rem;
 }
-.home-hero-actions a {
+.home-hero-actions :is(a, button) {
   display: inline-flex; align-items: center; justify-content: center; gap: .5em;
   min-height: var(--rooms-control-height); min-width: 0; padding: .5rem 1rem;
   border: 1px solid var(--home-soft-line); border-radius: var(--rooms-radius-input);
@@ -98,7 +98,7 @@
   .public-hero-image { aspect-ratio: 16 / 10; max-block-size: 16rem; }
 }
 @media (max-width: 480px) {
-  .home-hero-actions a { flex: 1 1 max-content; }
+  .home-hero-actions :is(a, button) { flex: 1 1 max-content; }
 }
 
 .layout-public-home .public-header .rooms-brand-wordmark small { color: var(--rooms-price-text); }

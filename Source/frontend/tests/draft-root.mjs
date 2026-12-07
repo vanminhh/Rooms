@@ -4,7 +4,7 @@
 // from its own `import.meta.url` until it finds a directory with the shape it is looking for, so it resolves the
 // same way whether it runs from `artifact_FE/<draft>/tests/...` or — after apply-draft.mjs — from
 // `Source/frontend/tests/...` (where draftRoot and mainRoot end up being the very same directory).
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, globSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -66,6 +66,7 @@ function resolveRelative(fromDir, id) {
 
 function requireFrom(fromDir, id) {
   if (!id.startsWith('.')) return nodeRequire(id)
+  if (id.endsWith('?url')) return id.slice(0, -4)
   if (id.endsWith('.css')) return {}
   return compile(resolveRelative(fromDir, id))
 }
@@ -78,7 +79,11 @@ function compile(absPath) {
   }).outputText
   const mod = { exports: {} }
   moduleCache.set(absPath, mod.exports) // set before running: a circular import gets the (still-filling) exports object, not a loop
-  Function('require', 'exports', 'module', code)(id => requireFrom(dirname(absPath), id), mod.exports, mod)
+  const importAssets = pattern => Object.fromEntries(globSync(pattern, { cwd: dirname(absPath) })
+    .map(path => [path.replaceAll('\\', '/'), path.replaceAll('\\', '/')]))
+  Function('require', 'exports', 'module', 'importAssets', code.replaceAll('import.meta.glob(', 'importAssets('))(
+    id => requireFrom(dirname(absPath), id), mod.exports, mod, importAssets,
+  )
   return mod.exports
 }
 

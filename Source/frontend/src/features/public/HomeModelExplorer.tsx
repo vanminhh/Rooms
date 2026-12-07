@@ -140,9 +140,8 @@ export function HomeModelExplorer() {
           <label className="home-model-picker">{t('areas.chooseBuilding')}
             <select value={buildingId ?? ''} onChange={event => chooseBuilding(findModelBuilding(event.target.value)?.id ?? null)}>
               <option value="">{t('home.model.network')}</option>
-              {publicBuildingLocations.map(item => <option key={item.code} value={item.modelId}>{item.code} · {item.name}</option>)}
-              <option value={thanhXuanModel.id}>{thanhXuanModel.code} · {t('home.model.thanhXuan')}</option>
-              <option value={haDongModel.id}>{haDongModel.code} · {t('home.model.haDong')}</option>
+              {publicBuildingLocations.map(item => <option key={item.code} value={item.modelId}>{item.code} · {item.modelId === haDongModel.id ? t('home.model.haDong')
+                : item.modelId === thanhXuanModel.id ? t('home.model.thanhXuan') : item.name}</option>)}
             </select>
           </label>
           <button type="button" className="home-model-perspective" onClick={() => chooseView('iso')}>↺ {t('home.model.iso')}</button>

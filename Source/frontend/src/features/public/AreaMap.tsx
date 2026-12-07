@@ -17,6 +17,7 @@ export function AreaMap() {
         {publicBuildingLocations.map(building => <option key={building.name} value={building.name}>{building.name}</option>)}
       </select>
     </div>
+    <p>{t(selected.addressKey)}</p>
     <div className="area-map">
       <iframe key={selected.name} src={selected.src} title={t('areas.map', { name: selected.name })}
         allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />

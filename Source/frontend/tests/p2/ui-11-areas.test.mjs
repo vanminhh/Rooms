@@ -29,9 +29,11 @@ const places = [
   ['Cầu Giấy', '0xd15bbad41df6bfab'],
   ['Đống Đa', '0x93dfe6e732ce156e'],
   ['Hoàng Mai', '0x74a16271b029dbca'],
+  ['Hà Đông', '0x79cc9ee0bb4eb0e'],
+  ['Thanh Xuân', '0x648fef196d014345'],
 ]
 
-test('UI-11/LOC-01: all three building dialogs link to the building and rooms in both languages', async () => {
+test('UI-11/LOC-01: all five building dialogs link to the building and rooms in both languages', async () => {
   const { AreaBuildingDialog } = loadModule(draftFirst('src/features/public/AreaBuildingDialog.tsx'))
   const { I18nProvider } = loadModule(draftFirst('src/shared/i18n'))
   const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retry: false } } })
@@ -86,7 +88,7 @@ test('UI-11/LOC-01: the selector opens the supplied Google Maps place for each b
   } finally { await app.stop() }
 })
 
-test('UI-11/BLD-05: all three map locations remain available when the public room list is empty', async () => {
+test('UI-11/BLD-05: all five map locations remain available when the public room list is empty', async () => {
   fakeFetch([{ prefix: '/public/rooms?', handler: () => ok([], { page: 1, limit: 100, total: 0 }) }])
   const { PublicAreasPage } = loadModule(draftFirst('src/pages/public/PublicAreasPage.tsx'))
   const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retry: false } } })
@@ -94,7 +96,7 @@ test('UI-11/BLD-05: all three map locations remain available when the public roo
     createElement(MemoryRouter, { initialEntries: ['/khu-vuc'] }, createElement(PublicAreasPage))))
   try {
     await until(() => app.container.textContent.includes('Hiện chưa có tòa có phòng cho thuê.'), 'empty directory')
-    assert.equal(app.container.querySelector('select').options.length, 3)
+    assert.equal(app.container.querySelector('select').options.length, 5)
     assert.equal(app.container.querySelectorAll('iframe').length, 1)
     assert.equal(app.container.querySelector('input'), null)
   } finally { await app.stop(); client.clear() }
