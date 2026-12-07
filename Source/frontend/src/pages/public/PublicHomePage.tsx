@@ -136,7 +136,7 @@ export function PublicHomePage() {
     </section>
 
     <HomeModelExplorer />
-    <HomeBuildingAreas locations={locations} />
+    <HomeBuildingAreas />
 
     <section id="quy-trinh-thue" className="public-process" aria-labelledby="public-process-title">
       <header className="public-process-heading">

@@ -41,7 +41,7 @@ test('UI-21/PUB-01: phòng trống dùng danh sách công khai và các định 
 test('UI-21/BLD-05/KIT-11: khu vực có số phòng API, ảnh mặt tiền của cả năm tòa và URL lọc', async () => {
   assert.match(page, /<HomeBuildingAreas/)
   assert.match(areas, /id="khu-vuc"/)
-  assert.match(areas, /publicBuildingLocations\.map\(/)
+  assert.match(areas, /featured\.data\.map\(/)
   assert.match(areas, /new URLSearchParams\({ district }\)/)
   assert.match(areas, /districtImages\[district\]/)
   const { publicBuildingLocations } = await import('../../src/features/public/building-locations.ts')

@@ -144,6 +144,16 @@
 .home-vacancy-price strong { font: 700 var(--rooms-type-price)/1.4 var(--rooms-font-display); font-variant-numeric: tabular-nums; }
 .home-vacancy-price small { font-size: var(--rooms-type-caption); }
 .home-vacancy-copy { display: flex; flex: 1; flex-direction: column; padding: var(--rooms-card-padding); }
+.home-vacancy-copy .home-vacancy-distance {
+  color: #b52f21;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .home-vacancy-distance { animation: home-distance-pulse 1.2s ease-in-out 3; }
+}
+@keyframes home-distance-pulse {
+  50% { opacity: .55; }
+}
 .home-vacancy-building {
   font-size: var(--rooms-type-caption);
   font-weight: 700;

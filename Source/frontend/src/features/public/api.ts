@@ -161,6 +161,15 @@ export function listPublicLocations(): Promise<PublicLocation[]> {
   return apiRequest<PublicLocation[]>('/public/locations')
 }
 
+export interface FeaturedBuilding extends Pick<PublicBuildingSummary, 'id' | 'code' | 'name' | 'address' | 'district' | 'ward' | 'description'> {
+  vacancyCount: number
+  lowestPrice: number | null
+}
+
+export function listFeaturedBuildings(): Promise<FeaturedBuilding[]> {
+  return apiRequest<FeaturedBuilding[]>('/public/buildings/featured')
+}
+
 export function getPublicFilters(): Promise<PublicFiltersView> {
   return apiRequest<PublicFiltersView>('/public/filters')
 }

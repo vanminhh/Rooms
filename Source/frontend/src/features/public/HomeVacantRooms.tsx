@@ -46,7 +46,7 @@ function VacantRoomCard({ room, catalog, distanceLabel, saved, onToggle, onPrevi
     <div className="home-vacancy-copy">
       <p className="home-vacancy-building">{room.buildingName} · {t('room.floor')} {room.floor}</p>
       <h3>{roomName} · {room.district}</h3>
-      {distanceLabel && <p>{distanceLabel}</p>}
+      {distanceLabel && <p className="home-vacancy-distance">{distanceLabel}</p>}
       <dl className="home-vacancy-facts">
         <div><dt>{t('room.area')}</dt><dd>{room.areaM2.toLocaleString('vi-VN')} m²</dd></div>
         {type && <div><dt>{t('room.type')}</dt><dd>{type}</dd></div>}

@@ -840,3 +840,11 @@ Moved white surface tokens from administration to the screen-only staff layout. 
 
 - UI-30 / AUTH-16 (08/12/2026): Compacted the tenant login into a two-column photo and form with a form-only mobile layout. Frontend lint and build passed. Focused login checks passed 25/26. The existing image-label expectation also conflicts with HEAD. The full frontend suite remains red. Local browser preview timed out.
 - UI-21 / PUB-01: Homepage vacancies now rotate in a single row of three, two or one cards. District and nearby views use the full available inventory. Previous/next wrap, and seven-second rotation pauses during interaction. TypeScript, focused lint and 34 homepage tests passed.
+
+- UI-21 / KIT-16 (08/12/2026): Restored responsive typography for the public services hero at roughly 90% of its earlier desktop scale. Frontend lint and 37 focused tests passed.
+
+- UI-21 / RPT-01 (08/12/2026): The homepage shows the three public buildings with the highest collected revenue in the current Hanoi calendar month to date plus the two preceding months. The public response contains card data only. Full buildings qualify, and ties use ascending ID. The map still lists every mapped location. Backend ranking, HTTP and report suites passed 12/12; homepage and map tests passed 38/38. TypeScript and focused lint passed in both apps.
+
+## 08/12/2026 — Nearby room distance (UI-20/PUB-01)
+
+- Distance labels on nearby vacancy cards pulse red three times over 3.6 seconds and then stay red. Reduced-motion users see a static label.

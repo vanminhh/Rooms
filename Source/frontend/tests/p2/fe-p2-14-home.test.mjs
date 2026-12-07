@@ -47,6 +47,7 @@ const buttonByText = (container, label) => find(container, n => n.tagName === 'B
 // /phong are real and observable.
 async function mountHome(rules) {
   const defaults = [
+    { prefix: '/public/buildings/featured', method: 'GET', handler: () => ok(featuredBuildings) },
     { prefix: '/public/contact', method: 'GET', handler: () => ok(null) },
     { prefix: '/public/filters', method: 'GET', handler: () => ok({ amenities: [], roomTypes: [] }) },
     { prefix: '/public/rooms?', method: 'GET', handler: () => ok([], { page: 1, limit: 1, total: 0 }) },
@@ -79,6 +80,12 @@ async function searchAndSubmit(app, { district = '', maxPrice = '', roomType = '
 const emptyRules = [
   { prefix: '/public/locations', method: 'GET', handler: () => ok([]) },
 ]
+
+const featuredBuildings = [
+  { id: 1, code: 'CG01', name: 'Tòa Cầu Giấy', district: 'Cầu Giấy', vacancyCount: 5, lowestPrice: 3000000 },
+  { id: 5, code: 'TX01', name: 'Tòa Thanh Xuân', district: 'Thanh Xuân', vacancyCount: 3, lowestPrice: 5000000 },
+  { id: 3, code: 'HM01', name: 'Tòa Hoàng Mai', district: 'Hoàng Mai', vacancyCount: 0, lowestPrice: null },
+].map(b => ({ ...b, address: '1 Xuân Thủy', ward: '', description: null }))
 
 test('UI-20/PUB-01: the portrait card shows the hero photo without an overlay caption', async () => {
   const app = await mountHome([])
@@ -250,6 +257,7 @@ test('UI-20: hero summarizes vacancies by district from /public/locations; filte
 // ======================================================================================
 test('UI-03: while both requests are in flight, both lists show role="status" "Đang tải danh sách phòng" and no room cards', async () => {
   const app = await mountHome([
+    { prefix: '/public/buildings/featured', handler: () => new Promise(() => {}) },
     { prefix: '/public/rooms?', method: 'GET', handler: () => new Promise(() => {}) }, // never resolves, no timer
     { prefix: '/public/locations', method: 'GET', handler: () => new Promise(() => {}) },
   ])
@@ -527,19 +535,17 @@ test('UI-21: building areas have the approved heading, description and a link to
   await app.stop()
 })
 
-test('UI-21/PUB-02: a building card shows the lowest public rent in its district; a district without a vacancy has no starting price', async () => {
-  const rooms = [room({ price: 4_000_000 }), room({ id: 2, price: 2_500_000 })]
+test('UI-21/PUB-02: renders the three ranked buildings in API order, including a fully occupied building', async () => {
   const app = await mountHome([
-    ...emptyRules.filter(rule => rule.prefix !== '/public/locations'),
-    { prefix: '/public/locations', handler: () => ok([location({ roomCount: 2 })]) },
-    { prefix: '/public/rooms?', handler: () => ok(rooms, { page: 1, limit: 100, total: 2 }) },
-    { prefix: '/public/buildings/1', handler: () => ok({ id: 1, name: 'Tòa B', district: 'Cầu Giấy', address: '1 Xuân Thủy', rooms }) },
+    ...emptyRules,
+    { prefix: '/public/buildings/featured', handler: () => ok(featuredBuildings.map((b, i) => i === 0
+      ? { ...b, name: 'Tòa B', vacancyCount: 2, lowestPrice: 2500000 } : b)) },
   ])
   try {
     const areas = sectionByLabel(app.container, 'Khu vực')
     await until(() => areas.textContent.includes('2.500.000 đ'), 'starting price')
     const cards = find(areas, n => n.tagName === 'A' && n.getAttribute('href')?.startsWith('/phong?'))
-    assert.equal(cards.length, 5)
+    assert.deepEqual(cards.map(card => find(card, n => n.tagName === 'H3')[0].textContent), ['Tòa B', 'Tòa Thanh Xuân', 'Tòa Hoàng Mai'])
     const available = cards.find(card => card.textContent.includes('Cầu Giấy'))
     assert.match(available.textContent, /2 phòng trống/)
     assert.match(available.textContent, /Tòa B/)

@@ -1,4 +1,12 @@
 .public-services { display: grid; gap: var(--rooms-section-space); min-width: 0; padding-bottom: 0; }
+.public-services-hero {
+  --rooms-type-page: clamp(2.375rem, 3.4vw, 5.5rem);
+  --ui-page: var(--rooms-type-page);
+  --rooms-type-lead: clamp(1rem, 1.12vw, 1.6875rem);
+  --rooms-type-label: clamp(.8125rem, .8vw, 1.25rem);
+  --rooms-type-control: clamp(.9375rem, .95vw, 1.4375rem);
+  --rooms-type-caption: clamp(.75rem, .8vw, 1.25rem);
+}
 .rooms-theme .public-services-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .92fr); align-items: center; gap: var(--rooms-group-space); padding: var(--rooms-group-space); border: 1px solid var(--ui-border, var(--rooms-line)); border-radius: var(--rooms-radius-card); background: var(--rooms-paper); box-shadow: 0 8px 24px #0f2b2608; }
 .public-services-eyebrow { display: inline-flex; align-items: center; gap: 8px; width: fit-content; padding: 7px 12px; border-radius: 99px; background: var(--ui-soft); color: var(--rooms-text); font-size: var(--rooms-type-label); font-weight: 700; }
 .public-services-eyebrow svg { width: 16px; height: 16px; }

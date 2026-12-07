@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { todayHanoi } from '../../common/date/today.js';
 import { deriveRoomStatus } from '../rooms/room-status.js';
-import { collected, debt, depositUsed, monthResult, type reportRange } from './report-math.js';
+import { debt, monthResult, type reportRange } from './report-math.js';
+import { revenueReceipts } from './revenue-receipts.js';
 
 function occupancyCounts(occupied: number, vacant: number, rooms: number) {
   return { occupied, vacant, rooms, percent: rooms ? Math.round(10000 * occupied / rooms) / 100 : 0 };
@@ -42,10 +43,7 @@ export class ReportsService {
     const today = todayHanoi();
     return this.db.$transaction(async tx => {
       const buildings = await tx.building.findMany({ where: { id: contract.buildingId }, select: { id: true, name: true }, orderBy: { id: 'asc' } });
-      const payments = await tx.payment.findMany({ where: { paidAt: dates, invoice: { contract, type: { in: ['MONTHLY', 'FINAL'] } } },
-        select: { amount: true, paidAt: true, invoice: { select: { type: true, contract: selectBuilding } } } });
-      const settlements = await tx.settlement.findMany({ where: { contract, createdAt: dates },
-        select: { deposit: true, net: true, createdAt: true, contract: selectBuilding } });
+      const receipts = await revenueReceipts(tx, contract, dates);
       const incidents = await tx.request.findMany({ where: { contract, type: 'INCIDENT', status: { in: ['RESOLVED', 'CLOSED'] }, resolvedAt: dates },
         select: { cost: true, resolvedAt: true, contract: selectBuilding } });
       const unpaid = await tx.invoice.findMany({ where: { contract, status: 'UNPAID', type: { in: ['MONTHLY', 'FINAL'] } },
@@ -79,8 +77,7 @@ export class ReportsService {
           Object.assign(month, monthResult(month.revenue + revenue, month.costs + costs));
         }
       }
-      for (const p of payments) record(p.invoice.contract.buildingId, p.paidAt, collected(p.invoice.type, p.amount), 0);
-      for (const s of settlements) record(s.contract.buildingId, s.createdAt, depositUsed(s.deposit, s.net), 0);
+      for (const receipt of receipts) record(receipt.buildingId, receipt.date, receipt.amount, 0);
       for (const r of incidents) if (r.resolvedAt) record(r.contract.buildingId, r.resolvedAt, 0, r.cost ?? 0);
       for (const i of unpaid) {
         const balance = debt(i.type, i.status, i.total, i.dueDate, today);

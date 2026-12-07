@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ErrorCode } from '../../common/errors/error-code.js';
-import { todayHanoi } from '../../common/date/today.js';
+import { HANOI_OFFSET_MS, todayHanoi } from '../../common/date/today.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { buildingInventoryRoomWhere, publicBuildingWhere, publicRoomWhere } from '../../common/rooms/public-room.js';
 import {
@@ -10,6 +10,7 @@ import {
 import { BuildingContactService } from './building-contact.service.js';
 import type { PublicBuildingDetail, PublicRoomListItem, PublicUnavailableRoom } from '../rooms/public.types.js';
 import { deriveRoomStatus } from '../rooms/room-status.js';
+import { revenueReceipts } from '../reports/revenue-receipts.js';
 
 export interface PublicLocation {
   district: string;
@@ -22,6 +23,29 @@ const byName = (a: string, b: string): number => a.localeCompare(b, 'vi');
 @Injectable()
 export class PublicBuildingsService {
   constructor(private readonly prisma: PrismaService, private readonly contacts: BuildingContactService) {}
+
+  async featured() {
+    const now = new Date();
+    const today = todayHanoi(now);
+    const from = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 2, 1) - HANOI_OFFSET_MS);
+    const vacancy = publicRoomWhere(today);
+    const buildings = await this.prisma.building.findMany({
+      where: publicBuildingWhere(today, true),
+      select: {
+        id: true, code: true, name: true, district: true, ward: true, address: true, description: true,
+        _count: { select: { rooms: { where: vacancy } } },
+        rooms: { where: vacancy, orderBy: [{ price: 'asc' }, { id: 'asc' }], take: 1, select: { price: true } },
+      },
+    });
+    if (!buildings.length) return [];
+    const receipts = await revenueReceipts(this.prisma, { buildingId: { in: buildings.map(b => b.id) } }, { gte: from, lte: now });
+    const totals = new Map<number, number>();
+    for (const { buildingId, amount } of receipts) totals.set(buildingId, (totals.get(buildingId) ?? 0) + amount);
+    return buildings.sort((a, b) => (totals.get(b.id) ?? 0) - (totals.get(a.id) ?? 0) || a.id - b.id)
+      .slice(0, 3).map(({ rooms, _count, ...building }) => ({
+        ...building, vacancyCount: _count.rooms, lowestPrice: rooms[0]?.price ?? null,
+      }));
+  }
 
   // BLD-05: the building page remains open when its last vacancy is rented.
   async detail(reference: number | { code: string }, includeInventory = false): Promise<PublicBuildingDetail> {

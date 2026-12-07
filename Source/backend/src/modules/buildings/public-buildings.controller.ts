@@ -16,6 +16,12 @@ export class PublicBuildingsController {
   }
 
   @Public()
+  @Get('buildings/featured')
+  featured() {
+    return this.buildings.featured();
+  }
+
+  @Public()
   @Get('buildings/by-code/:code')
   @Header('Cache-Control', 'no-store')
   inventory(@Param('code') code: string): Promise<PublicBuildingDetail> {

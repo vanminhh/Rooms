@@ -51,6 +51,12 @@ describe('CP-1 (BE-P2-29) · /public/locations HTTP contract', () => {
   afterAll(async () => { await app.close(); delete process.env.JWT_SECRET; });
   beforeEach(() => buildingFindMany.mockClear());
 
+  it('UI-21/PUB-02: anonymous featured requests reach the ranked list even when no buildings qualify', async () => {
+    buildingFindMany.mockResolvedValueOnce([]);
+    const res = await request(app.getHttpServer()).get('/api/v1/public/buildings/featured').expect(200);
+    expect(res.body.data).toEqual([]);
+  });
+
   it('BLD-05: districts A→Z, wards A→Z inside each, roomCount summed across buildings sharing a ward', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/public/locations').expect(200);
     expect(res.body.data).toEqual([
