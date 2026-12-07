@@ -11,13 +11,13 @@
   background: var(--rooms-paper);
 }
 
-.home-room-search :is(label, .home-search-availability) {
+.home-room-search label {
   display: grid;
   min-width: 0;
   gap: 6px;
 }
 
-.home-room-search :is(label, .home-search-availability) > span {
+.home-room-search label > span {
   display: flex;
   align-items: center;
   gap: .45em;
@@ -35,11 +35,11 @@
   height: 1.1em;
 }
 
-.home-room-search :is(label, .home-search-availability) svg {
+.home-room-search label svg {
   color: var(--rooms-gold-text);
 }
 
-.rooms-theme .home-room-search :is(select, .home-search-availability strong) {
+.rooms-theme .home-room-search select {
   min-width: 0;
   width: 100%;
   min-height: var(--home-search-control);
@@ -52,11 +52,6 @@
 }
 
 .home-room-search select { text-overflow: ellipsis; }
-.home-search-availability strong {
-  display: flex;
-  align-items: center;
-  font-weight: 500;
-}
 
 .rooms-theme .home-room-search .rooms-button {
   display: inline-flex;

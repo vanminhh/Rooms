@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FilterChip, IllustrationLabel, RoomsButton } from '../../components'
+import { FilterChip, RoomsButton } from '../../components'
 import { ServiceInquiryDialog } from '../../features/public/ServiceInquiryDialog'
 import { useI18n } from '../../shared/i18n'
 import '../../features/public/public-services.css'
@@ -35,8 +35,7 @@ export function PublicServicesPage() {
       </div>
       <figure className="public-services-photo">
         <img src="/images/auth-room.webp" alt={t('services.photo')} />
-        <IllustrationLabel>{t('home.illustration')}</IllustrationLabel>
-        <figcaption>{t('services.photo')}</figcaption>
+
       </figure>
     </section>
     <section id="danh-muc-dich-vu" className="public-services-catalog" aria-labelledby="public-services-catalog-title">
@@ -52,7 +51,7 @@ export function PublicServicesPage() {
         {visible.map(service => <article key={service.id} className="public-service-card">
           <div className="public-service-image">
             <img src={service.image} alt={t(`services.${service.id}.title`)} loading="lazy" />
-            <IllustrationLabel>{t('home.illustration')}</IllustrationLabel>
+
           </div>
           <div className="public-service-copy">
             <p className="public-service-category">{t(`services.${service.id}.category`)}</p>

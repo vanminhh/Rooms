@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigationType } from 'react-router'
-import { ElevatedCard, FilterChip, IllustrationLabel } from '../../components'
+import { ElevatedCard, FilterChip } from '../../components'
 import { listAreaBuildings } from '../../features/public/area-buildings'
 import { AreaMap } from '../../features/public/AreaMap'
 import { AreaBuildingDialog } from '../../features/public/AreaBuildingDialog'
@@ -54,7 +54,7 @@ function AreaDirectory({ buildings }: { buildings: PublicBuildingDetail[] }) {
           <div className="area-card-media">{exterior ? <img loading="lazy" src={exterior} alt={building.name} /> : cover?.imageUrl
             ? <img loading="lazy" src={cover.imageUrl} alt={t('areaPhoto.caption', { room: cover.code, building: building.name })} />
             : <><img loading="lazy" src={districtImages[building.district] ?? '/images/rooms-hanoi-exterior.webp'} alt="" />
-              <IllustrationLabel>{t('home.illustration')}</IllustrationLabel></>}</div>
+              </>}</div>
           <div className="area-card-copy"><p className="rooms-eyebrow">{building.district}</p><h3>{building.name}</h3>
             <p>{[building.address, building.ward].filter(Boolean).join(', ')}</p>
             <button className="area-card-open" type="button" onClick={() => setSelectedId(building.id)}

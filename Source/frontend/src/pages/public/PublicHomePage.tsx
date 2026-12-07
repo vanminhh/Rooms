@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { IllustrationLabel, RoomSearch } from '../../components'
+import { RoomSearch } from '../../components'
 import type { RoomSearchValues } from '../../components'
 import { getPublicFilters, listPublicLocations, publicQueryKeys } from '../../features/public/api'
 import { HomeBuildingAreas } from '../../features/public/HomeBuildingAreas'
@@ -8,7 +8,7 @@ import { HomeModelExplorer } from '../../features/public/HomeModelExplorer'
 import { HomeResidentStories } from '../../features/public/HomeResidentStories'
 import { HomeVacantRooms } from '../../features/public/HomeVacantRooms'
 import { HomeViewingInvitation } from '../../features/public/HomeViewingInvitation'
-import { usePublicMoney } from '../../features/public/display-currency'
+import { useSearchPresets } from '../../features/public/search-presets'
 import { useI18n } from '../../shared/i18n'
 import '../../features/public/home-lower.css'
 import '../../features/public/home-search-stitch.css'
@@ -36,23 +36,23 @@ const steps = [
     icon: 'M12.2 14a5 5 0 1 1 0-4H21l1.5 1.5-3 3-2-2-2 2-1.5-.5h-1.8ZM6.5 12h.01' },
 ] as const
 
-function roomsSearch({ district, maxPrice, roomType }: RoomSearchValues): string {
+function roomsSearch({ district, maxPrice, area, roomType }: RoomSearchValues): string {
   const params = new URLSearchParams()
   if (district) params.set('district', district)
   if (maxPrice === '5000000+') params.set('minPrice', '5000000')
   else if (maxPrice) params.set('maxPrice', maxPrice)
+  if (area?.endsWith('+')) params.set('minArea', area.slice(0, -1))
+  else if (area) params.set('maxArea', area)
   if (roomType) params.set('roomType', roomType)
   return params.toString()
 }
 
 export function PublicHomePage() {
-  const { formatMoney } = usePublicMoney()
+  const { prices: budgets, areas } = useSearchPresets()
   const { lang, t } = useI18n()
   const navigate = useNavigate()
   // AUTH-22: after deleting the account the visitor lands here with a notice.
   const deleted = (useLocation().state as { notice?: string } | null)?.notice === 'account-deleted'
-  const budgets = [2_000_000, 3_000_000, 4_000_000, 5_000_000].map(value => ({ value: String(value), label: t('home.budget.upTo', { amount: formatMoney(value) }) }))
-  budgets.push({ value: '5000000+', label: t('home.budget.from', { amount: formatMoney(5_000_000) }) })
   const locations = useQuery({ queryKey: [...publicQueryKeys.locations, lang], queryFn: listPublicLocations })
   const catalog = useQuery({ queryKey: [...publicQueryKeys.filters, lang], queryFn: getPublicFilters })
   const availableRoomCount = locations.data?.reduce((sum, item) => sum + item.roomCount, 0)
@@ -80,7 +80,7 @@ export function PublicHomePage() {
         </div>
         <figure className="public-hero-visual">
           <img className="public-hero-image" src="/images/hero-building.webp" alt={t('home.hero.imageAlt')} />
-          <figcaption className="hero-photo-label"><IllustrationLabel>{t('home.illustration')}</IllustrationLabel></figcaption>
+
         </figure>
       </section>
 
@@ -93,8 +93,7 @@ export function PublicHomePage() {
             roomTypeLabel: t('home.search.roomType'),
             allRoomTypesLabel: catalog.isPending ? t('rooms.filters.loading') : t('home.search.allRoomTypes'),
             typesDisabled: !catalog.data,
-            availabilityLabel: t('home.search.availability'),
-            availabilityValue: t('home.search.vacant'),
+            areas, areaLabel: t('room.area'), allAreasLabel: t('rooms.filters.allAreas'),
           }}
           onSearch={values => navigate({ pathname: '/phong', search: roomsSearch(values) })} />
         {catalog.isError && !catalog.data && <p className="home-search-error" role="status">

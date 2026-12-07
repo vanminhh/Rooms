@@ -44,7 +44,7 @@ test('UI-21/BLD-05/KIT-11: khu vực có id đích, số phòng API, ảnh minh 
   assert.match(areas, /publicBuildingLocations\.map\(/)
   assert.match(areas, /new URLSearchParams\({ district }\)/)
   assert.match(areas, /districtImages\[district\]/)
-  assert.match(areas, /<IllustrationLabel>\{t\('home\.illustration'\)\}<\/IllustrationLabel>/)
+  assert.doesNotMatch(areas, /<IllustrationLabel>\{t\('home\.illustration'\)\}<\/IllustrationLabel>/)
 })
 
 test('UI-21/BLD-04/UI-03: liên hệ lấy từ API và có đủ tải, lỗi, trống, có dữ liệu', () => {

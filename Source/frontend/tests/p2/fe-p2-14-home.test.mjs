@@ -66,11 +66,12 @@ async function mountHome(rules) {
   return { ...app, calls, path: () => router.state.location.pathname + router.state.location.search }
 }
 
-async function searchAndSubmit(app, { district = '', maxPrice = '', roomType = '' } = {}) {
+async function searchAndSubmit(app, { district = '', maxPrice = '', roomType = '', area = '' } = {}) {
   await until(() => searchForm(app.container), 'search form')
   const form = searchForm(app.container)
   find(form, n => n.tagName === 'SELECT' && n.name === 'district')[0].value = district
   find(form, n => n.tagName === 'SELECT' && n.name === 'maxPrice')[0].value = maxPrice
+  find(form, n => n.tagName === 'SELECT' && n.name === 'area')[0].value = area
   find(form, n => n.tagName === 'SELECT' && n.name === 'roomType')[0].value = roomType
   dispatch(app.container, form, 'submit')
 }
@@ -79,14 +80,14 @@ const emptyRules = [
   { prefix: '/public/locations', method: 'GET', handler: () => ok([]) },
 ]
 
-test('UI-20/PUB-01: the portrait card keeps the illustration caption with the hero photo', async () => {
+test('UI-20/PUB-01: the portrait card shows the hero photo without an overlay caption', async () => {
   const app = await mountHome([])
   try {
     const portrait = find(app.container, n => n.tagName === 'FIGURE' && n.attributes.class === 'public-hero-visual')[0]
     assert.ok(portrait)
     assert.equal(find(portrait, n => n.tagName === 'IMG')[0].getAttribute('src'), '/images/hero-building.webp')
     const label = find(portrait, n => n.tagName === 'FIGCAPTION')[0]
-    assert.equal(label.textContent, 'Ảnh minh họa')
+    assert.equal(label, undefined)
   } finally { await app.stop() }
 })
 
@@ -148,12 +149,10 @@ test('UI-20: hero summarizes vacancies by district from /public/locations; filte
   ])
   await until(() => app.container.textContent.includes('7 phòng trống tại Cầu Giấy và Đống Đa'), 'hero totals')
   for (const needle of [
-    'Quận / Khu vực', 'Khoảng ngân sách', 'Loại phòng', 'Tình trạng', 'Lọc phòng trống', 'Ảnh minh họa',
+    'Quận / Khu vực', 'Giá thuê / tháng', 'Loại phòng', 'Diện tích', 'Lọc phòng trống',
   ]) assert.ok(app.container.textContent.includes(needle), `missing "${needle}"`)
   const form = searchForm(app.container)
-  const availability = find(form, n => n.attributes.class === 'home-search-availability')[0]
-  assert.equal(availability.textContent, 'Tình trạngPhòng trống')
-  assert.deepEqual(find(form, n => n.tagName === 'SELECT').map(n => n.name), ['district', 'maxPrice', 'roomType'])
+  assert.deepEqual(find(form, n => n.tagName === 'SELECT').map(n => n.name), ['roomType', 'maxPrice', 'area', 'district'])
   await app.stop()
 })
 
@@ -284,9 +283,9 @@ test('PUB-01: home search submits the selected catalog room type by code', async
   await until(() => app.container.textContent.includes('Studio khép kín'), 'room type loaded')
   const form = searchForm(app.container)
   const selects = find(form, n => n.tagName === 'SELECT')
-  assert.deepEqual(selects.map(select => select.name), ['district', 'maxPrice', 'roomType'])
-  await searchAndSubmit(app, { maxPrice: '3000000', roomType: 'STUDIO' })
-  await until(() => app.path() === '/phong?maxPrice=3000000&roomType=STUDIO', 'navigated with the type code and budget')
+  assert.deepEqual(selects.map(select => select.name), ['roomType', 'maxPrice', 'area', 'district'])
+  await searchAndSubmit(app, { maxPrice: '3000000', area: '25', roomType: 'STUDIO' })
+  await until(() => app.path() === '/phong?maxPrice=3000000&maxArea=25&roomType=STUDIO', 'navigated with the type code and budget')
   await app.stop()
 })
 
@@ -320,12 +319,12 @@ test('UI-20/FE-P2-15: "Tìm phòng trống" is an <a href="/phong">; clicking it
   await app.stop()
 })
 
-test('UI-20/KIT-11: hero uses hero-building.webp, a meaningful alt and the visible illustration label', async () => {
+test('UI-20/KIT-11: hero uses hero-building.webp, a meaningful alt without an image overlay', async () => {
   const app = await mountHome(emptyRules)
   const heroImgs = find(app.container, n => n.tagName === 'IMG' && n.getAttribute('src') === '/images/hero-building.webp')
   assert.equal(heroImgs.length, 1)
   assert.ok((heroImgs[0].getAttribute('alt') ?? '').length > 0)
-  assert.ok(app.container.textContent.includes('Ảnh minh họa'))
+  assert.ok(!app.container.textContent.includes('Ảnh minh họa'))
   await app.stop()
 })
 
@@ -494,7 +493,7 @@ test('D-4: all required home-page strings are present and no leftover placeholde
   ]
   for (const needle of required) assert.ok(text.includes(needle), `missing "${needle}"`)
   assert.equal(find(app.container, n => n.tagName === 'IMG' && n.getAttribute('src') === '/images/hero-building.webp').length, 1)
-  assert.ok(text.includes('Ảnh minh họa'))
+  assert.ok(!text.includes('Ảnh minh họa'))
   assert.ok(!text.includes('Đang làm'))
   assert.ok(!text.includes('Trang đang được xây dựng'))
   await app.stop()

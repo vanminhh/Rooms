@@ -1,5 +1,10 @@
 # Phase UI · Tiến độ
 
+## 07/12/2026 — Bộ lọc phòng công khai
+
+- Trang chủ và danh mục dùng bốn bộ chọn loại phòng, giá thuê tháng, diện tích và quận. Thu gọn header, căn giữa trang Liên hệ, đổi nền danh mục sang #FAFAFA và gỡ nhãn phủ ảnh.
+- Edge kiểm tra thanh lọc trang chủ ở 14 chiều rộng (320–1920 px) và gửi loại phòng, giá, diện tích, quận sang danh mục. 51/52 kiểm thử đạt. Ca 3D Đống Đa vẫn hết thời gian chờ. Build cục bộ thiếu native binding của Rolldown.
+
 ## 07/12/2026 · Header và lề nội dung (UI-20/21/22)
 
 - Khôi phục cách cắt logo của bộ giao diện. Mở ô tìm kiếm để xem gợi ý, mở danh mục để xem điều hướng. Đặt lịch xem đứng trước Tài khoản.

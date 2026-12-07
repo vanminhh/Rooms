@@ -5,8 +5,9 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Checkbox, RoomsButton, TextField } from '../../components'
 import { t as translate, useI18n } from '../../shared/i18n'
 import type { PublicFiltersView, PublicLocation } from './api'
-import { filterSchemaFor, ROOM_KEYWORD_LIMIT } from './room-filters'
+import { filterSchemaFor } from './room-filters'
 import type { FilterFormValues, PublicFilters } from './room-filters'
+import { useSearchPresets } from './search-presets'
 import './public.css'
 
 export type { PublicFilters } from './room-filters'
@@ -31,7 +32,23 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
     ['area', t('rooms.filters.smallestArea')], ['-area', t('rooms.filters.largestArea')],
     ['newest', t('rooms.filters.newest')],
   ] as const
-  const keyword = useWatch({ control, name: 'q' })
+  const { prices, areas } = useSearchPresets()
+  const [minPrice, maxPrice, minArea, maxArea] = useWatch({ control, name: ['minPrice', 'maxPrice', 'minArea', 'maxArea'] })
+  function preset(label: string, all: string, options: typeof prices, lower: 'minPrice' | 'minArea', upper: 'maxPrice' | 'maxArea', min: string, max: string) {
+    const candidate = min ? min + '+' : max
+    const custom = Boolean(min && max) || Boolean(candidate && !options.some(option => option.value === candidate))
+    return <label className="rooms-field"><span className="rooms-field-label">{label}</span>
+      <select className="rooms-field-input" value={custom ? 'custom' : candidate || ''} onChange={event => {
+        const value = event.target.value
+        setValue(lower, value.endsWith('+') ? value.slice(0, -1) : '')
+        setValue(upper, value.endsWith('+') ? '' : value)
+      }}>
+        <option value="">{all}</option>
+        {custom && <option value="custom">{min || 0} – {max || '∞'}</option>}
+        {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+    </label>
+  }
   const district = useWatch({ control, name: 'district' })
 
   // Every URL change (apply, reset, page, "Bỏ lọc tòa") replaces the form; a bad URL value shows its message at once.
@@ -64,8 +81,17 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
   for (const code of values.amenities) add(optionLabel(code, catalog?.amenities), { amenities: values.amenities.filter(item => item !== code) })
   return <form className="public-filters" data-expanded={expanded || Object.keys(errors).length > 0} noValidate onSubmit={handleSubmit(data => { onChange({ ...values, ...data }); setExpanded(false) })}>
     <div className="catalog-primary-fields">
-      <TextField type="search" label={t('rooms.filters.keyword')} placeholder={t('rooms.filters.keywordHint')}
-        maxLength={ROOM_KEYWORD_LIMIT} error={errors.q?.message} {...register('q')} />
+      <label className="rooms-field">
+        <span className="rooms-field-label">{t('rooms.filters.roomType')}</span>
+        <Controller control={control} name="roomType" render={({ field }) => (
+          <select {...field} className="rooms-field-input" disabled={!catalog}>
+            <option value="">{catalog ? t('rooms.filters.allTypes') : t('rooms.filters.loading')}</option>
+            {catalog?.roomTypes.map(item => <option key={item.code} value={item.code}>{lang === 'en' ? item.labelEn || item.label : item.label}</option>)}
+          </select>
+        )} />
+      </label>
+      {preset(t('home.search.budget'), t('home.search.allBudgets'), prices, 'minPrice', 'maxPrice', minPrice, maxPrice)}
+      {preset(t('room.area'), t('rooms.filters.allAreas'), areas, 'minArea', 'maxArea', minArea, maxArea)}
       <label className="rooms-field">
         <span className="rooms-field-label">{t('rooms.filters.district')}</span>
         <Controller control={control} name="district" render={({ field }) => (
@@ -78,26 +104,17 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
           </select>
         )} />
       </label>
-      <div className="public-filter-prices">
+    </div>
+    <details className="catalog-advanced" open={Boolean(values.ward || errors.minPrice || errors.maxPrice || values.minOccupants || values.floor
+      || values.amenities.length || values.balcony || values.window || values.pets || errors.minArea || errors.maxArea || errors.floor || errors.minOccupants) || undefined}>
+      <summary>{t('rooms.filters.advanced')}</summary>
+      <div className="catalog-advanced-fields">
+        <div className="public-filter-prices">
         <TextField type="number" inputMode="numeric" min="0" label={t('rooms.filters.minPrice')} placeholder={t('rooms.filters.noLimit')}
           error={errors.minPrice?.message} {...register('minPrice')} />
         <TextField type="number" inputMode="numeric" min="0" label={t('rooms.filters.maxPrice')} placeholder={t('rooms.filters.noLimit')}
           error={errors.maxPrice?.message} {...register('maxPrice')} />
       </div>
-      <label className="rooms-field">
-        <span className="rooms-field-label">{t('rooms.filters.roomType')}</span>
-        <Controller control={control} name="roomType" render={({ field }) => (
-          <select {...field} className="rooms-field-input" disabled={!catalog}>
-            <option value="">{catalog ? t('rooms.filters.allTypes') : t('rooms.filters.loading')}</option>
-            {catalog?.roomTypes.map(item => <option key={item.code} value={item.code}>{lang === 'en' ? item.labelEn || item.label : item.label}</option>)}
-          </select>
-        )} />
-      </label>
-    </div>
-    <details className="catalog-advanced" open={Boolean(values.ward || values.minArea || values.maxArea || values.minOccupants || values.floor
-      || values.amenities.length || values.balcony || values.window || values.pets || errors.minArea || errors.maxArea || errors.floor || errors.minOccupants) || undefined}>
-      <summary>{t('rooms.filters.advanced')}</summary>
-      <div className="catalog-advanced-fields">
         <label className="rooms-field">
           <span className="rooms-field-label">{t('rooms.filters.ward')}</span>
           <Controller control={control} name="ward" render={({ field }) => (
@@ -134,7 +151,6 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
         </fieldset>
       </div>
     </details>
-    {(keyword ?? '') !== (values.q ?? '') && !expanded && <div className="mobile-filter-toggle"><RoomsButton type="submit">{t('rooms.filters.apply')}</RoomsButton></div>}
     <div className="catalog-filter-toolbar">
       <div className="mobile-filter-toggle"><RoomsButton variant="outline" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{t('rooms.filters.toggle')}</RoomsButton></div>
       <Controller control={control} name="sort" render={({ field }) => (

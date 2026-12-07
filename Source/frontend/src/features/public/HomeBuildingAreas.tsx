@@ -1,6 +1,6 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { FormError, IllustrationLabel, RoomsButton, SectionHeading, Spinner } from '../../components'
+import { FormError, RoomsButton, SectionHeading, Spinner } from '../../components'
 import { usePublicMoney } from './display-currency'
 import { useI18n } from '../../shared/i18n'
 import { listAreaBuildings } from './area-buildings'
@@ -35,7 +35,7 @@ function AreaCard({ location, buildings, count }: {
       {exterior ? <img loading="lazy" src={exterior} alt={district} /> : cover?.imageUrl
         ? <img loading="lazy" src={cover.imageUrl} alt={t('areaPhoto.caption', { room: cover.code, building: cover.buildingName })} />
         : <><img loading="lazy" src={districtImages[district] ?? '/images/rooms-hanoi-exterior.webp'} alt="" />
-          <IllustrationLabel>{t('home.illustration')}</IllustrationLabel></>}
+          </>}
       <span className="home-building-district">{t('home.showcase.district', { district })}</span>
     </div>
     <div className="home-building-details">

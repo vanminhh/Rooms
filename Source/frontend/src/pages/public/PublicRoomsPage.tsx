@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
-import { FilterChip, IllustrationLabel, RoomsButton } from '../../components'
+import { FilterChip, RoomsButton } from '../../components'
 import { getPublicBuilding, getPublicFilters, listPublicLocations, listPublicRooms, listSavedRooms, publicQueryKeys } from '../../features/public/api'
 import { ListState } from '../../features/public/ListState'
 import { RoomCard } from '../../features/public/RoomCard'
@@ -151,7 +151,7 @@ export function PublicRoomsPage() {
         {locations.data?.map(item => <button key={item.district} type="button" className="catalog-district"
           aria-pressed={values.district === item.district} onClick={() => selectDistrict(item.district)}>
           {districtImages[item.district] && <><img src={districtImages[item.district]} alt="" loading="lazy" />
-            <IllustrationLabel>{t('home.illustration')}</IllustrationLabel></>}
+            </>}
           <strong>{item.district}</strong>
           <span className="catalog-district-count">{t('home.district.availableCount', { count: item.roomCount })}</span>
         </button>)}

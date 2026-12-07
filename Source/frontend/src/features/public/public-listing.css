@@ -1,12 +1,12 @@
 /* UI-22 / UI-25. Search and building details share the catalog frame, type scale and room cards. */
 .rooms-theme .layout-main:has(> .room-catalog) {
-  --catalog-panel: #f8f2e6;
+  --catalog-panel: #f4f5f3;
   --catalog-line: #e0dfd2;
   --catalog-green: #153d36;
   --catalog-muted: #4c584e;
   --catalog-saved: #775830;
   padding-block: clamp(26px, 3vw, 56px) clamp(44px, 4vw, 80px);
-  background: #fff9ed;
+  background: #fafafa;
 }
 .room-catalog:has(> .public-listing-intro) {
   max-inline-size: var(--public-content-width);
@@ -48,9 +48,8 @@
   & :is(.catalog-primary-fields, .catalog-advanced-fields, .public-filter-prices) {
     display: grid; align-items: start; gap: var(--catalog-field-gap); min-width: 0;
   }
-  & .catalog-primary-fields { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  & .catalog-primary-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   & .public-filter-prices { grid-column: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  & .catalog-primary-fields > .public-filter-prices { grid-column: span 2; }
   & .rooms-field { min-width: 0; gap: 6px; }
   & .rooms-field-input:not([aria-invalid=true]) { border-color: var(--catalog-line); background-color: white; }
   & .rooms-field-input:focus-visible { outline: var(--rooms-focus-ring); outline-offset: 1px; }
@@ -165,7 +164,6 @@
   .rooms-theme .layout-main > .room-catalog {
     & .public-room-listing { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     & .catalog-primary-fields, & .catalog-advanced-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    & .catalog-primary-fields > :last-child { grid-column: 1 / -1; }
     & .catalog-sort-options { display: none; }
     & .catalog-sort select { display: block; width: auto; max-width: 100%; }
   }
@@ -175,9 +173,9 @@
 }
 @media (max-width: 700px) {
   .rooms-theme .layout-main > .room-catalog {
-    & .catalog-primary-fields > .rooms-field { grid-column: 1 / -1; }
+    & .catalog-primary-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     & .catalog-advanced-fields { grid-template-columns: minmax(0, 1fr); }
-    & .public-filters[data-expanded=false] :is(.catalog-primary-fields > :not(:first-child), .catalog-advanced, .public-filter-actions) { display: none; }
+    & .public-filters[data-expanded=false] .catalog-advanced { display: none; }
     & .mobile-filter-toggle { display: block; }
     & .catalog-filter-toolbar .catalog-sort { flex: 1; }
     & .catalog-filter-toolbar .public-filter-actions { margin-inline-start: 0; }

@@ -1,9 +1,9 @@
 /* UI-21: the public search header shares the kit palette and leaves portal navigation independent. */
 .public-discovery-header {
   --discovery-gutter: var(--page-gutter, 24px);
-  --discovery-gap: clamp(6px, .85vw, 14px);
-  --discovery-control: clamp(44px, 4vw, 52px);
-  --discovery-copy: clamp(13px, 1vw, 16px);
+  --discovery-gap: clamp(4px, .65vw, 10px);
+  --discovery-control: 40px;
+  --discovery-copy: clamp(13px, .95vw, 15px);
   --discovery-categories: clamp(208px, 20vw, 248px);
   --discovery-panel-gap: 12px;
   --discovery-border: color-mix(in srgb, var(--rooms-ink) 38%, var(--rooms-paper));
@@ -18,7 +18,7 @@
   grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--discovery-gap);
-  padding: 10px var(--discovery-gutter);
+  padding: 6px var(--discovery-gutter);
   border-block-end: 1px solid var(--discovery-border);
   background: var(--rooms-paper);
   color: var(--rooms-text);
@@ -44,7 +44,7 @@
   gap: 7px;
   min-width: var(--discovery-control);
   min-height: var(--discovery-control);
-  padding: 0 12px;
+  padding: 0 10px;
   border: 1px solid transparent;
   border-radius: 999px;
   background: transparent;
@@ -291,4 +291,8 @@ html:has(.public-discovery-header) { scroll-padding-block-start: 96px; }
 }
 @media (max-width: 359px) {
   .public-discovery-header .rooms-brand-wordmark { display: none; }
+}
+
+@media (pointer: coarse) {
+  .public-discovery-header { --discovery-control: 44px; }
 }

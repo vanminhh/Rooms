@@ -131,7 +131,7 @@ test('PUB-07/UI-22: saved room ids survive remount, keyword applies before pagin
     app = await mountRooms('/phong?q=doi+can', [roomsRule([room()]), locationsRule(), savedRule])
     const heart = () => find(app.container, n => n.tagName === 'BUTTON' && n.getAttribute('class') === 'catalog-heart')[0]
     await until(() => Boolean(heart()), 'room card present')
-    assert.equal(byName(app.container, 'q').value, 'doi can')
+    assert.ok(!byName(app.container, 'q'))
     assert.equal(queryOf(lastRoomsCall(app.calls).url).get('q'), 'doi can')
     dispatch(app.container, heart(), 'click')
     await until(() => heart().getAttribute('aria-pressed') === 'true', 'room saved without following its link')
@@ -219,17 +219,17 @@ test('FE-P2-15 #3: "Xóa bộ lọc" clears the URL to /phong and the request dr
   await app.stop()
 })
 
-test('UI-22: clearing unapplied changes restores the keyword and sort on the default catalog URL', async () => {
+test('UI-22: clearing unapplied changes restores the area and sort on the default catalog URL', async () => {
   const app = await mountRooms('/phong', [roomsRule([room()]), locationsRule()])
   try {
     await until(() => find(app.container, n => n.tagName === 'ARTICLE').length > 0, 'room loaded')
-    const keyword = byName(app.container, 'q')
+    const area = byName(app.container, 'minArea')
     const newest = buttonByText(app.container, 'Mới nhất')
-    fill(app.container, keyword, '203')
+    fill(app.container, area, '23')
     dispatch(app.container, newest, 'click')
     await until(() => newest.getAttribute('aria-pressed') === 'true', 'sort draft selected')
     dispatch(app.container, buttonByText(app.container, 'Xóa bộ lọc'), 'click')
-    await until(() => keyword.value === '' && buttonByText(app.container, 'Giá tăng dần').getAttribute('aria-pressed') === 'true', 'draft cleared')
+    await until(() => area.value === '' && buttonByText(app.container, 'Giá tăng dần').getAttribute('aria-pressed') === 'true', 'draft cleared')
     assert.equal(app.path(), '/phong')
   } finally { await app.stop() }
 })

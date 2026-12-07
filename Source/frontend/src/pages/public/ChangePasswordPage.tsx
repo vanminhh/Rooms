@@ -1,5 +1,5 @@
 import { useI18n } from '../../shared/i18n'
-import { IllustrationLabel, RoomsButton } from '../../components'
+import { RoomsButton } from '../../components'
 import { useAuth } from '../../app/auth-context'
 import { ChangePasswordForm } from '../../features/auth/ChangePasswordForm'
 import { useSignOut } from '../../features/auth/useSignOut'
@@ -17,7 +17,7 @@ export function ChangePasswordPage() {
   return <div className="auth-recovery-page">
     <section className="auth-login-visual" aria-label={t('auth.intro')}>
       <img src="/images/auth-room.webp" alt="" />
-      <IllustrationLabel className="auth-login-image-label">{t('home.illustration')}</IllustrationLabel>
+
       <div className="auth-login-visual-copy">
         <p className="rooms-eyebrow">{t('home.hero.eyebrow')}</p>
         <p className="auth-login-promise">{t('home.hero.leading')}<em>{t('home.hero.highlight')}</em>{t('home.hero.trailing')}</p>

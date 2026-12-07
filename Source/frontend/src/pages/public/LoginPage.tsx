@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { Checkbox, IllustrationLabel, PasswordField, RoomsButton, Spinner, TextField } from '../../components'
+import { Checkbox, PasswordField, RoomsButton, Spinner, TextField } from '../../components'
 import { useAuth } from '../../app/auth-context'
 import { portalOf, postLoginPath, safeNext } from '../../app/guards'
 import { ContactInfo } from '../../features/auth/ContactInfo'
@@ -74,7 +74,7 @@ export function LoginPage() {
   return <div className="auth-login-page">
     <section className="auth-login-visual" aria-label={t('auth.intro')}>
       <img src="/images/auth-room.webp" alt="" />
-      <IllustrationLabel className="auth-login-image-label">{t('home.illustration')}</IllustrationLabel>
+
       <div className="auth-login-visual-copy">
         <p className="rooms-eyebrow">{t('home.hero.eyebrow')}</p>
         <p className="auth-login-promise">{t('home.hero.leading')}<em>{t('home.hero.highlight')}</em>{t('home.hero.trailing')}</p>
