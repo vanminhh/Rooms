@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Ip, Param, Patch, Post, Query 
 import { CurrentUser, type AuthUser, Roles } from '../../common/guards/auth.decorators.js';
 import type { Paginated } from '../../common/pagination.js';
 import { AccountsService, type AccountDetailView, type AccountRow } from './accounts.service.js';
-import { AccountHistoryParamsDto, AccountIdParamsDto, AccountsQueryDto, UpdateAccountDto } from './dto/accounts.dto.js';
+import { AccountHistoryParamsDto, AccountIdParamsDto, AccountsQueryDto, ResetAccountPasswordDto, UpdateAccountDto } from './dto/accounts.dto.js';
 
 // ACC-01 (D-52): Boss only. Looking writes no audit (ACC-09).
 @Controller('accounts')
@@ -46,8 +46,13 @@ export class AccountsController {
   @Roles('BOSS')
   @HttpCode(200)
   @Post(':id/reset-password')
-  resetPassword(@CurrentUser() user: AuthUser, @Param() params: AccountIdParamsDto, @Ip() ip: string): Promise<{ temporaryPassword: string }> {
-    return this.accounts.resetPassword(user, params.id, ip);
+  resetPassword(
+    @CurrentUser() user: AuthUser,
+    @Param() params: AccountIdParamsDto,
+    @Body() dto: ResetAccountPasswordDto,
+    @Ip() ip: string,
+  ): Promise<{ temporaryPassword: string }> {
+    return this.accounts.resetPassword(user, params.id, dto, ip);
   }
 
   // ACC-10

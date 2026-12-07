@@ -256,3 +256,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Reset the local filter form when clearing a search. A user can edit a keyword or sort order while the URL is already empty, so navigating to the same URL alone leaves those drafts on screen (UI-22, 07/12/2026).
 - Check the photos on the district shortcuts as well as the room cards. The Hoàng Mai exterior was bundled, but its missing district mapping left the shortcut blank (UI-22, KIT-12, 07/12/2026).
 - Check shared card styles from their actual route roots. The building page nested the catalog class inside a section, so its room cards lost the catalog grid, photo controls and button styles (UI-25, 07/12/2026).
+- Scope presentation exports by both the contract IDs and tenant IDs in the import manifest. Eleven of the 43 tenants who moved in have a null email and are omitted by a suffix-only filter (OPS-PRESENTATION, CON-22, 07/12/2026).

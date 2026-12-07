@@ -200,3 +200,11 @@ Không phát hiện.
 Đã bổ sung số hóa đơn, số tiền và hạn thu theo hai kỳ sau khi đối chiếu lại trên Supabase.
 
 </details>
+
+### 07/12/2026 — Presentation contract images (OPS-PRESENTATION, CON-16/22)
+
+The production import manifest `presentation_202607_202611` identified 43 signed contracts whose tenants moved in, including 40 active and 3 ended contracts. All 43 had an empty scan field. The remaining three holds and one cancellation had no move-in date. The export matched both contract and tenant IDs against the manifest.
+
+Each of the 43 PNGs contains four numbered pages of the official Vietnamese Rooms print form. The printed clauses, room, signer, dates, rent and deposit were checked against the filled template. Each page carries “BẢN MINH HỌA · DỮ LIỆU GIẢ LẬP”, with the signature spaces left blank. The archive contains 43 distinct, verified PNGs (172 pages). Attaching the private images to the production records and opening them from Rooms are pending.
+
+The accompanying importer verifies each PNG against its checksum and the current Rooms printout before attaching an authenticated Cloudinary asset. The local verification passed for all 43. The apply attempt stopped at the initial database connection with Prisma `P1001`, before any upload or database write.

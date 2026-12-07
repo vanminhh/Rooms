@@ -29,8 +29,9 @@
 .rooms-theme .accounts-issued { display: grid; gap: 12px; justify-items: start; padding: 20px; border-left: 4px solid var(--rooms-ink); background: var(--rooms-paper); color: var(--rooms-text); }
 .rooms-theme .accounts-issued:focus-visible { outline: var(--rooms-focus-ring); outline-offset: 4px; }
 .rooms-theme .accounts-issued p { margin: 0; overflow-wrap: anywhere; }
-.rooms-theme .accounts-password { font-size: 22px; font-weight: 600; letter-spacing: 0.04em; user-select: all; }
+.rooms-theme .accounts-password { font-size: 22px; font-weight: 600; letter-spacing: 0.04em; white-space: pre-wrap; user-select: all; }
 .rooms-theme .accounts-form { display: grid; gap: 16px; }
+.rooms-theme .accounts-reset-form { --rooms-error-text: var(--rooms-error); }
 .rooms-theme .accounts-hint { margin: 0; font-size: var(--rooms-copy-body, 14px); color: var(--rooms-text); }
 .rooms-theme .accounts-bulk { display: flex; justify-content: flex-end; margin-bottom: 12px; }
 .rooms-theme .accounts-table .rooms-checkbox span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

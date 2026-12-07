@@ -168,16 +168,51 @@ test('ACC-05: locking asks first, then sends isActive false', async () => {
   await app.stop()
 })
 
-test('ACC-07: a reset shows the temporary password once; closing it removes it', async () => {
-  fakeFetch(rules([{ prefix: '/accounts/37/reset-password', method: 'POST', handler: () => ok({ temporaryPassword: 'Tam-9x7Q2' }) }]))
+async function openResetForm(app) {
+  dispatch(app.container, buttonByText(app.container, 'Đặt lại mật khẩu'), 'click')
+  const dialog = () => find(app.container, n => n.tagName === 'DIALOG' && 'open' in n.attributes)[0]
+  await until(dialog, 'reset dialog')
+  return find(dialog(), n => n.tagName === 'FORM')[0]
+}
+
+test('ACC-07: automatic reset is the default and shows the returned password once', async () => {
+  const fetches = fakeFetch(rules([{ prefix: '/accounts/37/reset-password', method: 'POST', handler: () => ok({ temporaryPassword: 'Tam-9x7Q2' }) }]))
   const app = await mountPage()
   await openDetail(app)
-  dispatch(app.container, buttonByText(app.container, 'Đặt lại mật khẩu'), 'click')
-  await until(() => dialogs(app).length === 1, 'confirm')
-  dispatch(app.container, find(dialogs(app)[0], n => n.tagName === 'BUTTON' && n.textContent.trim() === 'Đặt lại mật khẩu')[0], 'click')
+  const form = await openResetForm(app)
+  assert.deepEqual(find(form, n => n.tagName === 'OPTION').map(n => n.textContent), ['Tạo tự động', 'Tự nhập'])
+  assert.equal(byName(form, 'temporaryPassword'), undefined)
+  assert.equal(calls(fetches, 'POST', '/accounts/37/reset-password').length, 0)
+  submit(app, form)
   await until(() => text(app.container).includes('Tam-9x7Q2'), 'password shown')
+  assert.deepEqual(JSON.parse(calls(fetches, 'POST', '/accounts/37/reset-password')[0].body), {})
   dispatch(app.container, buttonByText(app.container, 'Đã ghi lại, đóng'), 'click')
   await until(() => !text(app.container).includes('Tam-9x7Q2'), 'password gone')
+  await app.stop()
+})
+
+test('ACC-07: manual reset validates the masked field and submits the chosen password verbatim', async () => {
+  const temporaryPassword = ' Tam-9x7Q2 '
+  const fetches = fakeFetch(rules([{ prefix: '/accounts/37/reset-password', method: 'POST', handler: () => ok({ temporaryPassword }) }]))
+  const app = await mountPage()
+  await openDetail(app)
+  const form = await openResetForm(app)
+  const select = find(form, n => n.tagName === 'SELECT' && n.attributes.name === 'mode')[0]
+  select.name = select.attributes.name // The fake select does not reflect its name attribute.
+  select.value = 'manual'
+  dispatch(app.container, select, 'change', { target: select })
+  await until(() => byName(form, 'temporaryPassword'), 'manual password field')
+  const input = byName(form, 'temporaryPassword')
+  assert.equal(input.type, 'password')
+  fill(app.container, input, '1234567')
+  submit(app, form)
+  await until(() => text(form).includes('Mật khẩu tối thiểu 8 ký tự'), 'minimum length error')
+  assert.equal(calls(fetches, 'POST', '/accounts/37/reset-password').length, 0)
+
+  fill(app.container, input, temporaryPassword)
+  submit(app, form)
+  await until(() => buttonByText(app.container, 'Đã ghi lại, đóng'), 'password shown')
+  assert.deepEqual(calls(fetches, 'POST', '/accounts/37/reset-password').map(call => JSON.parse(call.body)), [{ temporaryPassword }])
   await app.stop()
 })
 

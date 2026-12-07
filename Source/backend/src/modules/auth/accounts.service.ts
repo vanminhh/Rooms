@@ -23,7 +23,7 @@ import { pageParams, paginated, type Paginated } from '../../common/pagination.j
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { lockViewingMapping } from '../../common/viewings/viewing-lock.js';
 import { AuditService } from '../audit/audit.service.js';
-import type { AccountsQueryDto, UpdateAccountDto } from './dto/accounts.dto.js';
+import type { AccountsQueryDto, ResetAccountPasswordDto, UpdateAccountDto } from './dto/accounts.dto.js';
 import { eraseAccount } from './account-erasure.js';
 import { birthDateOf, birthDateText } from './profile.js';
 import { OtpService } from './otp.service.js';
@@ -256,9 +256,9 @@ export class AccountsService {
   }
 
   // ACC-07: a temporary password shown once; the user must change it (AUTH-05).
-  async resetPassword(actor: AuthUser, id: number, ip?: string): Promise<{ temporaryPassword: string }> {
+  async resetPassword(actor: AuthUser, id: number, dto: ResetAccountPasswordDto, ip?: string): Promise<{ temporaryPassword: string }> {
     assertBoss(actor);
-    const temporaryPassword = randomToken();
+    const temporaryPassword = dto.temporaryPassword ?? randomToken();
     const passwordHash = await hashPassword(temporaryPassword);
     await this.prisma.$transaction(async tx => {
       const current = await this.lockedAccount(tx, id);

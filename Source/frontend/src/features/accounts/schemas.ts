@@ -1,5 +1,7 @@
 import { staffText } from '../../shared/i18n/staff'
+import type { I18nValue } from '../../shared/i18n'
 import { z } from 'zod'
+import { newPasswordRule } from '../auth/schemas'
 
 // Mirrors UpdateAccountDto (ACC-04, G-04): the 00 range is kept for deleted accounts, so it is refused here too.
 export const accountEditSchema = z.object({
@@ -14,3 +16,10 @@ export const accountEditSchema = z.object({
 })
 
 export type AccountEditValues = z.infer<typeof accountEditSchema>
+
+export const accountPasswordResetSchema = (t: I18nValue['t']) => z.discriminatedUnion('mode', [
+  z.object({ mode: z.literal('automatic') }),
+  z.object({ mode: z.literal('manual'), temporaryPassword: newPasswordRule(t) }),
+])
+
+export type AccountPasswordResetValues = z.infer<ReturnType<typeof accountPasswordResetSchema>>

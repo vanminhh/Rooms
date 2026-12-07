@@ -1,11 +1,12 @@
 import { useStaffText } from '../../shared/i18n/staff'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useForm } from 'react-hook-form'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ConfirmDialog, EditDialog, FormError, RoomsButton, Spinner, TextField } from '../../components'
+import { ConfirmDialog, EditDialog, FormError, PasswordField, RoomsButton, Spinner, TextField } from '../../components'
 import { applyApiError } from '../../shared/form-errors'
 import { formatDate } from '../../shared/formatters'
+import { useI18n } from '../../shared/i18n'
 import type { Gender } from '../auth/api'
 import { listBuildings, updateBuilding } from '../buildings/api'
 import { SelectField } from '../buildings/fields'
@@ -14,8 +15,8 @@ import {
   accountKeys, clearAccountHistory, deleteAccount, deleteHistoryEntry, getAccount, listAccountHistory, resetAccountPassword, updateAccount,
 } from './api'
 import type { AccountDetail as Account, HistoryEntry } from './api'
-import { accountEditSchema } from './schemas'
-import type { AccountEditValues } from './schemas'
+import { accountEditSchema, accountPasswordResetSchema } from './schemas'
+import type { AccountEditValues, AccountPasswordResetValues } from './schemas'
 import './accounts.css'
 import { accountAuditLabels } from './audit-labels'
 
@@ -40,6 +41,7 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
   const account = useQuery({ queryKey: accountKeys.detail(id), queryFn: () => getAccount(id) })
   const history = useQuery({ queryKey: accountKeys.history(id), queryFn: () => listAccountHistory(id) })
   const [editing, setEditing] = useState(false)
+  const [resetting, setResetting] = useState(false)
   const [confirm, setConfirm] = useState<Confirm | null>(null)
   const [actionError, setActionError] = useState('')
   const [password, setPassword] = useState<string | null>(null)
@@ -73,12 +75,6 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
     body: <p>{a.isActive ? tr('Người dùng sẽ bị đăng xuất khỏi mọi thiết bị và không đăng nhập được cho tới khi mở khóa.') : tr('Người dùng đăng nhập lại được như trước.')}</p>,
     label: a.isActive ? tr('Khóa tài khoản') : tr('Mở khóa'),
     run: () => updateAccount(id, { isActive: !a.isActive }),
-  })
-  const askReset = () => setConfirm({
-    title: tr('Đặt lại mật khẩu?'),
-    body: <p>{tr('Hệ thống tạo một mật khẩu tạm, chỉ hiện một lần. Người dùng bị đăng xuất khỏi mọi thiết bị và phải đổi mật khẩu khi đăng nhập.')}</p>,
-    label: tr('Đặt lại mật khẩu'),
-    run: async () => setPassword((await resetAccountPassword(id)).temporaryPassword),
   })
   const askDeleteEntry = (entry: HistoryEntry) => setConfirm({
     title: tr('Xóa mục lịch sử này?'),
@@ -140,7 +136,7 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
     <div className="accounts-actions">
       {a.canEdit && <RoomsButton variant="outline" onClick={() => setEditing(true)}>{tr('Sửa thông tin')}</RoomsButton>}
       {a.canLock && <RoomsButton variant="outline" onClick={askLock}>{a.isActive ? tr('Khóa tài khoản') : tr('Mở khóa')}</RoomsButton>}
-      {a.canResetPassword && <RoomsButton variant="outline" onClick={askReset}>{tr('Đặt lại mật khẩu')}</RoomsButton>}
+      {a.canResetPassword && <RoomsButton variant="outline" onClick={() => setResetting(true)}>{tr('Đặt lại mật khẩu')}</RoomsButton>}
       {a.canDelete && <RoomsButton variant="outline" onClick={() => setDeleting(true)}>{tr('Xóa tài khoản')}</RoomsButton>}
     </div>
     <FormError>{actionError}</FormError>
@@ -168,6 +164,9 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
     {editing && <EditDialog title={tr('Sửa thông tin tài khoản')} closeLabel={tr('Đóng biểu mẫu')} onClose={() => setEditing(false)}>
       <EditForm account={a} onDone={() => { setEditing(false); void refresh() }} onCancel={() => setEditing(false)} />
     </EditDialog>}
+
+    {resetting && a.canResetPassword && <ResetPasswordDialog account={a} onClose={() => setResetting(false)}
+      onDone={temporaryPassword => { setResetting(false); setPassword(temporaryPassword); void refresh() }} />}
 
     <ConfirmDialog
       open={confirm !== null}
@@ -266,6 +265,51 @@ function Changes({ entry }: { entry: HistoryEntry }) {
   return <ul className="accounts-history-changes">
     {keys.map(key => <li key={key}>{tr(FIELD_LABELS[key])}: {show(key, before[key])} → {show(key, after[key])}</li>)}
   </ul>
+}
+
+function ResetPasswordDialog({ account, onDone, onClose }: {
+  account: Account; onDone(temporaryPassword: string): void; onClose(): void
+}) {
+  const tr = useStaffText()
+  const { t, lang } = useI18n()
+  const [formError, setFormError] = useState('')
+  const schema = useMemo(() => accountPasswordResetSchema(t), [t])
+  const { register, handleSubmit, control, setError, formState: { errors, isSubmitting } } = useForm<AccountPasswordResetValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { mode: 'automatic' },
+    shouldUnregister: true,
+  })
+  const mode = useWatch({ control, name: 'mode' })
+  const passwordError = 'temporaryPassword' in errors ? errors.temporaryPassword?.message : undefined
+
+  async function onSubmit(values: AccountPasswordResetValues) {
+    setFormError('')
+    try {
+      const result = await resetAccountPassword(account.id, values.mode === 'manual' ? values.temporaryPassword : undefined)
+      onDone(result.temporaryPassword)
+    } catch (error) {
+      setFormError(tr(applyApiError(error, setError, ['temporaryPassword'], lang)))
+    }
+  }
+
+  return <EditDialog title={tr('Đặt lại mật khẩu?')} eyebrow={`${account.fullName} · ${account.phone}`}
+    closeLabel={tr('Đóng biểu mẫu')} onClose={onClose}>
+    <form noValidate className="accounts-form accounts-reset-form" aria-busy={isSubmitting || undefined} onSubmit={handleSubmit(onSubmit)}>
+      <p className="accounts-hint">{tr('Người dùng sẽ bị đăng xuất khỏi mọi thiết bị và phải đổi mật khẩu khi đăng nhập.')}</p>
+      <SelectField label={tr('Cách đặt mật khẩu')} disabled={isSubmitting} {...register('mode')}>
+        <option value="automatic">{tr('Tạo tự động')}</option>
+        <option value="manual">{tr('Tự nhập')}</option>
+      </SelectField>
+      {mode === 'manual' && <PasswordField label={tr('Mật khẩu tạm')} placeholder={t('auth.passwordHint')} autoComplete="new-password" required
+        showLabel={t('auth.show')} hideLabel={t('auth.hide')} showPasswordLabel={t('auth.showPassword')} hidePasswordLabel={t('auth.hidePassword')}
+        disabled={isSubmitting} error={passwordError && tr(passwordError)} {...register('temporaryPassword')} />}
+      <FormError>{formError}</FormError>
+      <div className="accounts-actions">
+        <RoomsButton type="submit" disabled={isSubmitting}>{tr('Đặt lại mật khẩu')}{isSubmitting && <Spinner label={tr('Đang xử lý')} />}</RoomsButton>
+        <RoomsButton variant="outline" disabled={isSubmitting} onClick={onClose}>{tr('Hủy')}</RoomsButton>
+      </div>
+    </form>
+  </EditDialog>
 }
 
 // Shown once; closing drops it from memory (ACC-07, as AUTH-08).

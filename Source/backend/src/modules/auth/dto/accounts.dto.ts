@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
-import { IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, NotContains, ValidateIf } from 'class-validator';
+import { IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, NotContains, ValidateIf } from 'class-validator';
+import { PASSWORD_MIN_LENGTH } from '../../../common/crypto/password.js';
 import { ACCOUNT_PHONE_RE } from '../../../common/deleted-account.js';
 import { PaginationQuery } from '../../../common/pagination.js';
 import { BirthDateField, GenderField, type GenderValue } from '../profile.js';
@@ -74,6 +75,16 @@ export class UpdateAccountDto {
 
   @BirthDateField()
   dateOfBirth?: string | null;
+}
+
+// ACC-07: an omitted password keeps automatic generation.
+const PASSWORD_MSG = `Mật khẩu tối thiểu ${PASSWORD_MIN_LENGTH} ký tự`;
+
+export class ResetAccountPasswordDto {
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsString({ message: PASSWORD_MSG })
+  @MinLength(PASSWORD_MIN_LENGTH, { message: PASSWORD_MSG })
+  temporaryPassword?: string;
 }
 
 // ACC-10: an audit row id (BigInt, sent as a string by GET /audit-logs).

@@ -86,8 +86,10 @@ export function deleteAccount(id: number) {
 }
 
 // The temporary password is returned once; the caller must not keep it in a cache.
-export function resetAccountPassword(id: number) {
-  return apiRequest<{ temporaryPassword: string }>(`/accounts/${id}/reset-password`, { method: 'POST', body: {} })
+export function resetAccountPassword(id: number, temporaryPassword?: string) {
+  return apiRequest<{ temporaryPassword: string }>(`/accounts/${id}/reset-password`, {
+    method: 'POST', body: temporaryPassword === undefined ? {} : { temporaryPassword },
+  })
 }
 
 // shortcut: shows the latest 100 entries of an account; add paging if one account ever has more.

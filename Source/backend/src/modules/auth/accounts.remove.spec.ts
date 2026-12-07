@@ -41,8 +41,8 @@ afterEach(async () => {
 });
 
 const tokenOf = (who: keyof typeof IDS.users) => app.get(TokenService).signAccessToken(fake.account(who) as never);
-const call = async (method: 'post' | 'delete', path: string, who: keyof typeof IDS.users = 'boss') =>
-  request(app.getHttpServer())[method]('/api/v1/accounts' + path).set('Authorization', 'Bearer ' + await tokenOf(who)).send({});
+const call = async (method: 'post' | 'delete', path: string, who: keyof typeof IDS.users = 'boss', body: object = {}) =>
+  request(app.getHttpServer())[method]('/api/v1/accounts' + path).set('Authorization', 'Bearer ' + await tokenOf(who)).send(body);
 const snapshot = () => JSON.stringify({ users: fake.db.user, viewings: fake.db.viewing, sessions: fake.db.session, audit: fake.db.auditLog },
   (_k, v) => (typeof v === 'bigint' ? v.toString() : v));
 const GUEST = IDS.users.guest;
@@ -141,6 +141,43 @@ describe('ACC-07: the Boss resets a password', () => {
     expect(login.body.data.user.mustChangePassword).toBe(true);
   });
 
+  it('ACC-07: a Boss can set an exact temporary password, ending sessions and unused email reset links', async () => {
+    const temporaryPassword = ' Tam-7bQ9 ';
+    await fake.session.create({ data: { userId: GUEST, tokenHash: 's1', expiresAt: later() } });
+    await fake.passwordResetToken.create({ data: { userId: GUEST, tokenHash: 'r1', expiresAt: later() } });
+    const reset = await call('post', `/${GUEST}/reset-password`, 'boss', { temporaryPassword });
+
+    expect(reset.status).toBe(200);
+    expect(reset.headers['cache-control']).toBe('no-store');
+    expect(reset.body).toEqual({ data: { temporaryPassword } });
+    const guest = fake.account('guest');
+    expect(guest).toMatchObject({ mustChangePassword: true, isActive: true });
+    expect(fake.db.session[0].revokedAt).toBeInstanceOf(Date);
+    expect(fake.db.passwordResetToken[0].usedAt).toBeInstanceOf(Date);
+    const log = fake.db.auditLog.find(a => a.action === 'user.reset_password_by_staff')!;
+    expect(log).toMatchObject({ actorId: IDS.users.boss, entityId: GUEST, after: { via: 'accounts' } });
+    expect(JSON.stringify([log.before, log.after])).not.toContain(temporaryPassword);
+    expect(JSON.stringify([log.before, log.after])).not.toContain(guest.passwordHash);
+
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ phone: guest.phone, password: temporaryPassword });
+    expect(login.status).toBe(200);
+    expect(login.body.data.user.mustChangePassword).toBe(true);
+  });
+
+  it('ACC-07: rejects invalid manual passwords and a non-Boss actor without changing the account', async () => {
+    const before = snapshot();
+    for (const temporaryPassword of ['', '1234567', null, 12345678]) {
+      const res = await call('post', `/${GUEST}/reset-password`, 'boss', { temporaryPassword });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toMatchObject({
+        code: 'VALIDATION_FAILED', fields: { temporaryPassword: 'Mật khẩu tối thiểu 8 ký tự' },
+      });
+    }
+    const forbidden = await call('post', `/${GUEST}/reset-password`, 'manager1', { temporaryPassword: 'Tam-7bQ9' });
+    expect(forbidden.status).toBe(403);
+    expect(snapshot()).toBe(before);
+  });
+
   it.each([
     ['an account made through Google (D-51)', { passwordHash: '!google-only-account' }, 409, 'CONFLICT_STATE'],
     ['a tenant waiting for its first contract (A-23)', { role: 'TENANT', passwordHash: '!pending-contract-tenant' }, 409, 'CONFLICT_STATE'],
@@ -150,7 +187,7 @@ describe('ACC-07: the Boss resets a password', () => {
     // A second BOSS row would break the "only one Boss" rule in the real DB; the fake only checks this service's guard.
     Object.assign(fake.account('guest'), extra as Row);
     const hash = fake.account('guest').passwordHash;
-    const res = await call('post', `/${GUEST}/reset-password`);
+    const res = await call('post', `/${GUEST}/reset-password`, 'boss', { temporaryPassword: 'Tam-7bQ9' });
     expect(res.status).toBe(status);
     expect(res.body.error.code).toBe(code);
     expect(fake.account('guest').passwordHash).toBe(hash);
