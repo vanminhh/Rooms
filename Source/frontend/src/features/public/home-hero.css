@@ -12,7 +12,10 @@
 .home-intro-band {
   margin-inline: calc(0px - var(--page-gutter));
   padding: var(--rooms-section-space) var(--home-gutter);
-  background: var(--rooms-paper);
+  background:
+    radial-gradient(ellipse 46% 62% at 8% 12%, color-mix(in srgb, var(--rooms-brand-text) 12%, transparent), transparent),
+    radial-gradient(ellipse 36% 47% at 58% 98%, color-mix(in srgb, var(--rooms-brand-text) 7%, transparent), transparent),
+    var(--rooms-paper);
 }
 .home-intro-band > :is(.public-hero, .public-search) {
   max-inline-size: var(--public-content-width);
@@ -24,7 +27,7 @@
 }
 .public-hero-copy { min-width: 0; font-family: 'Manrope', Inter, Arial, sans-serif; }
 .public-hero-copy .rooms-eyebrow {
-  color: var(--rooms-gold-text); font-size: clamp(.6875rem, .8vw, .8125rem); line-height: 1.4;
+  color: var(--rooms-price-text); font-size: clamp(.6875rem, .8vw, .8125rem); line-height: 1.4;
   letter-spacing: .09em; text-transform: uppercase;
 }
 .home-intro-band .public-hero-copy h1 {
@@ -33,7 +36,7 @@
   letter-spacing: -.035em; text-wrap: balance; color: var(--rooms-text);
 }
 .public-hero-copy h1 span { display: block; }
-.public-hero-copy h1 em { font-style: italic; font-weight: inherit; color: var(--rooms-gold-text); }
+.public-hero-copy h1 em { font-style: italic; font-weight: inherit; color: var(--rooms-price-text); }
 .public-hero-copy .public-hero-intro {
   max-inline-size: 48ch; font-size: clamp(.875rem, 1.1vw, 1.0625rem); line-height: 1.6;
   color: color-mix(in srgb, var(--rooms-text) 83%, var(--rooms-paper));
@@ -42,7 +45,7 @@
   margin-block-start: 1em;
   padding-block-end: .75em;
   border-block-end: 1px solid var(--home-soft-line);
-  color: var(--rooms-muted); font-size: clamp(.75rem, .9vw, .875rem);
+  color: var(--rooms-price-text); font-size: clamp(12px, .93vw, 15px); font-weight: 650;
 }
 .home-hero-actions {
   display: flex; flex-wrap: wrap; gap: .625rem; margin-block-start: 1rem;

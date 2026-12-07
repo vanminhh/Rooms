@@ -1,5 +1,11 @@
 # Phase UI · Tiến độ
 
+## 07/12/2026 · Khôi phục tiêu đề trang chủ và thu logo (KIT-16, UI-21)
+
+- Khôi phục cỡ chữ và kiểu tiêu đề Taviraj ở năm phần được đánh dấu trên `/timphong`. Thu logo trên header công khai và dùng lại điểm nhấn đỏ ở phần mở đầu trên nền `#FAFAFA`.
+- Kiểm tra trình duyệt ở 320, 390 và 1440 px, trang không tràn ngang. Lint, build và 32/32 kiểm thử trang chủ, mô hình đạt.
+- Kiểm tay trên `/timphong`. Commit gợi ý `style(public): restore home headings and compact header logo (KIT-16, UI-21)`.
+
 ## 07/12/2026 · Mô hình 3D nhà Hà Đông (UI-21)
 
 - Thêm Nhà Hà Đông vào trình xem ở `/timphong#mo-hinh-3d`. Góc trước tập trung vào nhà chính. Góc sau và góc từ trên cho thấy ngõ cùng dãy nhà đối diện. Mặt cắt mở từng phòng A–C và cho phép bật gác lửng.

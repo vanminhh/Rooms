@@ -27,7 +27,7 @@
   font-size: var(--rooms-type-eyebrow);
   font-weight: 700;
 }
-.home-model-heading .rooms-eyebrow { margin-bottom: .42em; }
+.home-model-heading .rooms-eyebrow { margin-bottom: .42em; font-size: clamp(12px, .86vw, 22px); }
 .home-model-heading h2,
 .home-model-info h3 {
   margin: 0;
@@ -35,10 +35,11 @@
   color: var(--rooms-text);
   font: 600 var(--rooms-type-section)/1.2 var(--rooms-font-display);
 }
+.home-model-heading h2 { font: 600 clamp(30px, 2.58vw, 66px)/1.2 Taviraj, Georgia, serif; }
 .home-model-heading .rooms-section-description {
   max-width: none;
   margin-top: .25em !important;
-  font-size: var(--rooms-type-body);
+  font-size: clamp(15px, 1.08vw, 27px);
   line-height: 1.55;
 }
 .home-model-legend {

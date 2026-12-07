@@ -17,19 +17,21 @@
 .home-vacancies-heading .rooms-eyebrow {
   margin-bottom: .45em;
   color: var(--rooms-text);
-  font-size: var(--rooms-type-eyebrow);
+  font-size: clamp(12px, .86vw, 22px);
   line-height: 1.4;
+  letter-spacing: .08em;
 }
 .layout-public-home .home-vacancies-heading h2 {
   max-width: none;
   color: var(--rooms-text);
-  font: 600 var(--rooms-type-section)/1.2 var(--rooms-font-display);
+  font: 600 clamp(30px, 2.55vw, 66px)/1.2 Taviraj, Georgia, serif;
+  letter-spacing: -.025em;
 }
 .home-vacancies-heading .rooms-section-description {
   max-width: none;
   margin: .35em 0 0 !important;
   color: var(--rooms-muted);
-  font-size: var(--rooms-type-body);
+  font-size: clamp(15px, 1.08vw, 28px);
   line-height: 1.5;
 }
 .home-vacancies-filters { display: flex; flex-wrap: wrap; gap: 5px; }

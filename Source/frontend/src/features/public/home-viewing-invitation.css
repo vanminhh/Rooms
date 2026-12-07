@@ -22,18 +22,20 @@
 }
 .home-viewing-panel .rooms-eyebrow {
   color: color-mix(in srgb, var(--rooms-ink) 65%, white);
-  font-size: var(--rooms-type-eyebrow);
+  font-size: clamp(12px, .85vw, 22px);
+  letter-spacing: .08em;
 }
 .layout-public-home .home-viewing-panel h2 {
   margin: .2em 0 .3em;
   color: var(--rooms-paper);
-  font: 600 var(--rooms-type-section)/1.18 var(--rooms-font-display);
+  font: 600 clamp(32px, 2.55vw, 66px)/1.18 Taviraj, Georgia, serif;
+  letter-spacing: -.025em;
   text-wrap: balance;
 }
 .home-viewing-intro {
   margin: 0;
   color: color-mix(in srgb, var(--rooms-paper) 85%, var(--rooms-ink));
-  font-size: var(--rooms-type-body);
+  font-size: clamp(15px, 1.07vw, 27px);
   line-height: 1.6;
 }
 .home-viewing-channels {

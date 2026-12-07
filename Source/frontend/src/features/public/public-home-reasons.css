@@ -40,13 +40,15 @@
 }
 .layout-public-home .public-home-reasons h2 {
   margin: 12px 0 5px;
-  font-size: var(--rooms-type-section);
+  font-family: Taviraj, Georgia, serif;
+  font-size: clamp(30px, 2.65vw, 68px);
+  letter-spacing: -.025em;
   line-height: 1.23;
 }
 .layout-public-home .public-home-reasons-intro p {
   max-width: min(52vw, 1340px);
   margin: 0;
-  font-size: var(--rooms-type-intro);
+  font-size: clamp(16px, 1.12vw, 29px);
   line-height: 1.5;
   text-wrap: balance;
 }
