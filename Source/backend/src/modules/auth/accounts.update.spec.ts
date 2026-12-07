@@ -48,6 +48,55 @@ function setup(row: any, opts: { uniqueOn?: string } = {}) {
 }
 const settle = () => new Promise(r => setTimeout(r, 0));
 
+describe('ACC-17 manual email verification', () => {
+  it.each(['TENANT', 'MANAGER'])('Boss can verify a replacement email for %s in the same save', async role => {
+    const t = setup(account({ role }));
+    const view = await t.service.update(boss, 37, { expectedEmail: t.row.email, email: 'new@example.com', emailVerified: true });
+    expect(view).toMatchObject({ email: 'new@example.com', emailVerified: true });
+    expect(t.otp.send).not.toHaveBeenCalled();
+  });
+
+  it('refuses manual guest verification, a stale address, and verifying an empty address', async () => {
+    for (const [role, email, expectedEmail] of [
+      ['GUEST', 'guest@example.com', 'guest@example.com'], ['TENANT', 'new@example.com', 'old@example.com'], ['MANAGER', null, null],
+    ]) {
+      const t = setup(account({ role, email }));
+      await expect(t.service.update(boss, 37, { expectedEmail, emailVerified: true })).rejects.toThrow();
+      expect(t.tx.user.update).not.toHaveBeenCalled();
+    }
+  });
+
+  const manager = { ...boss, id: 2, role: 'MANAGER' };
+  it.each(['GUEST', 'MANAGER', 'BOSS'])('denies manager changes for target role %s even with a matching contract', async role => {
+    const t = setup(account({ role }));
+    t.tx.$queryRaw.mockResolvedValue([{ id: 10 }]);
+    await expect(t.service.tenantVerification(manager, 37, { expectedEmail: t.row.email, emailVerified: true }))
+      .rejects.toThrow(ForbiddenException);
+    expect(t.tx.user.update).not.toHaveBeenCalled();
+  });
+
+  it('requires an active contract at a building assigned to the acting manager', async () => {
+    const t = setup(account({ role: 'TENANT' }));
+    await expect(t.service.tenantVerification(manager, 37)).rejects.toThrow(ForbiddenException);
+    const [sql, tenantId, managerId] = t.tx.$queryRaw.mock.calls[0];
+    expect(sql.join('?')).toMatch(/c\.tenant_id = \? AND c\.status = 'ACTIVE' AND b\.manager_id = \? AND b\.is_active/);
+    expect([tenantId, managerId]).toEqual([37, 2]);
+    expect(t.tx.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('an in-scope manager can revoke verification; repeating it writes no second audit', async () => {
+    const t = setup(account({ role: 'TENANT' }));
+    t.tx.$queryRaw.mockResolvedValue([{ id: 10 }]);
+    const dto = { emailVerified: false, expectedEmail: t.row.email };
+    for (let i = 0; i < 2; i++) {
+      expect(await t.service.tenantVerification(manager, 37, dto)).toEqual({ email: t.row.email, emailVerified: false });
+    }
+    expect(t.tx.user.update).toHaveBeenCalledTimes(1);
+    expect(t.audit.log).toHaveBeenCalledWith(2, 'user.update', 'user', 37,
+      { emailVerified: true }, { emailVerified: false }, undefined, t.tx);
+  });
+});
+
 describe('ACC-04: edit name, phone, email', () => {
   it('ACC-04 / ACC-09: name and phone change; audit user.update keeps old → new values of the changed fields only', async () => {
     const t = setup(account());

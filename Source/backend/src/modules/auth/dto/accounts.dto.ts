@@ -50,6 +50,15 @@ export class AccountIdParamsDto {
 
 // ACC-04, ACC-05. undefined = leave as is; `email: null` clears it (not for a GUEST, checked in the service).
 export class UpdateAccountDto {
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsBoolean()
+  emailVerified?: boolean;
+
+  @ValidateIf((_object, value) => value !== undefined && value !== null)
+  @IsEmail()
+  @MaxLength(255)
+  expectedEmail?: string | null;
+
   @ValidateIf((_object, value) => value !== undefined) // null is refused, not ignored
   @IsString({ message: 'Vui lòng nhập họ và tên' })
   @Matches(/\S/, { message: 'Vui lòng nhập họ và tên' })
@@ -91,4 +100,13 @@ export class ResetAccountPasswordDto {
 export class AccountHistoryParamsDto extends AccountIdParamsDto {
   @Matches(/^[1-9][0-9]{0,18}$/, { message: 'Mã lịch sử không hợp lệ' })
   logId!: string;
+}
+
+export class EmailVerificationDto {
+  @IsEmail()
+  @MaxLength(255)
+  expectedEmail!: string;
+
+  @IsBoolean()
+  emailVerified!: boolean;
 }

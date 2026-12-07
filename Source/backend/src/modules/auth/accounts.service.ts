@@ -23,7 +23,7 @@ import { pageParams, paginated, type Paginated } from '../../common/pagination.j
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { lockViewingMapping } from '../../common/viewings/viewing-lock.js';
 import { AuditService } from '../audit/audit.service.js';
-import type { AccountsQueryDto, ResetAccountPasswordDto, UpdateAccountDto } from './dto/accounts.dto.js';
+import type { AccountsQueryDto, EmailVerificationDto, ResetAccountPasswordDto, UpdateAccountDto } from './dto/accounts.dto.js';
 import { eraseAccount } from './account-erasure.js';
 import { birthDateOf, birthDateText } from './profile.js';
 import { OtpService } from './otp.service.js';
@@ -168,6 +168,29 @@ export class AccountsService {
     return toDetail(row);
   }
 
+  async tenantVerification(actor: AuthUser, id: number, dto?: EmailVerificationDto, ip?: string) {
+    if (actor.role !== 'MANAGER') throw new ForbiddenException(ErrorCode.FORBIDDEN);
+    return this.prisma.$transaction(async tx => {
+      const scope = await tx.$queryRaw<{ id: number }[]>`
+        SELECT c.id FROM contracts c JOIN buildings b ON b.id = c.building_id
+        WHERE c.tenant_id = ${id} AND c.status = 'ACTIVE' AND b.manager_id = ${actor.id} AND b.is_active
+        ORDER BY c.id LIMIT 1 FOR SHARE OF c, b`;
+      if (!scope.length) throw new ForbiddenException(ErrorCode.FORBIDDEN);
+      const current = await this.lockedAccount(tx, id);
+      if (current.role !== 'TENANT') throw new ForbiddenException(ErrorCode.FORBIDDEN);
+      const verified = current.emailVerifiedAt !== null;
+      if (dto) {
+        checkVerification(current, dto.expectedEmail, current.email, dto.emailVerified);
+        if (verified !== dto.emailVerified) {
+          await tx.user.update({ where: { id }, data: { emailVerifiedAt: dto.emailVerified ? new Date() : null } });
+          await this.audit.log(actor.id, 'user.update', 'user', id,
+            { emailVerified: verified }, { emailVerified: dto.emailVerified }, ip, tx);
+        }
+      }
+      return { email: current.email, emailVerified: dto?.emailVerified ?? verified };
+    });
+  }
+
   // ACC-04 edit, ACC-05 lock / unlock; ACC-09 audit and re-check under the row lock.
   async update(actor: AuthUser, id: number, dto: UpdateAccountDto, ip?: string): Promise<AccountDetailView> {
     assertBoss(actor);
@@ -182,8 +205,8 @@ export class AccountsService {
         const current = await this.lockedAccount(tx, id);
 
         const data: Prisma.UserUpdateInput = {};
-        const before: Record<string, string | null> = {};
-        const after: Record<string, string | null> = {};
+        const before: Record<string, string | boolean | null> = {};
+        const after: Record<string, string | boolean | null> = {};
         const change = (field: 'fullName' | 'phone' | 'email' | 'gender', value: string | null | undefined) => {
           if (value === undefined || value === current[field]) return;
           data[field] = value as never;
@@ -208,7 +231,18 @@ export class AccountsService {
         if ('email' in after) {
           data.emailVerifiedAt = null;
           // A-35: only a guest has a page to enter the code (AUTH-12, /xac-minh-email).
-          if (after.email && current.role === 'GUEST') codeTo = { email: after.email, lang: mailLocale(current) };
+          if (email && current.role === 'GUEST') codeTo = { email, lang: mailLocale(current) };
+        }
+        if (dto.emailVerified !== undefined) {
+          checkVerification(current, dto.expectedEmail, email === undefined ? current.email : email, dto.emailVerified);
+          if (dto.emailVerified !== (current.emailVerifiedAt !== null) || 'email' in after) {
+            data.emailVerifiedAt = dto.emailVerified ? new Date() : null;
+            before.emailVerified = current.emailVerifiedAt !== null;
+            after.emailVerified = dto.emailVerified;
+          }
+        } else if ('email' in after && current.role !== 'GUEST' && current.emailVerifiedAt !== null) {
+          before.emailVerified = true;
+          after.emailVerified = false;
         }
         if (Object.keys(after).length > 0) {
           await tx.user.update({ where: { id }, data });
@@ -298,6 +332,15 @@ export class AccountsService {
     if (isDeletedAccount(current)) throw new ConflictException(ErrorCode.CONFLICT_STATE);
     return current;
   }
+}
+
+function checkVerification(current: { role: Role; email: string | null }, expected: string | null | undefined,
+  nextEmail: string | null, verified: boolean) {
+  if (current.role !== 'TENANT' && current.role !== 'MANAGER') throw new ForbiddenException(ErrorCode.FORBIDDEN);
+  if (expected === undefined || current.email?.toLowerCase() !== expected?.toLowerCase()) {
+    throw new ConflictException(ErrorCode.CONFLICT_STATE);
+  }
+  if (verified && !nextEmail) throw new BadRequestException(ErrorCode.VALIDATION_FAILED);
 }
 
 function assertBoss(user: AuthUser): void {

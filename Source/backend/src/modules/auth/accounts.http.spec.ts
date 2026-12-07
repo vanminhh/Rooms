@@ -119,6 +119,18 @@ describe('ACC-01..ACC-03 accounts HTTP', () => {
     expect(res.body.error.code).toBe('FORBIDDEN');
   });
 
+  it('ACC-17: the manager endpoint accepts only a boolean and the displayed address', async () => {
+    const path = '/api/v1/accounts/37/email-verification';
+    const token = await bearer(2, 'MANAGER');
+    const valid = { expectedEmail: 'tenant@example.com', emailVerified: true };
+    for (const body of [{ ...valid, email: 'replacement@example.com' }, { ...valid, isActive: false },
+      { ...valid, emailVerified: 'true' }, { emailVerified: true }]) {
+      const res = await request(app.getHttpServer()).patch(path).set('Authorization', token).send(body);
+      expect(res.status).toBe(400);
+    }
+    expect((await request(app.getHttpServer()).patch(path).set('Authorization', await bearer(3, 'TENANT')).send(valid)).status).toBe(403);
+  });
+
   it.each([
     [{ phone: '0012345678' }, 'phone'],
     [{ phone: null }, 'phone'],

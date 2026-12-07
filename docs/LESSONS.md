@@ -269,3 +269,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - When comparing room-list test results, run the pagination suite once without concurrent builds. Its 30 ms render wait can expire under load (UI-03, 08/12/2026).
 - Home page DOM tests must resolve Vite URL imports and eager image globs used by the building viewer.
 - Check observer support before querying the browser header in scroll effects so the catalog also renders in the lightweight DOM (UI-22).
+- Apply SCOPE-02's active-building condition when locking manager assignments for a scoped account change (ACC-17).

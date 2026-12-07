@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Ip, Param, Patch, Post, Query 
 import { CurrentUser, type AuthUser, Roles } from '../../common/guards/auth.decorators.js';
 import type { Paginated } from '../../common/pagination.js';
 import { AccountsService, type AccountDetailView, type AccountRow } from './accounts.service.js';
-import { AccountHistoryParamsDto, AccountIdParamsDto, AccountsQueryDto, ResetAccountPasswordDto, UpdateAccountDto } from './dto/accounts.dto.js';
+import { AccountHistoryParamsDto, AccountIdParamsDto, AccountsQueryDto, EmailVerificationDto, ResetAccountPasswordDto, UpdateAccountDto } from './dto/accounts.dto.js';
 
 // ACC-01 (D-52): Boss only. Looking writes no audit (ACC-09).
 @Controller('accounts')
@@ -31,6 +31,19 @@ export class AccountsController {
     @Ip() ip: string,
   ): Promise<AccountDetailView> {
     return this.accounts.update(user, params.id, dto, ip);
+  }
+
+  @Roles('MANAGER')
+  @Get(':id/email-verification')
+  readVerification(@CurrentUser() actor: AuthUser, @Param() params: AccountIdParamsDto) {
+    return this.accounts.tenantVerification(actor, params.id);
+  }
+
+  @Roles('MANAGER')
+  @Patch(':id/email-verification')
+  verifyTenant(@CurrentUser() actor: AuthUser, @Param() params: AccountIdParamsDto,
+    @Body() dto: EmailVerificationDto, @Ip() ip: string) {
+    return this.accounts.tenantVerification(actor, params.id, dto, ip);
   }
 
   // ACC-06: the page asks the phone to be typed again before it calls this.
