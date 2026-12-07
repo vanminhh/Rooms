@@ -803,3 +803,9 @@ Số tệp và số dòng dưới đây được ghi tại thời điểm rà m�
 
 - UI-21 · Added Thanh Xuân to the 3D explorer with its approved facade, floor picking, five cutaways and room-specific reference photos.
 - UI-21 · Hiển thị mã HD01 cho Hà Đông và TX01 cho Thanh Xuân trong bộ chọn tòa và bảng thông tin mô hình 3D.
+- UI-21 · Đổi tên phòng Hà Đông thành 101–103 và phòng Thanh Xuân thành 101–105 theo thứ tự tầng. Giữ liên kết đến mặt cắt, gác lửng và ảnh gốc của từng phòng.
+
+### 08/12/2026 - Room listing layout (UI-13, UI-22, UI-25)
+- Search, saved rooms and building inventory use one room card per row. Near-viewport rentable and rented rooms reuse their public detail gallery. The building sidebar holds amenities, rates and contact details. Search price shortcuts reuse the existing price presets and preserve saved mode.
+- Staff room lists show the cover, area and existing status, tenant and pricing information, grouped by building and floor with the existing pinned inspector.
+- Frontend eslint and production build passed. Search, building filter, building detail and staff room suites passed 69/69 in a sequential run, including a new lazy gallery case. The complete frontend suite remains red (including login, home and room detail cases). Browser layout and production deployment have not been verified.

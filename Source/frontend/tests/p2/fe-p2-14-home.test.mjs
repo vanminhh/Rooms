@@ -403,13 +403,13 @@ test('UI-21: Hà Đông opens the three illustrative cutaways without publishing
   try {
     const model = find(app.container, node => node.getAttribute('id') === 'mo-hinh-3d')[0]
     const picker = find(model, node => node.tagName === 'SELECT')[0]
-    picker.value = find(picker, node => node.tagName === 'OPTION' && node.textContent === 'Nhà Hà Đông')[0].value
+    picker.value = find(picker, node => node.tagName === 'OPTION' && node.textContent === 'HD01 · Nhà Hà Đông')[0].value
     dispatch(app.container, picker, 'change')
-    await until(() => buttonByText(model, 'Phòng A'), 'Hà Đông rooms')
+    await until(() => buttonByText(model, 'Phòng 101'), 'Hà Đông rooms')
     assert.match(model.textContent, /Mô hình minh họa/)
     assert.equal(buttonByText(model, 'Tầng hầm'), undefined)
     assert.equal(buttonByText(model, 'Cụm thang'), undefined)
-    for (const code of ['A', 'B', 'C']) {
+    for (const code of ['101', '102', '103']) {
       const button = buttonByText(model, 'Phòng ' + code)
       assert.equal(button.getAttribute('data-state'), null)
       dispatch(app.container, button, 'click')

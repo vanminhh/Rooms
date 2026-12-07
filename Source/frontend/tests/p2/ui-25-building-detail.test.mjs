@@ -72,11 +72,11 @@ const baseBuilding = overrides => ({
   ...overrides,
 })
 
-async function mountPage(result, id = 7) {
+async function mountPage(result, id = 7, extraRoutes = []) {
   const calls = fakeFetch([{
     prefix: '/public/buildings/' + id + '?includeInventory=true', method: 'GET',
     handler: () => typeof result === 'function' ? result() : result,
-  }])
+  }, ...extraRoutes])
   const React = nodeRequire('react')
   const { QueryClient, QueryClientProvider } = nodeRequire('@tanstack/react-query')
   const { createMemoryRouter, RouterProvider } = nodeRequire('react-router')
@@ -85,6 +85,36 @@ async function mountPage(result, id = 7) {
   const app = await mount(React.createElement(QueryClientProvider, { client }, React.createElement(RouterProvider, { router })))
   return { ...app, calls, client }
 }
+
+test('UI-22/UI-25: a visible room upgrades its cover to at most four distinct public photos', async context => {
+  const observers = []
+  const initial = Object.getOwnPropertyDescriptor(globalThis, 'IntersectionObserver')
+  context.after(() => {
+    if (initial) Object.defineProperty(globalThis, 'IntersectionObserver', initial)
+    else delete globalThis.IntersectionObserver
+  })
+  globalThis.IntersectionObserver = class {
+    constructor(callback) { this.callback = callback }
+    observe() { observers.push(this) }
+    disconnect() {}
+  }
+  const building = baseBuilding()
+  building.rooms[0].imageUrl = '/cover.jpg'
+  const images = ['a', 'a', 'b', 'c', 'd', 'e'].map(url => ({ url }))
+  const app = await mountPage(ok(building), 7, [{
+    prefix: '/public/rooms/1', method: 'GET',
+    handler: () => ok({ ...building.rooms[0], building, images }),
+  }])
+  try {
+    const frame = () => find(app.container, n => n.getAttribute('class') === 'catalog-photos')[0]
+    await until(() => observers.length > 0, 'cover observed')
+    assert.equal(frame().querySelector('img').getAttribute('src'), '/cover.jpg')
+    assert.ok(!app.calls.some(call => call.url.includes('/public/rooms/1')))
+    observers[0].callback([{ isIntersecting: true }])
+    await until(() => frame().getAttribute('data-count') === '4', 'gallery loaded')
+    assert.deepEqual(find(frame(), n => n.tagName === 'IMG').map(n => n.getAttribute('src')), ['a', 'b', 'c', 'd'])
+  } finally { await app.stop() }
+})
 
 test('UI-25/UI-22: all three building pages use the catalog layout and link to their own available rooms', async () => {
   for (const [id, code, name, directory] of [

@@ -105,7 +105,7 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
   fill.position.set(9, 15, -20)
   scene.add(fill)
   const neighbors: THREE.Object3D[] = []
-  const roomParts: Array<{ node: THREE.Object3D; code: string; loft: boolean }> = []
+  const roomParts: Array<{ node: THREE.Object3D; assetSlot: string; loft: boolean }> = []
   model.traverse(node => {
     if (!(node instanceof THREE.Mesh)) return
     node.castShadow = (!haDong && !thanhXuan) || ![node.material].flat().some(material => material.transparent)
@@ -113,7 +113,7 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
     if (!haDong) return
     if (node.name.startsWith('Context_')) neighbors.push(node)
     const part = layer === 'ground' && /^(Room|Loft)_([ABC])/.exec(node.name)
-    if (part) roomParts.push({ node, code: part[2], loft: part[1] === 'Loft' })
+    if (part) roomParts.push({ node, assetSlot: part[2], loft: part[1] === 'Loft' })
   })
   const camera = new THREE.OrthographicCamera(-20, 20, 10, -10, .1, 130)
   const controls = new OrbitControls(camera, canvas)
@@ -197,7 +197,7 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
     if (thanhXuan) {
       const room = building.rooms.find(slot => slot.floor === current.floor)
       model.traverse(node => {
-        if (node instanceof THREE.Mesh) node.visible = !room || node.name.startsWith('F' + room.code + '_')
+        if (node instanceof THREE.Mesh) node.visible = !room || node.name.startsWith('F' + room.assetSlot + '_')
       })
       model.position.y = room ? -(room.floor - 1) * 3.18 : 0
       model.updateMatrixWorld(true)
@@ -292,7 +292,7 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
     const room = building.rooms.find(slot => slot.id === current.roomId)
     const plan = selectedRoomPlan()
     for (const part of roomParts) {
-      part.node.visible = (!room || part.code === room.code) && (!part.loft || current.showLofts)
+      part.node.visible = (!room || part.assetSlot === room.assetSlot) && (!part.loft || current.showLofts)
     }
     renderer.clippingPlanes = plan ? [
       new THREE.Plane(new THREE.Vector3(1, 0, 0), 3.15 - plan.x),
@@ -380,8 +380,9 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
     if (thanhXuan) {
       if (current.floor !== null) return undefined
       const hit = ray.intersectObject(model, true)[0]?.object
-      const code = /^[FX]([A-E])_/.exec(hit?.name ?? '')?.[1]
-      const room = building.rooms.find(slot => slot.code === code || (hit?.name.startsWith('Roof_') && slot.floor === 5))
+      const assetSlot = /^[FX]([A-E])_/.exec(hit?.name ?? '')?.[1]
+      const room = building.rooms.find(slot => (assetSlot && slot.assetSlot === assetSlot)
+        || (hit?.name.startsWith('Roof_') && slot.floor === building.floors))
       return room ? { floor: room.floor } : undefined
     }
     const intersections = ray.intersectObjects(picks, false)

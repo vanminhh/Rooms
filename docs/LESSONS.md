@@ -266,3 +266,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - For a private contract scan uploaded through Cloudinary Media Library, open the target contract folder first. Check both its public ID path and authenticated delivery on the asset summary before attaching its immutable ID (CON-16, FILE-02, 07/12/2026).
 - For image optimization, use the bundled workspace `sharp` when it is not a frontend dependency; do not assume the app can import it (UI-21, 07/12/2026).
 - When reducing the type scale, measure the rendered section padding, photo height and card height on desktop and mobile together. A fixed minimum can leave a short heading surrounded by empty space (KIT-16, UI-21, 07/12/2026).
+- When comparing room-list test results, run the pagination suite once without concurrent builds. Its 30 ms render wait can expire under load (UI-03, 08/12/2026).

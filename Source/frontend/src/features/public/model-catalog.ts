@@ -2,7 +2,7 @@
 export type ModelBuildingId = 'DD01' | 'HM02' | 'CG03' | 'ha-dong' | 'thanh-xuan'
 export type ModelSide = 'iso' | 'front' | 'right' | 'back' | 'left' | 'top'
 export type ModelRoomStatus = 'available' | 'rented'
-export type ModelRoom = { id: string; code: string; floor: number; row: number; col: number }
+export type ModelRoom = { id: string; code: string; floor: number; row: number; col: number; assetSlot?: string }
 export type ModelBuilding = {
   id: ModelBuildingId
   district: string
@@ -42,12 +42,12 @@ export const haDongModel: IllustratedBuilding = {
   code: 'HD01',
   district: 'Hà Đông',
   floors: 1,
-  rooms: ['A', 'B', 'C'].map((code, col) => ({ id: 'ha-dong-' + code, code, floor: 1, row: 0, col })),
+  rooms: Array.from('ABC', (assetSlot, col) => ({ id: 'ha-dong-' + assetSlot, code: String(101 + col), assetSlot, floor: 1, row: 0, col })),
 }
 
 export const thanhXuanModel: IllustratedBuilding = {
   id: 'thanh-xuan', code: 'TX01', district: 'Thanh Xuân', floors: 5,
-  rooms: Array.from('ABCDE', (code, index) => ({ id: 'thanh-xuan-' + code, code, floor: index + 1, row: 0, col: 0 })),
+  rooms: Array.from('ABCDE', (assetSlot, index) => ({ id: 'thanh-xuan-' + assetSlot, code: String(101 + index), assetSlot, floor: index + 1, row: 0, col: 0 })),
 }
 
 export function findModelBuilding(id: string | null) {

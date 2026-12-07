@@ -124,7 +124,7 @@ export function HomeModelExplorer() {
     setResetKey(key => key + 1)
   }
 
-  const haDongNote = selected && haDongRoomNotes[selected.code as keyof typeof haDongRoomNotes]
+  const haDongNote = selected && haDongRoomNotes[selected.assetSlot as keyof typeof haDongRoomNotes]
 
   return <section id="mo-hinh-3d" className="home-model-explorer" aria-label={t('home.model.title')}>
     <header className="home-model-heading">
@@ -202,7 +202,7 @@ export function HomeModelExplorer() {
         {location && directory.isError && <div role="alert"><p>{t('home.model.loadError')}</p>
           <RoomsButton variant="outline" onClick={() => void directory.refetch()}>{t('common.retry')}</RoomsButton></div>}
         <p className="home-model-note" aria-live="polite">{isThanhXuan
-          ? selected ? t("home.model.floor", { floor: selected.floor }) + " · " + t(selected.floor <= 2 ? "home.model.studioCode" : "room.name", { code: selected.code }) : t("home.model.thanhXuanHint")
+          ? selected ? [t('home.model.floor', { floor: selected.floor }), t('room.name', { code: selected.code }), selected.floor <= 2 ? t('home.model.studio') : null].filter(Boolean).join(' · ') : t('home.model.thanhXuanHint')
           : isHaDong
           ? haDongNote && selected ? t('room.name', { code: selected.code }) + ' · ' + t(haDongNote) : t('home.model.haDongHint')
           : selected
@@ -217,8 +217,8 @@ export function HomeModelExplorer() {
               onClick={() => chooseRoom(room.id)}>{label}</button>
           })}
         </div>}
-        {isThanhXuan && selected && <div className="home-model-room-photos">
-          {Object.entries(thanhXuanPhotos).filter(([path]) => path.includes('/' + selected.code + '-')).map(([path, url], index) =>
+        {isThanhXuan && selected?.assetSlot && <div className="home-model-room-photos">
+          {Object.entries(thanhXuanPhotos).filter(([path]) => path.includes('/' + selected.assetSlot + '-')).map(([path, url], index) =>
             <a key={path} href={url} target="_blank" rel="noreferrer">
               <img loading="lazy" src={url} alt={t('home.model.roomPhoto', { code: selected.code, count: index + 1 })} />
             </a>)}

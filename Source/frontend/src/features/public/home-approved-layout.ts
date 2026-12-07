@@ -1,4 +1,4 @@
-import type { ModelBuildingId, ModelRoom } from './model-catalog'
+import { haDongModel, thanhXuanModel, type ModelBuildingId, type ModelRoom } from './model-catalog.ts'
 
 export type ApprovedLayer = 'exterior' | 'ground' | 'typical'
 export const approvedFloorBase = [0, 3.66, 6.54, 9.42, 12.3, 15.18, 18.06] as const
@@ -9,8 +9,8 @@ export function approvedLayer(floor: number | null): ApprovedLayer | null {
 }
 
 export function hasApprovedRoomPosition(building: ModelBuildingId, room: ModelRoom) {
-  if (building === 'thanh-xuan') return room.floor >= 1 && room.floor <= 5 && room.code === 'ABCDE'[room.floor - 1]
-  if (building === 'ha-dong') return room.floor === 1 && ['A', 'B', 'C'].includes(room.code)
+  const illustration = building === 'ha-dong' ? haDongModel : building === 'thanh-xuan' ? thanhXuanModel : undefined
+  if (illustration) return illustration.rooms.some(slot => slot.floor === room.floor && slot.code === room.code)
   return room.floor > 1 || (building === 'HM02' && room.floor === 1 && room.code === '101')
 }
 
