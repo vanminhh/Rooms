@@ -258,3 +258,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Check shared card styles from their actual route roots. The building page nested the catalog class inside a section, so its room cards lost the catalog grid, photo controls and button styles (UI-25, 07/12/2026).
 - Scope presentation exports by both the contract IDs and tenant IDs in the import manifest. Eleven of the 43 tenants who moved in have a null email and are omitted by a suffix-only filter (OPS-PRESENTATION, CON-22, 07/12/2026).
 - For a private contract scan uploaded through Cloudinary Media Library, open the target contract folder first. Check both its public ID path and authenticated delivery on the asset summary before attaching its immutable ID (CON-16, FILE-02, 07/12/2026).
+- For image optimization, use the bundled workspace `sharp` when it is not a frontend dependency; do not assume the app can import it (UI-21, 07/12/2026).

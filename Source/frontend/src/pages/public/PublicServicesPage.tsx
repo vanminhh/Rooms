@@ -5,11 +5,11 @@ import { useI18n } from '../../shared/i18n'
 import '../../features/public/public-services.css'
 
 const services = [
-  { id: 'cleaning', image: '/images/auth-room.webp' },
-  { id: 'drains', image: '/images/rooms-logo.webp' },
-  { id: 'curtains', image: '/images/rooms-saigon-room.webp' },
-  { id: 'mattress', image: '/images/rooms-hanoi-room.webp' },
-  { id: 'furniture', image: '/images/auth-room.webp' },
+  { id: 'cleaning', image: '/images/service-cleaning.webp' },
+  { id: 'drains', image: '/images/service-drains.webp' },
+  { id: 'curtains', image: '/images/service-curtains.webp' },
+  { id: 'mattress', image: '/images/service-mattress.webp' },
+  { id: 'furniture', image: '/images/service-furniture.webp' },
 ] as const
 type ServiceId = (typeof services)[number]['id']
 
@@ -50,7 +50,7 @@ export function PublicServicesPage() {
       </div>
       <div className="public-services-grid">
         {visible.map(service => <article key={service.id} className="public-service-card">
-          <div className={`public-service-image${service.id === 'drains' ? ' public-service-image--brand' : ''}`}>
+          <div className="public-service-image">
             <img src={service.image} alt={t(`services.${service.id}.title`)} loading="lazy" />
             <IllustrationLabel>{t('home.illustration')}</IllustrationLabel>
           </div>

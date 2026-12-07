@@ -64,3 +64,9 @@ Follow-up recommendation: **DUYỆT — finding P2 đã được xử lý.** `cr
 - Updated this record and `README.md`. No application code changed and no tests were rerun for this documentation-only update.
 - This records the owner's reported result. No new agent database/API/browser verification or functional acceptance is claimed.
 - Manual acceptance is pending: submit a verified signer/current-roommate request at `/dich-vu`, then inspect it as the building manager at `/ql/yeu-cau?group=services`; also verify the mismatch response.
+
+## 2026-12-07 - Service card illustrations (UI-21)
+
+- Replaced the five service-card placeholders with the owner's selected AI-generated illustrations for room cleaning, drain clearance, curtain cleaning, mattress cleaning and cabinet repair. The illustration labels remain visible.
+- Frontend lint and production build passed. The focused service-inquiries test file passed 4/4. The full frontend suite exited 1, including failures in the public footer text assertion and tenant contract translation; its final output was truncated, so no complete pass/fail count is claimed. The footer assertion also failed when run alone.
+- All five WebP files are present in the production build. Manual check: open `/dich-vu`, inspect the five cards and their filters on desktop and mobile. Browser rendering was not checked in this run.

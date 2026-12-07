@@ -25,7 +25,6 @@
 .public-service-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--ui-border); border-radius: var(--rooms-radius-card); overflow: hidden; background: var(--rooms-paper); box-shadow: 0 5px 18px #0f2b2605; }
 .public-service-image { position: relative; aspect-ratio: 1.65; min-width: 0; background: var(--ui-soft); overflow: hidden; }
 .public-service-image > img { width: 100%; height: 100%; object-fit: cover; }
-.public-service-image--brand > img { object-fit: contain; padding: 24px; }
 .public-service-copy { display: flex; flex: 1; flex-direction: column; padding: clamp(18px, 1.6vw, 30px); }
 .public-service-category { margin-bottom: 12px; font-size: var(--rooms-type-label); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--rooms-text); }
 .rooms-theme .public-service-copy h3 { margin: 0 0 12px; font: 500 var(--rooms-type-card)/1.25 Taviraj, Georgia, serif; }
