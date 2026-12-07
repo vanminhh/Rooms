@@ -359,3 +359,69 @@
   width: min(1180px, calc(100% - 32px));
   margin: 16px auto 0;
 }
+
+.rooms-theme .auth-login-page[data-portal='TENANT'] {
+  width: 100%;
+  max-width: 1240px;
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+  gap: clamp(16px, 2vw, 24px);
+}
+
+.auth-login-page[data-portal='TENANT'] :is(.auth-login-panel, .auth-login-visual) {
+  min-height: 0;
+}
+
+.auth-login-page[data-portal='TENANT'] .auth-login-panel {
+  padding: clamp(20px, 2.5vw, 32px);
+}
+
+.auth-login-page[data-portal='TENANT'] .auth-login-heading {
+  margin-bottom: 18px;
+}
+
+.auth-login-page[data-portal='TENANT'] .auth-login-heading > span {
+  width: 34px;
+  margin-bottom: 14px;
+}
+
+.auth-login-page[data-portal='TENANT'] .auth-login-heading h1 {
+  font-size: clamp(24px, 2.2vw, 32px);
+}
+
+.auth-login-page[data-portal='TENANT'] :is(.auth-column, form, .auth-google) {
+  gap: 10px;
+}
+
+.auth-login-page[data-portal='TENANT'] .rooms-field {
+  min-height: 0;
+}
+
+.auth-login-page[data-portal='TENANT'] .auth-login-form-message:empty {
+  display: none;
+}
+
+.auth-login-page[data-portal='TENANT'] :is(.auth-google, .auth-login-code-link) {
+  margin-top: 0;
+}
+
+.auth-login-page[data-portal='TENANT'] .auth-login-account-note {
+  gap: 6px;
+  padding: 12px;
+}
+
+@media (max-width: 740px) {
+  .rooms-theme .auth-login-page[data-portal='TENANT'] {
+    max-width: 440px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auth-login-page[data-portal='TENANT'] .auth-login-visual {
+    display: none;
+  }
+
+  .auth-login-page[data-portal='TENANT'] .auth-login-options {
+    flex-direction: row;
+    align-items: center;
+  }
+}

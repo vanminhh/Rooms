@@ -103,7 +103,7 @@ function publicRoomList(rooms) {
   } }
 }
 
-test('PUB-01/UI-21: preview five vacancies, save a room, and browse all rooms in a district', async () => {
+test('PUB-01/UI-21: page through vacancies in groups of three, wrap, save and filter by district', async () => {
   const rooms = Array.from({ length: 8 }, (_, i) => room({
     id: i + 1, code: `B${200 + i}`, price: 2_000_000 + i * 100_000,
     district: i < 2 ? 'Cầu Giấy' : 'Đống Đa', buildingId: i < 2 ? 1 : 2,
@@ -115,7 +115,7 @@ test('PUB-01/UI-21: preview five vacancies, save a room, and browse all rooms in
   ])
   try {
     const section = vacancySection(app.container)
-    await until(() => roomCards(app.container).length === 5, 'five available room cards')
+    await until(() => roomCards(app.container).length === 3, 'three available room cards')
     const cards = roomCards(app.container)
     cards.forEach((card, i) => {
       assert.ok(card.textContent.includes(rooms[i].code))
@@ -128,14 +128,53 @@ test('PUB-01/UI-21: preview five vacancies, save a room, and browse all rooms in
     await until(() => bookmark.getAttribute('aria-pressed') === 'true', 'room saved')
     dispatch(app.container, bookmark, 'click')
     await until(() => bookmark.getAttribute('aria-pressed') === 'false', 'room removed from saved rooms')
+    const turn = label => dispatch(app.container, find(section, n => n.getAttribute('aria-label') === label)[0], 'click')
+    const firstHref = () => find(roomCards(app.container)[0], n => n.tagName === 'A')[0].getAttribute('href')
+    turn('Nhóm phòng trước')
+    await until(() => firstHref() === '/phong/6', 'previous wraps to the final three rooms')
+    turn('Nhóm phòng tiếp theo')
+    await until(() => firstHref() === '/phong/1', 'next wraps to the first three rooms')
+    turn('Nhóm phòng tiếp theo')
+    await until(() => firstHref() === '/phong/4', 'next group')
     const district = find(section, n => n.tagName === 'BUTTON' && n.textContent.includes('Đống Đa'))[0]
     assert.match(district.textContent, /6/)
     dispatch(app.container, district, 'click')
     const districtUrl = '/phong?' + new URLSearchParams({ district: 'Đống Đa' })
     await until(() => find(section, n => n.tagName === 'A' && n.getAttribute('href') === districtUrl).length > 0, 'all six rooms link')
-    assert.deepEqual(roomCards(app.container).map(card => find(card, n => n.tagName === 'A')[0].getAttribute('href')), ['/phong/3', '/phong/4', '/phong/5', '/phong/6', '/phong/7'])
+    assert.deepEqual(roomCards(app.container).map(card => find(card, n => n.tagName === 'A')[0].getAttribute('href')), ['/phong/3', '/phong/4', '/phong/5'])
+    turn('Nhóm phòng tiếp theo')
+    await until(() => firstHref() === '/phong/6', 'second district group')
     assert.ok(app.calls.some(call => new URL(call.url, 'http://localhost').searchParams.get('district') === 'Đống Đa'))
     assert.ok(!app.calls.some(call => call.url.includes('/public/featured-rooms')))
+  } finally { await app.stop() }
+})
+
+test('UI-21: on a phone one visible card rotates through both rooms and the pause control stops rotation', async t => {
+  t.mock.method(fakeWindow, 'matchMedia', query => ({
+    matches: query.includes('max-width'), addEventListener() {}, removeEventListener() {},
+  }))
+  const originalObserver = globalThis.IntersectionObserver
+  globalThis.IntersectionObserver = class {
+    constructor(callback) { this.callback = callback }
+    observe(element) {
+      if (element.getAttribute('class') === 'home-vacancy-carousel') this.callback([{ isIntersecting: true }])
+    }
+    disconnect() {}
+    unobserve() {}
+  }
+  t.after(() => { globalThis.IntersectionObserver = originalObserver })
+  let tick
+  t.mock.method(fakeWindow, 'setInterval', callback => { tick = callback; return 1 })
+  t.mock.method(fakeWindow, 'clearInterval', () => { tick = undefined })
+  const app = await mountHome([publicRoomList([room(), room({ id: 2, code: 'B204' })]), ...emptyRules])
+  try {
+    await until(() => tick && roomCards(app.container).length === 1, 'mobile auto rotation')
+    tick()
+    await until(() => roomCards(app.container)[0].textContent.includes('B204'), 'rotate to second room')
+    tick()
+    await until(() => roomCards(app.container)[0].textContent.includes('B203'), 'wrap to first room')
+    dispatch(app.container, buttonByText(vacancySection(app.container), 'Tạm dừng tự chuyển'), 'click')
+    await until(() => !tick, 'rotation paused')
   } finally { await app.stop() }
 })
 
@@ -147,14 +186,17 @@ test('UI-21: the five building previews and the new model slots link to their ow
     return { id: item.buildingId, code, district, name: item.buildingName, amenities: [], rooms: [item] }
   })
   const app = await mountHome([
-    publicRoomList(Array.from({ length: 5 }, (_, i) => room({ id: i + 1 }))),
+    publicRoomList(inventory.flatMap(b => b.rooms).reverse()),
     ...inventory.map(b => ({ prefix: '/public/buildings/by-code/' + b.code, handler: () => ok(b) })),
     ...emptyRules,
   ])
   try {
     const cards = () => roomCards(app.container).map(card => find(card, n => n.tagName === 'A')[0].getAttribute('href'))
-    await until(() => cards().includes('/phong/54'), 'all buildings represented')
-    assert.deepEqual(cards().sort(), inventory.map(b => '/phong/' + b.rooms[0].id))
+    await until(() => cards().length === 3, 'first three buildings')
+    assert.deepEqual(cards(), ['/phong/50', '/phong/51', '/phong/52'])
+    dispatch(app.container, find(vacancySection(app.container), n => n.getAttribute('aria-label') === 'Nhóm phòng tiếp theo')[0], 'click')
+    await until(() => cards().includes('/phong/54'), 'remaining buildings represented')
+    assert.deepEqual(cards(), ['/phong/52', '/phong/53', '/phong/54'])
     const model = find(app.container, n => n.getAttribute('id') === 'mo-hinh-3d')[0]
     const picker = find(model, n => n.tagName === 'SELECT')[0]
     for (const b of inventory.slice(-2)) {
@@ -179,7 +221,8 @@ test('UI-20/PUB-01: nearby action ranks all vacancies including rooms beyond the
   try {
     const button = find(app.container, n => n.tagName === 'BUTTON' && n.textContent.includes('Tìm phòng gần tôi'))[0]
     dispatch(app.container, button, 'click')
-    await until(() => roomCards(app.container).length === 6, 'all six vacancies')
+    await until(() => roomCards(app.container)[0]?.textContent.includes('Cách bạn khoảng'), 'nearest vacancies')
+    assert.equal(roomCards(app.container).length, 3)
     assert.match(roomCards(app.container)[0].textContent, /N3/)
     assert.match(roomCards(app.container)[0].textContent, /Cách bạn khoảng/)
   } finally { delete navigator.geolocation; await app.stop() }
@@ -238,7 +281,7 @@ test('UI-03/UI-05: a 500 on available rooms shows error.message in role="alert" 
   const app = await mountHome([
     { prefix: '/public/rooms?', method: 'GET', handler: call => {
       const limit = Number(new URL(call.url, 'http://localhost').searchParams.get('limit'))
-      if (limit !== 5) return ok([], { page: 1, limit, total: 0 })
+      if (limit !== 100) return ok([], { page: 1, limit, total: 0 })
       return fail500 ? fail(500, 'INTERNAL_ERROR', 'Có lỗi xảy ra, vui lòng thử lại sau') : ok([theRoom], { page: 1, limit, total: 1 })
     } },
     { prefix: '/public/locations', method: 'GET', handler: () => ok([]) },

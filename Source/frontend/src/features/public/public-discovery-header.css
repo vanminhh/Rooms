@@ -59,7 +59,7 @@
 .public-discovery-header .public-discovery-menu-toggle,
 .public-discovery-header .public-discovery-control.public-discovery-saved,
 .public-discovery-header .public-discovery-control.public-discovery-bell { padding-inline: 0; }
-.public-discovery-header :is(.public-discovery-menu-toggle, .public-discovery-location-toggle, .public-discovery-contact) {
+.public-discovery-header :is(.public-discovery-location-toggle, .public-discovery-contact) {
   border-color: var(--discovery-border);
   background: var(--discovery-tint);
 }
@@ -140,14 +140,14 @@
 .rooms-theme .public-discovery-header .notifications-popup { inset-inline: auto 0; }
 .rooms-theme .public-discovery-header .notifications-dot { inset-block-start: 0; }
 
-.public-discovery-header .public-discovery-control[aria-expanded="true"],
+.public-discovery-header .public-discovery-control[aria-expanded="true"]:not(:where(.public-discovery-menu-toggle)),
 .public-discovery-header .public-discovery-saved[aria-current] { background: var(--discovery-hover); }
 .public-discovery-header :is(a, button):focus-visible {
   outline: var(--rooms-focus-ring);
   outline-offset: 2px;
 }
 @media (hover: hover) {
-  .public-discovery-header .public-discovery-control:hover,
+  .public-discovery-header .public-discovery-control:hover:not(:where(.public-discovery-menu-toggle)),
   .public-discovery-header .rooms-account-menu-toggle:hover {
     background: var(--discovery-hover);
     color: var(--rooms-text);
