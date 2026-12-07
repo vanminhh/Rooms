@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { FilterChip, RoomsButton } from '../../components'
@@ -27,10 +27,30 @@ function pageOf(params: URLSearchParams): number {
 export function PublicRoomsPage() {
   const { lang, t } = useI18n()
   const [params, setParams] = useSearchParams()
-  const { prices } = useSearchPresets()
+  const { prices, areas } = useSearchPresets()
   const saved = useSavedRooms()
   const savedOnly = params.get('saved') === '1'
   const titleRef = useRef<HTMLHeadingElement>(null)
+  const intro = useRef<HTMLElement>(null)
+  const [barTop, setBarTop] = useState<number | null>(null)
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return
+    const section = intro.current
+    const header = document.querySelector('.public-discovery-header')
+    if (!section || !header) return
+    function measure() {
+      if (!section || !header) return
+      const top = Math.max(0, header.getBoundingClientRect().bottom)
+      const pageBottom = section.parentElement?.getBoundingClientRect().bottom ?? 0
+      setBarTop(section.getBoundingClientRect().bottom <= top && pageBottom > top + 54 ? top : null)
+    }
+    const resize = new ResizeObserver(measure)
+    resize.observe(header)
+    resize.observe(section)
+    window.addEventListener('scroll', measure, { passive: true })
+    measure()
+    return () => { resize.disconnect(); window.removeEventListener('scroll', measure) }
+  }, [])
   const catalog = useQuery({ queryKey: [...publicQueryKeys.filters, lang], queryFn: getPublicFilters })
   // PUB-06: a code in the URL that the list does not know is dropped before the request; until the list loads, a URL that needs it waits.
   const parsed = useMemo(() => parseFilters(params), [params])
@@ -87,8 +107,8 @@ export function PublicRoomsPage() {
     setParams(next, { replace: true })
   }, [page, params, ready, rooms.isSuccess, savedOnly, setParams, totalPages])
 
-  return <div className="room-catalog">
-    <section className="public-listing-intro" aria-labelledby="public-listing-title">
+  return <div className="room-catalog room-search-catalog">
+    <section ref={intro} className="public-listing-intro" aria-labelledby="public-listing-title">
       <div className="catalog-titlebar">
         <div className="catalog-result-title">
           <h1 id="public-listing-title" tabIndex={-1} ref={titleRef}>{t('rooms.page.title')}</h1>
@@ -114,6 +134,38 @@ export function PublicRoomsPage() {
       </div>}
     </section>
 
+    {barTop !== null && <div className="catalog-fixed-filters" style={{ top: barTop }} role="group" aria-label={t('nav.findRoom')}>
+      <button type="button" onClick={() => {
+        titleRef.current?.focus({ preventScroll: true })
+        window.scrollTo({ top: window.scrollY + (intro.current?.getBoundingClientRect().top ?? 0) - barTop - 8 })
+      }}>{t('rooms.filters.toggle')}</button>
+      <select aria-label={t('home.search.district')} value={values.district}
+        onChange={e => apply({ ...values, district: e.target.value, ward: '' })}>
+        <option value="">{t('home.search.district')}</option>
+        {locations.data?.map(({ district }) => <option key={district}>{district}</option>)}
+      </select>
+      <select aria-label={t('home.search.roomType')} value={values.roomType} onChange={e => apply({ ...values, roomType: e.target.value })}>
+        <option value="">{t('home.search.roomType')}</option>
+        {catalog.data?.roomTypes.map(item => <option key={item.code} value={item.code}>{labelOf(item.code, catalog.data.roomTypes, lang)}</option>)}
+      </select>
+      {(['price', 'area'] as const).map(kind => {
+        const [lower, upper] = kind === 'price' ? ['minPrice', 'maxPrice'] as const : ['minArea', 'maxArea'] as const
+        const options = kind === 'price' ? prices : areas
+        const label = t(kind === 'price' ? 'home.search.budget' : 'room.area')
+        const min = values[lower], max = values[upper]
+        const selected = min ? min + '+' : max
+        const custom = selected && (min && max || !options.some(item => item.value === selected))
+        return <select key={kind} aria-label={label} value={custom ? 'custom' : selected} onChange={e => {
+          const value = e.target.value
+          apply({ ...values, [lower]: value.endsWith('+') ? value.slice(0, -1) : '', [upper]: value.endsWith('+') ? '' : value })
+        }}>
+          <option value="">{label}</option>
+          {custom && <option value="custom">{label} · {min || '0'} – {max || '∞'}</option>}
+          {options.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+        </select>
+      })}
+      <button type="button" onClick={reset}>{t('rooms.list.clear')}</button>
+    </div>}
     {ready && <ListState
       status={rooms.status}
       error={rooms.error}

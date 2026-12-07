@@ -268,3 +268,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - When reducing the type scale, measure the rendered section padding, photo height and card height on desktop and mobile together. A fixed minimum can leave a short heading surrounded by empty space (KIT-16, UI-21, 07/12/2026).
 - When comparing room-list test results, run the pagination suite once without concurrent builds. Its 30 ms render wait can expire under load (UI-03, 08/12/2026).
 - Home page DOM tests must resolve Vite URL imports and eager image globs used by the building viewer.
+- Check observer support before querying the browser header in scroll effects so the catalog also renders in the lightweight DOM (UI-22).

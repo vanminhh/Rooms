@@ -821,3 +821,4 @@ Số tệp và số dòng dưới đây được ghi tại thời điểm rà m�
 
 - UI-21 (08/12/2026): added up to 12 px on each side of the public header brand at widths of 1024 px and above. Frontend lint, production build and all four discovery header tests passed.
 - UI-21 (08/12/2026): removed the Rates & Contracts link from the public category menu in both languages. Frontend lint, build and 4/4 discovery header tests passed.
+- UI-22: Search and saved rooms use a white background and compact filters below the header after scrolling. The search suite passed 22/22.

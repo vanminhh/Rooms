@@ -226,3 +226,18 @@
     color: var(--catalog-green); font: inherit; text-align: start; cursor: pointer; }
   & button[aria-pressed=true] { font-weight: 700; }
 }
+.rooms-theme .layout-main:has(> .room-search-catalog) {
+  --catalog-panel: white;
+  background: white;
+}
+.catalog-fixed-filters {
+  position: fixed; z-index: 24; inset-inline: 0; display: flex; align-items: center; gap: 8px;
+  padding: 6px max(12px, calc((100% - var(--public-content-width)) / 2));
+  overflow-x: auto; background: white; border-bottom: 1px solid var(--catalog-line);
+  box-shadow: 0 3px 10px rgb(15 43 38 / 8%);
+}
+.catalog-fixed-filters :is(select, button) {
+  flex: none; max-width: 65vw; min-height: 40px; padding-inline: 12px;
+  border: 1px solid var(--catalog-line); border-radius: 24px; background: #fafafa;
+  color: var(--catalog-green); font: inherit; cursor: pointer;
+}
