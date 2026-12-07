@@ -7,19 +7,27 @@
   --page-gutter: 0px;
   --home-gutter: max(16px, calc((100% - var(--public-content-width)) / 2));
   padding-inline: 0;
-  padding-block-start: 0;
+  display: grid;
+  gap: var(--rooms-grid-gap);
+  padding-block: var(--rooms-grid-gap);
+  background: color-mix(in srgb, var(--rooms-paper) 96%, black);
 }
-.home-intro-band {
-  margin-inline: calc(0px - var(--page-gutter));
-  padding: var(--rooms-section-space) var(--home-gutter);
+/* UI-21: each homepage section is a separate surface on the same content column. */
+.layout-public-home > .layout-main > :is(.home-intro-band, section) {
+  width: min(calc(100% - 2rem), var(--public-content-width));
+  min-width: 0;
+  margin-inline: auto;
+  padding: var(--rooms-card-padding);
+  border: 1px solid var(--home-soft-line);
+  border-radius: var(--rooms-radius-card);
+  background: var(--rooms-paper);
+  scroll-margin-top: 7rem;
+}
+.layout-public-home > .layout-main > .home-intro-band {
   background:
     radial-gradient(ellipse 46% 62% at 8% 12%, color-mix(in srgb, var(--rooms-brand-text) 12%, transparent), transparent),
     radial-gradient(ellipse 36% 47% at 58% 98%, color-mix(in srgb, var(--rooms-brand-text) 7%, transparent), transparent),
     var(--rooms-paper);
-}
-.home-intro-band > :is(.public-hero, .public-search) {
-  max-inline-size: var(--public-content-width);
-  margin-inline: auto;
 }
 .home-intro-band .public-hero {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 38%);

@@ -1,24 +1,19 @@
 .layout-public-home .home-resident-stories {
-  margin-inline: calc(0px - var(--page-gutter));
-  padding: var(--rooms-section-space) var(--home-gutter);
-  background: var(--rooms-paper);
   color: var(--rooms-text);
 }
 .home-resident-stories > header { text-align: center; }
 .home-resident-stories .rooms-eyebrow {
-  font-size: clamp(12px, .86vw, 22px);
+  font-size: var(--rooms-type-eyebrow);
   line-height: 1.4;
-  letter-spacing: .1em;
 }
 .layout-public-home .home-resident-stories h2 {
   margin: .15em 0;
-  font: 600 clamp(30px, 2.55vw, 66px)/1.23 Taviraj, Georgia, serif;
-  letter-spacing: -.025em;
+  font: 600 var(--rooms-type-section)/1.23 var(--rooms-font-display);
   text-wrap: balance;
 }
 .home-resident-stories #home-stories-note {
   color: var(--rooms-muted);
-  font-size: clamp(13px, .84vw, 21px);
+  font-size: var(--rooms-type-caption);
   font-weight: 500;
 }
 .home-stories-grid {

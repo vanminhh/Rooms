@@ -4,9 +4,6 @@
   --model-available: #167944;
   --model-rented: #bd302a;
   --model-unlisted: color-mix(in srgb, var(--rooms-paper) 78%, var(--rooms-muted));
-  margin-inline: calc(0px - var(--page-gutter));
-  padding: var(--rooms-section-space) var(--home-gutter);
-  background: var(--rooms-paper);
   color: var(--rooms-text);
 }
 .home-model-heading,
@@ -27,7 +24,7 @@
   font-size: var(--rooms-type-eyebrow);
   font-weight: 700;
 }
-.home-model-heading .rooms-eyebrow { margin-bottom: .42em; font-size: clamp(12px, .86vw, 22px); }
+.home-model-heading .rooms-eyebrow { margin-bottom: .42em; }
 .home-model-heading h2,
 .home-model-info h3 {
   margin: 0;
@@ -35,11 +32,10 @@
   color: var(--rooms-text);
   font: 600 var(--rooms-type-section)/1.2 var(--rooms-font-display);
 }
-.home-model-heading h2 { font: 600 clamp(30px, 2.58vw, 66px)/1.2 Taviraj, Georgia, serif; }
 .home-model-heading .rooms-section-description {
   max-width: none;
   margin-top: .25em !important;
-  font-size: clamp(15px, 1.08vw, 27px);
+  font-size: var(--rooms-type-body);
   line-height: 1.55;
 }
 .home-model-legend {

@@ -1,5 +1,11 @@
 # Phase UI · Tiến độ
 
+## 07/12/2026 · Chia khối nội dung trang chủ (KIT-16, UI-21)
+
+- Trang `/timphong` dùng các khối trắng bo góc căn chung một cột, cách nhau 12–16 px trên nền xám nhạt. Tiêu đề các khối trở về 16 px và chữ ROOMS trong header hiển thị 18 px ở màn hình 1440 px, 15 px ở điện thoại.
+- Lint, build và 32/32 kiểm thử liên quan đạt. Kiểm tra bản build ở 320, 390, 768 và 1440 px không thấy tràn ngang.
+- Kiểm tay bằng cách cuộn qua từng khối trên `/timphong`. Commit gợi ý `style(public): group homepage content into separate panels (KIT-16, UI-21)`.
+
 ## 07/12/2026 · Khôi phục tiêu đề trang chủ và thu logo (KIT-16, UI-21)
 
 - Khôi phục cỡ chữ và kiểu tiêu đề Taviraj ở năm phần được đánh dấu trên `/timphong`. Thu logo trên header công khai và dùng lại điểm nhấn đỏ ở phần mở đầu trên nền `#FAFAFA`.

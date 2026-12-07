@@ -1,8 +1,5 @@
 .layout-public-home .home-building-areas {
-  margin-inline: calc(0px - var(--page-gutter));
-  padding: var(--rooms-section-space) var(--home-gutter);
   scroll-margin-top: 6rem;
-  background: var(--rooms-paper);
   color: var(--rooms-text);
 }
 .home-building-intro {
@@ -19,20 +16,20 @@
 }
 .home-building-intro .rooms-eyebrow {
   margin-bottom: .45em;
-  font-size: clamp(12px, .88vw, 22px);
-  letter-spacing: .075em;
+  font-size: var(--rooms-type-eyebrow);
 }
+.home-building-intro h2,
 .home-building-card h3 {
   max-width: none;
   color: var(--rooms-text);
   font-family: var(--rooms-font-display);
   font-weight: 600;
 }
-.home-building-intro h2 { max-width: none; font-family: Taviraj, Georgia, serif; font-weight: 600; font-size: clamp(30px, 2.65vw, 68px); line-height: 1.2; }
+.home-building-intro h2 { font-size: var(--rooms-type-section); line-height: 1.2; }
 .home-building-intro .rooms-section-description {
   max-width: none;
   margin-top: .3em !important;
-  font-size: clamp(15px, 1.12vw, 29px);
+  font-size: var(--rooms-type-body);
   line-height: 1.55;
 }
 .home-building-map {

@@ -28,7 +28,7 @@
 .public-discovery-menu { grid-area: menu; }
 .public-discovery-header .rooms-brand { grid-area: brand; gap: 6px; }
 .public-discovery-header .rooms-brand-mark { display: block; width: clamp(26px, 2vw, 33px); }
-.public-discovery-header .rooms-brand-wordmark strong { font-size: clamp(17px, 1.5vw, 23px); }
+.public-discovery-header .rooms-brand-wordmark strong { font-size: clamp(16px, 1.25vw, 20px); }
 .public-discovery-header .rooms-brand-wordmark small {
   color: var(--discovery-accent);
   font-size: clamp(7px, .55vw, 9px);
@@ -266,7 +266,7 @@ html:has(.public-discovery-header) { scroll-padding-block-start: 96px; }
   }
   .public-discovery-header .rooms-brand { gap: 5px; width: fit-content; }
   .public-discovery-header .rooms-brand-mark { width: 24px; }
-  .public-discovery-header .rooms-brand-wordmark strong { font-size: 17px; }
+  .public-discovery-header .rooms-brand-wordmark strong { font-size: 15px; }
   .public-discovery-header .rooms-brand-wordmark small { font-size: 6.5px; }
   .public-discovery-header .public-discovery-contact { display: none; }
   .public-discovery-actions { position: static; }

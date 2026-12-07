@@ -1,8 +1,5 @@
 /* Public home 01. The section spans the viewport; its cards share the hero's gutters. */
 .layout-public-home .public-home-reasons {
-  margin: 0 calc(0px - var(--page-gutter));
-  padding: var(--rooms-section-space) var(--home-gutter);
-  background: color-mix(in srgb, var(--rooms-paper) 94%, var(--rooms-ink));
   color: var(--rooms-text);
 }
 .public-home-reasons svg {
@@ -40,15 +37,13 @@
 }
 .layout-public-home .public-home-reasons h2 {
   margin: 12px 0 5px;
-  font-family: Taviraj, Georgia, serif;
-  font-size: clamp(30px, 2.65vw, 68px);
-  letter-spacing: -.025em;
+  font-size: var(--rooms-type-section);
   line-height: 1.23;
 }
 .layout-public-home .public-home-reasons-intro p {
   max-width: min(52vw, 1340px);
   margin: 0;
-  font-size: clamp(16px, 1.12vw, 29px);
+  font-size: var(--rooms-type-intro);
   line-height: 1.5;
   text-wrap: balance;
 }

@@ -2,10 +2,7 @@
 .rooms-theme .public-room-cta { display: flex; align-items: center; justify-content: space-between; min-height: 46px; margin-top: auto; margin-bottom: 18px; padding: 0 16px; border-radius: var(--rooms-radius-button); background: var(--rooms-ink); color: var(--rooms-paper); font-size: 12px; font-weight: 600; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .rooms-theme .public-room-card:active .public-room-cta { scale: .98; }
 .layout-public-home .public-process {
-  margin-inline: calc(0px - var(--page-gutter));
-  padding: var(--rooms-section-space) var(--home-gutter);
   scroll-margin-top: 100px;
-  background: color-mix(in srgb, var(--rooms-paper) 86%, var(--rooms-ink));
 }
 .public-process-heading {
   margin-inline: auto;
