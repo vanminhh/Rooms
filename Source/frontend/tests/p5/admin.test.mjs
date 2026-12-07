@@ -5,7 +5,7 @@ import { source, mountContractPage, ok, fail, until, find, buttonByText, dispatc
 const { AuditPage } = source('pages/staff/AuditPage.tsx')
 const { SettingsPage } = source('pages/staff/SettingsPage.tsx')
 async function openSettings(root, name) {
-  const opener = () => find(root, n => n.tagName === 'BUTTON' && n.getAttribute('aria-label') === 'Xem chi tiết · ' + name)[0]
+  const opener = () => find(root, n => n.tagName === 'BUTTON' && n.getAttribute('aria-label') === 'Sửa · ' + name)[0]
   await until(opener, 'edit settings button')
   dispatch(root, opener(), 'click')
   await until(() => find(root, n => n.tagName === 'DIALOG' && n.getAttribute('data-placement') === 'side')[0], 'side drawer')
@@ -42,14 +42,9 @@ test('audit filters apply on submit, reset paging and preserve snapshot values a
   } }] })
   try {
     const root = app.container
-    const opener = () => find(root, n => n.tagName === 'BUTTON' && n.textContent.includes('Phát hành lại hóa đơn'))[0]
-    await until(opener, 'audit row')
-    dispatch(root, opener(), 'click')
     await until(() => root.textContent.includes(row.id), 'exact id')
     assert.ok(root.textContent.includes('225000'))
-    const drawer = find(root, n => n.tagName === 'DIALOG')[0]
-    assert.equal(drawer.getAttribute('data-placement'), 'side')
-    dispatch(root, find(drawer, n => n.getAttribute('aria-label') === 'Đóng chi tiết')[0], 'click')
+    assert.ok(find(root, n => n.tagName === 'SUMMARY')[0].textContent.includes('Phát hành lại hóa đơn'), 'AUD-02 Vietnamese label')
     dispatch(root, buttonByText(root, 'Trang sau'), 'click')
     await until(() => app.calls.some(c => queryOf(c.url).get('page') === '2'), 'page two')
     fill(root, byName(root, 'entity'), 'invoice')

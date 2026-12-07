@@ -828,3 +828,5 @@ Số tệp và số dòng dưới đây được ghi tại thời điểm rà m�
 The Hanoi vacancy preview prioritizes one available room from each mapped building. The 3D overview includes the Hà Đông and Thanh Xuân exteriors, and their model panels link to live room inventory. Public area cards and district filters use the supplied facade photos. Both footer locales list the districts from the location catalog.
 
 Frontend lint and production build passed. The Phase 2 suites and approved-model suite passed 542 of 561 tests. The same 19 cases failed against the prior commit. All 45 focused homepage, header and model tests passed. The two exterior GLBs loaded and their overview hitboxes passed center-ray checks.
+
+- UI-21 (08/12/2026): Homepage vacancy cards reserve a 3:2 frame for every photo and empty placeholder. Portrait and landscape photos crop to fill the frame. Frontend build and 33/33 focused homepage tests passed.

@@ -75,17 +75,6 @@ for (const role of ['MANAGER', 'BOSS']) test('building reports and overdue actio
     } else {
       await until(() => find(root, n => n.tagName === 'FIGURE' && n.textContent.includes('Chưa cho thuê')).length, 'manager occupancy chart')
     }
-    const side = () => find(root, n => n.tagName === 'DIALOG' && n.getAttribute('data-placement') === 'side')[0]
-    async function inspect(opener, expected) {
-      dispatch(root, opener, 'click')
-      await until(() => side()?.textContent.includes(expected), 'report detail drawer')
-      dispatch(root, find(side(), n => n.getAttribute('aria-label') === 'Đóng chi tiết')[0], 'click')
-      await until(() => !side(), 'return to reports')
-    }
-    await inspect(buttonByText(root, 'Chi tiết 12 tháng và số dư hiện tại'), 'Công nợ và tiền cọc hiện tại')
-    if (role === 'BOSS') {
-      await inspect(find(root, n => n.getAttribute('aria-label')?.startsWith('Xem chi tiết '))[0], 'Tòa A')
-    }
     assert.equal(root.textContent.includes('So sánh theo tòa'), role === 'BOSS')
     assert.ok(app.calls.every(c => queryOf(c.url).get('buildingId') === '2'))
     if (role === 'MANAGER') {

@@ -25,3 +25,7 @@ Verification: frontend lint and production build passed. The four targeted suite
 ## UI-13 / KIT-16 · White administration surfaces
 
 Scoped the white page, cards, inputs, table heads and detail/edit drawers to the five administration tabs. Frontend lint and production build passed, and the four administration suites passed 58/58. No live visual walkthrough.
+
+## UI-13 · Restore report, audit and settings interactions
+
+Restored the three pages to their behavior at 1b4875f. Report history and audit snapshots expand inline, and settings use the Edit button. The white theme and the account and personnel detail drawers remain. Frontend lint and build passed; all 58 targeted tests passed.

@@ -2,7 +2,7 @@ import { useStaffText } from '../../shared/i18n/staff'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth, authScopeKey } from '../../app/auth-context'
-import { EditDialog, FormError, RoomsButton, SectionHeading, Spinner, TextField } from '../../components'
+import { FormError, RoomsButton, SectionHeading, Spinner, TextField } from '../../components'
 import { useBuildingSelection } from '../../features/buildings/building-selection'
 import { buildingIdQuery } from '../../features/buildings/api'
 import { getRevenue, getOccupancy, type Revenue } from '../../features/reports/api'
@@ -29,7 +29,6 @@ export function ReportsPage() {
   const scope = authScopeKey(user)
   const buildingId = buildingIdQuery(useBuildingSelection().selectedBuildingId)
   const [month, setMonth] = useState(() => todayHanoi().slice(0, 7))
-  const [buildingDetail, setBuildingDetail] = useState<number | null>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
   const revenue = useQuery({ queryKey: ['reports', 'revenue', scope, buildingId, month], queryFn: () => getRevenue(buildingId, month) })
   const occupancy = useQuery({ queryKey: ['reports', 'occupancy', scope, buildingId], queryFn: () => getOccupancy(buildingId) })
@@ -38,7 +37,6 @@ export function ReportsPage() {
   const isBoss = user?.role === 'BOSS'
   const buildings = user?.buildings ?? []
   const rows = isBoss && money ? buildingReports(money, rooms, month, buildings) : []
-  const selected = rows.find(row => row.id === buildingDetail)
   function exportCsv() {
     if (!money || !rooms) return
     const building = buildings.find(item => item.id === buildingId)
@@ -67,27 +65,21 @@ export function ReportsPage() {
     {isBoss && rows.length > 0 && <section className="report-buildings"><h3>{tr('Chi tiết doanh thu và công nợ theo tòa')}</h3>
       <div className="report-table-scroll"><table className="report-building-table"><caption className="rooms-visually-hidden">{tr('So sánh theo tòa')}</caption>
         <thead><tr>{buildingColumns.map(label => <th scope="col" key={label}>{tr(label)}</th>)}</tr></thead>
-        <tbody>{rows.map(row => <tr key={row.id}><th scope="row"><RoomsButton variant="outline" aria-haspopup="dialog" aria-label={tr('Xem chi tiết') + ' ' + row.name}
-          onClick={() => setBuildingDetail(row.id)}>{row.name}</RoomsButton></th>
+        <tbody>{rows.map(row => <tr key={row.id}><th scope="row">{row.name}</th>
           {buildingValues(row).map((value, index) => <td key={buildingColumns[index + 1]} data-label={tr(buildingColumns[index + 1])}>
             {value === undefined ? '—' : index < 2 ? value : formatMoney(value)}</td>)}</tr>)}</tbody>
       </table></div>
-      {selected && <EditDialog placement="side" title={selected.name} eyebrow={tr('Báo cáo') + ' · ' + month} closeLabel={tr('Đóng chi tiết')} onClose={() => setBuildingDetail(null)}>
-        <dl className="contracts-facts">{buildingValues(selected).map((value, index) => <div key={buildingColumns[index + 1]}>
-          <dt>{tr(buildingColumns[index + 1])}</dt><dd>{value === undefined ? '—' : index < 2 ? value : formatMoney(value)}</dd>
-        </div>)}</dl>
-      </EditDialog>}
     </section>}
     {isBoss && <OverdueList key={scope + ':' + buildingId + ':' + month} scope={scope} buildingId={buildingId} month={month} />}
-    {money && <section className="report-history report-panel">
-      <RoomsButton variant="outline" aria-haspopup="dialog" onClick={() => setHistoryOpen(true)}>{tr('Chi tiết 12 tháng và số dư hiện tại')}</RoomsButton>
-      {historyOpen && <EditDialog placement="side" title={tr('Chi tiết 12 tháng và số dư hiện tại')} eyebrow={month} closeLabel={tr('Đóng chi tiết')} onClose={() => setHistoryOpen(false)}><ReportChart kind="series" title={`${tr("Doanh thu và lợi nhuận đến ")}${month}${tr(" (đồng)")}`} category="month" rows={money.months}
+    {money && <details className="report-history report-panel" open={historyOpen} onToggle={event => setHistoryOpen(event.currentTarget.open)}>
+      <summary>{tr('Chi tiết 12 tháng và số dư hiện tại')}</summary>
+      {historyOpen && <><ReportChart kind="series" title={`${tr("Doanh thu và lợi nhuận đến ")}${month}${tr(" (đồng)")}`} category="month" rows={money.months}
         series={[{ key: 'revenue', label: tr('Doanh thu'), kind: 'bar' }, { key: 'profit', label: tr('Lợi nhuận'), kind: 'line' }]} format={formatMoney} />
       <div className="report-table-scroll"><table className="report-monthly-totals"><caption>{tr("12 tháng đến")} {month}</caption>
         <thead><tr>{monthlyColumns.map(label => <th scope="col" key={label}>{tr(label)}</th>)}</tr></thead>
         <tbody>{money.months.map(r => <tr key={r.month}><th scope="row">{r.month}</th>
           <td>{formatMoney(r.revenue)}</td><td>{formatMoney(r.costs)}</td><td>{formatMoney(r.profit)}</td></tr>)}</tbody></table></div>
-      <h3>{tr("Công nợ và tiền cọc hiện tại")}</h3><Balances data={money} /></EditDialog>}
-    </section>}
+      <h3>{tr("Công nợ và tiền cọc hiện tại")}</h3><Balances data={money} /></>}
+    </details>}
   </div>
 }

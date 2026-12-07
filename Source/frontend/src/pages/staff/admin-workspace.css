@@ -50,8 +50,10 @@
     & .audit-filters .contracts-actions { align-items: end; gap: 8px; margin: 0; }
     & .audit-list { display: grid; gap: 12px; }
     & .audit-entry { padding: 0 20px; overflow-wrap: anywhere; }
-    & .audit-entry .audit-opener { width: 100%; border: 0; background: transparent; justify-content: flex-start; text-align: start; display: flex; align-items: center; flex-wrap: wrap; gap: 5px 16px; min-height: 54px; padding-block: 12px; cursor: pointer; list-style: none; font-size: var(--rooms-type-detail); }
-    & .audit-entry .audit-opener::before { content: ''; width: 7px; height: 7px; border: solid var(--workspace-green); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+    & .audit-entry summary { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 16px; min-height: 54px; padding-block: 12px; cursor: pointer; list-style: none; font-size: var(--rooms-type-detail); }
+    & .audit-entry summary::-webkit-details-marker { display: none; }
+    & .audit-entry summary::before { content: ''; width: 7px; height: 7px; border: solid var(--workspace-green); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+    & .audit-entry[open] summary::before { transform: rotate(45deg); }
     & .audit-entry time { color: var(--workspace-muted); }
     & .audit-label { margin-inline-start: auto; }
     & .audit-entry:is([data-action='user.delete_by_boss'],[data-action='user.delete_self'],[data-action='invoice.cancel']) .audit-label { background: #f9e1dc; color: #743024; }
@@ -100,7 +102,7 @@
     & .workspace-tabs { gap: 6px; }
     & .workspace-tabs a { padding-inline: 12px; }
     & .managers-item { align-items: start; }
-    & .audit-entry .audit-opener { display: grid; grid-template-columns: 8px minmax(0,1fr); gap: 5px 12px; }
-    & .audit-entry .audit-opener > :not(time) { grid-column: 2; }
+    & .audit-entry summary { display: grid; grid-template-columns: 8px minmax(0,1fr); gap: 5px 12px; }
+    & .audit-entry summary > :not(time) { grid-column: 2; }
   }
 }
