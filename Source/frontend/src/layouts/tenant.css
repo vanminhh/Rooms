@@ -1,10 +1,33 @@
 @media screen {
-  .layout-tenant[data-functional] {
-    --tenant-wash: color-mix(in srgb, var(--rooms-ink) 18%, var(--rooms-paper));
-    --tenant-rule: color-mix(in srgb, var(--rooms-ink) 56%, var(--rooms-paper));
+  .rooms-theme.layout-tenant[data-functional] {
+    --rooms-page-background: #fff;
+    --rooms-paper: #fff;
+    --rooms-sand: #fafafa;
+    --rooms-line: #d6dcd9;
+    --rooms-muted: #465951;
+    --ui-card: var(--rooms-paper);
+    --ui-soft: var(--rooms-sand);
+    --ui-border: var(--rooms-line);
+    --tenant-wash: var(--ui-soft);
+    --tenant-rule: var(--ui-border);
   }
-  .layout-tenant .rooms-nav a[aria-current] {
-    box-shadow: inset 0 -3px var(--rooms-text);
+  .layout-tenant[data-functional] > .rooms-header {
+    min-height: 54px;
+    padding-block: 5px;
+    gap: clamp(8px, 1.4vw, 24px);
+    background: var(--rooms-paper);
+  }
+  .layout-tenant .rooms-brand { gap: 6px; }
+  .layout-tenant .rooms-brand-mark { width: clamp(26px, 2vw, 33px); }
+  .layout-tenant .rooms-brand-wordmark strong { font-size: clamp(16px, 1.25vw, 20px); }
+  .layout-tenant .rooms-brand-wordmark small {
+    color: #775830;
+    font-size: clamp(7px, .55vw, 9px);
+    letter-spacing: .09em;
+  }
+  .layout-tenant[data-functional] .rooms-nav a[aria-current] {
+    color: var(--rooms-price-text);
+    box-shadow: inset 0 -2px currentColor;
     font-weight: 700;
   }
   .layout-tenant .tenant-page {
@@ -21,9 +44,15 @@
     gap: 8px 20px;
     min-width: 0;
   }
-  .layout-tenant .tenant-page-head {
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--tenant-rule);
+  .layout-tenant[data-functional] .tenant-page-head {
+    padding: 12px var(--rooms-card-padding);
+    border-radius: var(--rooms-radius-input);
+    background: linear-gradient(100deg, color-mix(in srgb, var(--rooms-price-text) 7%, white), white 65%);
+  }
+  .layout-tenant[data-functional] .tenant-page-head h1,
+  .layout-tenant[data-functional] .tenant-record-total dd,
+  .layout-tenant[data-functional] .tenant-contract-summary > .tenant-record-facts > div:nth-child(2) dd {
+    color: var(--rooms-price-text);
   }
   .layout-tenant .tenant-page-head > div > p { margin-top: 4px; }
   .layout-tenant .tenant-page-head > .rooms-field { width: min(100%, 340px); }
@@ -129,12 +158,6 @@
   .layout-tenant .rooms-menu-toggle { min-width: 44px; gap: 8px; padding-inline: 10px; }
   .layout-tenant .tenant-header-utilities { position: static; }
   .layout-tenant .tenant-header-utilities .notifications-popup { inset-inline-end: 16px; }
-}
-@media screen and (max-width: 420px) {
-  .layout-tenant[data-rooms-ui] .rooms-brand { gap: 8px; }
-  .layout-tenant[data-rooms-ui] .rooms-brand-mark { width: 36px; }
-  .layout-tenant[data-rooms-ui] .rooms-brand-wordmark strong { font-size: 22px; }
-  .layout-tenant[data-rooms-ui] .rooms-brand-wordmark small { font-size: 8px; }
 }
 @media screen and (min-width: 1121px) {
   .layout-tenant .rooms-header-panel > .rooms-nav {

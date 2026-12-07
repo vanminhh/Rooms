@@ -834,3 +834,5 @@ Frontend lint and production build passed. The Phase 2 suites and approved-model
 ## UI-13 / KIT-16 · White staff workspace
 
 Moved white surface tokens from administration to the screen-only staff layout. Aligned the overview header, property panels, tenant-management tables, billing cards, meter inputs and staff inbox with the shared page surface. Lint and frontend build passed; 70 focused tests passed. An isolated browser color probe could not start Chrome, so rendered colors have not been confirmed on an authenticated page.
+
+- UI-07 / KIT-16 (08/12/2026): Tenant screens use a white canvas and cards, a compact header with public discovery brand proportions, and tomato accents for page titles, rent and invoice totals. Lint, CSS checks and 42 focused tests passed. The production build could not be verified because its outbound telemetry request was blocked.
