@@ -1,5 +1,15 @@
 # Phase UI · Tiến độ
 
+## 07/12/2026 · Màu nhấn cho nhãn nhỏ trang chủ (UI-21)
+
+- Các nhãn nhỏ dùng đỏ cà chua, riêng nhãn trên dải đăng ký xanh đậm dùng đỏ hồng nhạt. Áp dụng ánh đỏ nhẹ lên nền các vùng nội dung, giữ nguyên cỡ chữ và bố cục.
+- Kiểm thử trang chủ đạt 25/25. Tương phản màu nhãn với nền đạt ít nhất 4,70:1 trên nền sáng và 7,70:1 trên nền tối.
+
+## 07/12/2026 · Khôi phục dải đăng ký xem phòng (UI-21)
+
+- Khu đăng ký ở cuối `/timphong` lại dùng dải nền xanh toàn chiều ngang. Tiêu đề lời mời dùng Taviraj và cỡ chữ trước khi chia khối.
+- Kiểm thử trang chủ đạt 25/25. Kiểm tay bằng cách mở `/timphong#dat-lich`. Commit gợi ý `style(public): restore full-width viewing invitation (UI-21)`.
+
 ## 07/12/2026 · Chia khối nội dung trang chủ (KIT-16, UI-21)
 
 - Trang `/timphong` dùng các khối trắng bo góc căn chung một cột, cách nhau 12–16 px trên nền xám nhạt. Tiêu đề các khối trở về 16 px và chữ ROOMS trong header hiển thị 18 px ở màn hình 1440 px, 15 px ở điện thoại.

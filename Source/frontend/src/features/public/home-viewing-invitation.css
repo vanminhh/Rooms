@@ -1,30 +1,40 @@
 .home-viewing-invitation {
+  padding: var(--rooms-section-space) var(--home-gutter);
   scroll-margin-top: 6rem;
+  background-color: color-mix(in srgb, var(--rooms-text) 90%, var(--rooms-ink));
+  background-image: radial-gradient(color-mix(in srgb, var(--rooms-ink) 20%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 .home-viewing-panel {
+  width: min(100%, 70vw);
+  margin-inline: auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 39.25%);
   align-items: center;
   gap: var(--rooms-group-space);
   padding: var(--rooms-group-space);
   border-radius: clamp(16px, 1.25vw, 32px);
-  background: var(--rooms-text);
+  background:
+    radial-gradient(ellipse at 0% 25%, color-mix(in srgb, var(--rooms-brand-text) 18%, transparent), transparent 60%),
+    var(--rooms-text);
   color: var(--rooms-paper);
 }
 .home-viewing-panel .rooms-eyebrow {
-  color: color-mix(in srgb, var(--rooms-ink) 65%, white);
-  font-size: var(--rooms-type-eyebrow);
+  color: color-mix(in srgb, var(--rooms-brand-text) 36%, var(--rooms-paper));
+  font-size: clamp(12px, .85vw, 22px);
+  letter-spacing: .08em;
 }
 .layout-public-home .home-viewing-panel h2 {
   margin: .2em 0 .3em;
   color: var(--rooms-paper);
-  font: 600 var(--rooms-type-section)/1.18 var(--rooms-font-display);
+  font: 600 clamp(32px, 2.55vw, 66px)/1.18 Taviraj, Georgia, serif;
+  letter-spacing: -.025em;
   text-wrap: balance;
 }
 .home-viewing-intro {
   margin: 0;
   color: color-mix(in srgb, var(--rooms-paper) 85%, var(--rooms-ink));
-  font-size: var(--rooms-type-body);
+  font-size: clamp(15px, 1.07vw, 27px);
   line-height: 1.6;
 }
 .home-viewing-channels {
@@ -110,6 +120,9 @@
   line-height: 1.5;
 }
 .home-viewing-form small { text-align: center; }
+@media (max-width: 1150px) {
+  .home-viewing-panel { width: min(100%, 880px); }
+}
 @media (max-width: 760px) {
   .home-viewing-panel { grid-template-columns: 1fr; gap: var(--rooms-grid-gap); padding: var(--rooms-card-padding); }
 }
