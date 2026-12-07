@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { DictKey } from '../../shared/i18n/core'
 import { approvedAssets } from './home-approved-assets'
 import { approvedFloorBase, approvedRoomFootprint, type ApprovedLayer } from './home-approved-layout'
-import { haDongModel, type ModelBuilding, type ModelRoomStatus, type ModelSide } from './model-catalog'
+import { haDongModel, thanhXuanModel, type ModelBuilding, type ModelRoomStatus, type ModelSide } from './model-catalog'
 
 export interface ApprovedView {
   floor: number | null
@@ -53,6 +53,19 @@ function disposeModel(model: THREE.Object3D) {
   })
   for (const geometry of geometries) geometry.dispose()
   for (const material of materials) material.dispose()
+}
+
+export async function loadNetworkExteriors(signal: AbortSignal) {
+  const models = await Promise.allSettled([haDongModel, thanhXuanModel].map(async building => ({
+    id: building.id, model: await loadModel(approvedAssets[building.id].exterior!, signal),
+  })))
+  const exteriors = models.flatMap(result => result.status === 'fulfilled' ? [result.value] : [])
+  const dispose = () => exteriors.forEach(({ model }) => disposeModel(model))
+  if (signal.aborted || exteriors.length !== models.length) {
+    dispose()
+    throw new Error('Network models unavailable')
+  }
+  return { exteriors, dispose }
 }
 
 export type ApprovedScene = { update: (next: ApprovedView) => void; dispose: () => void }

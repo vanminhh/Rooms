@@ -12,6 +12,7 @@ import { useSavedRooms } from './saved-rooms'
 import { RoomPreviewDialog } from './RoomPreviewDialog'
 import { allPages } from '../../shared/api'
 import { publicBuildingLocations } from './building-locations'
+import { listModelBuildings } from './area-buildings'
 import './home-vacant-rooms.css'
 
 function VacantRoomCard({ room, catalog, distanceLabel, saved, onToggle, onPreview }: {
@@ -79,8 +80,10 @@ export function HomeVacantRooms({ origin }: { origin?: GeolocationCoordinates })
   const saved = useSavedRooms()
   const locations = useQuery({ queryKey: [...publicQueryKeys.locations, lang], queryFn: listPublicLocations })
   const catalog = useQuery({ queryKey: [...publicQueryKeys.filters, lang], queryFn: getPublicFilters })
-  const filter = { page: 1, limit: 3, district: district || undefined }
+  const limit = publicBuildingLocations.length
+  const filter = { page: 1, limit, district: district || undefined }
   const rooms = useQuery({ queryKey: [...publicQueryKeys.rooms(filter), lang], queryFn: () => listPublicRooms(filter) })
+  const directory = useQuery({ queryKey: ['public', 'model-buildings', lang], queryFn: listModelBuildings, enabled: !district && !origin })
   const nearby = useQuery({
     queryKey: ['public', 'nearby-vacancies', district, lang],
     enabled: !!origin,
@@ -100,8 +103,12 @@ export function HomeVacantRooms({ origin }: { origin?: GeolocationCoordinates })
       distances.set(building.code, 12742 * Math.asin(Math.sqrt(Math.min(1, a))))
     }
   }
+  const firstPerBuilding = !district && !origin ? (directory.data ?? []).flatMap(building =>
+    [...building.rooms].sort((a, b) => a.price - b.price || a.id - b.id).slice(0, 1)) : []
+  const firstIds = new Set(firstPerBuilding.map(room => room.id))
+  const showcase = [...firstPerBuilding, ...(rooms.data?.data ?? []).filter(room => !firstIds.has(room.id))].slice(0, limit)
   const visible = origin ? [...nearby.data ?? []].sort((a, b) =>
-    (distances.get(a.buildingCode) ?? Infinity) - (distances.get(b.buildingCode) ?? Infinity)) : rooms.data?.data
+    (distances.get(a.buildingCode) ?? Infinity) - (distances.get(b.buildingCode) ?? Infinity)) : showcase
   const active = origin ? nearby : rooms
   const total = locations.data?.reduce((sum, item) => sum + item.roomCount, 0) ?? (district ? undefined : rooms.data?.meta.total)
   const moreRooms = { pathname: '/phong', search: district ? new URLSearchParams({ district }).toString() : '' }

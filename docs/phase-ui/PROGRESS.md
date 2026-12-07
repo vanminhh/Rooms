@@ -822,3 +822,9 @@ Số tệp và số dòng dưới đây được ghi tại thời điểm rà m�
 - UI-21 (08/12/2026): added up to 12 px on each side of the public header brand at widths of 1024 px and above. Frontend lint, production build and all four discovery header tests passed.
 - UI-21 (08/12/2026): removed the Rates & Contracts link from the public category menu in both languages. Frontend lint, build and 4/4 discovery header tests passed.
 - UI-22: Search and saved rooms use a white background and compact filters below the header after scrolling. The search suite passed 22/22.
+
+### 08/12/2026 — Five buildings in public discovery (UI-21, PUB-01, LOC-01)
+
+The Hanoi vacancy preview prioritizes one available room from each mapped building. The 3D overview includes the Hà Đông and Thanh Xuân exteriors, and their model panels link to live room inventory. Public area cards and district filters use the supplied facade photos. Both footer locales list the districts from the location catalog.
+
+Frontend lint and production build passed. The Phase 2 suites and approved-model suite passed 542 of 561 tests. The same 19 cases failed against the prior commit. All 45 focused homepage, header and model tests passed. The two exterior GLBs loaded and their overview hitboxes passed center-ray checks.

@@ -103,19 +103,19 @@ function publicRoomList(rooms) {
   } }
 }
 
-test('PUB-01/UI-21: show three public vacancies in API order, save a room, and browse all rooms in a district', async () => {
-  const rooms = Array.from({ length: 6 }, (_, i) => room({
+test('PUB-01/UI-21: preview five vacancies, save a room, and browse all rooms in a district', async () => {
+  const rooms = Array.from({ length: 8 }, (_, i) => room({
     id: i + 1, code: `B${200 + i}`, price: 2_000_000 + i * 100_000,
     district: i < 2 ? 'Cầu Giấy' : 'Đống Đa', buildingId: i < 2 ? 1 : 2,
   }))
-  const locations = [location({ district: 'Cầu Giấy', roomCount: 2 }), location({ district: 'Đống Đa', roomCount: 4 })]
+  const locations = [location({ district: 'Cầu Giấy', roomCount: 2 }), location({ district: 'Đống Đa', roomCount: 6 })]
   const app = await mountHome([
     publicRoomList(rooms),
     { prefix: '/public/locations', method: 'GET', handler: () => ok(locations) },
   ])
   try {
     const section = vacancySection(app.container)
-    await until(() => roomCards(app.container).length === 3, 'three available room cards')
+    await until(() => roomCards(app.container).length === 5, 'five available room cards')
     const cards = roomCards(app.container)
     cards.forEach((card, i) => {
       assert.ok(card.textContent.includes(rooms[i].code))
@@ -129,18 +129,46 @@ test('PUB-01/UI-21: show three public vacancies in API order, save a room, and b
     dispatch(app.container, bookmark, 'click')
     await until(() => bookmark.getAttribute('aria-pressed') === 'false', 'room removed from saved rooms')
     const district = find(section, n => n.tagName === 'BUTTON' && n.textContent.includes('Đống Đa'))[0]
-    assert.match(district.textContent, /4/)
+    assert.match(district.textContent, /6/)
     dispatch(app.container, district, 'click')
     const districtUrl = '/phong?' + new URLSearchParams({ district: 'Đống Đa' })
-    await until(() => find(section, n => n.tagName === 'A' && n.getAttribute('href') === districtUrl).length > 0, 'all four rooms link')
-    assert.deepEqual(roomCards(app.container).map(card => find(card, n => n.tagName === 'A')[0].getAttribute('href')), ['/phong/3', '/phong/4', '/phong/5'])
+    await until(() => find(section, n => n.tagName === 'A' && n.getAttribute('href') === districtUrl).length > 0, 'all six rooms link')
+    assert.deepEqual(roomCards(app.container).map(card => find(card, n => n.tagName === 'A')[0].getAttribute('href')), ['/phong/3', '/phong/4', '/phong/5', '/phong/6', '/phong/7'])
     assert.ok(app.calls.some(call => new URL(call.url, 'http://localhost').searchParams.get('district') === 'Đống Đa'))
     assert.ok(!app.calls.some(call => call.url.includes('/public/featured-rooms')))
   } finally { await app.stop() }
 })
 
+test('UI-21: the five building previews and the new model slots link to their own live inventory', async () => {
+  const districts = { CG01: 'Cầu Giấy', DD01: 'Đống Đa', HM01: 'Hoàng Mai', HD01: 'Hà Đông', TX01: 'Thanh Xuân' }
+  const inventory = Object.entries(districts).map(([code, district], i) => {
+    const item = room({ id: 50 + i, buildingId: 10 + i, buildingCode: code, buildingName: 'Tòa ' + district,
+      district, code: '101', floor: 1 })
+    return { id: item.buildingId, code, district, name: item.buildingName, amenities: [], rooms: [item] }
+  })
+  const app = await mountHome([
+    publicRoomList(Array.from({ length: 5 }, (_, i) => room({ id: i + 1 }))),
+    ...inventory.map(b => ({ prefix: '/public/buildings/by-code/' + b.code, handler: () => ok(b) })),
+    ...emptyRules,
+  ])
+  try {
+    const cards = () => roomCards(app.container).map(card => find(card, n => n.tagName === 'A')[0].getAttribute('href'))
+    await until(() => cards().includes('/phong/54'), 'all buildings represented')
+    assert.deepEqual(cards().sort(), inventory.map(b => '/phong/' + b.rooms[0].id))
+    const model = find(app.container, n => n.getAttribute('id') === 'mo-hinh-3d')[0]
+    const picker = find(model, n => n.tagName === 'SELECT')[0]
+    for (const b of inventory.slice(-2)) {
+      picker.value = find(picker, n => n.tagName === 'OPTION' && n.textContent.includes(b.district))[0].value
+      dispatch(app.container, picker, 'change')
+      await until(() => find(model, n => n.getAttribute('href') === '/phong?buildingId=' + b.id).length, 'catalog link for ' + b.code)
+      assert.equal(buttonByText(model, 'Phòng 101').getAttribute('data-state'), 'available')
+      assert.doesNotMatch(model.textContent, /Phòng chưa có vị trí/)
+    }
+  } finally { await app.stop() }
+})
+
 test('UI-20/PUB-01: nearby action ranks all vacancies including rooms beyond the preview', async t => {
-  const rooms = ['CG01', 'HM01', 'DD01', 'HD01', 'TX01'].map((buildingCode, i) =>
+  const rooms = ['CG01', 'HM01', 'DD01', 'HD01', 'TX01', 'TX01'].map((buildingCode, i) =>
     room({ id: i + 1, buildingCode, code: 'N' + i }))
   document.getElementById = () => ({ scrollIntoView() {} })
   t.after(() => { delete document.getElementById })
@@ -151,7 +179,7 @@ test('UI-20/PUB-01: nearby action ranks all vacancies including rooms beyond the
   try {
     const button = find(app.container, n => n.tagName === 'BUTTON' && n.textContent.includes('Tìm phòng gần tôi'))[0]
     dispatch(app.container, button, 'click')
-    await until(() => roomCards(app.container).length === 5, 'all five vacancies')
+    await until(() => roomCards(app.container).length === 6, 'all six vacancies')
     assert.match(roomCards(app.container)[0].textContent, /N3/)
     assert.match(roomCards(app.container)[0].textContent, /Cách bạn khoảng/)
   } finally { delete navigator.geolocation; await app.stop() }
@@ -210,7 +238,7 @@ test('UI-03/UI-05: a 500 on available rooms shows error.message in role="alert" 
   const app = await mountHome([
     { prefix: '/public/rooms?', method: 'GET', handler: call => {
       const limit = Number(new URL(call.url, 'http://localhost').searchParams.get('limit'))
-      if (limit !== 3) return ok([], { page: 1, limit, total: 0 })
+      if (limit !== 5) return ok([], { page: 1, limit, total: 0 })
       return fail500 ? fail(500, 'INTERNAL_ERROR', 'Có lỗi xảy ra, vui lòng thử lại sau') : ok([theRoom], { page: 1, limit, total: 1 })
     } },
     { prefix: '/public/locations', method: 'GET', handler: () => ok([]) },

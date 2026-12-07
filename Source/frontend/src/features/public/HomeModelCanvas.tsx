@@ -30,7 +30,7 @@ export function HomeModelCanvas(props: Props) {
   if (building && layer && (!props.legacy || isIllustration)) {
     return <ApprovedOrLegacy key={lang + building.id + layer} building={building} layer={layer} {...props} />
   }
-  return <ModelViewport key={lang} {...props} />
+  return <ModelViewport key={lang + (building ? '-detail' : '-network')} {...props} />
 }
 
 function ApprovedOrLegacy({ building, layer, ...props }: Props & Pick<Parameters<typeof ApprovedModelCanvas>[0], 'building' | 'layer'>) {
@@ -55,28 +55,38 @@ function ModelViewport({ buildingId, floor, roomId, side, resetKey, roomStatuses
 
   const pickRoom = useEffectEvent(onPickRoom)
   const pickBuilding = useEffectEvent((id: string) => {
-    const building = modelBuildings.find(item => item.id === id)
+    const building = findModelBuilding(id)
     if (building) onPickBuilding(building.id)
   })
   const label = useEffectEvent((kind: 'building' | 'room', id: string) => {
-    if (kind === 'building') return modelBuildings.find(item => item.id === id)?.district ?? id
+    if (kind === 'building') return findModelBuilding(id)?.district ?? id
     return t('room.name', { code: id.split('-')[1] })
   })
 
+  const network = buildingId === null
   useEffect(() => {
     const container = stage.current
     const tip = tooltip.current
     if (!container || !tip) return
     let cancelled = false
     let active: Scene | undefined
+    const controller = new AbortController()
+    let releaseExteriors: (() => void) | undefined
 
     async function start(target: HTMLElement, tooltipElement: HTMLElement) {
       try {
         if (!window.WebGL2RenderingContext) throw new Error('WebGL2 unavailable')
         const { createBuildingScene } = await import('./home-model-scene')
         if (cancelled) return
+        const extra = network ? await (await import('./home-approved-scene')).loadNetworkExteriors(controller.signal) : undefined
+        if (cancelled) {
+          extra?.dispose()
+          return
+        }
+        releaseExteriors = extra?.dispose
         active = createBuildingScene(target, {
           buildings: modelBuildings,
+          exteriors: extra?.exteriors,
           tooltip: tooltipElement,
           label,
           t: (key, params) => translate(key, params, lang),
@@ -104,8 +114,10 @@ function ModelViewport({ buildingId, floor, roomId, side, resetKey, roomStatuses
       cancelled = true
       observer?.disconnect()
       active?.dispose()
+      controller.abort()
+      releaseExteriors?.()
     }
-  }, [lang])
+  }, [lang, network])
 
   useEffect(() => { scene?.setRoomStatuses(roomStatuses) }, [scene, roomStatuses])
   useEffect(() => { scene?.focusBuilding(buildingId) }, [scene, buildingId])

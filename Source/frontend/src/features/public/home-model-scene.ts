@@ -10,6 +10,7 @@ export type SceneRoom = { id: string; code: string; floor: number; row: number; 
 export type SceneBuilding = { id: string; cols: number; floors: number; style: FacadeStyle; rooms: SceneRoom[] }
 type Options = {
   buildings: SceneBuilding[]
+  exteriors?: { id: string; model: THREE.Group }[]
   t: I18nValue['t']
   tooltip: HTMLElement
   label: (kind: 'building' | 'room', id: string) => string
@@ -1323,7 +1324,28 @@ export function createBuildingScene(container: HTMLElement, options: Options) {
     scene.add(group)
     buildings.set(building.id, { group, hitbox, outline, overview, street, neighbors, site, garage, attached, width: W * group.scale.x, height: top, cut })
   }
-  options.buildings.forEach((building, index) => build(building, (index - (options.buildings.length - 1) / 2) * SPACING))
+  const buildingCount = options.buildings.length + (options.exteriors?.length ?? 0)
+  const offsetX = (index: number) => (index - (buildingCount - 1) / 2) * SPACING
+  options.buildings.forEach((building, index) => build(building, offsetX(index)))
+  const overviewTargets = [...buildings.values()].map(part => part.hitbox)
+  options.exteriors?.forEach(({ id, model }, index) => {
+    // Each individual GLB includes its own neighborhood. Show only the building on the shared street.
+    model.updateMatrixWorld(true)
+    const bounds = new THREE.Box3()
+    model.traverse(node => {
+      if (!(node instanceof THREE.Mesh)) return
+      node.visible = !/^(Context_|Shared_porch|Shared porch)/.test(node.name)
+      if (node.visible) bounds.expandByObject(node)
+    })
+    const center = bounds.getCenter(new THREE.Vector3())
+    const size = bounds.getSize(new THREE.Vector3())
+    model.position.set(offsetX(options.buildings.length + index) - center.x, -bounds.min.y, -center.z)
+    const hitbox = new THREE.Mesh(keep(new THREE.BoxGeometry(size.x, size.y, size.z)), keep(new THREE.MeshBasicMaterial({ visible: false })))
+    hitbox.position.copy(center).add(model.position)
+    hitbox.userData.buildingId = id
+    scene.add(model, hitbox)
+    overviewTargets.push(hitbox)
+  })
   const pins = createRoomPins(container, [...rooms.values()], options.t, options.onPickRoom)
 
   // X-ray marks: the room volume shows through the facade while hovered or selected
@@ -1408,7 +1430,7 @@ export function createBuildingScene(container: HTMLElement, options: Options) {
   }
   function frameView() {
     if (!focusedId) {
-      const span = (options.buildings.length - 1) * SPACING + 18
+      const span = (buildingCount - 1) * SPACING + 18
       const tallest = Math.max(...[...buildings.values()].map(part => part.height))
       moveCamera(new THREE.Vector3(0, tallest * 0.42, 1), new THREE.Vector3(0.45, 0.32, 1), fit(span, tallest + 6) + 12)
       return
@@ -1452,7 +1474,7 @@ export function createBuildingScene(container: HTMLElement, options: Options) {
     pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1)
     raycaster.setFromCamera(pointer, camera)
     if (!focusedId) {
-      const hit = raycaster.intersectObjects([...buildings.values()].map(part => part.hitbox), false)[0]
+      const hit = raycaster.intersectObjects(overviewTargets, false)[0]
       return hit ? { kind: 'building' as const, id: hit.object.userData.buildingId as string } : null
     }
     const part = buildings.get(focusedId)!

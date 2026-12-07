@@ -31,7 +31,7 @@ export function PublicLayout() {
   const isContact = pathname === '/lien-he' || pathname === '/lien-he/'
   const showcaseHeader = !showEntry
   const contact = usePublicContact()
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { signOut, signingOut } = useSignOut()
   const remember = (picked: EntryChoice) => saveEntryChoice(picked)
   const portalLinks = [
@@ -66,7 +66,9 @@ export function PublicLayout() {
       mainNavLabel={t('nav.main')} exploreLabel={t('nav.explore')} />
       : <PublicDiscoveryHeader key={pathname + search + hash} account={account} />}
     <main className="layout-main"><Outlet /></main>
-    <RoomsFooter id="lien-he" description={t(showcaseHeader ? 'footer.home.description' : 'footer.description')} phone={contact.data?.phone} contact={[contact.data?.zaloUrl, contact.data?.facebookUrl, contact.data?.instagramUrl, contact.data?.tiktokUrl].some(url => url?.startsWith('https://')) ? <ContactInfo contact={contact.data ?? null} socialOnly /> : null}
+    <RoomsFooter id="lien-he" description={showcaseHeader
+      ? t('footer.home.description', { districts: new Intl.ListFormat(lang).format(publicBuildingLocations.map(building => building.name)) })
+      : t('footer.description')} phone={contact.data?.phone} contact={[contact.data?.zaloUrl, contact.data?.facebookUrl, contact.data?.instagramUrl, contact.data?.tiktokUrl].some(url => url?.startsWith('https://')) ? <ContactInfo contact={contact.data ?? null} socialOnly /> : null}
       home={showcaseHeader ? {
         phoneLabel: t('footer.home.phone'), emailLabel: t('footer.home.email'),
         bottomLinks: [

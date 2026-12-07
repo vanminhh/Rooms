@@ -1,16 +1,22 @@
-/* UI-13 / KIT-16. Administration uses the staff shell with warmer paper panels. */
+/* UI-13 / KIT-16. Administration uses the staff shell with white surfaces. */
 @media screen {
+  .rooms-theme[data-rooms-ui].layout-staff:has(> .layout-main[data-admin]) {
+    --rooms-page-background: #fff;
+    --rooms-paper: #fff;
+    --ui-card: #fff;
+    --ui-soft: #fff;
+  }
   .rooms-theme[data-rooms-ui] .layout-main[data-admin] {
-    --workspace-paper: #f8f2e7;
-    --workspace-panel: #fbf8ee;
-    --workspace-card: #fcf9ef;
+    --workspace-paper: #fff;
+    --workspace-panel: #fff;
+    --workspace-card: #fff;
     --workspace-line: #dfdecf;
     container: admin-workspace / inline-size;
     & .workspace-intro p { margin: 3px 0 0; color: var(--workspace-muted); font-size: var(--rooms-type-detail); }
     & .workspace-scope { min-height: var(--rooms-control-height); }
     & .workspace-tabs a { border-color: var(--workspace-line); border-radius: 7px; }
     & .rooms-button, & .rooms-field-input { border-radius: 6px; }
-    & .rooms-field-input { background-color: #fffaf0; border-color: #d5d6c7; }
+    & .rooms-field-input { background-color: var(--workspace-card); border-color: #d5d6c7; }
     & .rooms-status { border-radius: 999px; }
     & .rooms-status--available { color: #254b40; background: #e4eadd; }
     & .rooms-status--reserved { color: #6a471d; background: #f5e9cf; }
@@ -29,7 +35,7 @@
     & .accounts-actions { gap: 8px; }
     & .accounts-table { table-layout: auto; }
     & .accounts-table :is(th,td) { padding: .625rem .75rem; white-space: normal; border-color: var(--workspace-line); }
-    & .accounts-table th { background: #f2ecde; font: 650 var(--rooms-type-label)/1.45 var(--rooms-font-body); }
+    & .accounts-table th { background: var(--workspace-card); font: 650 var(--rooms-type-label)/1.45 var(--rooms-font-body); }
     & .accounts-table tr:last-child td { border-bottom: 0; }
     & .accounts-table .rooms-checkbox label { min-height: 32px; min-width: 28px; }
     & .accounts-table td:first-child, & .accounts-table th:first-child { width: 40px; }
@@ -39,7 +45,7 @@
 
     & .audit-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
     & .audit-heading .rooms-section-heading { margin: 0; }
-    & .audit-heading > span, & .audit-label { width: fit-content; border-radius: 999px; background: #f2ecde; padding: 3px 10px; color: var(--workspace-muted); font-size: var(--rooms-type-caption); }
+    & .audit-heading > span, & .audit-label { width: fit-content; border-radius: 999px; background: var(--workspace-card); padding: 3px 10px; color: var(--workspace-muted); font-size: var(--rooms-type-caption); }
     & .audit-filters { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; align-items: end; max-inline-size: none; margin: 0 0 var(--rooms-grid-gap); }
     & .audit-filters .contracts-actions { align-items: end; gap: 8px; margin: 0; }
     & .audit-list { display: grid; gap: 12px; }
@@ -63,7 +69,7 @@
     & .settings-panel p { margin: 5px 0 0; color: var(--workspace-muted); }
     & .settings-panel > header p { font-size: var(--rooms-type-detail); }
     & .settings-webhook header { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; padding: 0; border: 0; }
-    & .settings-webhook code { padding: 2px 5px; background: #eee9da; overflow-wrap: anywhere; }
+    & .settings-webhook code { padding: 2px 5px; background: var(--workspace-card); overflow-wrap: anywhere; }
     & .settings-panel .contracts-form { max-inline-size: none; margin: 0; }
     & .settings-field-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
     & .settings-panel .rooms-button { justify-self: start; }

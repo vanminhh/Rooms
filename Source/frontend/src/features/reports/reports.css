@@ -63,7 +63,7 @@
     & :is(.report-building-table,.report-monthly-totals) { width: 100%; border-collapse: collapse; }
     & .report-building-table :is(th,td) { padding: 12px 10px; border-bottom: 1px solid var(--workspace-line); overflow-wrap: anywhere; text-align: end; }
     & .report-building-table th:first-child { text-align: start; }
-    & .report-building-table thead { background: #f1ebdf; }
+    & .report-building-table thead { background: var(--workspace-card); }
     & .report-building-table tbody tr:last-child > * { border: 0; }
     & .report-history { display: block; }
     & .report-history summary { cursor: pointer; color: var(--workspace-green); font-weight: 600; }

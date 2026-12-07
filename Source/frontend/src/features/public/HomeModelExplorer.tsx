@@ -11,7 +11,7 @@ import { labelOf } from './attributes'
 import { publicBuildingLocations } from './building-locations'
 import { HomeModelCanvas } from './HomeModelCanvas'
 import { RoomPreviewDialog, type RoomPreviewSelection } from './RoomPreviewDialog'
-import { findModelBuilding, haDongModel, thanhXuanModel, isHiddenGroundModelRoom, modelBuildings, type ModelBuildingId, type ModelRoomStatus, type ModelSide } from './model-catalog'
+import { findModelBuilding, haDongModel, thanhXuanModel, isHiddenGroundModelRoom, type ModelBuildingId, type ModelRoomStatus, type ModelSide } from './model-catalog'
 import { hasApprovedRoomPosition } from './home-approved-layout'
 import './home-model-explorer.css'
 
@@ -47,7 +47,7 @@ export function HomeModelExplorer() {
     const statuses = new Map<string, ModelRoomStatus>()
     for (const mapped of publicBuildingLocations) {
       const publicRooms = modelListings(directory.data?.find(item => item.code === mapped.code))
-      const layout = modelBuildings.find(item => item.id === mapped.modelId)
+      const layout = findModelBuilding(mapped.modelId)
       if (!layout) continue
       for (const slot of layout.rooms) {
         const room = publicRooms.find(room => room.floor === slot.floor && room.code === slot.code)
@@ -129,7 +129,7 @@ export function HomeModelExplorer() {
   return <section id="mo-hinh-3d" className="home-model-explorer" aria-label={t('home.model.title')}>
     <header className="home-model-heading">
       <SectionHeading eyebrow={t('home.model.eyebrow')} description={t('home.model.intro')}>{t('home.model.title')}</SectionHeading>
-      {!isIllustration && <ul className="home-model-legend" aria-label={t('home.model.legend')}>
+      {(!isIllustration || rooms.length > 0) && <ul className="home-model-legend" aria-label={t('home.model.legend')}>
         <li data-kind="available">{t('home.model.available')}</li>
         <li data-kind="rented">{t('home.model.rented')}</li>
       </ul>}
@@ -225,7 +225,7 @@ export function HomeModelExplorer() {
         {offPlan.length > 0 && <div className="home-model-off-plan"><p>{t('home.model.offPlan')}</p>
           <div>{offPlan.map(room => <button key={room.id} type="button" data-state={room.modelStatus} onClick={() => openRoom(room)}>{t('room.name', { code: room.code })} · {statusText(room.modelStatus)} ↗</button>)}</div>
         </div>}
-        {!isIllustration && <div className="home-model-links">
+        {(!isIllustration || building) && <div className="home-model-links">
           {listing && <button type="button" className="home-model-primary" onClick={() => openRoom(listing)}>{t(listing.modelStatus === 'rented' ? 'home.model.openRentedRoom' : 'home.model.openRoom', { code: listing.code })}</button>}
           {building ? <Link to={`/phong?buildingId=${building.id}`} className={listing ? undefined : 'home-model-primary'}>{t('home.model.list')}</Link>
             : <Link to="/phong" className="home-model-primary">{t('home.findVacant')}</Link>}

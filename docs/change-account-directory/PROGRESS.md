@@ -21,3 +21,7 @@ Checks: frontend lint and build passed. Accounts, managers and settings tests pa
 
 The owner clarified that the first click on Details must open the right-hand panel. Account and personnel rows now open the same account drawer, including loading, retry and nested editing. Audit rows show before/after snapshots in a drawer. Reports open building figures and twelve-month history in separate drawers. Settings cards open their existing editor directly, and the webhook has a read-only drawer. Closing returns to the mounted list. No API or schema changes.
 Verification: frontend lint and production build passed. The four targeted suites passed 58/58. Full frontend run: 1,135 passed and 132 failed of 1,267. No authenticated visual walkthrough or deployment.
+
+## UI-13 / KIT-16 · White administration surfaces
+
+Scoped the white page, cards, inputs, table heads and detail/edit drawers to the five administration tabs. Frontend lint and production build passed, and the four administration suites passed 58/58. No live visual walkthrough.

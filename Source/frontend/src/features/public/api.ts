@@ -1,3 +1,4 @@
+import { publicBuildingLocations } from './building-locations'
 import { apiRequest, apiRequestPage, listPath } from '../../shared/api'
 import type { ListPage } from '../../shared/api'
 import type { RoomStatus } from '../../shared/status-labels'
@@ -170,8 +171,7 @@ const photoRoots = new Map([
 ])
 
 export function buildingExterior(code: string) {
-  const root = photoRoots.get(code)
-  return root && root + '/exterior.jpg'
+  return publicBuildingLocations.find(building => building.code === code)?.exterior
 }
 
 function photoDirectory(building: string, room: string, floor: number) {
