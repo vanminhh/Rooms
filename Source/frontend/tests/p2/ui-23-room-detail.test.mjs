@@ -64,7 +64,7 @@ const dialogOf = container => find(container, node => node.attributes.role === '
 
 test('UI-23: the real page composes RoomDetailView with the real ViewingForm', () => {
   assert.match(pageSource, /<RoomDetailView/)
-  assert.match(pageSource, /viewingForm=\{<ViewingForm roomId=\{room\.id\}/)
+  assert.match(pageSource, /<ViewingForm roomId=\{room\.id\}/)
 })
 
 test('UI-23 · ROOM-07: gallery renders 0, 1, 3 and 7-image variants', async () => {
@@ -177,14 +177,18 @@ test('UI-23: share and copy failure shows a useful error', async () => {
   await app.stop()
 })
 
-test('UI-23 · VIEW-01: the shared detail view offers a calendar and account sign-in gate', async () => {
+test('UI-23 · VIEW-01: the shared detail view offers a calendar and account sign-in gate', async t => {
   const app = await renderRoom(baseRoom())
   await until(() => app.container.textContent.includes('Đăng nhập để đặt lịch'), 'booking gate')
   assert.ok(find(app.container, n => n.attributes?.class === 'viewing-calendar').length)
-  const overview = find(app.container, n => n.attributes?.class === 'public-room-overview')[0]
-  const bookingButton = find(overview, n => n.tagName === 'BUTTON' && n.textContent.includes('B203'))[0]
-  dispatch(app.container, bookingButton, 'click')
-  assert.equal(fakeDocument.activeElement, find(app.container, n => n.tagName === 'ASIDE')[0])
+  const booking = find(app.container, n => n.tagName === 'ASIDE' && n.getAttribute('id') === 'dat-lich-xem')[0]
+  assert.ok(booking?.textContent.includes('Đăng nhập để đặt lịch'))
+  const jump = find(app.container, n => n.attributes?.class === 'public-booking-jump')[0]
+  const button = find(jump, n => n.tagName === 'BUTTON' && n.textContent.includes('Đặt lịch xem phòng B203'))[0]
+  assert.ok(button)
+  booking.scrollIntoView = t.mock.fn()
+  dispatch(app.container, button, 'click')
+  assert.equal(booking.scrollIntoView.mock.calls[0]?.arguments[0].block, 'start')
   assert.ok(!app.container.textContent.includes('Họ và tên'))
   await app.stop()
 })

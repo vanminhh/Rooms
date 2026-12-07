@@ -1,5 +1,6 @@
 import { apiRequest, apiRequestPage, listPath } from '../../shared/api'
 import type { ListPage } from '../../shared/api'
+import type { RoomStatus } from '../../shared/status-labels'
 
 // Mirrors Source/backend/src/modules/rooms/public.types.ts; the BE returns no internal fields (PUB-04).
 export type PublicRoomType = 'STUDIO' | 'LOFT' | 'ONE_BEDROOM' | 'TWO_BEDROOM'
@@ -109,6 +110,17 @@ export interface PublicBuildingDetail extends PublicBuildingSummary {
   rates: PublicRates
   upcomingRates: PublicRateView[]
   rooms: PublicRoomListItem[]
+  unavailableRooms?: PublicUnavailableRoom[]
+}
+
+export interface PublicUnavailableRoom extends Omit<PublicRoomListItem, 'price'> {
+  price: number | null
+  status: Exclude<RoomStatus, 'Trống'> | 'Chưa mở thuê'
+}
+
+export interface PublicRentedRoomDetail extends Omit<PublicRoomDetail, 'price' | 'deposit' | 'monthlyEstimate' | 'estimate'> {
+  price: number | null
+  status: 'Đang thuê'
 }
 
 export type PublicRoomSort = 'price' | '-price' | 'area' | '-area' | 'newest'
@@ -140,6 +152,7 @@ export const publicQueryKeys = {
   featured: ['public', 'featured'] as const,
   rooms: (query: PublicRoomsQuery) => ['public', 'rooms', query] as const,
   room: (id: number) => ['public', 'room', id] as const,
+  roomInventory: (id: number, lang: string) => ['public', 'room', id, 'inventory', lang] as const,
   building: (id: number) => ['public', 'building', id] as const,
 }
 
@@ -174,7 +187,7 @@ function isSample(url: string) {
   return /\/model-sample-[12](?:\.[a-z0-9]+)?(?:\?|$)/i.test(url)
 }
 
-function roomCover(room: PublicRoomListItem) {
+function roomCover<T extends PublicRoomListItem | PublicUnavailableRoom>(room: T): T {
   const directory = photoDirectory(room.buildingCode, room.code, room.floor)
   if (directory && (!room.imageUrl || isSample(room.imageUrl))) {
     return { ...room, imageUrl: directory + '/' + roomViews[0] + '.jpg' }
@@ -196,8 +209,10 @@ export async function listFeaturedRooms(): Promise<PublicRoomListItem[]> {
   return (await apiRequest<PublicRoomListItem[]>('/public/featured-rooms')).map(roomCover)
 }
 
-export async function getPublicRoom(id: number): Promise<PublicRoomDetail> {
-  const room = await apiRequest<PublicRoomDetail>(`/public/rooms/${id}`)
+export function getPublicRoom(id: number): Promise<PublicRoomDetail>
+export function getPublicRoom(id: number, includeInventory: true): Promise<PublicRoomDetail | PublicRentedRoomDetail>
+export async function getPublicRoom(id: number, includeInventory = false): Promise<PublicRoomDetail | PublicRentedRoomDetail> {
+  const room = await apiRequest<PublicRoomDetail | PublicRentedRoomDetail>(`/public/rooms/${id}${includeInventory ? '?includeInventory=true' : ''}`)
   const directory = photoDirectory(room.building.code, room.code, room.floor)
   if (!directory) return room
   const uploaded = room.images.filter(image => !isSample(image.url))
@@ -207,8 +222,8 @@ export async function getPublicRoom(id: number): Promise<PublicRoomDetail> {
   return { ...room, images }
 }
 
-export async function getPublicBuilding(id: number): Promise<PublicBuildingDetail> {
-  const building = await apiRequest<PublicBuildingDetail>(`/public/buildings/${id}`)
+export async function getPublicBuilding(id: number, includeInventory = false): Promise<PublicBuildingDetail> {
+  const building = await apiRequest<PublicBuildingDetail>(`/public/buildings/${id}${includeInventory ? '?includeInventory=true' : ''}`)
   if (!photoRoots.has(building.code)) return building
-  return { ...building, rooms: building.rooms.map(roomCover) }
+  return { ...building, rooms: building.rooms.map(roomCover), unavailableRooms: building.unavailableRooms?.map(roomCover) }
 }

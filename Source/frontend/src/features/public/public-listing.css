@@ -1,4 +1,4 @@
-/* UI-22. The public catalog uses the shared Rooms type scale and the rental price token. */
+/* UI-22 / UI-25. Search and building details share the catalog frame, type scale and room cards. */
 .rooms-theme .layout-main:has(> .room-catalog) {
   --catalog-panel: #f8f2e6;
   --catalog-line: #e0dfd2;
@@ -126,8 +126,9 @@
     display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 6px;
   }
   & .catalog-card-footer .rooms-status {
-    min-width: 0; padding: 5px 10px; border: 0; border-radius: 10px; background: #dff0ca; color: #31552b;
+    min-width: 0; padding: 5px 10px; border: 0; border-radius: 10px;
   }
+  & .catalog-card-footer .rooms-status--available { background: #dff0ca; color: #31552b; }
   & .catalog-card-footer .rooms-status > span { flex: none; box-shadow: none; background: currentColor; }
   & .catalog-detail {
     display: grid; place-content: center; flex: 1; min-height: 44px; padding: 7px 10px;
@@ -152,7 +153,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .rooms-theme .layout-main > .room-catalog {
-    & :is(.catalog-card, .catalog-heart, .catalog-sort-options button):hover { border-color: var(--catalog-saved); }
+    & :is(.catalog-card:has(> a), .catalog-heart, .catalog-sort-options button):hover { border-color: var(--catalog-saved); }
     & .public-room-card:hover .catalog-detail { background: var(--rooms-text); }
   }
 }
@@ -188,7 +189,7 @@
 @media (max-width: 559px) {
   .rooms-theme .layout-main > .room-catalog {
     & .catalog-titlebar { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-    & .catalog-result-title { display: contents; }
+    & .catalog-titlebar > .catalog-result-title { display: contents; }
     & .catalog-result-title h1 { grid-column: 1 / -1; }
     & .catalog-result-title > span { justify-self: start; }
     & .catalog-saved { grid-column: 2; }

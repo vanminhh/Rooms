@@ -9,9 +9,10 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { MustChangePasswordGuard } from '../../common/guards/must-change-password.guard.js';
 import { RolesGuard } from '../../common/guards/roles.guard.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
-import { publicBuildingWhere, publicRoomWhere } from '../../common/rooms/public-room.js';
+import { buildingInventoryRoomWhere, publicBuildingWhere, publicRoomWhere } from '../../common/rooms/public-room.js';
 import { TokenService } from '../auth/token.service.js';
 import { BuildingsModule } from './buildings.module.js';
+import { matches } from '../../../test/fixtures/public-room-where.js';
 
 // CP-2 (BE-P2-30) · PUB-02, PUB-03, PUB-04, BLD-04: GET /public/buildings/:id HTTP contract.
 // Prisma + Setting (default contact fallback) are the external edges, both mocked. Real guards,
@@ -141,6 +142,55 @@ describe('CP-2 (BE-P2-30) · GET /public/buildings/:id HTTP contract', () => {
     roomRows = [];
     const res = await request(app.getHttpServer()).get('/api/v1/public/buildings/10').expect(200);
     expect(res.body.data.rooms).toEqual([]);
+  });
+
+  it('BLD-05/UI-25: a fully rented building opens in inventory mode, with zero vacancies and only public room data', async () => {
+    const building = { ...buildingRow(), isActive: true, ratePlans: ratePlanRows };
+    roomRows = ['201', '202'].map((code, index) => roomListRow({
+      id: 201 + index, code, building, isActive: true, underMaintenance: false,
+      contracts: [{ status: 'ACTIVE', signerName: 'Private signer' }],
+    }));
+    const data = { ...building, rooms: roomRows };
+    const findBuilding = async ({ where }: any) => matches(data, where) ? building : null;
+    buildingFindFirst.mockImplementationOnce(findBuilding);
+    const url = '/api/v1/public/buildings/10';
+    const { body } = await request(app.getHttpServer()).get(url + '?includeInventory=true').expect(200);
+    expect(body.data.rooms).toEqual([]);
+    expect(body.data.unavailableRooms.map((r: { code: string; status: string }) => [r.code, r.status]))
+      .toEqual([['201', 'Đang thuê'], ['202', 'Đang thuê']]);
+    expect(JSON.stringify(body.data)).not.toContain('Private signer');
+    for (const suffix of ['', '?includeInventory=false']) {
+      buildingFindFirst.mockImplementationOnce(findBuilding);
+      await request(app.getHttpServer()).get(url + suffix).expect(404);
+    }
+    data.isActive = false;
+    buildingFindFirst.mockImplementationOnce(findBuilding);
+    await request(app.getHttpServer()).get(url + '?includeInventory=true').expect(404);
+  });
+
+  it('UI-25/PUB-04: the inventory separates rentable rooms and exposes only the status of occupied, held, maintenance and unpriced rooms', async () => {
+    roomRows = [
+      roomListRow({ id: 201, code: '201', contracts: [], underMaintenance: false }),
+      roomListRow({ id: 202, code: '202', contracts: [{ status: 'HOLD' }, { status: 'ACTIVE', signerName: 'Private signer' }], internalNote: 'Private note' }),
+      roomListRow({ id: 203, code: '203', contracts: [{ status: 'HOLD' }] }),
+      roomListRow({ id: 204, code: '204', contracts: [], underMaintenance: true }),
+      roomListRow({ id: 205, code: '205', contracts: [], price: null }),
+    ];
+    const { body } = await request(app.getHttpServer()).get('/api/v1/public/buildings/10?includeInventory=true').expect(200);
+    expect(body.data.rooms.map((room: { id: number }) => room.id)).toEqual([201]);
+    expect(body.data.unavailableRooms).toHaveLength(4);
+    expect(body.data.unavailableRooms).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 202, status: 'Đang thuê' }),
+      expect.objectContaining({ id: 203, status: 'Đã cọc' }),
+      expect.objectContaining({ id: 204, status: 'Bảo trì' }),
+      expect.objectContaining({ id: 205, status: 'Chưa mở thuê', price: null }),
+    ]));
+    expect(JSON.stringify(body.data)).not.toMatch(/contracts|signerName|Private signer|internalNote|Private note/);
+    const query = roomFindMany.mock.calls[0][0];
+    expect(query.where).toEqual({ AND: [{ buildingId: 10 }, buildingInventoryRoomWhere(today)] });
+    expect(query.select.contracts.select).toEqual({ status: true });
+    expect(roomFindMany).toHaveBeenCalledTimes(1);
+    await request(app.getHttpServer()).get('/api/v1/public/buildings/10?includeInventory=maybe').expect(400);
   });
 
   it('PUB-03: a rate effective in the future is in upcomingRates and not in rates; today\'s rate is in rates', async () => {

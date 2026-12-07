@@ -133,10 +133,10 @@ Cả 3 app · hero theo Stitch · loại phòng/giường/WC/hướng để Đ�
   Xong khi: lỗi 400/409/429 hiện đúng chữ spec; test `tests/p2/fe-p2-17-viewing-form.test.mjs`, `fe12-viewing-form` xanh; 3 lệnh xanh.
   Bạn kiểm tay: đặt một lịch thật trên DB dev (xem nó hiện ở `/ql/lich-hen`); thử lúc 15:00 không chọn được "Sáng"; nhập sai số điện thoại.
 
-- [?] **UI-25** `/toa/:id`: cùng ngôn ngữ thẻ; thông tin tòa, liên hệ (BLD-04), bảng đơn giá (bậc điện, nước, dịch vụ), lưới phòng công khai.
+- [x] **UI-25** `/toa/:id` dùng thẻ phòng của `/phong`. Khách vẫn xem được tòa kín phòng và mở thẻ **Đã thuê** để xem ảnh, thông tin phòng. Chỉ phòng trống nhận đặt lịch. Trang có thông tin tòa, liên hệ (BLD-04), bảng đơn giá và trạng thái từng phòng.
   Đã làm thẳng vào file chính (nhánh `tquynh`, commit `ab287b9`, merge `ff78ce5`), không qua bản nháp; chờ chủ dự án kiểm tay. Review 10/11/2026: build, lint sạch.
   Xong khi: test `tests/p2/` liên quan xanh; 3 lệnh xanh.
-  Bạn kiểm tay: một tòa có phòng và một tòa không có phòng công khai (404 theo PUB-02).
+  Kiểm tay bằng cách mở một tòa kín phòng, chọn một thẻ **Đã thuê** để xem ảnh, rồi đối chiếu với nút đặt lịch ở một phòng còn trống. Tòa bị khóa trả 404 (PUB-02).
 
 ## Đợt 3 · Màn auth (theo ảnh `2026-10-28-auth-layouts/ref/`, làm xen kẽ Đợt 2)
 

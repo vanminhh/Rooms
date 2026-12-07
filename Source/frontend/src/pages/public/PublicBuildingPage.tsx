@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
-import { SectionHeading } from '../../components'
 import { buildingExterior, getPublicBuilding, getPublicFilters, publicQueryKeys } from '../../features/public/api'
 import type { PublicBuildingDetail, PublicFiltersView } from '../../features/public/api'
 import { labelOf } from '../../features/public/attributes'
@@ -21,7 +20,12 @@ export function PublicBuildingPage() {
   const { id } = useParams()
   const buildingId = Number(id)
   const valid = Number.isSafeInteger(buildingId) && buildingId > 0
-  const building = useQuery({ queryKey: [...publicQueryKeys.building(buildingId), lang], queryFn: () => getPublicBuilding(buildingId), enabled: valid, retry: false })
+  const building = useQuery({
+    queryKey: [...publicQueryKeys.building(buildingId), 'inventory', lang],
+    queryFn: () => getPublicBuilding(buildingId, true),
+    enabled: valid, retry: false,
+    refetchInterval: query => query.state.status === 'success' ? 60_000 : false,
+  })
   const catalog = useQuery({ queryKey: [...publicQueryKeys.filters, lang], queryFn: getPublicFilters, enabled: building.isSuccess })
   if (!valid || (building.error instanceof ApiError && building.error.status === 404)) return <NotFoundPage />
 
@@ -40,38 +44,63 @@ export function PublicBuildingPage() {
 // `catalog` (GET /public/filters) gives the amenity labels (BLD-08); without it a code shows as is.
 export function BuildingDetail({ building, catalog, catalogLoading = false }: { building: PublicBuildingDetail; catalog?: PublicFiltersView; catalogLoading?: boolean }) {
   const { lang, t } = useI18n()
-  const orderedRooms = [...building.rooms].sort((a, b) =>
+  const orderedRooms = [...building.rooms, ...(building.unavailableRooms ?? [])].sort((a, b) =>
     a.floor - b.floor || a.code.localeCompare(b.code, 'vi', { numeric: true }))
   const roomCount = orderedRooms.length
+  const vacantCount = building.rooms.length
   const exterior = buildingExterior(building.code)
   const saved = useSavedRooms()
   const amenities = catalogLoading ? [] : building.amenities // wait for the labels instead of showing codes
-  return <article className="public-building">
-    <nav className="public-building-breadcrumb" aria-label={t('building.breadcrumb')}>
-      <Link to="/timphong">{t('room.detail.home')}</Link><span aria-hidden="true">›</span><Link to="/phong">{t('nav.findRoom')}</Link><span aria-hidden="true">›</span><span>{building.name}</span>
-    </nav>
+  return <article className="room-catalog public-building">
+    <div className="public-listing-intro">
+      <nav className="public-building-breadcrumb" aria-label={t('building.breadcrumb')}>
+        <Link to="/timphong">{t('room.detail.home')}</Link><span aria-hidden="true">›</span>
+        <Link to="/phong">{t('nav.findRoom')}</Link><span aria-hidden="true">›</span>
+        <span aria-current="page">{building.name}</span>
+      </nav>
+      <header className="public-building-hero">
+        {exterior && <img className="public-building-exterior" src={exterior} alt={building.name} />}
+        <div className="public-building-intro">
+          <p className="rooms-eyebrow">{t('building.title', { code: building.code })}</p>
+          <h1>{building.name}</h1>
+          <p className="public-building-address">{building.address}, {building.ward}, {building.district}</p>
+          {building.description && <p className="public-building-description">{building.description}</p>}
+          <dl className="public-building-facts" aria-label={t('building.facts')}>
+            <div><dt>{t('building.area')}</dt><dd>{building.ward}, {building.district}</dd></div>
+            <div><dt>{t('building.water')}</dt><dd>{t(building.waterMode === 'PER_M3' ? 'building.water.meter' : 'building.water.person')}</dd></div>
+            <div><dt>{t('building.rooms')}</dt><dd>{vacantCount.toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN')}</dd></div>
+          </dl>
+        </div>
+      </header>
+    </div>
 
-    <header className="public-building-hero">
-      {exterior && <img className="public-building-exterior" src={exterior} alt={building.name} />}
-      <div className="public-building-intro">
-        <SectionHeading eyebrow={t('building.title', { code: building.code })} description={building.description ?? undefined}>{building.name}</SectionHeading>
-        <p className="public-building-address">{building.address}, {building.ward}, {building.district}</p>
+    <section className="public-results" aria-label={t('building.inventory')}>
+      <div className="public-results-heading">
+        <div className="catalog-result-title">
+          <h2 id="public-results-title">{t('building.inventory')}</h2>
+          <span>{t('building.inventoryCount', { count: roomCount })}</span>
+        </div>
+        {vacantCount > 0 && <Link className="rooms-button rooms-button--outline public-building-all-rooms" to={`/phong?buildingId=${building.id}`}>{t('building.viewRooms')}</Link>}
       </div>
-      <dl className="public-building-facts" aria-label={t('building.facts')}>
-        <div><dt>{t('building.area')}</dt><dd>{building.ward}, {building.district}</dd></div>
-        <div><dt>{t('building.water')}</dt><dd>{t(building.waterMode === 'PER_M3' ? 'building.water.meter' : 'building.water.person')}</dd></div>
-        <div><dt>{t('building.rooms')}</dt><dd>{roomCount.toLocaleString('vi-VN')}</dd></div>
-      </dl>
-    </header>
+      {roomCount > 0
+        ? <div className="public-grid public-room-listing">
+            {orderedRooms.map(room => {
+              const typeLabel = room.roomType && catalog ? labelOf(room.roomType, catalog.roomTypes, lang) : undefined
+              return <RoomCard key={room.id} room={room} ctaLabel={t('rooms.list.viewDetail')} listing={'status' in room
+                ? { typeLabel }
+                : { typeLabel, saved: saved.ids.includes(room.id), onToggle: () => saved.toggle(room.id) }} />
+            })}
+          </div>
+        : <div className="rooms-empty"><p>{t('building.inventoryEmpty')}</p></div>}
+    </section>
 
     {amenities.length > 0 && <section className="public-building-amenities" aria-labelledby="building-amenities-title">
-      <p className="rooms-eyebrow">{t('building.amenities.eyebrow')}</p>
-      <h2 id="building-amenities-title">{t('building.amenities.title')}</h2>
+      <h2 id="building-amenities-title">{t('building.amenities.eyebrow')}</h2>
       <ul className="public-tags">{amenities.map(item => <li key={item}>{labelOf(item, catalog?.amenities, lang)}</li>)}</ul>
     </section>}
 
-    <div className={`public-building-panels${building.contact ? '' : ' public-building-panels--rates-only'}`}>
-      <section className="public-building-panel public-building-rates" aria-label={t('building.rates')}>
+    <div className="public-building-panels">
+      <section className="public-building-panel" aria-label={t('building.rates')}>
         <RateTable rates={building.rates} upcomingRates={building.upcomingRates} waterMode={building.waterMode} />
       </section>
       {building.contact && <aside className="public-building-panel public-building-contact" aria-label={t('building.contact')}>
@@ -79,19 +108,5 @@ export function BuildingDetail({ building, catalog, catalogLoading = false }: { 
         <ContactCard contact={building.contact} />
       </aside>}
     </div>
-
-    <section className="public-building-rooms room-catalog" aria-label={t('building.available')}>
-      <div className="public-building-section-heading">
-        <SectionHeading eyebrow={t('building.count', { count: roomCount.toLocaleString('vi-VN') })}>{t('building.available')}</SectionHeading>
-        <Link className="public-building-all-rooms" to={`/phong?buildingId=${building.id}`}>{t('building.viewRooms')}</Link>
-      </div>
-      {roomCount > 0
-        ? <div className="public-grid public-room-listing">
-            {orderedRooms.map(room => <RoomCard key={room.id} room={room} ctaLabel={t('rooms.list.viewDetail')}
-              listing={{ saved: saved.ids.includes(room.id), onToggle: () => saved.toggle(room.id),
-                typeLabel: room.roomType && catalog ? labelOf(room.roomType, catalog.roomTypes, lang) : undefined }} />)}
-          </div>
-        : <div className="rooms-empty"><p>{t('rooms.list.noVacancy')}</p></div>}
-    </section>
   </article>
 }

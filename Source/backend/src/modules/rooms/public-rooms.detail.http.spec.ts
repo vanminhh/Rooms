@@ -14,6 +14,7 @@ import { TokenService } from '../auth/token.service.js';
 import { RoomsModule } from './rooms.module.js';
 import { PublicRoomsController } from './public-rooms.controller.js';
 import type { Request } from 'express';
+import { matches } from '../../../test/fixtures/public-room-where.js';
 
 // CP-2 (BE-P2-30) · PUB-02, PUB-03, PUB-04, ROOM-08, BLD-04, A-05: GET /public/rooms/:id HTTP contract.
 // Prisma + the Setting table (for the default contact fallback) are the external edges, both mocked.
@@ -130,6 +131,30 @@ describe('CP-2 (BE-P2-30) · GET /public/rooms/:id HTTP contract', () => {
     const notPublic = await request(app.getHttpServer()).get('/api/v1/public/rooms/999').expect(404);
     expect(missing.body.error.code).toBe('NOT_FOUND');
     expect(missing.body).toEqual(notPublic.body);
+  });
+
+  it('UI-25/PUB-04: a rented room keeps its public photos and description in inventory mode, with no resident data or booking terms', async () => {
+    const photo = { id: 12, url: '/rooms/203.jpg', sortOrder: 1 };
+    const occupied = {
+      ...room(), code: '203', isActive: true, underMaintenance: false, images: [photo],
+      building: { ...buildingRow(), isActive: true, ratePlans: ratePlanRows },
+      contracts: [{ status: 'ACTIVE', signerName: 'Private signer' }], internalNote: 'Private note',
+    };
+    const findRoom = async ({ where, include }: any) => matches(occupied, where)
+      ? { ...occupied, _count: { contracts: occupied.contracts.filter(c => matches(c, include._count.select.contracts.where)).length } }
+      : null;
+    const url = '/api/v1/public/rooms/101';
+    roomFindFirst.mockImplementationOnce(findRoom);
+    const { body } = await request(app.getHttpServer()).get(url + '?includeInventory=true').expect(200);
+    expect(body.data).toMatchObject({ status: 'Đang thuê', code: '203', description: occupied.description, price: occupied.price, images: [photo] });
+    for (const key of ['deposit', 'estimate', 'monthlyEstimate', 'contracts', '_count', 'internalNote']) expect(body.data).not.toHaveProperty(key);
+    expect(JSON.stringify(body.data)).not.toMatch(/Private signer|Private note/);
+    roomFindFirst.mockImplementationOnce(findRoom);
+    await request(app.getHttpServer()).get(url).expect(404);
+    occupied.contracts[0].status = 'HOLD';
+    roomFindFirst.mockImplementationOnce(findRoom);
+    await request(app.getHttpServer()).get(url + '?includeInventory=true').expect(404);
+    await request(app.getHttpServer()).get(url + '?includeInventory=maybe').expect(400);
   });
 
   it('ROOM-08 PER_M3 end-to-end: price + Wifi (ROOM) + Rác (PERSON × 1), electric/water-m3 excluded; deposit = price', async () => {

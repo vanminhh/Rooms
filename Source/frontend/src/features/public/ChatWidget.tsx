@@ -196,8 +196,11 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
 
   const errorKey = chat.isError && !isAbortError(chat.error) ? chatErrorKey(chat.error) : null
   // CHAT-03/06: the phone of the room on screen (already loaded by its page), else the general contact.
-  const roomPhone = roomId === undefined ? undefined : queryClient.getQueryData<PublicRoomDetail>([...publicQueryKeys.room(roomId), lang])?.contact?.phone
-  const phone = roomPhone ?? fallbackPhone ?? null
+  const roomOnScreen = roomId === undefined ? undefined : (
+    queryClient.getQueryData<Pick<PublicRoomDetail, 'contact'>>(publicQueryKeys.roomInventory(roomId, lang))
+    ?? queryClient.getQueryData<PublicRoomDetail>([...publicQueryKeys.room(roomId), lang])
+  )
+  const phone = roomOnScreen?.contact?.phone ?? fallbackPhone ?? null
 
   const assistantLabel = t('chat.page.assistant')
   const managerLabel = t('chat.page.manager')

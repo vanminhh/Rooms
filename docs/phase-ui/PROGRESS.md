@@ -1,5 +1,20 @@
 # Phase UI · Tiến độ
 
+## 07/12/2026 · Giao diện và danh sách phòng của tòa (UI-25, ROOM-05, PUB-04)
+
+- `/toa/1`, `/toa/2` và `/toa/3` dùng chung kiểu chữ, nền, lưới và thẻ ảnh với `/phong`. Tên tòa, ảnh mặt tiền, địa chỉ và số phòng trống nằm trên danh sách phòng. Tiện ích, đơn giá và liên hệ nằm dưới danh sách.
+- `GET /public/buildings/:id?includeInventory=true` trả danh sách căn hộ và trạng thái từng phòng khi tòa còn phòng trống, đã cọc hoặc đã cho thuê hết. Thẻ **Đã thuê** và **Đang trống** đều mở được chi tiết. Nút lưu và đặt lịch chỉ có ở phòng trống. Phòng bảo trì, đã cọc và chưa mở thuê có nhãn riêng. Danh sách loại phòng bị khóa và các mã 101/102 dành cho tầng để xe ở CG01, DD01, HM01.
+- Mã chính nằm trong `public-buildings.service.ts`, `public-rooms.service.ts`, `public-room.ts`, `public-view.ts`, `PublicBuildingPage.tsx`, `RoomCard.tsx`, `PublicRoomPage.tsx` và `RoomDetailView.tsx`. Mỗi phòng dùng giá niêm yết. Trang phòng đã thuê hiển thị ảnh và thông tin công khai bằng chế độ đọc chi tiết `includeInventory=true`.
+- Trên bản build cục bộ với dữ liệu kiểm thử, Edge đã đối chiếu lưới, ảnh, phông chữ, màu giá, nút lưu và nút chi tiết với `/phong` ở 360, 390, 700, 820, 940, 1.440 và 1.832 px cho cả ba tòa. Đã kiểm tra việc lưu phòng qua hai trang, bộ lọc đúng tòa, trang chi tiết và nhãn tiếng Anh.
+- Với dữ liệu cả ba tòa đã kín phòng, Edge ở 390 và 1.440 px mở được từng trang tòa, thẻ đã thuê, ảnh phóng to và đường dẫn phòng trực tiếp. Phòng đã thuê không gửi yêu cầu tải giờ xem. Một phòng trống trong cùng lượt kiểm vẫn hiển thị lịch.
+- Kiểm tay bằng cách mở **Danh sách phòng** của tòa kín phòng, kiểm con số **Phòng đang trống** bằng 0, bấm **Xem chi tiết phòng** trên thẻ **Đã thuê** rồi mở một ảnh. Mở cùng đường dẫn trên điện thoại và so với một phòng trống còn lịch xem.
+- Trang tòa và trang phòng cập nhật sau mỗi 60 giây khi đang mở. Kết quả rà soát UI-25, PUB-04 và VIEW-01 là **DUYỆT** sau khi sửa hai điểm phát hiện trong 34 tệp thay đổi.
+  - Tòa có phòng ACTIVE hoặc HOLD vẫn mở khi hết phòng trống. Thẻ **Đã thuê** mở ảnh, mô tả và giá niêm yết. Phép chiếu công khai loại dữ liệu cư dân và hợp đồng. Bộ lọc tiếp tục loại phòng khóa và mã đỗ xe 101/102. Xem `public-room.ts` và `public-view.ts`.
+  - Phòng ACTIVE không có nút lưu, lịch xem hay nút đặt lịch di động, kể cả khi mở lại đường dẫn từng lưu kết quả phòng trống. Giao diện đợi trạng thái mới và máy chủ kiểm tra lại ROOM-05 khi gửi lịch. Xem `RoomCard.tsx`, `PublicRoomPage.tsx`, `RoomDetailView.tsx` và `viewing-reservations.ts`.
+  - Trợ lý đọc đúng số điện thoại tòa từ dữ liệu của trang phòng khi khách mở đường dẫn trực tiếp. Hai ca kiểm thử hồi quy nằm ở `fe-p2-16-detail.test.mjs` và `chat-widget.test.mjs`. Kiểm tra khoảng trắng của bản sửa bằng `git diff --check` đạt.
+- Nhóm API công khai, trạng thái và đặt lịch đạt 154/154. Nhóm tìm phòng và trang tòa đạt 36/36. Hai nhóm chi tiết phòng và giao diện đặt lịch UI-23/UI-24 đạt 11/11. Ba ca FE-P2-16 về phòng đã thuê, dữ liệu cũ và giá phòng trống đạt 3/3. Nhóm kiểm số điện thoại trợ lý đạt 2/2. Lint, build hai ứng dụng và `git diff --check` đạt. Backend còn 4 cảnh báo lint sẵn có và Vite cảnh báo kích thước gói. Chín kiểm thử giao diện cũ về biểu phí, tiện nghi và câu chữ của FE-P2-16 cũng lỗi ở bản trước thay đổi `4237f2c`.
+- Commit gợi ý `feat(public): open rented room details without booking (UI-25, ROOM-05, VIEW-01)`.
+
 ## 07/12/2026 · Ảnh Hoàng Mai trong mục Chọn nhanh theo quận (UI-22, KIT-12)
 
 - Bổ sung đường dẫn ảnh mặt tiền `public/images/hoang-mai/exterior.jpg` vào `features/public/district-images.ts` để thẻ **Hoàng Mai** trên `/phong` hiển thị ảnh của tòa.

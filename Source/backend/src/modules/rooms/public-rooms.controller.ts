@@ -3,11 +3,11 @@ import { localeOf } from '../../common/i18n/locale.js';
 import { Body, Controller, Get, Header, HttpCode, Param, Post, Query, Req } from '@nestjs/common';
 import { Public } from '../../common/guards/auth.decorators.js';
 import type { Paginated } from '../../common/pagination.js';
-import { PublicIdParamsDto, PublicRoomsQueryDto, SavedRoomIdsDto } from './dto/public-rooms.dto.js';
+import { PublicIdParamsDto, PublicInventoryQueryDto, PublicRoomsQueryDto, SavedRoomIdsDto } from './dto/public-rooms.dto.js';
 import { PublicRoomsService } from './public-rooms.service.js';
-import type { PublicFiltersView, PublicRoomDetail, PublicRoomListItem } from './public.types.js';
+import type { PublicFiltersView, PublicRentedRoomDetail, PublicRoomDetail, PublicRoomListItem } from './public.types.js';
 
-// Public room pages (PUB-01..04): no auth; the service applies ROOM-05 to every query.
+// Public room pages (PUB-01..04). Only the detail view can include an occupied apartment.
 @Controller('public')
 export class PublicRoomsController {
   constructor(private readonly rooms: PublicRoomsService) {}
@@ -40,7 +40,7 @@ export class PublicRoomsController {
 
   @Public()
   @Get('rooms/:id')
-  detail(@Param() params: PublicIdParamsDto, @Req() req: Request): Promise<PublicRoomDetail> {
-    return this.rooms.detail(params.id, localeOf(req));
+  detail(@Param() params: PublicIdParamsDto, @Req() req: Request, @Query() query: PublicInventoryQueryDto = {}): Promise<PublicRoomDetail | PublicRentedRoomDetail> {
+    return this.rooms.detail(params.id, localeOf(req), query.includeInventory === 'true');
   }
 }

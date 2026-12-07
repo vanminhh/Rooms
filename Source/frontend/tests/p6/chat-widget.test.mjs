@@ -220,6 +220,17 @@ test('CHAT-03: TOO_MANY_REQUESTS on a room page shows the phone of that room\'s 
   } finally { await app.stop() }
 })
 
+test('UI-25/CHAT-06: a direct room visit uses its building contact when the assistant is unavailable', async () => {
+  storage()
+  const app = await boot('/phong/12', () => fail(503, 'CHAT_UNAVAILABLE', 'x'),
+    client => client.setQueryData(['public', 'room', 12, 'inventory', 'vi'], { contact: { phone: '0912345678' } }))
+  try {
+    await openAndAsk(app, 'Cho mình hỏi thông tin phòng')
+    await until(() => alertText(app).includes(BUSY), 'busy message')
+    assert.ok(alertText(app).includes('Số điện thoại: 0912345678'))
+  } finally { await app.stop() }
+})
+
 test('UI-05: a network failure shows the generic message without a phone line', async () => {
   storage()
   const app = await boot('/phong', () => { throw new Error('offline') })

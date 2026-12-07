@@ -23,6 +23,12 @@ export class PublicIdParamsDto {
   id!: number;
 }
 
+export class PublicInventoryQueryDto {
+  @IsOptional()
+  @IsIn(['true', 'false'], { message: BOOLEAN_FILTER_MESSAGE })
+  includeInventory?: 'true' | 'false';
+}
+
 export class SavedRoomIdsDto {
   @IsArray({ message: SAVED_IDS_MESSAGE })
   @IsInt({ each: true, message: SAVED_IDS_MESSAGE })

@@ -1,31 +1,11 @@
-import { publicRoomWhere, publicBuildingWhere } from './public-room.js';
+import { buildingInventoryRoomWhere, viewableRoomWhere, publicRoomWhere, publicBuildingWhere } from './public-room.js';
+import { matches } from '../../../test/fixtures/public-room-where.js';
 
 // CP-4 (BE-P2-06) · ROOM-05, R2-1, BLD-05, RATE-06.
 // Tests both the exact shape of the `where` object PLAN 2.6 defines, and (because Prisma
 // is not run here) a hand-written seed-shaped fixture check: a tiny generic evaluator that
 // interprets the where object (equality, {not}, {in}, {lte}, relation {some}/{none}, AND)
 // against plain fixtures, so we actually exercise the filtering logic and not just its shape.
-
-type Where = Record<string, unknown>;
-
-function matches(row: unknown, where: Where): boolean {
-  return Object.entries(where).every(([key, cond]) => {
-    if (key === 'AND') return (cond as Where[]).every((c) => matches(row, c));
-    if (key === 'NOT') return !matches(row, cond as Where);
-    const value = (row as Record<string, unknown>)[key];
-    if (cond !== null && typeof cond === 'object' && !Array.isArray(cond) && !(cond instanceof Date)) {
-      const c = cond as Record<string, unknown>;
-      if ('not' in c) return value !== c.not;
-      if ('in' in c) return (c.in as unknown[]).includes(value);
-      if ('lte' in c) return (value as Date).getTime() <= (c.lte as Date).getTime();
-      if ('none' in c) return !(value as unknown[]).some((item) => matches(item, c.none as Where));
-      if ('some' in c) return (value as unknown[]).some((item) => matches(item, c.some as Where));
-      // nested relation filter (e.g. `building: {...}`), recurse on the related object
-      return matches(value, c);
-    }
-    return value === cond;
-  });
-}
 
 const d = (s: string): Date => new Date(`${s}T00:00:00Z`);
 const TODAY = d('2026-11-01');
@@ -144,6 +124,58 @@ describe('ROOM-05 / BE-P2-06: publicRoomWhere against seed-shaped fixtures', () 
 });
 
 describe('BLD-05 / BE-P2-06: publicBuildingWhere', () => {
+  it('UI-25 / BLD-05 / ROOM-05: renting the last apartment keeps its building and room viewable, but removes both from availability', () => {
+    const rooms = [makeRoom(), makeRoom({ contracts: [{ status: 'ACTIVE' }] })];
+    const building = { isActive: true, rooms };
+    expect(matches(building, publicBuildingWhere(TODAY))).toBe(true);
+    rooms[0].contracts.push({ status: 'ACTIVE' });
+    expect(matches(building, publicBuildingWhere(TODAY, true))).toBe(true);
+    expect(matches(building, publicBuildingWhere(TODAY))).toBe(false);
+    for (const room of rooms) {
+      expect(matches(room, viewableRoomWhere(TODAY))).toBe(true);
+      expect(matches(room, publicRoomWhere(TODAY))).toBe(false);
+    }
+    const occupiedWithoutPrice = makeRoom({ price: null, contracts: [{ status: 'ACTIVE' }] });
+    expect(matches(occupiedWithoutPrice, viewableRoomWhere(TODAY))).toBe(true);
+    const held = makeRoom({ contracts: [{ status: 'HOLD' }] });
+    expect(matches(held, viewableRoomWhere(TODAY))).toBe(false);
+    expect(matches({ isActive: true, rooms: [held] }, publicBuildingWhere(TODAY, true))).toBe(true);
+  });
+
+  it('UI-25 / PUB-02: public inventory excludes locked or unpublished buildings, inactive rooms and parking even with an active contract', () => {
+    const rented = makeRoom({ code: '201', contracts: [{ status: 'ACTIVE' }] });
+    const hidden = [
+      { ...rented, isActive: false },
+      { ...rented, building: makeBuilding({ isActive: false }) },
+      { ...rented, code: '101', building: { ...makeBuilding(), code: 'CG01' } },
+      { ...rented, building: makeBuilding({ ratePlans: [] }) },
+      { ...rented, building: makeBuilding({ ratePlans: ratePlans(d('2026-11-02')) }) },
+      makeRoom({ price: null }), makeRoom({ underMaintenance: true }),
+    ];
+    for (const room of hidden) {
+      expect(matches(room, viewableRoomWhere(TODAY))).toBe(false);
+      expect(matches({ isActive: true, rooms: [room] }, publicBuildingWhere(TODAY, true))).toBe(false);
+    }
+    expect(matches({ isActive: false, rooms: [rented] }, publicBuildingWhere(TODAY, true))).toBe(false);
+    expect(matches({ isActive: true, rooms: [] }, publicBuildingWhere(TODAY, true))).toBe(false);
+  });
+
+  it('UI-25/ROOM-05: inventory admits occupied rooms, but excludes locked rooms, parking and buildings without current rates', () => {
+    const where = buildingInventoryRoomWhere(TODAY);
+    const building = { ...makeBuilding(), code: 'CG01' };
+    const occupied = makeRoom({ code: '201', building, contracts: [{ status: 'ACTIVE' }] });
+    expect(matches(occupied, where)).toBe(true);
+    expect(matches(occupied, publicRoomWhere(TODAY))).toBe(false);
+    expect(matches({ ...occupied, isActive: false }, where)).toBe(false);
+    for (const code of ['CG01', 'DD01', 'HM01']) {
+      for (const roomCode of ['101', '102']) {
+        expect(matches({ ...occupied, code: roomCode, building: { ...building, code } }, where)).toBe(false);
+      }
+    }
+    expect(matches({ ...occupied, code: 'A101' }, where)).toBe(true);
+    expect(matches({ ...occupied, building: { ...building, isActive: false } }, where)).toBe(false);
+    expect(matches({ ...occupied, building: { ...building, ratePlans: [] } }, where)).toBe(false);
+  });
   it('BLD-05 / BE-P2-06 #26a: a building with no public room at all is never public', () => {
     const building = { isActive: true, rooms: [makeRoom({ price: null }), makeRoom({ underMaintenance: true })] };
     expect(matches(building, publicBuildingWhere(TODAY))).toBe(false);

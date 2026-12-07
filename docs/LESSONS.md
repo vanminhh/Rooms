@@ -6,6 +6,8 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Tests and expected values
 
+- Check a cold room URL and a cached vacancy when changing the public room query key. The assistant missed the building phone and an old vacancy could briefly show booking controls after the last room was rented [UI-25, 07/12/2026].
+
 - Check the computed heading-to-description gap on staff screens. The kit's important top margin overrode the tenant workspace spacing in the rendered cards [UI-13, 06/12/2026].
 
 - Assert report data and labels when the chart renderer changes. The dashboard's old SVG count check timed out after switching to CSS charts [UI-13, 06/12/2026].
@@ -253,3 +255,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Compare the same Vietnamese text in both rendered pages with web fonts unavailable. Shared primary font names can hide different fallbacks, and the chat composer has its own control styles (KIT-16, CHAT-61, 07/12/2026).
 - Reset the local filter form when clearing a search. A user can edit a keyword or sort order while the URL is already empty, so navigating to the same URL alone leaves those drafts on screen (UI-22, 07/12/2026).
 - Check the photos on the district shortcuts as well as the room cards. The Hoàng Mai exterior was bundled, but its missing district mapping left the shortcut blank (UI-22, KIT-12, 07/12/2026).
+- Check shared card styles from their actual route roots. The building page nested the catalog class inside a section, so its room cards lost the catalog grid, photo controls and button styles (UI-25, 07/12/2026).

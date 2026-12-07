@@ -1,13 +1,10 @@
 import type { Prisma } from '@prisma/client';
 
-// ROOM-05 + R2-1: the one definition of a "public" room. Every public query uses it.
-export function publicRoomWhere(today: Date): Prisma.RoomWhereInput {
+// Floors used for parking and inactive rooms are excluded from both building cards and rental listings.
+export function buildingInventoryRoomWhere(today: Date): Prisma.RoomWhereInput {
   return {
     NOT: { code: { in: ['101', '102'] }, building: { code: { in: ['CG01', 'DD01', 'HM01'] } } },
     isActive: true,
-    underMaintenance: false,
-    price: { not: null },
-    contracts: { none: { status: { in: ['HOLD', 'ACTIVE'] } } },
     building: {
       isActive: true,
       AND: [
@@ -18,7 +15,24 @@ export function publicRoomWhere(today: Date): Prisma.RoomWhereInput {
   };
 }
 
-// BLD-05: a building is public iff it has at least one public room.
-export function publicBuildingWhere(today: Date): Prisma.BuildingWhereInput {
-  return { isActive: true, rooms: { some: publicRoomWhere(today) } };
+const currentContract = { status: { in: ['HOLD', 'ACTIVE'] } } satisfies Prisma.ContractWhereInput;
+const rentableRoom = {
+  underMaintenance: false, price: { not: null }, contracts: { none: currentContract },
+} satisfies Prisma.RoomWhereInput;
+
+// ROOM-05: search and viewing requests require a rentable room.
+export function publicRoomWhere(today: Date): Prisma.RoomWhereInput {
+  return { ...buildingInventoryRoomWhere(today), ...rentableRoom };
+}
+
+// UI-25: a rented apartment can be viewed. A reservation also keeps its building page visible.
+export function viewableRoomWhere(today: Date, includeReserved = false): Prisma.RoomWhereInput {
+  return {
+    ...buildingInventoryRoomWhere(today),
+    OR: [rentableRoom, { contracts: { some: includeReserved ? currentContract : { status: 'ACTIVE' } } }],
+  };
+}
+
+export function publicBuildingWhere(today: Date, includeInventory = false): Prisma.BuildingWhereInput {
+  return { isActive: true, rooms: { some: includeInventory ? viewableRoomWhere(today, true) : publicRoomWhere(today) } };
 }

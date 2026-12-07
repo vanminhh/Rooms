@@ -5,15 +5,15 @@ import { AMENITIES, ROOM_TYPES } from '../../common/catalog/catalog.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import { todayHanoi } from '../../common/date/today.js';
 import { newestRoomIds } from '../../common/rooms/public-price-order.js';
-import { publicRoomWhere } from '../../common/rooms/public-room.js';
+import { publicRoomWhere, viewableRoomWhere } from '../../common/rooms/public-room.js';
 import {
-  loadPublicRates, PUBLIC_ROOM_DETAIL_INCLUDE, PUBLIC_ROOM_LIST_INCLUDE, toPublicRoomDetail, toPublicRoomListItem,
+  loadPublicRates, PUBLIC_ROOM_DETAIL_INCLUDE, PUBLIC_ROOM_LIST_INCLUDE, toPublicRoomDetail, toPublicRoomListItem, toPublicRoomOverview,
 } from '../../common/rooms/public-view.js';
 import { pageParams, paginated, type Paginated } from '../../common/pagination.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { BuildingContactService } from '../buildings/building-contact.service.js';
 import type { PublicRoomsQueryDto } from './dto/public-rooms.dto.js';
-import type { PublicFiltersView, PublicRoomDetail, PublicRoomListItem } from './public.types.js';
+import type { PublicFiltersView, PublicRentedRoomDetail, PublicRoomDetail, PublicRoomListItem } from './public.types.js';
 
 const FEATURED_LIMIT = 6;
 
@@ -52,18 +52,25 @@ function roomOrder(sort: 'price' | '-price' | 'area' | '-area'): Prisma.RoomOrde
 export class PublicRoomsService {
   constructor(private readonly prisma: PrismaService, private readonly contacts: BuildingContactService) {}
 
-  // PUB-02: a missing room and a non-public room give the same 404 (no hint that it exists).
-  async detail(id: number, lang: Lang = 'vi'): Promise<PublicRoomDetail> {
+  async detail(id: number, lang?: Lang): Promise<PublicRoomDetail>;
+  async detail(id: number, lang: Lang, includeInventory: boolean): Promise<PublicRoomDetail | PublicRentedRoomDetail>;
+  async detail(id: number, lang: Lang = 'vi', includeInventory = false): Promise<PublicRoomDetail | PublicRentedRoomDetail> {
     const today = todayHanoi();
     const room = await this.prisma.room.findFirst({
-      where: { id, ...publicRoomWhere(today) },
-      include: PUBLIC_ROOM_DETAIL_INCLUDE,
+      where: { id, ...(includeInventory ? viewableRoomWhere(today) : publicRoomWhere(today)) },
+      include: {
+        ...PUBLIC_ROOM_DETAIL_INCLUDE,
+        _count: includeInventory && { select: { contracts: { where: { status: 'ACTIVE' } } } },
+      },
     });
     if (!room) throw new NotFoundException(ErrorCode.NOT_FOUND);
     const [rates, contact] = await Promise.all([
       loadPublicRates(this.prisma, room.buildingId, today),
       this.contacts.buildingContact(room.building),
     ]);
+    if (includeInventory && room._count.contracts > 0) {
+      return { ...toPublicRoomOverview(room, rates, contact), status: 'Đang thuê' };
+    }
     return toPublicRoomDetail(room, rates, contact, lang);
   }
 

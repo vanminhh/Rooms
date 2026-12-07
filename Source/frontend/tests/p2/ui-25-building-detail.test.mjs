@@ -72,16 +72,84 @@ const baseBuilding = overrides => ({
   ...overrides,
 })
 
-async function mountPage(result) {
-  const calls = fakeFetch([{ prefix: '/public/buildings/7', method: 'GET', handler: () => result }])
+async function mountPage(result, id = 7) {
+  const calls = fakeFetch([{
+    prefix: '/public/buildings/' + id + '?includeInventory=true', method: 'GET',
+    handler: () => typeof result === 'function' ? result() : result,
+  }])
   const React = nodeRequire('react')
   const { QueryClient, QueryClientProvider } = nodeRequire('@tanstack/react-query')
   const { createMemoryRouter, RouterProvider } = nodeRequire('react-router')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const router = createMemoryRouter([{ path: '/toa/:id', element: React.createElement(PublicBuildingPage) }], { initialEntries: ['/toa/7'] })
+  const router = createMemoryRouter([{ path: '/toa/:id', element: React.createElement(PublicBuildingPage) }], { initialEntries: ['/toa/' + id] })
   const app = await mount(React.createElement(QueryClientProvider, { client }, React.createElement(RouterProvider, { router })))
-  return { ...app, calls }
+  return { ...app, calls, client }
 }
+
+test('UI-25/UI-22: all three building pages use the catalog layout and link to their own available rooms', async () => {
+  for (const [id, code, name, directory] of [
+    [1, 'CG01', 'Tòa Cầu Giấy', 'cau-giay'],
+    [2, 'DD01', 'Tòa Đống Đa', 'dong-da'],
+    [3, 'HM01', 'Tòa Hoàng Mai', 'hoang-mai'],
+  ]) {
+    const building = baseBuilding({ id, code, name })
+    const app = await mountPage(ok(building), id)
+    try {
+      const page = () => find(app.container, n => n.tagName === 'ARTICLE' && n.getAttribute('class')?.split(' ').includes('public-building'))[0]
+      await until(page, 'building loaded')
+      assert.ok(page().getAttribute('class').split(' ').includes('room-catalog'), 'catalog styles must reach the page root')
+      assert.equal(page().querySelector('h1')?.textContent, name)
+      assert.equal(page().querySelector('img')?.getAttribute('src'), '/images/' + directory + '/exterior.jpg')
+      const rooms = find(page(), n => n.getAttribute('aria-label') === 'Danh sách phòng')[0]
+      assert.ok(find(rooms, n => n.getAttribute('href') === '/phong?buildingId=' + id).length)
+      assert.ok(find(rooms, n => n.tagName === 'BUTTON' && n.getAttribute('aria-pressed') === 'false').length)
+    } finally { await app.stop() }
+  }
+})
+
+test('UI-25/PUB-02: unavailable rooms show their real status separately from the vacancy count and booking links', async () => {
+  const building = baseBuilding()
+  const unavailableRooms = ['Đang thuê', 'Đã cọc', 'Bảo trì', 'Chưa mở thuê'].map((status, i) => ({
+    ...building.rooms[0], id: i + 20, code: String(202 + i), status, price: i === 3 ? null : 4000000,
+  }))
+  const app = await mountPage(ok({ ...building, unavailableRooms }))
+  try {
+    const cards = () => find(app.container, n => n.getAttribute('class') === 'catalog-card')
+    await until(() => cards().length === 5, 'all building rooms')
+    assert.ok(app.container.textContent.includes('Phòng đang trống1'))
+    assert.ok(app.container.textContent.includes('5 phòng'))
+    assert.ok(cards()[0].querySelector('a'))
+    for (const [i, label] of ['Đã thuê', 'Đã cọc', 'Bảo trì', 'Chưa mở thuê'].entries()) {
+      const card = cards()[i + 1]
+      assert.ok(card.textContent.includes(label))
+      if (label === 'Đã thuê') assert.equal(card.querySelector('a')?.getAttribute('href'), '/phong/20')
+      else assert.equal(card.querySelector('a'), null)
+      assert.equal(card.querySelector('button'), null)
+    }
+    assert.ok(cards()[4].textContent.includes('Chưa có giá'))
+    assert.ok(!cards()[4].textContent.includes('/ tháng'))
+  } finally { await app.stop() }
+})
+
+test('UI-25/PUB-05: renting the last room keeps its detail link, updates its badge and clears the vacancy count', async () => {
+  const building = baseBuilding()
+  let response = building
+  const app = await mountPage(() => ok(response))
+  try {
+    const card = () => find(app.container, n => n.getAttribute('class') === 'catalog-card')[0]
+    await until(() => card()?.querySelector('a'), 'vacant room link')
+    const query = app.client.getQueryCache().find({ queryKey: ['public', 'building', building.id, 'inventory', 'vi'] })
+    const interval = query.options.refetchInterval
+    assert.equal(typeof interval === 'function' ? interval(query) : interval, 60_000)
+    response = { ...building, rooms: [], unavailableRooms: [{ ...building.rooms[0], status: 'Đang thuê' }] }
+    await app.client.refetchQueries({ queryKey: ['public', 'building', building.id] })
+    await until(() => card()?.textContent.includes('Đã thuê'), 'updated room status')
+    assert.equal(card().querySelector('a')?.getAttribute('href'), '/phong/1')
+    assert.equal(card().querySelector('button'), null)
+    assert.ok(app.container.textContent.includes('Phòng đang trống0'))
+    assert.ok(!app.container.textContent.includes('Xem phòng trống của tòa này'))
+  } finally { await app.stop() }
+})
 
 test('UI-25: building cards display each floor in ascending room order', async () => {
   const building = baseBuilding()
@@ -122,7 +190,7 @@ test('UI-25 · BLD-04/PUB-03: trang tòa dùng dữ liệu API cho thông tin, �
 
 test('UI-25 · BLD-04: không có contact thì không dựng thẻ liên hệ rỗng', async () => {
   const app = await mountPage(ok(baseBuilding({ contact: null })))
-  await until(() => app.container.textContent.includes('Còn trống tại tòa'), 'tòa tải xong')
+  await until(() => app.container.textContent.includes('Danh sách phòng'), 'tòa tải xong')
   assert.equal(find(app.container, node => node.getAttribute('aria-label') === 'Liên hệ tòa nhà').length, 0)
   assert.equal(find(app.container, node => node.tagName === 'A' && (node.getAttribute('href') ?? '').startsWith('tel:')).length, 0)
   await app.stop()

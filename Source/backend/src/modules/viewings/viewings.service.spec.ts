@@ -58,14 +58,16 @@ describe('BE-EX-19 account bookings', () => {
     const { service } = setup();
     await expect(service.book({ ...BOSS, role: role as any }, { roomId: 101, visitAt: HOUR })).rejects.toMatchObject({ status: 403 });
   });
-  it.each(['locked', 'maintenance', 'unpriced', 'occupied', 'building locked'])('VIEW-01/ROOM-05: %s room is unavailable', async kind => {
+  it.each(['locked', 'maintenance', 'unpriced', 'rented', 'reserved', 'building locked'])('VIEW-01/ROOM-05: %s room is unavailable', async kind => {
     const { db, service } = setup();
     if (kind === 'locked') db.rooms[0].isActive = false;
     if (kind === 'maintenance') db.rooms[0].underMaintenance = true;
     if (kind === 'unpriced') db.rooms[0].price = null;
-    if (kind === 'occupied') db.rooms[0].contracts = [{ status: 'HOLD' }];
+    if (kind === 'rented') db.rooms[0].contracts = [{ status: 'ACTIVE' }];
+    if (kind === 'reserved') db.rooms[0].contracts = [{ status: 'HOLD' }];
     if (kind === 'building locked') db.buildings[0].isActive = false;
     await expect(service.book(GUEST, { roomId: 101, visitAt: HOUR })).rejects.toMatchObject({ response: expect.objectContaining({ message: 'ROOM_NOT_AVAILABLE' }) });
+    expect(db.prisma.viewing.create).not.toHaveBeenCalled();
   });
   it('VIEW-02: three WEB creations today count even when cancelled; MANUAL, another user and yesterday do not', async () => {
     const { db, service } = setup();

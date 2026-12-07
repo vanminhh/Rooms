@@ -1,3 +1,5 @@
+import type { RoomStatus } from './rooms.types.js';
+
 export type PublicRoomType = 'STUDIO' | 'LOFT' | 'ONE_BEDROOM' | 'TWO_BEDROOM';
 
 export interface PublicFiltersView {
@@ -26,6 +28,11 @@ export interface PublicRoomListItem {
 }
 
 export interface PublicRateTier { tierNo: number; upTo: number | null; unitPrice: number }
+
+export interface PublicUnavailableRoom extends Omit<PublicRoomListItem, 'price'> {
+  price: number | null;
+  status: Exclude<RoomStatus, 'Trống'> | 'Chưa mở thuê';
+}
 
 export interface PublicRateView {
   kind: 'ELECTRIC' | 'WATER' | 'SERVICE';
@@ -88,4 +95,10 @@ export interface PublicBuildingDetail extends PublicBuildingSummary {
   rates: PublicRates;
   upcomingRates: PublicRateView[];
   rooms: PublicRoomListItem[]; // public rooms only, price ascending
+  unavailableRooms?: PublicUnavailableRoom[]; // included only for the building's full room list
+}
+
+export interface PublicRentedRoomDetail extends Omit<PublicRoomDetail, 'price' | 'deposit' | 'monthlyEstimate' | 'estimate'> {
+  price: number | null;
+  status: 'Đang thuê';
 }

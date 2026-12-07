@@ -15,7 +15,7 @@ export interface RoomDetailViewData {
   maxOccupants: number
   furniture: string[]
   description: string | null
-  price: number
+  price: number | null
   deposit?: number
   images: { id: number; url: string; sortOrder: number }[]
   building: {
@@ -45,13 +45,15 @@ export function RoomDetailView({ room, statusBadge, estimatePanel, rateTable, co
   const { building } = room
   const [shareMessage, setShareMessage] = useState<DictKey | null>(null)
   const bookingCard = useRef<HTMLElement>(null)
+  const canBook = Boolean(viewingForm)
+  const priceLabel = room.price === null ? t('building.pricePending') : formatMoney(room.price)
   const { hash } = useLocation()
   useEffect(() => {
     if (hash === '#dat-lich-xem') {
       bookingCard.current?.scrollIntoView({ block: 'start' })
       bookingCard.current?.focus({ preventScroll: true })
     }
-  }, [hash, room.id])
+  }, [hash, room.id, canBook])
 
   async function copyCurrentLink() {
     if (navigator.clipboard?.writeText) {
@@ -135,24 +137,25 @@ export function RoomDetailView({ room, statusBadge, estimatePanel, rateTable, co
           {(attributeFacts?.length ?? 0) > 2 && <dl className="public-extra-facts">{attributeFacts?.slice(2).map(fact => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>}
         </section>}
       </div>
-      <aside ref={bookingCard} id="dat-lich-xem" tabIndex={-1} className="public-detail-aside public-booking-card" aria-label={t('room.detail.booking', { code: room.code })}>
+      <aside ref={canBook ? bookingCard : undefined} id={canBook ? 'dat-lich-xem' : undefined} tabIndex={canBook ? -1 : undefined}
+        className="public-detail-aside public-booking-card" aria-label={canBook ? t('room.detail.booking', { code: room.code }) : t('building.room.rented')}>
         <div className="public-booking-price">
           <p className="rooms-eyebrow">{t('room.detail.listedRent')}</p>
-          <p><strong>{formatMoney(room.price)}</strong><span>{t('rooms.price.month')}</span></p>
-          <dl>
+          <p><strong>{priceLabel}</strong>{room.price !== null && <span>{t('rooms.price.month')}</span>}</p>
+          {canBook ? <dl>
             {typeof room.deposit === 'number' && <div><dt>{t('room.detail.deposit')}</dt><dd>{formatMoney(room.deposit)}</dd></div>}
             <div><dt>{t('room.detail.term')}</dt><dd>{t('room.detail.minTerm')}</dd></div>
-          </dl>
+          </dl> : <p>{t('room.detail.rentedNotice')}</p>}
         </div>
         {viewingForm}
-        <div className="public-booking-promises" aria-label={t('room.detail.bookingInfo')}>
+        {canBook && <div className="public-booking-promises" aria-label={t('room.detail.bookingInfo')}>
           <p><span aria-hidden="true">✓</span> {t('room.detail.confirm')}</p>
           <p><span aria-hidden="true">◇</span> {t('room.detail.noHold')}</p>
-        </div>
+        </div>}
         {contactCard}
       </aside>
     </div>
-    <BookingJumpBar target={bookingCard} roomCode={room.code} priceLabel={formatMoney(room.price)} />
+    {canBook && <BookingJumpBar target={bookingCard} roomCode={room.code} priceLabel={priceLabel} />}
   </article>
 }
 

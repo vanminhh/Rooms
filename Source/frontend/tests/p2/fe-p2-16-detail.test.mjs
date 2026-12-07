@@ -54,13 +54,14 @@ const roomDetail = (overrides = {}) => ({
 function roomRule(id, result) { return { prefix: `/public/rooms/${id}`, method: 'GET', handler: () => result } }
 function buildingRule(id, result) { return { prefix: `/public/buildings/${id}`, method: 'GET', handler: () => result } }
 
-async function mountRoom(initialPath, rules) {
+async function mountRoom(initialPath, rules, seed) {
   const calls = fakeFetch(rules)
   const React = nodeRequire('react')
   const { QueryClient, QueryClientProvider } = nodeRequire('@tanstack/react-query')
   const { createMemoryRouter, RouterProvider } = nodeRequire('react-router')
   const { PublicRoomPage } = loadModule(draftFirst('src/pages/public/PublicRoomPage.tsx'))
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  seed?.(queryClient)
   const router = createMemoryRouter([
     { path: '/phong/:id', element: React.createElement(PublicRoomPage) },
   ], { initialEntries: [initialPath] })
@@ -86,6 +87,8 @@ async function mountBuilding(initialPath, rules) {
 
 const sectionByLabel = (container, label) => find(container, n => n.tagName === 'SECTION' && n.getAttribute('aria-label') === label)[0]
 const imagesOf = container => find(container, n => n.tagName === 'IMG' && (n.attributes.class ?? '').split(' ').includes('public-room-image'))
+const bookingControlsOf = container => find(container, n => n.tagName === 'FORM' || n.getAttribute('id') === 'dat-lich-xem' ||
+  (n.getAttribute('class') ?? '').split(' ').includes('public-booking-jump'))
 const roomCardsOf = container => find(container, n => (n.attributes.class ?? '').split(' ').includes('public-room-card'))
 const anchorByText = (container, text) => find(container, n => n.tagName === 'A' && n.textContent.trim() === text)[0]
 const rateBlockOf = container => find(container, n => (n.attributes.class ?? '').split(' ').includes('public-rates'))[0]
@@ -96,6 +99,47 @@ const ddByDt = (node, label) => {
   const i = dts.findIndex(n => n.textContent === label)
   return i === -1 ? undefined : find(node, n => n.tagName === 'DD')[i]
 }
+
+test('UI-25 / VIEW-01: opening a rented room directly shows its photos and published details without a viewing form or mobile booking link', async () => {
+  const room = roomDetail({
+    price: null, status: 'Đang thuê', description: 'Phòng góc có cửa sổ.',
+    images: [{ id: 41, url: '/room-203.jpg', sortOrder: 1 }],
+  })
+  delete room.deposit
+  delete room.monthlyEstimate
+  delete room.estimate
+  const app = await mountRoom('/phong/10#dat-lich-xem', [{
+    prefix: '/public/rooms/10?includeInventory=true', method: 'GET', handler: () => ok(room),
+  }, { prefix: '/public/rooms/10/viewing-times', method: 'GET', handler: () => ok([]) }])
+  try {
+    await until(() => app.container.textContent.includes('Đã thuê'), 'rented room detail')
+    assert.ok(app.container.textContent.includes(room.description))
+    assert.ok(app.container.textContent.includes('Chưa có giá'))
+    assert.ok(app.container.textContent.includes('hiện không nhận lịch xem'))
+    assert.equal(imagesOf(app.container)[0]?.getAttribute('src'), '/room-203.jpg')
+    assert.equal(bookingControlsOf(app.container).length, 0)
+    assert.ok(!app.calls.some(call => String(call.url).includes('viewing-times')))
+  } finally { await app.stop() }
+})
+
+test('UI-25 / PUB-05: a cached vacancy cannot show booking controls while the current rental status is loading', async () => {
+  const previous = roomDetail()
+  let finish
+  const pending = new Promise(resolve => { finish = resolve })
+  const app = await mountRoom('/phong/10#dat-lich-xem', [{
+    prefix: '/public/rooms/10?includeInventory=true', method: 'GET', handler: () => pending,
+  }, { prefix: '/public/rooms/10/viewing-times', method: 'GET', handler: () => ok([]) }],
+  client => client.setQueryData(['public', 'room', 10, 'inventory', 'vi'], previous))
+  try {
+    await until(() => app.calls.length > 0, 'rechecking availability')
+    assert.equal(bookingControlsOf(app.container).length, 0)
+    assert.ok(!app.container.textContent.includes('Đang trống'))
+    finish(ok({ ...previous, status: 'Đang thuê' }))
+    await until(() => app.container.textContent.includes('Đã thuê'), 'updated rented status')
+    assert.equal(bookingControlsOf(app.container).length, 0)
+    assert.ok(!app.calls.some(call => String(call.url).includes('viewing-times')))
+  } finally { await app.stop() }
+})
 
 // ======================================================================================
 // #1
@@ -360,12 +404,12 @@ test('FE-P2-16 #12b (PUB-02): /phong/abc, /0, /-1, /1.5 render NotFoundPage at o
 // ======================================================================================
 // #13
 // ======================================================================================
-test('FE-P2-16 #13 (BLD-05, D-6.3): /toa/:id with rooms shows a section aria-label="Còn trống tại tòa" with the room cards in API order, text "Còn trống tại tòa", and a link "Xem phòng trống của tòa này" -> /phong?buildingId=<id>; rooms: [] shows the empty state', async () => {
+test('FE-P2-16 #13 (BLD-05, UI-25): the building room directory links to its vacancies and shows the empty state when it has no rooms', async () => {
   const rooms = [roomListItem({ id: 1, code: 'B101' }), roomListItem({ id: 2, code: 'B102' })]
   const building = buildingDetail({ id: 7, rooms })
   const app = await mountBuilding('/toa/7', [buildingRule(7, ok(building))])
-  await until(() => app.container.textContent.includes('Còn trống tại tòa'), 'loaded')
-  const section = sectionByLabel(app.container, 'Còn trống tại tòa')
+  await until(() => app.container.textContent.includes('Danh sách phòng'), 'loaded')
+  const section = sectionByLabel(app.container, 'Danh sách phòng')
   assert.ok(section)
   const cards = roomCardsOf(section)
   assert.deepEqual(cards.map(c => c.textContent.includes('B101')), [true, false])
@@ -377,7 +421,7 @@ test('FE-P2-16 #13 (BLD-05, D-6.3): /toa/:id with rooms shows a section aria-lab
 
   const emptyBuilding = buildingDetail({ id: 7, rooms: [] })
   const app2 = await mountBuilding('/toa/7', [buildingRule(7, ok(emptyBuilding))])
-  await until(() => app2.container.textContent.includes('Chưa có phòng trống nào'), 'empty state')
+  await until(() => app2.container.textContent.includes('Tòa này chưa có phòng'), 'empty state')
   await app2.stop()
 })
 

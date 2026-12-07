@@ -16,7 +16,12 @@ export const PUBLIC_ROOM_LIST_INCLUDE = {
   images: { select: { url: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], take: 1 },
 } satisfies Prisma.RoomInclude;
 
-type PublicRoomListRecord = Prisma.RoomGetPayload<{ include: typeof PUBLIC_ROOM_LIST_INCLUDE }>;
+export const PUBLIC_ROOM_CARD_SELECT = {
+  id: true, code: true, floor: true, areaM2: true, price: true, maxOccupants: true, buildingId: true,
+  roomType: true, hasBalcony: true, hasWindow: true, petsAllowed: true, ...PUBLIC_ROOM_LIST_INCLUDE,
+} satisfies Prisma.RoomSelect;
+
+type PublicRoomListRecord = Prisma.RoomGetPayload<{ select: typeof PUBLIC_ROOM_CARD_SELECT }>;
 
 // BLD-04: the contact is computed by BuildingContactService from the manager's public fields only.
 export const PUBLIC_BUILDING_INCLUDE = {
@@ -32,9 +37,7 @@ export const PUBLIC_ROOM_DETAIL_INCLUDE = {
 
 type PublicRoomDetailRecord = Prisma.RoomGetPayload<{ include: typeof PUBLIC_ROOM_DETAIL_INCLUDE }>;
 
-export function toPublicRoomListItem(room: PublicRoomListRecord): PublicRoomListItem {
-  // ROOM-05 guarantees a price; null here means a public query skipped publicRoomWhere.
-  if (room.price === null) throw new Error(`public room ${room.id} has no price`);
+export function toPublicRoomCard(room: PublicRoomListRecord) {
   return {
     id: room.id,
     code: room.code,
@@ -54,6 +57,12 @@ export function toPublicRoomListItem(room: PublicRoomListRecord): PublicRoomList
     petsAllowed: room.petsAllowed,
     buildingAmenities: splitAmenities(room.building.amenities).codes,
   };
+}
+
+export function toPublicRoomListItem(room: PublicRoomListRecord): PublicRoomListItem {
+  // ROOM-05 guarantees a price; null here means a public query skipped publicRoomWhere.
+  if (room.price === null) throw new Error(`public room ${room.id} has no price`);
+  return { ...toPublicRoomCard(room), price: room.price };
 }
 
 // Json columns (furniture, amenities) hold string arrays; anything else is dropped.
@@ -139,17 +148,7 @@ export function toPublicBuildingSummary(building: PublicBuildingRecord): PublicB
   };
 }
 
-export function toPublicRoomDetail(
-  room: PublicRoomDetailRecord, rates: PublicRateSet, contact: PublicContact | null, lang: Lang = 'vi',
-): PublicRoomDetail {
-  // ROOM-05 guarantees a price; see toPublicRoomListItem.
-  if (room.price === null) throw new Error(`public room ${room.id} has no price`);
-  const estimate = buildEstimate({
-    price: room.price,
-    waterMode: room.building.waterMode,
-    water: rates.water,
-    services: rates.services,
-  }, lang);
+export function toPublicRoomOverview(room: PublicRoomDetailRecord, rates: PublicRateSet, contact: PublicContact | null) {
   return {
     id: room.id,
     code: room.code,
@@ -163,9 +162,6 @@ export function toPublicRoomDetail(
     hasWindow: room.hasWindow,
     petsAllowed: room.petsAllowed,
     price: room.price,
-    deposit: estimate.deposit,
-    monthlyEstimate: estimate.monthlyEstimate,
-    estimate: estimate.estimate,
     images: room.images.map((image) => ({ id: image.id, url: image.url, sortOrder: image.sortOrder })),
     building: toPublicBuildingSummary(room.building),
     rates: toPublicRates(rates),
@@ -174,14 +170,25 @@ export function toPublicRoomDetail(
   };
 }
 
+export function toPublicRoomDetail(
+  room: PublicRoomDetailRecord, rates: PublicRateSet, contact: PublicContact | null, lang: Lang = 'vi',
+): PublicRoomDetail {
+  if (room.price === null) throw new Error(`public room ${room.id} has no price`);
+  const estimate = buildEstimate({
+    price: room.price, waterMode: room.building.waterMode, water: rates.water, services: rates.services,
+  }, lang);
+  return { ...toPublicRoomOverview(room, rates, contact), price: room.price, ...estimate };
+}
+
 export function toPublicBuildingDetail(
-  building: PublicBuildingRecord, rates: PublicRateSet, contact: PublicContact | null, rooms: PublicRoomListItem[],
+  building: PublicBuildingRecord, rates: PublicRateSet, contact: PublicContact | null,
+  roomLists: Pick<PublicBuildingDetail, 'rooms' | 'unavailableRooms'>,
 ): PublicBuildingDetail {
   return {
     ...toPublicBuildingSummary(building),
     contact: toPublicContact(contact),
     rates: toPublicRates(rates),
     upcomingRates: rates.upcomingRates,
-    rooms,
+    ...roomLists,
   };
 }
