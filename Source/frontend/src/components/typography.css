@@ -1,6 +1,4 @@
-/* KIT-16 / UI-21. Loaded after functional.css so old working-page fonts cannot win.
-   The home keeps its editorial composition; other screens share its semantic sizes.
-   Entry and contract documents have no type marker. Chat owns its compact controls. */
+/* KIT-16. Screen typography shared by public, guest, resident and staff layouts. */
 @media screen {
   .rooms-theme[data-rooms-ui] :is(.rooms-account-menu-list,.rooms-nav-group-list) :is(a,button),
   .rooms-theme[data-rooms-ui] .public-display-panel button {
@@ -15,8 +13,8 @@
   .rooms-theme[data-rooms-ui][data-rooms-type="app"] {
     --ui-family: var(--rooms-font-body);
     --ui-heading: var(--rooms-font-display);
-    --ui-page: var(--rooms-type-section);
-    --ui-page-line: 1.23;
+    --ui-page: var(--rooms-type-page);
+    --ui-page-line: 1.4;
     --rooms-copy-body: var(--rooms-type-body);
     --rooms-copy-detail: var(--rooms-type-detail);
     --rooms-copy-small: var(--rooms-type-caption);
@@ -24,45 +22,41 @@
     --portal-label: var(--rooms-type-label);
     --portal-control: var(--rooms-type-control);
     --portal-control-height: var(--rooms-control-height);
-    font: 400 var(--rooms-type-body)/1.56 var(--rooms-font-body);
+    font: 400 var(--rooms-type-body)/1.5 var(--rooms-font-body);
   }
   .rooms-theme[data-rooms-ui][data-rooms-type="app"] .layout-main :is(h1,h2,h3),
   .rooms-theme[data-rooms-ui][data-rooms-type="app"] :is(.rooms-dialog-title,.workspace-search-head h2) {
     font-family: var(--rooms-font-display);
-    font-weight: 500;
-    letter-spacing: -.025em;
+    font-weight: 600;
+    letter-spacing: normal;
     overflow-wrap: anywhere;
   }
   .rooms-theme[data-rooms-ui][data-rooms-type="app"] .layout-main h1,
   .rooms-theme[data-rooms-ui][data-rooms-type="app"] .layout-main > .rooms-section-heading:first-child h2 {
-    font-size: var(--rooms-type-section);
-    line-height: 1.23;
+    font-size: var(--rooms-type-page);
+    font-weight: 700;
+    line-height: 1.4;
   }
-  .rooms-theme[data-rooms-ui][data-rooms-type="app"] .layout-main h2,
+  .rooms-theme[data-rooms-ui][data-rooms-type="app"] .layout-main h2 {
+    font-size: var(--rooms-type-section);
+    line-height: 1.5;
+  }
+  .rooms-theme[data-rooms-ui][data-rooms-type="app"] .layout-main h3,
   .rooms-theme[data-rooms-ui][data-rooms-type="app"] :is(.rooms-dialog-title,.workspace-search-head h2) {
     font-size: var(--rooms-type-card);
-    line-height: 1.3;
-  }
-  .rooms-theme[data-rooms-ui][data-rooms-type="app"] .layout-main h3 {
-    font-size: var(--rooms-type-card);
-    line-height: 1.3;
+    line-height: 1.45;
   }
   .rooms-theme[data-rooms-ui][data-rooms-type="app"] .layout-main :is(.staff-room-floor,.pricing-group) :is(h3,h4) {
     font: 600 var(--rooms-type-control)/1.4 var(--rooms-font-body);
     letter-spacing: normal;
   }
-  .rooms-theme[data-rooms-ui][data-rooms-type="app"] .layout-main :is(.area-intro,.public-services-hero,.public-contact-intro,.public-detail-title) h1 {
-    font-size: var(--rooms-type-display);
-    line-height: 1.13;
-    letter-spacing: -.035em;
-  }
-  .rooms-theme[data-rooms-ui][data-rooms-type="app"] .layout-main :is(.area-list-bar,.public-services-catalog-head,.public-results-heading) h2 {
+  .rooms-theme[data-rooms-ui][data-rooms-type="app"] .layout-main .catalog-result-title h1 {
     font-size: var(--rooms-type-section);
-    line-height: 1.23;
+    line-height: 1.5;
   }
   .rooms-theme[data-rooms-ui][data-rooms-type="app"] .layout-main .public-contact-address h2 {
     font: 600 var(--rooms-type-label)/1.5 var(--rooms-font-body);
-    letter-spacing: .05em;
+    letter-spacing: normal;
   }
   .rooms-theme[data-rooms-ui][data-rooms-type="app"] :is(.rooms-section-description,.rooms-empty,.rooms-dialog-description) {
     font: 400 var(--rooms-type-body)/1.56 var(--rooms-font-body);
@@ -73,12 +67,16 @@
   .rooms-theme[data-rooms-ui][data-rooms-type="app"] :is(.rooms-field-label,.rooms-checkbox label,.rooms-eyebrow) {
     font: 600 var(--rooms-type-label)/1.4 var(--rooms-font-body);
   }
-  .rooms-theme[data-rooms-ui][data-rooms-type="app"] :is(.rooms-button,.rooms-filter-chip,.rooms-field-input,.staff-picker select):not(:where(.chat-widget *,.staff-chat-page *,.viewing-calendar-grid *,.room-preview-gallery figcaption *)) {
+  .rooms-theme[data-rooms-ui][data-rooms-type="app"] :is(.rooms-button,.rooms-filter-chip):not(:where(.chat-widget *,.staff-chat-page *,.viewing-calendar-grid *,.room-preview-gallery figcaption *)) {
     min-height: var(--rooms-control-height);
-    font: 500 var(--rooms-type-control)/1.5 var(--rooms-font-body);
+    font: 600 var(--rooms-type-control)/1.45 var(--rooms-font-body);
+  }
+  .rooms-theme[data-rooms-ui][data-rooms-type="app"] :is(.rooms-field-input,.staff-picker select):not(:where(.chat-widget *,.staff-chat-page *)) {
+    min-height: var(--rooms-control-height);
+    font: 400 var(--rooms-type-input)/1.45 var(--rooms-font-body);
   }
   .rooms-theme[data-rooms-ui][data-rooms-type="app"] .rooms-field-input:not(:where(.chat-widget *,.staff-chat-page *)) {
-    padding-block: 13px;
+    padding-block: 10px;
   }
   .rooms-theme[data-rooms-ui][data-rooms-type="app"] :is(.rooms-field-error,.rooms-field-toggle,.rooms-form-error,.rooms-status,.rooms-illustration-label) {
     font: 600 var(--rooms-type-caption)/1.4 var(--rooms-font-body);
@@ -95,18 +93,15 @@
     font: 500 var(--rooms-type-nav)/1.4 var(--rooms-font-nav);
   }
   .rooms-theme[data-rooms-ui][data-rooms-type="app"] :is(.invoices-total,.rooms-cost-total dd,.public-summary-price) {
-    font: 500 var(--rooms-type-card)/1.3 var(--rooms-font-display);
+    font: 700 var(--rooms-type-price)/1.45 var(--rooms-font-body);
     font-variant-numeric: tabular-nums;
   }
   .rooms-theme[data-rooms-ui][data-rooms-type="app"] :is(.tenant-record-total dd,.tenant-contract-summary .tenant-record-facts > div:nth-child(2) dd) {
-    font: 500 var(--rooms-type-card)/1.3 var(--rooms-font-display);
+    font: 700 var(--rooms-type-price)/1.45 var(--rooms-font-body);
     font-variant-numeric: tabular-nums;
   }
 }
-@media screen and (max-width: 1120px) {
-  .rooms-theme[data-rooms-ui][data-rooms-type="app"] .rooms-header-panel :is(.rooms-nav > a,.rooms-nav-group-toggle,.rooms-language-toggle) { font-size: 16px; }
-}
 @media screen and (max-width: 700px) {
-  .rooms-theme[data-rooms-ui] { --rooms-type-control: 16px; --rooms-control-height: 48px; }
+  .rooms-theme { --rooms-type-input: max(16px, 1rem); }
   .rooms-theme[data-rooms-ui][data-rooms-type="app"] .rooms-field-input:not(:where(.chat-widget *,.staff-chat-page *)) { padding-block: 11px; }
 }

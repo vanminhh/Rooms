@@ -25,7 +25,7 @@
 
     & .viewings-hint { margin: -8px 0 18px; color: var(--tenant-muted); }
     & .viewings-day-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-    & .viewings-day-heading h3 { margin: 0; font: 500 20px/1.4 var(--rooms-font-display); }
+    & .viewings-day-heading h3 { margin: 0; font: 600 var(--rooms-type-card)/1.4 var(--rooms-font-display); }
     & .viewings-day-heading::after { order: 1; flex: 1; content: ''; border-top: 1px solid var(--tenant-line); }
     & .viewings-day-heading small { order: 2; color: var(--tenant-muted); }
     & .viewings-cards { gap: 16px; }
@@ -84,7 +84,7 @@
 
     & :is(.vehicle-card > header,.announcement-card-head,.announcement-card-meta) { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
     & .vehicle-card { display: grid; gap: 16px; padding: 20px; }
-    & .vehicle-card h3, & .announcement-card-head h3 { margin: 0; color: var(--tenant-green); font: 500 20px/1.4 var(--rooms-font-display); }
+    & .vehicle-card h3, & .announcement-card-head h3 { margin: 0; color: var(--tenant-green); font: 600 var(--rooms-type-card)/1.4 var(--rooms-font-display); }
     & .vehicle-facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 0; padding-top: 12px; border-top: 1px solid var(--tenant-line); }
     & .vehicle-facts dt { color: var(--tenant-muted); font: 600 var(--rooms-type-label)/1.5 var(--rooms-font-body); }
     & .vehicle-facts dd { margin: 3px 0 0; }

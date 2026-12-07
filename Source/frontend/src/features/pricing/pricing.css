@@ -4,7 +4,7 @@
 .rooms-theme .pricing-section { display: grid; gap: 16px; margin-top: 40px; min-width: 0; }
 .rooms-theme .pricing-section-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
 .rooms-theme .pricing-state { display: grid; gap: 12px; justify-items: start; }
-.rooms-theme .pricing-group h3 { margin-bottom: 12px; font-family: 'Manrope', sans-serif; font-size: var(--rooms-copy-detail, 13px); font-weight: 600; }
+.rooms-theme .pricing-group h3 { margin-bottom: 12px; font-family: var(--rooms-font-body); font-size: var(--rooms-copy-detail, 13px); font-weight: 600; }
 .rooms-theme .pricing-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .rooms-theme .pricing-plan { display: grid; gap: 6px; padding: 16px 20px; border: 1px solid var(--rooms-line); background: var(--rooms-paper); }
 .rooms-theme .pricing-plan-title { margin: 0; font-weight: 600; color: var(--rooms-text); }

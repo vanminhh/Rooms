@@ -14,26 +14,23 @@
 .public-process-heading .rooms-eyebrow {
   margin: 0;
   color: var(--rooms-text);
-  font-size: clamp(12px, .86vw, 22px);
+  font-size: var(--rooms-type-eyebrow);
   line-height: 1.4;
-  letter-spacing: .085em;
-  text-transform: uppercase;
 }
 .public-process h2, .public-step-grid h3 {
   color: var(--rooms-text);
-  font-family: Taviraj, Georgia, serif;
+  font-family: var(--rooms-font-display);
   font-weight: 600;
-  letter-spacing: -.025em;
 }
 .layout-public-home .public-process h2 {
   margin: .15em 0 .08em;
-  font-size: clamp(30px, 2.55vw, 65px);
+  font-size: var(--rooms-type-section);
   line-height: 1.22;
 }
 .public-process-heading > p:last-child, .public-step-grid p {
   margin: 0;
   color: var(--rooms-muted);
-  font-size: clamp(16px, 1.1vw, 28px);
+  font-size: var(--rooms-type-body);
   line-height: 1.6;
 }
 .public-step-grid {
@@ -64,7 +61,7 @@
   border-radius: 24%;
   background: var(--rooms-text);
   color: var(--rooms-paper);
-  font: 600 clamp(22px, 1.6vw, 41px)/1 Taviraj, Georgia, serif;
+  font: 600 var(--rooms-type-card)/1 var(--rooms-font-display);
 }
 .public-step-grid li:last-child .public-step-symbols span {
   background: var(--rooms-ink);
@@ -81,7 +78,7 @@
 }
 .layout-public-home .public-step-grid h3 {
   margin: clamp(18px, 1.45vw, 37px) 0 .25em;
-  font-size: clamp(22px, 1.6vw, 41px);
+  font-size: var(--rooms-type-card);
   line-height: 1.3;
 }
 

@@ -3,7 +3,7 @@
   --discovery-gutter: var(--page-gutter, 24px);
   --discovery-gap: clamp(4px, .65vw, 10px);
   --discovery-control: 40px;
-  --discovery-copy: clamp(13px, .95vw, 15px);
+  --discovery-copy: var(--rooms-type-nav);
   --discovery-categories: clamp(208px, 20vw, 248px);
   --discovery-panel-gap: 12px;
   --discovery-border: color-mix(in srgb, var(--rooms-ink) 38%, var(--rooms-paper));
@@ -22,7 +22,7 @@
   border-block-end: 1px solid var(--discovery-border);
   background: var(--rooms-paper);
   color: var(--rooms-text);
-  font: 600 var(--discovery-copy)/1.35 var(--rooms-font-nav);
+  font: 600 var(--discovery-copy)/1.4286 var(--rooms-font-nav);
 }
 
 .public-discovery-menu { grid-area: menu; }
@@ -98,7 +98,7 @@
   border: 0;
   background: transparent;
   color: var(--rooms-text);
-  font: 500 var(--discovery-copy)/1.35 var(--rooms-font-nav);
+  font: inherit;
   text-overflow: ellipsis;
 }
 .public-discovery-search-field input:focus-visible { outline: none; }
@@ -192,7 +192,6 @@
   color: var(--discovery-accent);
   font-size: .82em;
   font-weight: 600;
-  text-transform: uppercase;
 }
 .public-discovery-header :is(.public-discovery-option, .public-discovery-result) {
   display: flex;
@@ -260,6 +259,7 @@ html:has(.public-discovery-header) { scroll-padding-block-start: 96px; }
 @media (max-width: 840px) {
   .public-discovery-header {
     --discovery-gap: 6px;
+    --discovery-copy: max(16px, 1rem);
     grid-template-areas: "menu brand actions" "search search search";
     grid-template-columns: auto minmax(0, 1fr) auto;
     padding-block: 7px;
@@ -282,7 +282,6 @@ html:has(.public-discovery-header) { scroll-padding-block-start: 96px; }
     width: auto;
   }
   .public-discovery-header .public-discovery-option { min-height: 44px; }
-  .public-discovery-search-field input { font-size: 16px; }
   html:has(.public-discovery-header) { scroll-padding-block-start: 132px; }
 }
 @media (max-width: 430px) {
@@ -290,7 +289,7 @@ html:has(.public-discovery-header) { scroll-padding-block-start: 96px; }
   .public-discovery-actions { gap: 0; }
 }
 @media (max-width: 359px) {
-  .public-discovery-header .rooms-brand-wordmark { display: none; }
+  .public-discovery-header { grid-template-areas: "brand brand actions" "menu search search"; }
 }
 
 @media (pointer: coarse) {

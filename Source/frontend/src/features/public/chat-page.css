@@ -17,9 +17,9 @@
 }
 .support-intro { grid-column: 1 / -1; margin-bottom: clamp(18px, 3vw, 34px); }
 .support-intro > span, .support-hotline > span {
-  display: block; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  display: block; font-size: .72rem; font-weight: 700;
 }
-.support-intro h1 { margin: .42rem 0; font-size: clamp(1.65rem, 2.7vw, 2.55rem); line-height: 1.12; }
+.support-intro h1 { margin: .42rem 0; font-size: var(--rooms-type-page); line-height: 1.12; }
 .support-intro p { margin: 0; color: var(--rooms-muted); line-height: 1.55; }
 .support-sidebar, .support-chat .chat-widget-panel {
   border: 1px solid var(--rooms-line); background: #fffaf1; box-sizing: border-box;
@@ -53,7 +53,7 @@
   border-radius: 0 16px 16px 0; box-shadow: 0 4px 12px rgb(21 61 54 / 5%); padding: 0; overflow: hidden;
 }
 .support-chat .chat-widget-head { padding: 14px 20px 6px; justify-content: flex-start; gap: 10px; }
-.support-chat .chat-widget-head h2 { flex: 1; width: auto; height: auto; background: none; font: inherit; font-size: 1.05rem; font-weight: 700; }
+.support-chat .chat-widget-head h2 { flex: 1; width: auto; height: auto; background: none; font: inherit; font-size: 1.05rem; font-weight: 600; }
 .support-links { display: flex; gap: 16px; flex-wrap: wrap; padding: 5px 20px 12px; border-bottom: 1px solid var(--rooms-line); }
 .support-links a { color: var(--rooms-ink); text-decoration: underline; text-underline-offset: 3px; font-size: .8rem; }
 .support-chat .chat-widget-body { flex: 1; padding: 18px 20px; overscroll-behavior: contain; }

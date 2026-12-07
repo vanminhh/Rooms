@@ -29,7 +29,7 @@
 .rooms-theme .accounts-issued { display: grid; gap: 12px; justify-items: start; padding: 20px; border-left: 4px solid var(--rooms-ink); background: var(--rooms-paper); color: var(--rooms-text); }
 .rooms-theme .accounts-issued:focus-visible { outline: var(--rooms-focus-ring); outline-offset: 4px; }
 .rooms-theme .accounts-issued p { margin: 0; overflow-wrap: anywhere; }
-.rooms-theme .accounts-password { font-size: 22px; font-weight: 600; letter-spacing: 0.04em; white-space: pre-wrap; user-select: all; }
+.rooms-theme .accounts-password { font-size: var(--rooms-type-card); font-weight: 600; white-space: pre-wrap; user-select: all; }
 .rooms-theme .accounts-form { display: grid; gap: 16px; }
 .rooms-theme .accounts-reset-form { --rooms-error-text: var(--rooms-error); }
 .rooms-theme .accounts-hint { margin: 0; font-size: var(--rooms-copy-body, 14px); color: var(--rooms-text); }

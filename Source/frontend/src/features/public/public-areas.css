@@ -1,6 +1,6 @@
 .area-directory-page { margin: 0 auto; padding: 0 0 32px; font-family: var(--rooms-font-body); }
 .area-intro { margin-bottom: 22px; }
-.rooms-theme .area-intro h1 { font: 500 var(--rooms-type-display)/1.12 var(--rooms-font-display, 'Taviraj', Georgia, serif); letter-spacing: -.035em; }
+.rooms-theme .area-intro h1 { font: 700 var(--rooms-type-page)/1.12 var(--rooms-font-display); }
 .area-intro > p, .area-card-copy > p { color: var(--rooms-muted); }
 .area-intro > p { margin-top: 8px; }
 .area-map-picker { width: min(100%, 300px); margin-bottom: 12px; }

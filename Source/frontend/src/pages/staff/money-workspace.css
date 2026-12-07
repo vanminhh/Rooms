@@ -2,8 +2,6 @@
 @media screen {
   .rooms-theme[data-rooms-ui] .layout-main[data-money] {
     container: money-workspace / inline-size;
-    /* Times New Roman keeps Vietnamese tone marks together while Taviraj loads. */
-    &:lang(vi) { --rooms-font-display: 'Taviraj', 'Times New Roman', serif; }
     & .workspace-scope { min-height: var(--rooms-control-height); }
     & .rooms-section-description { max-width: 72ch; }
 

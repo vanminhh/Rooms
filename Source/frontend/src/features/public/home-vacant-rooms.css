@@ -17,21 +17,19 @@
 .home-vacancies-heading .rooms-eyebrow {
   margin-bottom: .45em;
   color: var(--rooms-text);
-  font-size: clamp(12px, .86vw, 22px);
+  font-size: var(--rooms-type-eyebrow);
   line-height: 1.4;
-  letter-spacing: .08em;
 }
 .layout-public-home .home-vacancies-heading h2 {
   max-width: none;
   color: var(--rooms-text);
-  font: 600 clamp(30px, 2.55vw, 66px)/1.2 Taviraj, Georgia, serif;
-  letter-spacing: -.025em;
+  font: 600 var(--rooms-type-section)/1.2 var(--rooms-font-display);
 }
 .home-vacancies-heading .rooms-section-description {
   max-width: none;
   margin: .35em 0 0 !important;
   color: var(--rooms-muted);
-  font-size: clamp(15px, 1.08vw, 28px);
+  font-size: var(--rooms-type-body);
   line-height: 1.5;
 }
 .home-vacancies-filters { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -42,7 +40,7 @@
   border: 1px solid var(--home-soft-line);
   background: white;
   color: var(--rooms-text);
-  font-size: clamp(13px, .85vw, 21px);
+  font-size: var(--rooms-type-control);
 }
 .home-vacancies-filters .rooms-filter-chip[aria-pressed="true"] {
   border-color: var(--rooms-text);
@@ -80,7 +78,7 @@
   height: 100%;
   color: var(--rooms-text);
   background: color-mix(in srgb, var(--rooms-ink) 22%, var(--rooms-paper));
-  font-size: clamp(13px, .9vw, 22px);
+  font-size: var(--rooms-type-caption);
 }
 .home-vacancy-no-photo svg { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .home-vacancy-status, .home-vacancy-price {
@@ -96,9 +94,8 @@
   border-radius: var(--rooms-radius-chip);
   background: var(--rooms-paper);
   color: var(--rooms-text);
-  font-size: clamp(12px, .82vw, 21px);
+  font-size: var(--rooms-type-caption);
   font-weight: 700;
-  text-transform: uppercase;
   overflow-wrap: anywhere;
 }
 .home-vacancy-status::before {
@@ -114,19 +111,17 @@
   background: var(--rooms-text);
   color: var(--rooms-paper);
 }
-.home-vacancy-price strong { font: 600 clamp(18px, 1.4vw, 36px)/1.4 Taviraj, Georgia, serif; font-variant-numeric: tabular-nums; }
-.home-vacancy-price small { font-size: clamp(12px, .85vw, 21px); }
+.home-vacancy-price strong { font: 700 var(--rooms-type-price)/1.4 var(--rooms-font-display); font-variant-numeric: tabular-nums; }
+.home-vacancy-price small { font-size: var(--rooms-type-caption); }
 .home-vacancy-copy { display: flex; flex: 1; flex-direction: column; padding: clamp(16px, 1.875vw, 48px); }
 .home-vacancy-building {
-  font-size: clamp(12px, .83vw, 21px);
+  font-size: var(--rooms-type-caption);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .05em;
 }
 .layout-public-home .home-vacancy-copy h3 {
   margin-block: .3em .55em;
   color: var(--rooms-text);
-  font: 700 clamp(18px, 1.34vw, 35px)/1.3 Manrope, sans-serif;
+  font: 600 var(--rooms-type-card)/1.45 var(--rooms-font-body);
 }
 .home-vacancy-facts {
   display: flex;
@@ -137,8 +132,8 @@
 }
 .home-vacancy-facts > div { flex: 1; min-width: 0; padding: 0 .35em; }
 .home-vacancy-facts > div + div { border-inline-start: 1px solid var(--home-soft-line); }
-.home-vacancy-facts dt { color: var(--rooms-muted); font-size: clamp(12px, .84vw, 21px); }
-.home-vacancy-facts dd { margin: .1em 0 0; font-size: clamp(14px, .96vw, 24px); font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
+.home-vacancy-facts dt { color: var(--rooms-muted); font-size: var(--rooms-type-caption); }
+.home-vacancy-facts dd { margin: .1em 0 0; font-size: var(--rooms-type-body); font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
 .home-vacancy-tags {
   display: flex;
   align-content: start;
@@ -152,7 +147,7 @@
   border-radius: 3px;
   padding: .24em .65em;
   background: color-mix(in srgb, var(--rooms-ink) 12%, var(--rooms-paper));
-  font-size: clamp(12px, .84vw, 21px);
+  font-size: var(--rooms-type-caption);
 }
 .home-vacancy-actions {
   display: flex;
@@ -172,7 +167,7 @@
   background: var(--rooms-text);
   color: var(--rooms-paper);
   font-weight: 600;
-  font-size: clamp(14px, .9vw, 23px);
+  font-size: var(--rooms-type-control);
   text-align: center;
 }
 .home-vacancy-actions > .home-vacancy-cta::after { content: ''; position: absolute; inset: 0; border-radius: var(--rooms-radius-card); }

@@ -6,8 +6,6 @@
     --workspace-card: #fcf9ef;
     --workspace-line: #dfdecf;
     container: admin-workspace / inline-size;
-
-    &:lang(vi) { --rooms-font-display: 'Taviraj', 'Times New Roman', serif; }
     & .workspace-intro p { margin: 3px 0 0; color: var(--workspace-muted); font-size: var(--rooms-type-detail); }
     & .workspace-scope { min-height: var(--rooms-control-height); }
     & .workspace-tabs a { border-color: var(--workspace-line); border-radius: 7px; }
@@ -31,7 +29,7 @@
     & .accounts-actions { gap: 8px; }
     & .accounts-table { table-layout: auto; }
     & .accounts-table :is(th,td) { padding: 14px clamp(8px,1vw,16px); white-space: normal; border-color: var(--workspace-line); }
-    & .accounts-table th { background: #f2ecde; font: 650 var(--rooms-type-label)/1.45 var(--rooms-font-body); text-transform: uppercase; letter-spacing: .025em; }
+    & .accounts-table th { background: #f2ecde; font: 650 var(--rooms-type-label)/1.45 var(--rooms-font-body); }
     & .accounts-table tr:last-child td { border-bottom: 0; }
     & .accounts-table .rooms-checkbox label { min-height: 32px; min-width: 28px; }
     & .accounts-table td:first-child, & .accounts-table th:first-child { width: 40px; }
@@ -60,7 +58,7 @@
 
     & .admin-settings { display: grid; gap: 22px; }
     & .settings-panel > header { padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--workspace-line); }
-    & .settings-panel h2 { margin: 0; color: var(--workspace-green); font: 500 var(--rooms-type-lead)/1.4 var(--rooms-font-display); }
+    & .settings-panel h2 { margin: 0; color: var(--workspace-green); font: 600 var(--rooms-type-lead)/1.4 var(--rooms-font-display); }
     & .settings-panel p { margin: 5px 0 0; color: var(--workspace-muted); }
     & .settings-panel > header p { font-size: var(--rooms-type-detail); }
     & .settings-webhook header { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; padding: 0; border: 0; }

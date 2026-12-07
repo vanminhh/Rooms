@@ -34,9 +34,8 @@
 .public-home-reasons-mark svg { width: 18px; height: 18px; }
 .layout-public-home .public-home-reasons h2,
 .layout-public-home .public-home-reasons h3 {
-  font-family: 'Taviraj', Georgia, serif;
+  font-family: var(--rooms-font-display);
   font-weight: 600;
-  letter-spacing: -.025em;
   color: var(--rooms-text);
 }
 .layout-public-home .public-home-reasons h2 {

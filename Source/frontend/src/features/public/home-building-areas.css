@@ -19,22 +19,20 @@
 }
 .home-building-intro .rooms-eyebrow {
   margin-bottom: .45em;
-  font-size: clamp(12px, .88vw, 22px);
-  letter-spacing: .075em;
+  font-size: var(--rooms-type-eyebrow);
 }
 .home-building-intro h2,
 .home-building-card h3 {
   max-width: none;
   color: var(--rooms-text);
-  font-family: Taviraj, Georgia, serif;
+  font-family: var(--rooms-font-display);
   font-weight: 600;
-  letter-spacing: -.025em;
 }
-.home-building-intro h2 { font-size: clamp(30px, 2.65vw, 68px); line-height: 1.2; }
+.home-building-intro h2 { font-size: var(--rooms-type-section); line-height: 1.2; }
 .home-building-intro .rooms-section-description {
   max-width: none;
   margin-top: .3em !important;
-  font-size: clamp(15px, 1.12vw, 29px);
+  font-size: var(--rooms-type-body);
   line-height: 1.55;
 }
 .home-building-map {
@@ -42,7 +40,7 @@
   align-items: center;
   gap: .45em;
   min-height: 44px;
-  font-size: clamp(15px, 1.12vw, 29px);
+  font-size: var(--rooms-type-control);
   line-height: 1.4;
   white-space: nowrap;
 }
@@ -73,14 +71,14 @@
   border-radius: 3px;
   background: var(--rooms-paper);
   color: var(--rooms-text);
-  font-size: clamp(12px, .86vw, 22px);
+  font-size: var(--rooms-type-caption);
   font-weight: 700;
 }
 .home-building-image .rooms-illustration-label {
   inset: auto 3.2% 5% auto;
   min-height: 0;
   padding: .16em .6em;
-  font-size: clamp(10px, .66vw, 16px);
+  font-size: var(--rooms-type-caption);
 }
 .home-building-details {
   display: flex;
@@ -91,10 +89,10 @@
 }
 .home-building-card h3 {
   margin: 0 0 .3em;
-  font-size: clamp(21px, 1.62vw, 42px);
+  font-size: var(--rooms-type-card);
   line-height: 1.3;
 }
-.home-building-details p { color: var(--rooms-muted); font-size: clamp(15px, .99vw, 25px); line-height: 1.55; }
+.home-building-details p { color: var(--rooms-muted); font-size: var(--rooms-type-body); line-height: 1.55; }
 .home-building-address, .home-building-description {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -111,7 +109,7 @@
   padding-top: .8em;
   border-top: 1px solid var(--home-soft-line);
   color: var(--rooms-text);
-  font-size: clamp(12px, .87vw, 22px);
+  font-size: var(--rooms-type-caption);
   font-weight: 600;
 }
 .home-building-details > p:last-of-type { margin-bottom: clamp(16px, 1.4vw, 36px); }

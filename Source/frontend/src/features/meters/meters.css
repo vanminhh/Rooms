@@ -6,7 +6,7 @@
     & .meters-card.meters-card--late { border-inline-start: 4px solid var(--rooms-error); }
     & .meters-card-head { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
     & .meters-card-head > div { flex: 1 1 180px; min-width: 0; }
-    & .meters-card-head h3 { margin: 0; color: var(--workspace-green); font: 500 max(18px,var(--rooms-type-lead))/1.4 var(--rooms-font-display); }
+    & .meters-card-head h3 { margin: 0; color: var(--workspace-green); font: 600 max(18px,var(--rooms-type-lead))/1.4 var(--rooms-font-display); }
     & .meters-card-head p { margin: 4px 0 0; color: var(--workspace-muted); font-size: var(--rooms-type-detail); }
     & .meters-card-head .rooms-status { border-radius: 999px; }
     & .meters-field { min-width: 0; }

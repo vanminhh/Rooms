@@ -92,7 +92,7 @@
 
 .rooms-theme .auth-login-promise {
   max-width: 480px;
-  font: 500 clamp(34px, 4vw, 54px)/1.12 'Taviraj', Georgia, serif;
+  font: 700 var(--rooms-type-page)/1.12 var(--rooms-font-display);
 }
 
 .rooms-theme .auth-login-promise em {
@@ -122,7 +122,7 @@
 }
 
 .rooms-theme .auth-login-heading h1 {
-  font-size: clamp(38px, 4vw, 54px);
+  font-size: var(--rooms-type-page);
 }
 
 .rooms-theme .auth-login-heading p {
@@ -270,7 +270,7 @@
   }
 
   .rooms-theme .auth-login-heading h1 {
-    font-size: 36px;
+    font-size: var(--rooms-type-page);
   }
 
   .rooms-theme .auth-login-options {

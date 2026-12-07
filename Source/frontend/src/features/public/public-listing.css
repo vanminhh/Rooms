@@ -17,9 +17,6 @@
   gap: clamp(28px, 3vw, 52px);
   min-width: 0;
   color: var(--rooms-text);
-
-  /* Keep Vietnamese tone marks together on Windows while the display font loads. */
-  &:lang(vi) { --rooms-font-display: 'Taviraj', 'Times New Roman', serif; }
   & .public-listing-intro { display: grid; gap: clamp(16px, 1.8vw, 32px); }
   & :is(.catalog-titlebar, .catalog-result-title, .public-results-heading) {
     display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px;
@@ -87,7 +84,7 @@
 
   & .public-results { display: grid; gap: clamp(16px, 1.8vw, 30px); margin: 0; }
   & #public-results-title {
-    font-size: calc(var(--rooms-type-card) * 1.15); line-height: 1.25;
+    font-size: var(--rooms-type-section); line-height: 1.25;
   }
   & .public-results-heading p { color: var(--catalog-muted); font-size: var(--rooms-type-caption); }
   & .public-room-listing { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(16px, 1.85vw, 36px); }
@@ -113,11 +110,11 @@
   & .catalog-card-body { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: clamp(14px, 1.3vw, 24px); }
   & .catalog-card-body h3 { color: var(--catalog-green); line-height: 1.3; }
   & .catalog-card-body .catalog-price {
-    margin: .55em 0 0; padding: 0; background: transparent; line-height: 1.35; font-size: var(--rooms-type-lead);
+    margin: .55em 0 0; padding: 0; background: transparent; line-height: 1.45; font-size: var(--rooms-type-price);
   }
   & .catalog-price strong { color: var(--rooms-price-text); font-weight: 700; font-variant-numeric: tabular-nums; }
   & .catalog-price small { white-space: nowrap; font-size: var(--rooms-type-caption); font-weight: 400; color: var(--catalog-muted); }
-  & .catalog-card-body .catalog-address { margin-top: 4px; color: var(--catalog-muted); font-size: var(--rooms-type-caption); }
+  & .catalog-card-body .catalog-address { margin-top: 4px; color: var(--catalog-muted); font-size: var(--rooms-type-detail); font-weight: 400; }
   & .catalog-facts {
     display: flex; align-items: stretch; margin: clamp(12px, 1vw, 20px) 0; padding: clamp(10px, .9vw, 18px) 0 0;
     border-top: 1px solid var(--catalog-line); list-style: none; color: var(--catalog-muted);

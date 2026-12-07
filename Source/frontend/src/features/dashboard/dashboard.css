@@ -26,8 +26,6 @@
   margin-bottom: 6px;
   color: var(--dashboard-muted);
   font: 600 var(--rooms-type-eyebrow)/1.4 var(--rooms-font-body);
-  letter-spacing: .08em;
-  text-transform: uppercase;
 }
 .dashboard-body {
   --dashboard-gap: clamp(12px, 1.8vw, 28px);
@@ -72,7 +70,7 @@
 .dashboard-section-head { align-items: baseline; }
 .dashboard-section { display: grid; gap: clamp(12px, 1.35vw, 20px); }
 .rooms-theme .layout-main[data-home] .dashboard-section h2 {
-  font-size: clamp(var(--rooms-type-card), 2.05vw, var(--rooms-type-section));
+  font-size: var(--rooms-type-section);
 }
 .dashboard-card p, .dashboard-section-head p, .dashboard-shortcut, .dashboard-card ul, .dashboard-balances {
   color: var(--dashboard-muted);
@@ -120,7 +118,7 @@
   line-height: 1.35;
 }
 .dashboard-shortcut-icon { position: relative; align-self: start; display: flex; margin-bottom: 6px; }
-.dashboard-shortcut strong { font: 500 var(--rooms-type-section)/1 var(--rooms-font-display); }
+.dashboard-shortcut strong { font: 700 var(--rooms-type-card)/1.45 var(--rooms-font-body); }
 .dashboard-shortcut[data-attention] .dashboard-shortcut-icon { color: var(--rooms-price-text); }
 .dashboard-shortcut[data-attention] .dashboard-shortcut-icon::after {
   position: absolute;
@@ -167,7 +165,7 @@
   background: var(--rooms-paper);
   text-align: center;
 }
-.dashboard-occupancy-ring strong { font: 500 var(--rooms-type-card)/1.12 var(--rooms-font-display); }
+.dashboard-occupancy-ring strong { font: 700 var(--rooms-type-card)/1.45 var(--rooms-font-body); }
 .dashboard-occupancy-ring small { color: var(--dashboard-muted); font-size: var(--rooms-type-label); }
 .dashboard-occupancy-legend {
   flex: 1 1 6.7rem;

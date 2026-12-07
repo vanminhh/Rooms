@@ -6,19 +6,17 @@
 }
 .home-resident-stories > header { text-align: center; }
 .home-resident-stories .rooms-eyebrow {
-  font-size: clamp(12px, .86vw, 22px);
+  font-size: var(--rooms-type-eyebrow);
   line-height: 1.4;
-  letter-spacing: .1em;
 }
 .layout-public-home .home-resident-stories h2 {
   margin: .15em 0;
-  font: 600 clamp(30px, 2.55vw, 66px)/1.23 Taviraj, Georgia, serif;
-  letter-spacing: -.025em;
+  font: 600 var(--rooms-type-section)/1.23 var(--rooms-font-display);
   text-wrap: balance;
 }
 .home-resident-stories #home-stories-note {
   color: var(--rooms-muted);
-  font-size: clamp(13px, .84vw, 21px);
+  font-size: var(--rooms-type-caption);
   font-weight: 500;
 }
 .home-stories-grid {
@@ -37,12 +35,12 @@
 }
 .home-story-stars {
   color: color-mix(in srgb, var(--rooms-text) 76%, var(--rooms-ink));
-  font: 700 clamp(16px, 1.08vw, 28px)/1.4 Arial, sans-serif;
+  font: 700 var(--rooms-type-body)/1.4 Arial, sans-serif;
 }
 .home-story blockquote {
   flex: 1;
   padding-block: .7em 1.2em;
-  font-size: clamp(16px, 1.08vw, 28px);
+  font-size: var(--rooms-type-body);
   line-height: 1.62;
   font-style: italic;
 }
@@ -52,7 +50,7 @@
   gap: clamp(10px, .64vw, 17px);
   padding-top: clamp(12px, .7vw, 18px);
   border-top: 1px solid var(--home-soft-line);
-  font-size: clamp(14px, .95vw, 24px);
+  font-size: var(--rooms-type-caption);
   line-height: 1.45;
 }
 .home-story-initials {
@@ -63,7 +61,7 @@
   aspect-ratio: 1;
   border-radius: 28%;
   background: color-mix(in srgb, var(--rooms-paper) 65%, var(--rooms-ink));
-  font: 600 clamp(17px, 1.14vw, 29px)/1 Taviraj, Georgia, serif;
+  font: 600 var(--rooms-type-body)/1 var(--rooms-font-display);
 }
 .home-story-attribution { display: block; color: var(--rooms-muted); }
 @media (max-width: 800px) {

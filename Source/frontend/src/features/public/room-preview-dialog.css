@@ -38,7 +38,7 @@
 .room-preview-thumbnails [aria-pressed="true"] { border-color: var(--rooms-text); }
 .room-preview-thumbnails img { width: 100%; height: 100%; object-fit: cover; border-radius: 3px; }
 .room-preview-info > p { margin: 12px 0; line-height: 1.6; overflow-wrap: anywhere; }
-.room-preview-price strong { font-size: 26px; }
+.room-preview-price strong { font-size: var(--rooms-type-price); }
 .room-preview-info dl { margin: 18px 0; }
 .room-preview-info dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--rooms-line); }
 .room-preview-info dd { margin: 0; text-align: right; font-weight: 600; }

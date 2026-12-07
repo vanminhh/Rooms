@@ -14,7 +14,7 @@
     container: property / inline-size;
 
     & .workspace-intro .layout-building-select { width: min(100%, clamp(245px, 19vw, 300px)); }
-    & .workspace-intro h1 { font: 600 var(--rooms-type-section)/1.35 var(--property-heading); }
+    & .workspace-intro h1 { font: 700 var(--rooms-type-page)/1.35 var(--property-heading); }
     & .workspace-tabs { gap: 8px; padding-bottom: 16px; margin-bottom: 24px; border-bottom: 1px solid var(--property-line); }
     & .workspace-tabs a { border: 1px solid var(--property-line); border-radius: 3px; background: var(--property-panel); color: var(--property-green); transition: none; }
     & .workspace-tabs a[aria-current], & .rooms-button--primary { background: var(--property-green); border-color: var(--property-green); color: white; }
@@ -30,7 +30,7 @@
     & .property-section-head :is(.rooms-section-heading,.pricing-hint) { margin: 0; }
     & .property-section-head .pricing-hint { margin-top: 4px; }
     & :is(.property-section-head h2,.room-building-heading h2,.room-building-heading h3,.staff-room-head h3,.rooms-dialog-title) {
-      margin: 0; font: 500 var(--rooms-type-card)/1.4 var(--property-heading);
+      margin: 0; font: 600 var(--rooms-type-card)/1.4 var(--property-heading);
     }
     & :is(.buildings-item,.staff-room-inspector,.room-building-summary,.property-rate-board,.property-approval-card) {
       border: 1px solid var(--property-line); border-radius: 5px; box-shadow: none;
@@ -85,7 +85,7 @@
     & .rooms-edit-dialog::backdrop { background: rgb(15 39 33 / 45%); backdrop-filter: blur(3px); }
     & .rooms-edit-dialog[data-placement="side"] { inset: 0 0 0 auto; margin: 0; width: min(510px, 100%); max-width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; }
     & .rooms-edit-dialog-head { border-bottom: 1px solid var(--property-line); align-items: center; }
-    & .rooms-edit-dialog-head .rooms-eyebrow { margin: 0 0 4px; text-transform: uppercase; font: 650 var(--rooms-type-label)/1.4 var(--ui-family); letter-spacing: .045em; color: var(--rooms-muted); }
+    & .rooms-edit-dialog-head .rooms-eyebrow { margin: 0 0 4px; font: 650 var(--rooms-type-label)/1.4 var(--ui-family); color: var(--rooms-muted); }
     & .rooms-edit-dialog-head button { width: 44px; padding: 0; border-color: transparent; background: transparent; }
     & .rooms-edit-dialog-body { padding: 20px; }
     & .rooms-edit-dialog-body :is(.buildings-form,.staff-room-form) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px; }
@@ -106,7 +106,7 @@
       display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px;
     }
     & .property-rate-board > header { padding: 14px 20px; background: var(--property-card); }
-    & .property-rate-board > header strong, & .property-approval-card header small { font: 600 var(--rooms-type-label)/1.45 var(--ui-family); text-transform: uppercase; letter-spacing: .04em; }
+    & .property-rate-board > header strong, & .property-approval-card header small { font: 600 var(--rooms-type-label)/1.45 var(--ui-family); }
     & .property-rate-row { padding: 14px 20px; border-block-start: 1px solid var(--property-line); }
     & .property-rate-line { display: grid; align-items: center; grid-template-columns: 36px minmax(120px,1fr) auto auto 64px; gap: 8px 16px; }
     & .property-rate-icon { width: 36px; height: 36px; display: grid; place-items: center; background: var(--property-card); border: 1px solid var(--property-line); color: var(--property-green); }

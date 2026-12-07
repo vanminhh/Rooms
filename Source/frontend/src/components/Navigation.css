@@ -178,7 +178,7 @@
 
 .rooms-footer-shell {
   --footer-gutter: var(--page-gutter, clamp(16px, 3.5vw, 64px));
-  font: 400 16px/1.55 Inter, Arial, sans-serif;
+  font: 400 16px/1.55 var(--rooms-font-body);
 }
 .rooms-footer-faq {
   display: grid;
@@ -191,15 +191,14 @@
 .rooms-footer-faq .rooms-eyebrow { color: inherit; }
 .rooms-footer-faq-intro h2 {
   max-width: 15ch; margin: 8px 0 22px;
-  font: 500 clamp(32px, 4vw, 64px)/1.16 Taviraj, Georgia, serif;
-  letter-spacing: -.035em; text-wrap: balance;
+  font: 600 var(--rooms-type-section)/1.16 var(--rooms-font-display); text-wrap: balance;
 }
 .rooms-footer-questions { border-top: 1px solid var(--rooms-line); }
 .rooms-footer-questions details { border-bottom: 1px solid var(--rooms-line); }
 .rooms-footer-questions summary {
   display: flex; align-items: center; justify-content: space-between; gap: 20px;
   min-height: 54px; padding: 14px 0; cursor: pointer; list-style: none;
-  font-size: clamp(16px, 1.3vw, 21px); font-weight: 600;
+  font-size: var(--rooms-type-body); font-weight: 600;
 }
 .rooms-footer-questions summary::-webkit-details-marker { display: none; }
 .rooms-footer-questions summary span::before { content: '+'; font-size: 24px; font-weight: 400; }
@@ -217,7 +216,7 @@
   --rooms-focus-ring: var(--rooms-focus-width, 2px) solid var(--rooms-paper);
 }
 .rooms-footer section { min-width: 0; }
-.rooms-footer section h2 { margin: 0 0 10px; font: 600 18px/26px Inter, Arial, sans-serif; }
+.rooms-footer section h2 { margin: 0 0 10px; font: 600 18px/26px var(--rooms-font-body); }
 .rooms-footer :is(section h2, section p, a) { color: inherit; }
 .rooms-footer .rooms-footer-signature { display: flex; align-items: center; gap: 12px; }
 .rooms-footer-seal {
@@ -232,11 +231,11 @@
 .rooms-footer nav, .rooms-footer-contact { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
 .rooms-footer nav a, .rooms-footer-addresses a, .rooms-footer-bottom a, .rooms-footer-email, .rooms-footer-phone {
   display: inline-flex; align-items: center; min-height: 44px; padding-block: 6px;
-  font: 400 15px/1.5 Inter, Arial, sans-serif; overflow-wrap: anywhere;
+  font: 400 15px/1.5 var(--rooms-font-body); overflow-wrap: anywhere;
 }
 .rooms-footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .rooms-footer-addresses + nav a { text-decoration: underline; text-underline-offset: 4px; }
-.rooms-footer .rooms-footer-phone { font-size: clamp(21px, 1.8vw, 28px); font-weight: 600; }
+.rooms-footer .rooms-footer-phone { font-size: var(--rooms-type-card); font-weight: 600; }
 .rooms-footer-contact .auth-contact { margin-top: 10px; }
 .rooms-footer-contact button { color: inherit; background: transparent; border: 0; font: inherit; text-decoration: underline; cursor: pointer; }
 .rooms-footer .social-link { text-decoration: none; }
@@ -272,11 +271,11 @@
   gap: clamp(30px, 4.5vw, 92px) clamp(20px, 2.1vw, 54px);
   padding-block: clamp(40px, 3.4vw, 86px) max(28px, env(safe-area-inset-bottom));
   color: var(--footer-secondary);
-  font: 400 clamp(15px, 1.05vw, 24px)/1.65 Manrope, sans-serif;
+  font: 400 var(--rooms-type-body)/1.65 var(--rooms-font-body);
 }
 .rooms-footer-shell--home section h2 {
   margin-block: 0 clamp(12px, 1.2vw, 28px); color: var(--rooms-paper);
-  font: 600 clamp(21px, 1.6vw, 38px)/1.28 Taviraj, Georgia, serif;
+  font: 600 var(--rooms-type-section)/1.28 var(--rooms-font-display);
 }
 .rooms-footer-shell--home .rooms-footer-brand { font-size: clamp(28px, 2.05vw, 50px); }
 .rooms-footer-shell--home .rooms-footer-wordmark { color: var(--rooms-paper); }
@@ -284,19 +283,18 @@
 .rooms-footer-shell--home .rooms-footer-intro > p { margin-top: clamp(15px, 1.2vw, 30px); }
 .rooms-footer-shell--home :is(.rooms-footer-addresses a, nav a, .rooms-footer-email) {
   min-height: 44px; padding-block: .18em; color: var(--footer-secondary);
-  font: 400 clamp(15px, 1.05vw, 24px)/1.5 Manrope, sans-serif;
+  font: 400 var(--rooms-type-body)/1.5 var(--rooms-font-body);
 }
 .rooms-footer-shell--home .rooms-footer-label {
-  color: var(--rooms-ink); font: 700 clamp(12px, .8vw, 18px)/1.4 Manrope, sans-serif;
-  letter-spacing: .06em; text-transform: uppercase;
+  color: var(--rooms-ink); font: 700 var(--rooms-type-caption)/1.4 var(--rooms-font-body);
 }
 .rooms-footer-shell--home .rooms-footer-label:not(:first-of-type) { margin-top: 6px; }
 .rooms-footer-shell--home .rooms-footer-phone {
-  color: var(--rooms-paper); font: 600 clamp(22px, 1.65vw, 38px)/1.2 Taviraj, Georgia, serif;
+  color: var(--rooms-paper); font: 600 var(--rooms-type-card)/1.2 var(--rooms-font-display);
 }
 .rooms-footer-shell--home .rooms-footer-contact { justify-self: start; overflow-wrap: anywhere; }
 .rooms-footer-shell--home .rooms-footer-help {
-  color: var(--rooms-paper); font: 500 clamp(15px, 1.05vw, 24px)/1.5 Manrope, sans-serif;
+  color: var(--rooms-paper); font: 500 var(--rooms-type-body)/1.5 var(--rooms-font-body);
 }
 .rooms-footer-help > summary { cursor: pointer; min-height: 44px; padding-block: .5em; }
 .rooms-footer-help > summary:focus-visible { outline: var(--rooms-focus-ring); outline-offset: 3px; }
@@ -528,7 +526,7 @@
 .rooms-theme .public-header .rooms-header-panel .rooms-nav :is(a, button),
 .rooms-theme .public-header .rooms-header-action button,
 .rooms-theme .public-header .rooms-menu-toggle {
-  font: 600 16px/24px Inter, Arial, sans-serif;
+  font: 600 16px/24px var(--rooms-font-body);
   letter-spacing: normal;
 }
 .rooms-theme .public-header .rooms-nav .rooms-account-link.rooms-button--primary {
@@ -579,12 +577,12 @@
   border-radius: 4px;
   background: var(--rooms-text);
   color: var(--rooms-paper);
-  font: 600 clamp(14px, .98vw, 25px)/1.35 Inter, Arial, sans-serif;
+  font: 600 var(--rooms-type-control)/1.35 var(--rooms-font-body);
 }
 .rooms-header--wide .rooms-account-menu-toggle {
   gap: clamp(5px, .4vw, 10px);
   padding-inline: 0;
-  font: 600 clamp(14px, .92vw, 24px)/1.35 Inter, Arial, sans-serif;
+  font: 600 var(--rooms-type-control)/1.35 var(--rooms-font-body);
 }
 .rooms-header--wide .rooms-account-menu-icon {
   width: clamp(32px, 2.5vw, 64px);
@@ -610,7 +608,7 @@
     gap: clamp(18px, 3.75vw, 96px);
   }
   .rooms-theme .public-header.rooms-header--wide .rooms-nav :is(a, button) {
-    font: 500 clamp(14px, 1.15vw, 30px)/1.4 Inter, Arial, sans-serif;
+    font: 500 var(--rooms-type-control)/1.4 var(--rooms-font-body);
   }
   .rooms-header--wide .rooms-header-cta { min-height: clamp(44px, 2.5vw, 64px); }
   html:has(.rooms-header.rooms-header--wide) { scroll-padding-top: calc(clamp(76px, 6.25vw, 160px) + 8px); }

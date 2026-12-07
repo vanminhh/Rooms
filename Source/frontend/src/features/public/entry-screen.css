@@ -22,7 +22,7 @@
 .public-entry-mark img { filter: brightness(0) invert(1); }
 .public-entry-welcome strong { font: 500 1.65rem/1.2 'Taviraj', Georgia, serif; letter-spacing: .12em; }
 .public-entry-welcome small { font-size: .62rem; letter-spacing: .16em; }
-.public-entry-welcome p { margin: .65rem 0 0; font: italic clamp(1.5rem, 4vw, 3.5rem)/1.2 'Taviraj', Georgia, serif; }
+.public-entry-welcome p { margin: .65rem 0 0; font: italic var(--rooms-type-display)/1.2 var(--rooms-font-display); }
 .public-entry-welcome strong { color: #fff; }
 .public-entry-welcome em { color: #ffcc91; }
 .rooms-theme .public-entry-card .rooms-button--outline { color: var(--rooms-paper); background: rgb(255 255 255 / 8%); border-color: rgb(255 255 255 / 60%); }

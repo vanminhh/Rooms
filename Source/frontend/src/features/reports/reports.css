@@ -29,12 +29,12 @@
     & .report-tools input { width: 100%; }
     & .report-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; margin: 0; }
     & .report-metric { padding: clamp(14px,1.4vw,22px); overflow-wrap: anywhere; }
-    & .report-metric dt, & .report-building-table thead { color: var(--workspace-muted); font: 600 var(--rooms-type-label)/1.5 var(--rooms-font-body); text-transform: uppercase; letter-spacing: .035em; }
-    & .report-metric dd { margin: 8px 0 0; color: var(--workspace-green); font: 500 var(--rooms-type-card)/1.25 var(--rooms-font-display); }
+    & .report-metric dt, & .report-building-table thead { color: var(--workspace-muted); font: 600 var(--rooms-type-label)/1.5 var(--rooms-font-body); }
+    & .report-metric dd { margin: 8px 0 0; color: var(--workspace-green); font: 700 var(--rooms-type-price)/1.45 var(--rooms-font-body); }
     & .report-metric dd[data-alert] { color: var(--rooms-error); }
-    & .report-metric .report-metric-note { margin-top: 5px; color: var(--workspace-muted); font: 500 var(--rooms-type-caption)/1.55 var(--rooms-font-body); }
+    & .report-metric .report-metric-note { margin-top: 5px; color: var(--workspace-muted); font: 400 var(--rooms-type-caption)/1.5 var(--rooms-font-body); }
     & .report-overview { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; gap: 20px; }
-    & :is(.report-panel,.report-buildings) h3 { margin: 0; color: var(--workspace-green); font: 500 max(18px,var(--rooms-type-lead))/1.35 var(--rooms-font-display); }
+    & :is(.report-panel,.report-buildings) h3 { margin: 0; color: var(--workspace-green); font: 600 max(18px,var(--rooms-type-lead))/1.35 var(--rooms-font-display); }
     & .report-panel p { margin: 2px 0 0; color: var(--workspace-muted); font-size: var(--rooms-type-detail); }
     & .report-bars { position: relative; margin: 0; grid-template-columns: minmax(0,1fr) auto; gap: 12px; }
     & .report-bars figcaption p, & .report-performance > p { font-size: var(--rooms-type-caption); }

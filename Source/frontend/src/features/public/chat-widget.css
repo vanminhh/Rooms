@@ -127,7 +127,7 @@
   margin: 0;
   min-width: 0;
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
   color: inherit;
 }
@@ -217,12 +217,12 @@
 
 .rooms-theme .chat-widget:not(.support-chat) .chat-widget-panel {
   font-family: var(--rooms-font-body);
-  font-size: max(17px, 1.0625rem);
+  font-size: var(--rooms-type-body);
   line-height: 1.5;
 }
 .rooms-theme .chat-widget:not(.support-chat) :is(.chat-widget-chip, input.rooms-field-input) {
   font-family: inherit;
-  font-size: max(16px, 1rem);
+  font-size: var(--rooms-type-input);
   line-height: 1.45;
 }
 .chat-widget:not(.support-chat) .chat-widget-panel:not(.manager-chat-panel) .chat-widget-msg--assistant {

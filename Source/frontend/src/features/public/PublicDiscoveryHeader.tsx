@@ -182,7 +182,7 @@ export function PublicDiscoveryHeader({ account }: { account: ReactNode }) {
       <a className="public-discovery-control public-discovery-contact" href="/lien-he" aria-label={t('nav.contact')} onClick={closePanel}>
         <HeaderIcon name="contact" /><span>{t('nav.contact')}</span>
       </a>
-      <a className="public-discovery-control public-discovery-book rooms-button rooms-button--primary"
+      <a className="public-discovery-control public-discovery-book"
         href={PUBLIC_VIEWING_HREF} aria-label={t('home.header.book')}
         aria-current={pathname + hash === PUBLIC_VIEWING_HREF ? 'location' : undefined} onClick={closePanel}>
         <HeaderIcon name="calendar" /><span>{t('home.header.book')}</span>

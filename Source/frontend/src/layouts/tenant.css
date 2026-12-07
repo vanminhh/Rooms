@@ -98,7 +98,7 @@
   }
   .layout-tenant .tenant-metric { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; }
   .tenant-metric > span { font-weight: 600; }
-  .tenant-metric > strong { grid-column: 1; font: 700 1.75rem/1.15 var(--ui-family); font-variant-numeric: tabular-nums; }
+  .tenant-metric > strong { grid-column: 1; font: 700 var(--rooms-type-price)/1.15 var(--ui-family); font-variant-numeric: tabular-nums; }
   .tenant-metric::after {
     content: '';
     grid-area: 1 / 2;

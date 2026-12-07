@@ -31,7 +31,7 @@
 }
 
 .rooms-theme .auth-account-card-heading h3 {
-  font-size: clamp(24px, 2.4vw, 30px);
+  font-size: var(--rooms-type-card);
 }
 
 .rooms-theme .auth-account-card-heading p {
