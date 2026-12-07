@@ -76,7 +76,7 @@ export function getAccount(id: number) {
 }
 
 export function updateAccount(id: number, body: {
-  fullName?: string; phone?: string; email?: string | null; isActive?: boolean; gender?: Gender | null; dateOfBirth?: string | null
+  fullName?: string; phone?: string; email?: string | null; expectedEmail?: string | null; emailVerified?: boolean; isActive?: boolean; gender?: Gender | null; dateOfBirth?: string | null
 }) {
   return apiRequest<AccountDetail>(`/accounts/${id}`, { method: 'PATCH', body })
 }

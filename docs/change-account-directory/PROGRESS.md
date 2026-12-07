@@ -9,3 +9,10 @@ The account service, controller and DTO now support these changes. Manager reads
 **Review — DUYỆT.** The reviewer inspected the controller, DTO, service, two test files and the specification against ACC-01/04/17 and SCOPE-02. The original manager scope check omitted the active-building flag. The fix checks it under the same transaction locks as manager assignment and the active contract. The reviewer requested the two manager routes and both Boss request fields in the API table. The table and ACC-04 now include these changes. Review covered source and specification, without a live database walk.
 
 Checks: backend build passed, lint reported four existing warnings and zero errors. Final account-update suite passed 25/25. Five direct Nest request-validation checks passed. The full backend run during implementation reported 2,052 passing and 1,330 failing, including blocked localhost HTTP connections and a missing Windows Prisma query engine. The separate account HTTP run also hit localhost EACCES. Live DB verification remains outstanding.
+
+## 08/12/2026 · ACC-17, UI-13 · CP-2
+
+Administration forms use the room editor's right-side dialog for account details, building assignments, password resets, manager creation and all four editable settings cards. Reports and audit logs have filters and read-only entries. Managers open email verification from an active contract. Boss edits verification in the account drawer.
+
+Review: DUYỆT. A background refresh could previously replace the expected address while preserving the old draft. The account editor now captures its initial record and regression coverage refreshes the detail cache during editing. The manager sends only the displayed email and verification flag. The fallback error message uses an existing bilingual string. Review and checks used source and rendered DOM tests; no authenticated live browser walk.
+Checks: frontend lint and build passed. Accounts, managers and settings tests passed 52/52. Full frontend suite: 1,134 passed, 132 failed out of 1,266, including import.meta errors in the login test loader, a navigation font-size assertion and tenant-page heading checks.

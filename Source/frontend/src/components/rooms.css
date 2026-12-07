@@ -323,6 +323,25 @@ body:has(.rooms-edit-dialog[open]) { overflow: hidden; }
 .rooms-edit-dialog-head .rooms-dialog-title { font-size: var(--rooms-type-card); }
 .rooms-edit-dialog-head .rooms-button { flex: none; justify-content: center; width: 44px; min-height: 44px; padding: 0; font-size: 22px; line-height: 1; }
 .rooms-edit-dialog-body { min-width: 0; overflow: auto; overscroll-behavior: contain; padding: 20px; }
+.rooms-theme[data-functional] .layout-main dialog.rooms-edit-dialog[data-placement="side"] {
+  inset: 0 0 0 auto;
+  margin: 0;
+  padding: 0;
+  width: min(510px, 100%);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+}
+.rooms-edit-dialog[data-placement="side"]::backdrop { background: rgb(15 39 33 / 45%); backdrop-filter: blur(3px); }
+.rooms-edit-dialog[data-placement="side"] :is(.accounts-form, .managers-form, .contracts-form) {
+  display: flex; flex-direction: column; min-height: 100%; box-sizing: border-box;
+}
+.rooms-edit-dialog[data-placement="side"] form > :is(.accounts-actions, .managers-form-actions, .settings-form-actions) {
+  display: flex; flex-direction: row-reverse; justify-content: flex-start; gap: 12px;
+  position: sticky; bottom: calc(-1 * var(--ui-dialog-padding, 20px)); z-index: 1;
+  margin-top: auto; padding-block: 12px; background: var(--workspace-panel, #fbf8ee); border-top: 1px solid var(--rooms-line);
+}
 .rooms-theme .rooms-edit-dialog-body form { max-width: 100%; margin: 0; }
 .rooms-uploader { position: relative; display: grid; gap: 16px; min-width: 0; }
 .rooms-uploader-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }

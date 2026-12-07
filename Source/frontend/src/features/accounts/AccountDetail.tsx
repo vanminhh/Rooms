@@ -7,7 +7,6 @@ import { ConfirmDialog, EditDialog, FormError, PasswordField, RoomsButton, Spinn
 import { applyApiError } from '../../shared/form-errors'
 import { formatDate } from '../../shared/formatters'
 import { useI18n } from '../../shared/i18n'
-import type { Gender } from '../auth/api'
 import { listBuildings, updateBuilding } from '../buildings/api'
 import { SelectField } from '../buildings/fields'
 import { todayHanoi } from '../pricing/labels'
@@ -25,7 +24,7 @@ const METHOD_LABELS: Record<string, string> = {
   PASSWORD: 'Mật khẩu', GOOGLE_ONLY: 'Google (không có mật khẩu)', PENDING_TENANT: 'Chờ ký hợp đồng đầu tiên', DELETED: 'Đã xóa',
 }
 const FIELD_LABELS: Record<string, string> = {
-  fullName: 'Họ và tên', phone: 'Số điện thoại', email: 'Email', googleEmail: 'Gmail', isActive: 'Đang hoạt động', gender: 'Giới tính', dateOfBirth: 'Ngày sinh',
+  fullName: 'Họ và tên', phone: 'Số điện thoại', email: 'Email', googleEmail: 'Gmail', emailVerified: 'Đã xác minh', isActive: 'Đang hoạt động', gender: 'Giới tính', dateOfBirth: 'Ngày sinh',
 }
 const GENDER_LABELS: Record<string, string> = { MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác' } // ACC-14
 
@@ -40,6 +39,7 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
   const queryClient = useQueryClient()
   const account = useQuery({ queryKey: accountKeys.detail(id), queryFn: () => getAccount(id) })
   const history = useQuery({ queryKey: accountKeys.history(id), queryFn: () => listAccountHistory(id) })
+  const [assigning, setAssigning] = useState(false)
   const [editing, setEditing] = useState(false)
   const [resetting, setResetting] = useState(false)
   const [confirm, setConfirm] = useState<Confirm | null>(null)
@@ -117,12 +117,23 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
     ...(a.role === 'MANAGER' || a.role === 'BOSS' ? [
       [tr('Số liên hệ công khai'), a.contactPhone ?? '—'], ['Zalo', a.zaloUrl ?? '—'], ['Facebook', a.facebookUrl ?? '—'],
     ] as [string, ReactNode][] : []),
-    // An editable manager gets the ManagedBuildings block below instead (ACC-13).
-    ...(a.role === 'MANAGER' && !a.canEdit ? [[tr('Tòa phụ trách'), a.buildings.length === 0 ? tr('Chưa được giao tòa nào')
+    ...(a.role === 'MANAGER' ? [[tr('Tòa phụ trách'), a.buildings.length === 0 ? tr('Chưa được giao tòa nào')
       : a.buildings.map(b => `${b.name} (${b.code})`).join('; ')]] as [string, ReactNode][] : []),
     ...(a.contracts.length > 0 ? [[tr('Hợp đồng'), a.contracts.map(c => `${c.code} · ${c.buildingName} · ${tr('phòng')} ${c.roomCode} · ${c.status}`).join('; ')]] as [string, ReactNode][] : []),
     [tr('Số lịch hẹn'), String(a.viewingCount)],
   ]
+
+  const confirmation = <ConfirmDialog
+      open={confirm !== null}
+      title={confirm?.title ?? ''}
+      confirmLabel={confirm?.label ?? ''}
+      cancelLabel={tr('Hủy')}
+      pendingLabel={tr('Đang xử lý')}
+      pending={action.isPending}
+      onConfirm={() => void runConfirm()}
+      onClose={() => { if (!action.isPending) setConfirm(null) }}
+      description={confirm?.body}
+    />
 
   return <section className="accounts-detail" aria-labelledby="account-detail-title">
     <header className="accounts-detail-head">
@@ -131,7 +142,13 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
     </header>
     <dl className="accounts-facts">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
 
-    {a.role === 'MANAGER' && a.canEdit && <ManagedBuildings account={a} ask={setConfirm} />}
+    {a.role === 'MANAGER' && a.canEdit && <RoomsButton variant="outline" aria-haspopup="dialog" onClick={() => { setActionError(''); setAssigning(true) }}>{tr('Tòa phụ trách')}</RoomsButton>}
+    {assigning && <EditDialog placement="side" title={tr('Tòa phụ trách')} eyebrow={a.fullName} closeLabel={tr('Đóng biểu mẫu')}
+      onClose={() => { if (!action.isPending && !confirm) setAssigning(false) }}>
+      <ManagedBuildings account={a} ask={setConfirm} />
+      <FormError>{actionError}</FormError>
+      {confirmation}
+    </EditDialog>}
 
     <div className="accounts-actions">
       {a.canEdit && <RoomsButton variant="outline" onClick={() => setEditing(true)}>{tr('Sửa thông tin')}</RoomsButton>}
@@ -161,24 +178,14 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
       </ol>}
     </section>
 
-    {editing && <EditDialog title={tr('Sửa thông tin tài khoản')} closeLabel={tr('Đóng biểu mẫu')} onClose={() => setEditing(false)}>
+    {editing && <EditDialog placement="side" eyebrow={a.fullName} title={tr('Sửa thông tin tài khoản')} closeLabel={tr('Đóng biểu mẫu')} onClose={() => setEditing(false)}>
       <EditForm account={a} onDone={() => { setEditing(false); void refresh() }} onCancel={() => setEditing(false)} />
     </EditDialog>}
 
     {resetting && a.canResetPassword && <ResetPasswordDialog account={a} onClose={() => setResetting(false)}
       onDone={temporaryPassword => { setResetting(false); setPassword(temporaryPassword); void refresh() }} />}
 
-    <ConfirmDialog
-      open={confirm !== null}
-      title={confirm?.title ?? ''}
-      confirmLabel={confirm?.label ?? ''}
-      cancelLabel={tr('Hủy')}
-      pendingLabel={tr('Đang xử lý')}
-      pending={action.isPending}
-      onConfirm={() => void runConfirm()}
-      onClose={() => { if (!action.isPending) setConfirm(null) }}
-      description={confirm?.body}
-    />
+    {!assigning && confirmation}
 
     <ConfirmDialog
       open={deleting}
@@ -292,7 +299,7 @@ function ResetPasswordDialog({ account, onDone, onClose }: {
     }
   }
 
-  return <EditDialog title={tr('Đặt lại mật khẩu?')} eyebrow={`${account.fullName} · ${account.phone}`}
+  return <EditDialog placement="side" title={tr('Đặt lại mật khẩu?')} eyebrow={`${account.fullName} · ${account.phone}`}
     closeLabel={tr('Đóng biểu mẫu')} onClose={onClose}>
     <form noValidate className="accounts-form accounts-reset-form" aria-busy={isSubmitting || undefined} onSubmit={handleSubmit(onSubmit)}>
       <p className="accounts-hint">{tr('Người dùng sẽ bị đăng xuất khỏi mọi thiết bị và phải đổi mật khẩu khi đăng nhập.')}</p>
@@ -327,22 +334,31 @@ function IssuedPassword({ password, name, onClose }: { password: string; name: s
 
 const editFields = ['fullName', 'phone', 'email', 'gender', 'dateOfBirth'] as const
 
-function EditForm({ account, onDone, onCancel }: { account: Account; onDone(): void; onCancel(): void }) {
+function EditForm({ account: initialAccount, onDone, onCancel }: { account: Account; onDone(): void; onCancel(): void }) {
   const tr = useStaffText()
   const [formError, setFormError] = useState('')
-  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<AccountEditValues>({
+  const [account] = useState(initialAccount)
+  const [verified, setVerified] = useState(account.emailVerified)
+  const canVerify = account.role === 'TENANT' || account.role === 'MANAGER'
+  const { register, handleSubmit, control, setError, formState: { errors, isSubmitting } } = useForm<AccountEditValues>({
     resolver: zodResolver(accountEditSchema),
     defaultValues: { fullName: account.fullName, phone: account.phone, email: account.email ?? '', gender: account.gender ?? '', dateOfBirth: account.dateOfBirth ?? '' },
   })
 
+  const emailValue = useWatch({ control, name: 'email' }) ?? ''
+
   async function onSubmit(values: AccountEditValues) {
     setFormError('')
     // Only what changed is sent; a blank email clears it.
-    const body: { fullName?: string; phone?: string; email?: string | null; gender?: Gender | null; dateOfBirth?: string | null } = {}
+    const body: Parameters<typeof updateAccount>[1] = {}
     if (values.fullName !== account.fullName) body.fullName = values.fullName
     if (values.phone !== account.phone) body.phone = values.phone
     const email = values.email === '' ? null : values.email.toLowerCase()
     if (email !== account.email) body.email = email
+    if (canVerify && (email !== account.email || verified !== account.emailVerified)) {
+      body.expectedEmail = account.email
+      body.emailVerified = Boolean(email) && verified
+    }
     const gender = values.gender === '' ? null : values.gender
     if (gender !== account.gender) body.gender = gender
     const dateOfBirth = values.dateOfBirth === '' ? null : values.dateOfBirth
@@ -359,7 +375,13 @@ function EditForm({ account, onDone, onCancel }: { account: Account; onDone(): v
   return <form noValidate className="accounts-form" aria-busy={isSubmitting || undefined} onSubmit={handleSubmit(onSubmit)}>
     <TextField label={tr('Họ và tên')} autoComplete="off" error={errors.fullName?.message} {...register('fullName')} />
     <TextField label={tr('Số điện thoại')} inputMode="tel" autoComplete="off" error={errors.phone?.message} {...register('phone')} />
-    <TextField label={tr('Email')} type="email" autoComplete="off" error={errors.email?.message} {...register('email')} />
+    <TextField label={tr('Email')} type="email" autoComplete="off" error={errors.email?.message} {...register('email', { onChange: event => {
+      if (event.target.value.trim().toLowerCase() !== emailValue.trim().toLowerCase()) setVerified(false)
+    } })} />
+    {canVerify && <SelectField name="emailVerified" label={tr('Xác minh email')} disabled={!emailValue.trim()} value={verified && emailValue.trim() ? 'yes' : 'no'}
+      onChange={event => setVerified(event.target.value === 'yes')}>
+      <option value="no">{tr('Chưa xác minh')}</option><option value="yes">{tr('Đã xác minh')}</option>
+    </SelectField>}
     <SelectField label={tr('Giới tính')} error={errors.gender?.message} {...register('gender')}>
       <option value="">{tr('Chưa chọn')}</option>
       {Object.entries(GENDER_LABELS).map(([value, label]) => <option key={value} value={value}>{tr(label)}</option>)}
@@ -369,7 +391,7 @@ function EditForm({ account, onDone, onCancel }: { account: Account; onDone(): v
     <FormError>{formError}</FormError>
     <div className="accounts-actions">
       <RoomsButton type="submit" disabled={isSubmitting}>{tr('Lưu thay đổi')}{isSubmitting && <Spinner label={tr('Đang lưu')} />}</RoomsButton>
-      <RoomsButton variant="outline" onClick={onCancel}>{tr('Hủy')}</RoomsButton>
+      <RoomsButton variant="outline" disabled={isSubmitting} onClick={onCancel}>{tr('Hủy')}</RoomsButton>
     </div>
   </form>
 }

@@ -4,6 +4,13 @@ import { source, mountContractPage, ok, fail, until, find, buttonByText, dispatc
 
 const { AuditPage } = source('pages/staff/AuditPage.tsx')
 const { SettingsPage } = source('pages/staff/SettingsPage.tsx')
+async function openSettings(root, name) {
+  const opener = () => find(root, n => n.tagName === 'BUTTON' && n.getAttribute('aria-label') === 'Sửa · ' + name)[0]
+  await until(opener, 'edit settings button')
+  dispatch(root, opener(), 'click')
+  await until(() => find(root, n => n.tagName === 'DIALOG' && n.getAttribute('data-placement') === 'side')[0], 'side drawer')
+}
+
 test('restoring one email language preserves other templates and locales', async () => {
   const template = { subject: 'Code', text: '{code}' }
   const data = { bank_account: null, default_contact: null, contract_template: { content: 'Mẫu', isDraft: true },
@@ -14,6 +21,7 @@ test('restoring one email language preserves other templates and locales', async
   ] })
   try {
     const root = app.container
+    await openSettings(root, 'Mẫu email')
     await until(() => buttonByText(root, 'Dùng lại mẫu mặc định'), 'stored template')
     dispatch(root, buttonByText(root, 'Dùng lại mẫu mặc định'), 'click')
     await until(() => !buttonByText(root, 'Dùng lại mẫu mặc định'), 'reset locale')
@@ -58,6 +66,7 @@ test('Boss bank settings validate fields, confirm, display API field errors and 
   ] })
   try {
     const root = app.container
+    await openSettings(root, 'Tài khoản ngân hàng')
     await until(() => byName(root, 'bankBin'), 'settings')
     assert.ok(root.textContent.includes('BẢN NHÁP - chưa dùng để ký'))
     const form = find(root, n => n.tagName === 'FORM')[0]
@@ -93,6 +102,7 @@ test('CON-22/Q-15: Boss marks the contract template official, and an official te
   try {
     const root = app.container
     const box = () => find(root, n => n.tagName === 'INPUT' && n.type === 'checkbox')[0]
+    await openSettings(root, 'Mẫu hợp đồng')
     await until(() => box(), 'official checkbox')
     assert.equal(box().checked, false)
     check(root, box(), true)

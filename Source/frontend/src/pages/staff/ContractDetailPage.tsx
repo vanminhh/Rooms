@@ -6,6 +6,7 @@ import { useAuth, authScopeKey } from '../../app/auth-context'
 import { FormError, RoomsButton, SectionHeading, Spinner } from '../../components'
 import { getContract, getContractScan } from '../../features/contracts/api'
 import { ContractSummaryCard } from '../../features/contracts/ContractSummaryCard'
+import { TenantEmailVerification } from '../../features/accounts/TenantEmailVerification'
 import { ContractInformation } from '../../features/contracts/ContractInformation'
 import { DocumentAccess } from '../../features/contracts/ContractDocuments'
 import { DepositCard } from '../../features/contracts/DepositCard'
@@ -25,6 +26,8 @@ export function ContractDetailPage() {
 
 function ContractDetail({ id, scope }: { id: number; scope: string }) {
   const tr = useStaffText()
+  const { user } = useAuth()
+  const [verifyEmail, setVerifyEmail] = useState(false)
   const query = useQuery({ queryKey: ['contracts', 'detail', scope, id], queryFn: () => getContract(id) })
   const [password, setPassword] = useState<string | null>(null)
   const contract = query.data
@@ -36,6 +39,10 @@ function ContractDetail({ id, scope }: { id: number; scope: string }) {
     {contract && query.isSuccess && <div className="contracts-list">
       <ContractSummaryCard contract={contract} />
       <div className="contracts-actions contracts-detail-toolbar">
+        {user?.role === 'MANAGER' && contract.status === 'ACTIVE' && <>
+          <RoomsButton variant="outline" aria-haspopup="dialog" onClick={() => setVerifyEmail(true)}>{tr('Xác minh email')}</RoomsButton>
+          {verifyEmail && <TenantEmailVerification id={contract.tenant.id} name={contract.tenant.fullName} scope={scope} onClose={() => setVerifyEmail(false)} />}
+        </>}
         <Link className="rooms-button rooms-button--outline" to={`/ql/hop-dong/${id}/in`}>{tr("In / Lưu PDF")}</Link>
         {contract.status === 'ACTIVE' && !contract.nextContractId
           ? <Link className="rooms-button rooms-button--outline" to={`/ql/hop-dong/${id}/gia-han`}>{tr("Gia hạn")}</Link>

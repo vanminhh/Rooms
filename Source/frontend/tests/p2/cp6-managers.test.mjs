@@ -61,6 +61,8 @@ class FakeElement extends FakeNode {
   removeAttribute(k) { delete this.attributes[k] }
   addEventListener(type, listener, options) { this.listeners.push({ type, listener, capture: options === true || options?.capture === true }) }
   removeEventListener(type, listener) { this.listeners = this.listeners.filter(l => !(l.type === type && l.listener === listener)) }
+  showModal() { this.setAttribute('open', '') }
+  close() { this.removeAttribute('open') }
   focus() { fakeDocument.activeElement = this }
   blur() { if (fakeDocument.activeElement === this) fakeDocument.activeElement = fakeDocument.body }
   matches() { return false }

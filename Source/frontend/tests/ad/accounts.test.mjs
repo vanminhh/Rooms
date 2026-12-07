@@ -36,8 +36,8 @@ const HISTORY = [
 const BUILDINGS = [{ id: 3, code: 'A1', name: 'Tòa An Lâm 1', isActive: true }, { id: 4, code: 'B2', name: 'Tòa cũ', isActive: false }]
 const list = (rows, meta = {}) => ok(rows, { page: 1, limit: 20, total: rows.length, ...meta })
 
-async function mountPage({ lang } = {}) {
-  const tree = h(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }, h(AccountsPage))
+async function mountPage({ lang, client = new QueryClient({ defaultOptions: { queries: { retry: false } } }) } = {}) {
+  const tree = h(QueryClientProvider, { client }, h(AccountsPage))
   return mount(lang ? h(I18nProvider, { locale: lang }, tree) : tree)
 }
 const text = c => find(c, () => true).map(n => n.textContent).join(' ')
@@ -345,6 +345,7 @@ const confirmButton = (app, label) => find(dialogs(app)[0], n => n.tagName === '
 
 async function openManager(app) {
   await openDetail(app)
+  dispatch(app.container, buttonByText(app.container, 'Tòa phụ trách'), 'click')
   await until(() => addSelect(app) && optionTexts(app).length === 3, 'managed buildings block')
 }
 
@@ -472,4 +473,55 @@ test('ACC-15: the edit sends only the changed gender and date of birth; empty cl
   await until(() => calls(fetches, 'PATCH', '/accounts/37').length === 2, 'cleared')
   assert.deepEqual(JSON.parse(calls(fetches, 'PATCH', '/accounts/37')[1].body), { gender: null, dateOfBirth: null })
   await app.stop()
+})
+
+test('ACC-17: changing a tenant address clears verification until Boss explicitly selects it again', async () => {
+  const fetches = fakeFetch(rules([
+    { prefix: '/accounts/37', method: 'GET', handler: () => ok(detail({ role: 'TENANT' })) },
+    { prefix: '/accounts/37', method: 'PATCH', handler: () => ok(detail({ role: 'TENANT' })) },
+  ]))
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const app = await mountPage({ client })
+  try {
+    await openDetail(app)
+    dispatch(app.container, buttonByText(app.container, 'Sửa thông tin'), 'click')
+    const select = () => byName(app.container, 'emailVerified')
+    await until(select, 'verification field')
+    const selected = () => select().options.find(option => option.selected)?.value
+    assert.equal(selected(), 'yes')
+    const refreshed = detail({ role: 'TENANT', email: 'other@example.com', fullName: 'Updated by staff' })
+    client.setQueryData(['accounts', 'detail', 37], refreshed)
+    await until(() => text(app.container).includes(refreshed.fullName), 'other editor update')
+    fill(app.container, byName(app.container, 'email'), 'new@example.com')
+    await until(() => selected() === 'no', 'new address starts unverified')
+    select().value = 'yes'
+    dispatch(app.container, select(), 'change', { target: select() })
+    submit(app, find(app.container, n => n.tagName === 'FORM').at(-1))
+    await until(() => calls(fetches, 'PATCH', '/accounts/37').length, 'account saved')
+    assert.deepEqual(JSON.parse(calls(fetches, 'PATCH', '/accounts/37')[0].body),
+      { email: 'new@example.com', emailVerified: true, expectedEmail: 'k37@example.com' })
+  } finally { await app.stop() }
+})
+
+test('ACC-17: manager saves only the displayed tenant email and verification state', async () => {
+  const { TenantEmailVerification } = mod('features/accounts/TenantEmailVerification.tsx')
+  const path = '/accounts/37/email-verification'
+  const fetches = fakeFetch([
+    { prefix: path, method: 'GET', handler: () => ok({ email: 'tenant@example.com', emailVerified: false }) },
+    { prefix: path, method: 'PATCH', handler: () => ok({ email: 'tenant@example.com', emailVerified: true }) },
+  ])
+  let closed = false
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const app = await mount(h(QueryClientProvider, { client }, h(TenantEmailVerification, {
+    id: 37, name: 'Tenant', scope: 'manager:2', onClose: () => { closed = true },
+  })))
+  try {
+    const select = () => find(app.container, n => n.tagName === 'SELECT')[0]
+    await until(select, 'scoped email loaded')
+    select().value = 'yes'
+    dispatch(app.container, select(), 'change', { target: select() })
+    submit(app, find(app.container, n => n.tagName === 'FORM')[0])
+    await until(() => closed, 'saved')
+    assert.deepEqual(JSON.parse(calls(fetches, 'PATCH', path)[0].body), { expectedEmail: 'tenant@example.com', emailVerified: true })
+  } finally { await app.stop() }
 })

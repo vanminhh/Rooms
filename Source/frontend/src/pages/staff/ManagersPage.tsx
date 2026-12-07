@@ -1,6 +1,6 @@
 import { useStaffText } from '../../shared/i18n/staff'
 import { useEffect, useRef, useState } from 'react'
-import { RoomsButton, SectionHeading } from '../../components'
+import { EditDialog, RoomsButton, SectionHeading } from '../../components'
 import { StaffIcon } from '../../layouts/StaffQuickNav'
 import { buildingIdQuery } from '../../features/buildings/api'
 import { useBuildingSelection } from '../../features/buildings/building-selection'
@@ -35,7 +35,7 @@ export function ManagersPage() {
     <div className="managers-toolbar">
       <RoomsButton disabled={creating} onClick={() => { setIssued(null); setCreating(true) }}><StaffIcon name="add" />{tr("Thêm quản lý")}</RoomsButton>
     </div>
-    {creating && <ManagerForm onCreated={next => { setCreating(false); setIssued(next) }} onCancel={() => setCreating(false)} />}
+    {creating && <EditDialog placement="side" title={tr("Thêm quản lý")} closeLabel={tr("Đóng biểu mẫu")} onClose={() => setCreating(false)}><ManagerForm onCreated={next => { setCreating(false); setIssued(next) }} onCancel={() => setCreating(false)} /></EditDialog>}
     {issued && <IssuedPasswordNotice issued={issued} onClose={() => setIssued(null)} />}
     <ManagerList key={buildingId ?? 'all'} buildingId={buildingId} />
   </>

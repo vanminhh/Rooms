@@ -2,7 +2,7 @@ import { useStaffText } from '../../shared/i18n/staff'
 import { useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { authScopeKey, useAuth } from '../../app/auth-context'
-import { Checkbox, ConfirmDialog, FormError, RoomsButton, Spinner, StatusBadge, TextField } from '../../components'
+import { Checkbox, ConfirmDialog, EditDialog, FormError, RoomsButton, Spinner, StatusBadge, TextField } from '../../components'
 import { TextAreaField } from '../../features/buildings/fields'
 import { useContractAction } from '../../features/contracts/actions'
 import { EmailFields, type EmailTemplates } from '../../features/settings/SettingsFields'
@@ -24,7 +24,27 @@ const fieldNames = {
   default_contact: { phone: 'Điện thoại', zaloUrl: 'Zalo', facebookUrl: 'Facebook', instagramUrl: 'Instagram', tiktokUrl: 'TikTok' },
 }
 
-function Editor({ kind, data, scope }: { kind: Key; data: Settings; scope: string }) {
+type EditorProps = { kind: Key; data: Settings; scope: string }
+
+function SettingsCard(props: EditorProps) {
+  const { kind, data } = props
+  const tr = useStaffText()
+  const [editing, setEditing] = useState(false)
+  const [saved, setSaved] = useState(false)
+  return <section className="settings-panel"><header><h2>{tr(names[kind])}</h2>
+    <RoomsButton variant="outline" aria-haspopup="dialog" aria-label={tr('Sửa') + ' · ' + tr(names[kind])}
+      onClick={() => { setSaved(false); setEditing(true) }}>{tr('Sửa')}</RoomsButton></header>
+    {(kind === 'bank_account' || kind === 'default_contact') && <dl>{Object.entries(fieldNames[kind]).map(([key, label]) =>
+      <div key={key}><dt>{tr(label)}</dt><dd>{data[kind]?.[key] || '—'}</dd></div>)}</dl>}
+    {kind === 'contract_template' && <p>{data.contract_template.isDraft ? tr('BẢN NHÁP - chưa dùng để ký') : tr('Đang dùng bản chính thức.')}</p>}
+    {saved && <p role="status">{tr("Đã lưu.")}</p>}
+    {editing && <EditDialog placement="side" title={tr(names[kind])} eyebrow={tr('Cài đặt')} closeLabel={tr('Đóng biểu mẫu')} onClose={() => setEditing(false)}>
+      <Editor {...props} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); setSaved(true) }} />
+    </EditDialog>}
+  </section>
+}
+
+function Editor({ kind, data, scope, onClose, onSaved }: EditorProps & { onClose(): void; onSaved(): void }) {
   const tr = useStaffText()
   const [fields, setFields] = useState<Fields>(() => kind === 'bank_account' || kind === 'default_contact' ? data[kind] ?? {} : {})
   const [content, setContent] = useState(data.contract_template.content)
@@ -32,12 +52,11 @@ function Editor({ kind, data, scope }: { kind: Key; data: Settings; scope: strin
   const [emails, setEmails] = useState(data.email_templates)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [confirmation, setConfirmation] = useState<object | null>(null)
-  const [saved, setSaved] = useState(false)
   const action = useContractAction()
   const client = useQueryClient()
   function preview(e: FormEvent) {
     e.preventDefault()
-    setSaved(false); action.setError('')
+    action.setError('')
     const invalid: Record<string, string> = {}
     let value: object
     if (kind === 'bank_account' || kind === 'default_contact') {
@@ -73,12 +92,12 @@ function Editor({ kind, data, scope }: { kind: Key; data: Settings; scope: strin
       }
       return error instanceof Error ? error.message : tr('Không thể lưu cài đặt.')
     })
-    setConfirmation(null); setSaved(ok)
+    setConfirmation(null); if (ok) onSaved()
   }
-  return <section className="settings-panel"><header><h2>{tr(names[kind])}</h2>
+  return <>
     {kind === 'bank_account' && <p>{tr('Thông tin tài khoản nhận thanh toán tiền phòng và dịch vụ.')}</p>}
     {kind === 'default_contact' && <p>{tr('Kênh liên hệ hiển thị cho cư dân và khách tìm phòng.')}</p>}
-  </header><form className="contracts-form" onSubmit={preview} onChange={() => setSaved(false)}>
+  <form className="contracts-form" aria-busy={action.pending || undefined} onSubmit={preview}>
     {(kind === 'bank_account' || kind === 'default_contact') && <div className="settings-field-grid">{Object.entries(fieldNames[kind]).map(([key, label]) =>
       <TextField key={key} name={key} label={tr(label)} value={fields[key] ?? ''} onChange={e => setFields({ ...fields, [key]: e.target.value })} error={errors[key]} />)}</div>}
     {kind === 'contract_template' && <><p>{data.contract_template.isDraft ? tr('BẢN NHÁP - chưa dùng để ký') : tr('Đang dùng bản chính thức.')}</p>
@@ -86,12 +105,12 @@ function Editor({ kind, data, scope }: { kind: Key; data: Settings; scope: strin
       <TextAreaField label={tr("Nội dung mẫu hợp đồng")} rows={10} value={content} onChange={e => setContent(e.target.value)} error={errors.content ?? errors.value} />
       <Checkbox label={tr('Bản chính thức (bỏ nhãn BẢN NHÁP khi in)')} checked={official} onChange={e => setOfficial(e.target.checked)} /></>}
     {kind === 'email_templates' && <EmailFields value={emails} change={setEmails} error={errors.value} />}
-    <RoomsButton type="submit" disabled={action.pending}>{tr("Lưu")} {tr(names[kind]).toLowerCase()}</RoomsButton>
-    {saved && <p role="status">{tr("Đã lưu.")}</p>}
+    <div className="settings-form-actions"><RoomsButton type="submit" disabled={action.pending}>{tr("Lưu")} {tr(names[kind]).toLowerCase()}</RoomsButton>
+    <RoomsButton variant="outline" onClick={onClose} disabled={action.pending}>{tr("Hủy")}</RoomsButton></div>
     {action.error && <FormError>{action.error}</FormError>}
   </form><ConfirmDialog open={!!confirmation} title={tr('Lưu ') + tr(names[kind]).toLowerCase() + '?'} description={tr("Áp dụng thay đổi cho toàn hệ thống.")}
     confirmLabel={tr("Xác nhận lưu")} cancelLabel={tr('Hủy')} pendingLabel={tr('Đang xử lý')} pending={action.pending}
-    onClose={() => { if (!action.pending) setConfirmation(null) }} onConfirm={() => void save()} /></section>
+    onClose={() => { if (!action.pending) setConfirmation(null) }} onConfirm={() => void save()} /></>
 }
 export function SettingsPage() {
   const tr = useStaffText()
@@ -104,6 +123,6 @@ export function SettingsPage() {
     {q.data && <><section className="settings-panel settings-webhook"><header><h2>Webhook {q.data.webhook.provider}</h2>
       <StatusBadge tone={q.data.webhook.enabled ? 'available' : 'maintenance'}>{q.data.webhook.enabled ? tr('Đang bật') : tr('Đang tắt')}</StatusBadge></header>
       <p>{tr('Để tắt webhook, quản trị viên xóa giá trị')} <code>BANK_WEBHOOK_SECRET</code> {tr('trên máy chủ rồi khởi động lại backend.')}</p></section>
-      {(Object.keys(names) as Key[]).map(kind => <Editor key={scope + kind} kind={kind} data={q.data!} scope={scope} />)}</>}
+      {(Object.keys(names) as Key[]).map(kind => <SettingsCard key={scope + kind} kind={kind} data={q.data!} scope={scope} />)}</>}
   </div>
 }

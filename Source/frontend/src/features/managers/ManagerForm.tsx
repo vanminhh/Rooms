@@ -47,14 +47,14 @@ export function ManagerForm({ onCreated, onCancel }: { onCreated(issued: IssuedP
     }
   }
 
-  return <form noValidate className="managers-form" onSubmit={handleSubmit(onSubmit)}>
+  return <form noValidate className="managers-form" aria-busy={create.isPending || undefined} onSubmit={handleSubmit(onSubmit)}>
     <TextField label={tr("Số điện thoại")} inputMode="tel" autoComplete="off" error={errors.phone?.message} {...register('phone')} />
     <TextField label={tr("Họ và tên")} autoComplete="off" error={errors.fullName?.message} {...register('fullName')} />
     <TextField label={tr("Email (không bắt buộc)")} type="email" autoComplete="off" error={errors.email?.message} {...register('email')} />
     <FormError>{formError}</FormError>
     <div className="managers-form-actions">
       <RoomsButton type="submit" disabled={create.isPending}>{tr("Tạo tài khoản")}{create.isPending && <Spinner label={tr("Đang tạo")} />}</RoomsButton>
-      <RoomsButton variant="outline" onClick={onCancel}>{tr("Hủy")}</RoomsButton>
+      <RoomsButton variant="outline" disabled={create.isPending} onClick={onCancel}>{tr("Hủy")}</RoomsButton>
     </div>
   </form>
 }
