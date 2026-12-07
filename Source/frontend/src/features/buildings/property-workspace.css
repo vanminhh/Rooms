@@ -52,10 +52,12 @@
     & .room-floor-heading { margin-bottom: 10px; }
     & .room-floor-heading :is(h3,h4) { margin: 0; font: 600 var(--rooms-type-control)/1.4 var(--ui-family); }
     & .staff-room-floor { padding-bottom: 18px; border-color: var(--property-line); }
-    & .staff-room-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    & .staff-room-cards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
     & .staff-room-card {
       min-height: var(--rooms-control-height); gap: 12px; padding: 14px; border: 1px solid var(--property-line); border-radius: 4px; background: var(--property-card);
     }
+    & .staff-room-list-photo { width: 100%; height: clamp(150px, 20vw, 270px); object-fit: cover; border-radius: 3px; }
+    & .staff-room-area { color: var(--rooms-muted); font-size: var(--rooms-type-caption); }
     & .staff-room-card-head { gap: 4px 8px; }
     & .staff-room-code { font: 650 var(--rooms-type-control)/1.4 var(--ui-family); }
     & .staff-room-card .staff-room-price { font: 600 var(--rooms-type-detail)/1.4 var(--ui-family); }
@@ -136,9 +138,6 @@
     & .property-approval-card footer { padding-top: 6px; }
     & .property-approval-card footer > div:first-child { min-width: 0; overflow-wrap: anywhere; }
   }
-}
-@container property (max-width: 960px) {
-  .rooms-theme[data-rooms-ui] .layout-main[data-property] .staff-room-cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @container property (max-width: 720px) {
   .rooms-theme[data-rooms-ui] .layout-main[data-property] .staff-room-layout { grid-template-columns: 1fr; }

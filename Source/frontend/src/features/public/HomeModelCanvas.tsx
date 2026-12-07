@@ -25,8 +25,9 @@ interface Props {
 export function HomeModelCanvas(props: Props) {
   const { lang } = useI18n()
   const building = findModelBuilding(props.buildingId)
-  const layer = approvedLayer(props.floor)
-  if (building && layer && (!props.legacy || building.id === haDongModel.id)) {
+  const isIllustration = building?.id === haDongModel.id || building?.id === 'thanh-xuan'
+  const layer = building?.id === 'thanh-xuan' ? 'exterior' : approvedLayer(props.floor)
+  if (building && layer && (!props.legacy || isIllustration)) {
     return <ApprovedOrLegacy key={lang + building.id + layer} building={building} layer={layer} {...props} />
   }
   return <ModelViewport key={lang} {...props} />
@@ -35,7 +36,7 @@ export function HomeModelCanvas(props: Props) {
 function ApprovedOrLegacy({ building, layer, ...props }: Props & Pick<Parameters<typeof ApprovedModelCanvas>[0], 'building' | 'layer'>) {
   const { t } = useI18n()
   const [unavailable, setUnavailable] = useState(false)
-  if (unavailable && building.id === haDongModel.id) return <div className="home-model-viewport">
+  if (unavailable && (building.id === haDongModel.id || building.id === 'thanh-xuan')) return <div className="home-model-viewport">
     <p className="home-model-message" role="status">{t('home.scene.unavailable')}</p>
   </div>
   if (unavailable) return <ModelViewport {...props} />

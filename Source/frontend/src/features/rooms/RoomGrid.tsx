@@ -42,10 +42,12 @@ function RoomFloors({ rooms, partial, heading: Heading, selectedId, onSelect }: 
           className={`staff-room-card staff-room-card--${status.tone}${room.id === selectedId ? ' is-selected' : ''}${room.isActive ? '' : ' is-locked'}`}
           aria-pressed={room.id === selectedId}
           onClick={() => onSelect(room.id)}>
+          {room.preview?.imageUrl && <img className="staff-room-list-photo" src={room.preview.imageUrl} alt="" loading="lazy" />}
           <span className="staff-room-card-head">
             <span className="staff-room-code">{room.code}</span>
             <StatusBadge tone={status.tone}>{tr(status.label)}</StatusBadge>
           </span>
+          <span className="staff-room-area">{room.areaM2} m²</span>
           {room.occupancy && <span className="staff-room-renter">
             <span className="staff-room-renter-name">{room.occupancy.signerName ?? tr('Chưa có người đứng hợp đồng')}</span>
             {room.occupancy.signerPhone && <span>{room.occupancy.signerPhone}</span>}

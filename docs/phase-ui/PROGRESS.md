@@ -800,3 +800,6 @@ Số tệp và số dòng dưới đây được ghi tại thời điểm rà m�
 - Trên nhánh Production của dự án Supabase Rooms, mã dự án khớp cấu hình và phòng 601 Hoàng Mai khớp ID 650 trên website. Trước khi sửa, database thiếu cả bốn cột và hai ràng buộc mới. Lịch sử Prisma có 0 bản ghi cho migration này và 0 migration đang dang dở.
 - Đã áp riêng `20261206000000_staff_property_details` theo xác nhận của chủ dự án. SQL Editor thực hiện thay đổi schema và ghi lịch sử Prisma trong cùng một giao dịch. Truy vấn sau giao dịch xác nhận đủ bốn cột nullable đúng kiểu, hai ràng buộc đã được kiểm chứng và đúng một bản ghi hoàn tất có SHA-256 khớp tệp trong commit `06e6da3`. Số bản ghi trước và sau đều là 179 tòa và 360 phòng.
 - Đã kiểm lại bằng tài khoản Boss trên rooms.id.vn. `GET /api/v1/buildings` và `GET /api/v1/rooms/650` đều trả HTTP 200. Danh sách hiện Cầu Giấy, Đống Đa và Hoàng Mai. Biểu mẫu sửa tòa Hoàng Mai hiện số tầng, số phòng dự kiến và ghi chú nội bộ. Ngăn sửa phòng 601 hiện ảnh và ô ghi chú của phòng. Cả hai biểu mẫu được đóng sau khi kiểm tra.
+
+- UI-21 · Added Thanh Xuân to the 3D explorer with its approved facade, floor picking, five cutaways and room-specific reference photos.
+- UI-21 · Hiển thị mã HD01 cho Hà Đông và TX01 cho Thanh Xuân trong bộ chọn tòa và bảng thông tin mô hình 3D.

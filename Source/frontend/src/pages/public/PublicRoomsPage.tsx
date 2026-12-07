@@ -8,6 +8,7 @@ import { RoomCard } from '../../features/public/RoomCard'
 import { labelOf } from '../../features/public/attributes'
 import { districtImages } from '../../features/public/district-images'
 import { useSavedRooms } from '../../features/public/saved-rooms'
+import { useSearchPresets } from '../../features/public/search-presets'
 import { RoomFilters } from '../../features/public/RoomFilters'
 import { filtersToParams, filtersToQuery, needsCatalog, parseFilters, validFilters, withCatalog } from '../../features/public/room-filters'
 import type { PublicFilters } from '../../features/public/room-filters'
@@ -26,6 +27,7 @@ function pageOf(params: URLSearchParams): number {
 export function PublicRoomsPage() {
   const { lang, t } = useI18n()
   const [params, setParams] = useSearchParams()
+  const { prices } = useSearchPresets()
   const saved = useSavedRooms()
   const savedOnly = params.get('saved') === '1'
   const titleRef = useRef<HTMLHeadingElement>(null)
@@ -140,23 +142,38 @@ export function PublicRoomsPage() {
       </section>
     </ListState>}
 
-    <section className="catalog-districts" aria-label={t('rooms.district.quickLabel')}>
-      <div className="public-results-heading">
-        <h2>{t('rooms.district.quickTitle')}</h2>
-        <FilterChip selected={!values.district} count={totalLocations} onClick={() => selectDistrict('')}>{t('rooms.district.all')}</FilterChip>
-      </div>
-      {locations.isPending && <p role="status">{t('rooms.district.loading')}</p>}
-      {locations.isError && <RoomsButton variant="outline" onClick={() => void locations.refetch()}>{t('common.retry')}</RoomsButton>}
-      <div className="catalog-district-grid">
-        {locations.data?.map(item => <button key={item.district} type="button" className="catalog-district"
-          aria-pressed={values.district === item.district} onClick={() => selectDistrict(item.district)}>
-          {districtImages[item.district] && <><img src={districtImages[item.district]} alt="" loading="lazy" />
-            </>}
-          <strong>{item.district}</strong>
-          <span className="catalog-district-count">{t('home.district.availableCount', { count: item.roomCount })}</span>
-        </button>)}
-      </div>
-    </section>
+    <aside className="catalog-side">
+      <section className="catalog-price-links" aria-labelledby="catalog-price-title">
+        <h2 id="catalog-price-title">{t('home.search.budget')}</h2>
+        {prices.map(option => {
+          const lowerBound = option.value.endsWith('+')
+          const minPrice = lowerBound ? option.value.slice(0, -1) : ''
+          const maxPrice = lowerBound ? '' : option.value
+          return <button key={option.value} type="button"
+            aria-pressed={values.minPrice === minPrice && values.maxPrice === maxPrice}
+            onClick={() => apply({ ...values, minPrice, maxPrice })}>
+            {option.label}<span aria-hidden="true">›</span>
+          </button>
+        })}
+      </section>
+      <section className="catalog-districts" aria-label={t('rooms.district.quickLabel')}>
+        <div className="public-results-heading">
+          <h2>{t('rooms.district.quickTitle')}</h2>
+          <FilterChip selected={!values.district} count={totalLocations} onClick={() => selectDistrict('')}>{t('rooms.district.all')}</FilterChip>
+        </div>
+        {locations.isPending && <p role="status">{t('rooms.district.loading')}</p>}
+        {locations.isError && <RoomsButton variant="outline" onClick={() => void locations.refetch()}>{t('common.retry')}</RoomsButton>}
+        <div className="catalog-district-grid">
+          {locations.data?.map(item => <button key={item.district} type="button" className="catalog-district"
+            aria-pressed={values.district === item.district} onClick={() => selectDistrict(item.district)}>
+            {districtImages[item.district] && <><img src={districtImages[item.district]} alt="" loading="lazy" />
+              </>}
+            <strong>{item.district}</strong>
+            <span className="catalog-district-count">{t('home.district.availableCount', { count: item.roomCount })}</span>
+          </button>)}
+        </div>
+      </section>
+    </aside>
   </div>
 }
 

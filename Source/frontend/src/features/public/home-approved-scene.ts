@@ -59,6 +59,7 @@ export type ApprovedScene = { update: (next: ApprovedView) => void; dispose: () 
 
 export async function createApprovedScene(target: HTMLDivElement, options: Options): Promise<ApprovedScene> {
   const { building, layer, translate: t, initial, signal } = options
+  const thanhXuan = building.id === 'thanh-xuan'
   const haDong = building.id === haDongModel.id
   const url = approvedAssets[building.id][layer]
   if (!url) throw new Error('Model view unavailable')
@@ -107,7 +108,7 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
   const roomParts: Array<{ node: THREE.Object3D; code: string; loft: boolean }> = []
   model.traverse(node => {
     if (!(node instanceof THREE.Mesh)) return
-    node.castShadow = !haDong || ![node.material].flat().some(material => material.transparent)
+    node.castShadow = (!haDong && !thanhXuan) || ![node.material].flat().some(material => material.transparent)
     node.receiveShadow = true
     if (!haDong) return
     if (node.name.startsWith('Context_')) neighbors.push(node)
@@ -120,7 +121,7 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
   controls.enableDamping = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
   controls.minZoom = .7
   controls.maxZoom = 2.8
-  controls.minPolarAngle = haDong ? .018 : layer === 'exterior' ? .4 : .10
+  controls.minPolarAngle = haDong || thanhXuan ? .018 : layer === 'exterior' ? .4 : .10
   controls.maxPolarAngle = haDong || layer === 'exterior' ? Math.PI * .495 : Math.PI * .38
   const pickMaterial = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })
   const picks: Array<THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>> = []
@@ -193,6 +194,20 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
     picks.length = 0
     pins.length = 0
     overlay.replaceChildren()
+    if (thanhXuan) {
+      const room = building.rooms.find(slot => slot.floor === current.floor)
+      model.traverse(node => {
+        if (node instanceof THREE.Mesh) node.visible = !room || node.name.startsWith('F' + room.code + '_')
+      })
+      model.position.y = room ? -(room.floor - 1) * 3.18 : 0
+      model.updateMatrixWorld(true)
+      renderer.shadowMap.needsUpdate = true
+      if (room) {
+        tag(t('home.scene.street'), 0, .14, 4.7)
+        tag(t('home.scene.stairs'), -1.5, 1.2, -2.7)
+      }
+      return
+    }
     if (haDong) {
       tag(t('home.scene.alley'), 0, .08, 6.34, undefined, 'alley')
       if (layer === 'ground') {
@@ -287,7 +302,14 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
   }
 
   function frameView() {
-    if (haDong) {
+    if (thanhXuan) {
+      const interior = current.floor !== null
+      controls.target.set(0, interior ? .65 : 7.5, 0)
+      const offsets = { front: [0, 3, 34], back: [0, 6, -34], top: [0, 34, 1.5], right: [32, 5, 8], left: [-32, 5, 8], iso: interior ? [9, 23, 13] : [6.2, 4.4, 34] }
+      const [x, y, z] = offsets[current.side]
+      camera.position.set(x, controls.target.y + y, z)
+      camera.zoom = 1
+    } else if (haDong) {
       const exterior = {
         iso: [-17, 7.5, 30], front: [0, 3.7, 34], back: [8.5, 35, -22], top: [0, 35, 1.15],
         left: [-29, 10, 13], right: [29, 10, 13],
@@ -318,7 +340,7 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
       camera.zoom = current.focus === 'exit' ? 1.55 : current.focus === 'core' ? 1.25 : plan ? 1.6 : 1
     }
     controls.update()
-    if (haDong) fitCamera()
+    if (haDong || thanhXuan) fitCamera()
     else camera.updateProjectionMatrix()
     queue()
   }
@@ -327,6 +349,7 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
     const ratio = Math.max(1, target.clientWidth) / Math.max(1, target.clientHeight)
     let fit = layer !== 'exterior' ? Math.max(5.25, 6.2 / ratio)
       : Math.max(building.floors === 4 ? 10.55 : 12.8, 10.2 / ratio)
+    if (thanhXuan) fit = current.floor === null ? Math.max(10.4, 9.4 / ratio) : Math.max(6.1, 6.3 / ratio)
     if (haDong) {
       const { min, max } = haDongBounds()
       camera.updateMatrixWorld(true)
@@ -354,6 +377,13 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
     cursor.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2)
     camera.updateMatrixWorld()
     ray.setFromCamera(cursor, camera)
+    if (thanhXuan) {
+      if (current.floor !== null) return undefined
+      const hit = ray.intersectObject(model, true)[0]?.object
+      const code = /^[FX]([A-E])_/.exec(hit?.name ?? '')?.[1]
+      const room = building.rooms.find(slot => slot.code === code || (hit?.name.startsWith('Roof_') && slot.floor === 5))
+      return room ? { floor: room.floor } : undefined
+    }
     const intersections = ray.intersectObjects(picks, false)
     if (haDong) {
       const surface = fromAbove(viewOffset.subVectors(camera.position, controls.target)) ? 'roof' : 'facade'

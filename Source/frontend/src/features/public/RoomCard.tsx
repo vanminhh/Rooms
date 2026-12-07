@@ -1,4 +1,6 @@
-import type { ReactElement } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { getPublicRoom, publicQueryKeys } from './api'
 import { Link } from 'react-router'
 import { StatusBadge } from '../../components'
 import { usePublicMoney } from './display-currency'
@@ -19,6 +21,36 @@ const unavailableBadges = {
   'Chưa mở thuê': { label: 'building.room.unlisted', tone: 'maintenance' },
 } as const
 
+function ListingPhotos({ room, fallback }: { room: RoomCardProps['room']; fallback: ReactElement }) {
+  const { lang, t } = useI18n()
+  const frame = useRef<HTMLDivElement>(null)
+  const [visible, setVisible] = useState(false)
+  const inventory = 'status' in room
+  useEffect(() => {
+    if (!frame.current || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        setVisible(true)
+        observer.disconnect()
+      }
+    }, { rootMargin: '120px' })
+    observer.observe(frame.current)
+    return () => observer.disconnect()
+  }, [])
+  const detail = useQuery({
+    queryKey: inventory ? publicQueryKeys.roomInventory(room.id, lang) : [...publicQueryKeys.room(room.id), lang],
+    queryFn: () => inventory ? getPublicRoom(room.id, true) : getPublicRoom(room.id),
+    enabled: visible && (!inventory || room.status === 'Đang thuê'),
+    retry: false,
+    staleTime: 60_000,
+  })
+  const urls = [...new Set(detail.data?.images?.map(image => image.url))].slice(0, 4)
+  return <div className="catalog-photos" ref={frame} data-count={urls.length}>
+    {urls.length ? urls.map((url, index) => <img key={url} src={url} loading="lazy"
+      alt={index === 0 ? t('room.imageAlt', { code: room.code, building: room.buildingName }) : ''} />) : fallback}
+  </div>
+}
+
 // Rented apartments link to their read-only detail. Only rentable rooms can be saved.
 export function RoomCard({ room, ctaLabel, listing }: RoomCardProps): ReactElement {
   const { lang, t } = useI18n()
@@ -35,7 +67,7 @@ export function RoomCard({ room, ctaLabel, listing }: RoomCardProps): ReactEleme
     const titleId = `catalog-room-${room.id}`
     const detailId = `${titleId}-detail`
     const content = <>
-      {photo}
+      <ListingPhotos room={room} fallback={photo} />
       <div className="catalog-card-body">
         <h3 id={titleId}>{title}</h3>
         <p className="catalog-price"><strong>{price}</strong>{room.price !== null && <> <small>{t('rooms.price.month')}</small></>}</p>

@@ -83,6 +83,7 @@ test('UI-21 the existing tower views continue to ship as valid GLBs under 900 KB
 
 test('UI-21 Hà Đông has three aligned single-storey rooms and separate contextual model views', async () => {
   const building = findModelBuilding('ha-dong')
+  assert.equal(building.code, 'HD01')
   assert.equal(building.floors, 1)
   assert.deepEqual(building.rooms.map(room => [room.code, room.floor]), [['A', 1], ['B', 1], ['C', 1]])
   assert.deepEqual(building.rooms.map(room => approvedRoomFootprint(building.id, room).x), [-6.1, 0, 6.1])
@@ -94,4 +95,23 @@ test('UI-21 Hà Đông has three aligned single-storey rooms and separate contex
       assert.ok(model.nodes.some(node => node.name?.startsWith('Loft_' + code)), layer + ' loft ' + code)
     }
   }
+})
+
+test('UI-21 Thanh Xuan has one separate furnished apartment per floor and glazing on its approved facade', async () => {
+  const building = findModelBuilding('thanh-xuan')
+  assert.equal(building.code, 'TX01')
+  assert.equal(building.floors, 5)
+  const glb = await inspectModel('thanh-xuan')
+  for (const [index, code] of Array.from('ABCDE').entries()) {
+    const room = building.rooms[index]
+    assert.equal(room.code, code)
+    assert.equal(room.floor, index + 1)
+    assert.ok(hasApprovedRoomPosition(building.id, room))
+    for (const part of ['bed_base', 'counter', 'toilet', 'step']) {
+      assert.ok(glb.nodes.some(node => node.name.startsWith('F' + code + '_' + part)))
+    }
+  }
+  assert.ok(glb.nodes.some(node => node.name === 'XC_balcony_slab'))
+  assert.ok(glb.nodes.some(node => node.name.startsWith('XA_door_jamb')))
+  assert.ok(glb.nodes.some(node => node.name.startsWith('Context_neighbor')))
 })

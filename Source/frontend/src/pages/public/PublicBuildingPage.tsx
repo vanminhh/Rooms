@@ -94,19 +94,21 @@ export function BuildingDetail({ building, catalog, catalogLoading = false }: { 
         : <div className="rooms-empty"><p>{t('building.inventoryEmpty')}</p></div>}
     </section>
 
-    {amenities.length > 0 && <section className="public-building-amenities" aria-labelledby="building-amenities-title">
-      <h2 id="building-amenities-title">{t('building.amenities.eyebrow')}</h2>
-      <ul className="public-tags">{amenities.map(item => <li key={item}>{labelOf(item, catalog?.amenities, lang)}</li>)}</ul>
-    </section>}
+    <div className="catalog-side">
+      {amenities.length > 0 && <section className="public-building-amenities" aria-labelledby="building-amenities-title">
+        <h2 id="building-amenities-title">{t('building.amenities.eyebrow')}</h2>
+        <ul className="public-tags">{amenities.map(item => <li key={item}>{labelOf(item, catalog?.amenities, lang)}</li>)}</ul>
+      </section>}
 
-    <div className="public-building-panels">
-      <section className="public-building-panel" aria-label={t('building.rates')}>
-        <RateTable rates={building.rates} upcomingRates={building.upcomingRates} waterMode={building.waterMode} />
-      </section>
-      {building.contact && <aside className="public-building-panel public-building-contact" aria-label={t('building.contact')}>
-        <p className="rooms-eyebrow">{t('building.viewing')}</p>
-        <ContactCard contact={building.contact} />
-      </aside>}
+      <div className="public-building-panels">
+        <section className="public-building-panel" aria-label={t('building.rates')}>
+          <RateTable rates={building.rates} upcomingRates={building.upcomingRates} waterMode={building.waterMode} />
+        </section>
+        {building.contact && <aside className="public-building-panel public-building-contact" aria-label={t('building.contact')}>
+          <p className="rooms-eyebrow">{t('building.viewing')}</p>
+          <ContactCard contact={building.contact} />
+        </aside>}
+      </div>
     </div>
   </article>
 }
