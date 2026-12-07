@@ -1,0 +1,296 @@
+/* UI-21: the public search header shares the kit palette and leaves portal navigation independent. */
+.public-discovery-header {
+  --discovery-gutter: var(--page-gutter, 24px);
+  --discovery-gap: clamp(6px, .85vw, 14px);
+  --discovery-control: clamp(44px, 4vw, 52px);
+  --discovery-copy: clamp(13px, 1vw, 16px);
+  --discovery-categories: clamp(208px, 20vw, 248px);
+  --discovery-panel-gap: 12px;
+  --discovery-border: color-mix(in srgb, var(--rooms-ink) 38%, var(--rooms-paper));
+  --discovery-tint: color-mix(in srgb, var(--rooms-ink) 13%, var(--rooms-paper));
+  --discovery-hover: color-mix(in srgb, var(--rooms-ink) 24%, var(--rooms-paper));
+  --discovery-accent: #775830;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-areas: "menu brand search actions";
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--discovery-gap);
+  padding: 10px var(--discovery-gutter);
+  border-block-end: 1px solid var(--discovery-border);
+  background: var(--rooms-paper);
+  color: var(--rooms-text);
+  font: 600 var(--discovery-copy)/1.35 var(--rooms-font-nav);
+}
+
+.public-discovery-menu { grid-area: menu; }
+.public-discovery-header .rooms-brand { grid-area: brand; gap: 9px; }
+.public-discovery-header .rooms-brand-mark { display: block; width: clamp(29px, 2.6vw, 41px); }
+.public-discovery-header .rooms-brand-mark img { display: block; width: 100%; }
+.public-discovery-header .rooms-brand-wordmark strong { font-size: clamp(19px, 1.85vw, 28px); }
+.public-discovery-header .rooms-brand-wordmark small {
+  color: var(--discovery-accent);
+  font-size: clamp(7px, .67vw, 10px);
+  letter-spacing: .09em;
+}
+
+.public-discovery-header svg { width: 19px; height: 19px; flex: none; }
+.public-discovery-header .public-discovery-control,
+.public-discovery-header .rooms-account-menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: var(--discovery-control);
+  min-height: var(--discovery-control);
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--rooms-text);
+  font: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.public-discovery-header .public-discovery-menu-toggle,
+.public-discovery-header .public-discovery-control.public-discovery-saved,
+.public-discovery-header .public-discovery-control.public-discovery-bell { padding-inline: 0; }
+.public-discovery-header :is(.public-discovery-menu-toggle, .public-discovery-location-toggle, .public-discovery-contact) {
+  border-color: var(--discovery-border);
+  background: var(--discovery-tint);
+}
+.public-discovery-header .rooms-account-menu-toggle { border-color: var(--discovery-border); }
+.public-discovery-header .public-discovery-location-toggle > svg { width: 16px; height: 16px; }
+.public-discovery-location-toggle > svg:first-child { color: var(--discovery-accent); }
+.public-discovery-location-toggle > svg:last-child { margin-inline-start: 1px; }
+.public-discovery-location-toggle[aria-expanded="true"] > svg:last-child { rotate: 180deg; }
+.public-discovery-location { position: relative; }
+
+.public-discovery-search-tools {
+  grid-area: search;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--discovery-gap);
+  min-width: 0;
+}
+.public-discovery-search-field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--discovery-control);
+  padding: 3px 3px 3px 12px;
+  border: 1px solid var(--discovery-border);
+  border-radius: 999px;
+  background: white;
+}
+.public-discovery-search-field > svg { width: 17px; height: 17px; color: #486357; }
+.public-discovery-search-field:focus-within {
+  border-color: var(--rooms-text);
+  box-shadow: 0 0 0 1px var(--rooms-text);
+}
+.public-discovery-search-field input {
+  width: 100%;
+  height: calc(var(--discovery-control) - 8px);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--rooms-text);
+  font: 500 var(--discovery-copy)/1.35 var(--rooms-font-nav);
+  text-overflow: ellipsis;
+}
+.public-discovery-search-field input:focus-visible { outline: none; }
+.rooms-theme:not(.app-chat) .public-discovery-search-field input::placeholder { color: #486357; }
+.public-discovery-header .public-discovery-submit {
+  padding-inline: 0;
+  min-width: calc(var(--discovery-control) - 8px);
+  min-height: calc(var(--discovery-control) - 8px);
+  background: var(--rooms-text);
+  color: var(--rooms-paper);
+}
+.public-discovery-submit svg { width: 17px; height: 17px; }
+
+.public-discovery-actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: max(2px, calc(var(--discovery-gap) - 4px));
+}
+.public-discovery-header .public-discovery-book {
+  padding-inline: 14px;
+  border-color: var(--rooms-text);
+  background: var(--rooms-text);
+  color: var(--rooms-paper);
+}
+.public-discovery-header .public-discovery-book svg,
+.public-discovery-header .public-discovery-contact svg,
+.public-discovery-header .rooms-account-menu-icon { width: 17px; height: 17px; }
+.public-discovery-header .public-discovery-book svg { color: #e3c69f; }
+.public-discovery-header .public-discovery-contact svg { color: var(--discovery-accent); }
+.rooms-theme[data-rooms-ui] .public-discovery-header .notifications-bell > button.rooms-button.notifications-toggle {
+  width: var(--discovery-control);
+  min-height: var(--discovery-control);
+}
+.rooms-theme .public-discovery-header .notifications-popup { inset-inline: auto 0; }
+.rooms-theme .public-discovery-header .notifications-dot { inset-block-start: 0; }
+
+.public-discovery-header .public-discovery-control[aria-expanded="true"],
+.public-discovery-header .public-discovery-saved[aria-current] { background: var(--discovery-hover); }
+.public-discovery-header :is(a, button):focus-visible {
+  outline: var(--rooms-focus-ring);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .public-discovery-header .public-discovery-control:hover,
+  .public-discovery-header .rooms-account-menu-toggle:hover {
+    background: var(--discovery-hover);
+    color: var(--rooms-text);
+  }
+  .rooms-theme[data-rooms-ui] .public-discovery-header .public-discovery-book:hover,
+  .public-discovery-header .public-discovery-submit:hover {
+    background: #204b42;
+    color: var(--rooms-paper);
+  }
+}
+
+.public-discovery-panel {
+  position: absolute;
+  inset-block-start: calc(100% + 10px);
+  z-index: 10;
+  max-height: min(62dvh, 480px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  border: 1px solid var(--discovery-border);
+  border-radius: var(--rooms-radius-card);
+  background: var(--rooms-paper);
+  box-shadow: 0 14px 32px #0f2b261a;
+  color: var(--rooms-text);
+}
+.public-discovery-panel[hidden] { display: none; }
+.public-discovery-panel ul { margin: 0; padding: 0; list-style: none; }
+.public-discovery-categories { inset-inline-start: var(--discovery-gutter); width: var(--discovery-categories); }
+.public-discovery-locations { inset-inline-start: 0; min-width: 195px; }
+.public-discovery-suggestions { inset-inline-start: calc(var(--discovery-gutter) + clamp(220px, 27vw, 350px)); width: clamp(330px, 39vw, 450px); }
+.public-discovery-suggestions--paired { inset-inline-start: calc(var(--discovery-gutter) + var(--discovery-categories) + var(--discovery-panel-gap)); }
+.public-discovery-panel-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 4px;
+  padding: 4px 8px 9px;
+  border-block-end: 1px solid var(--discovery-border);
+  font-size: var(--discovery-copy);
+  font-weight: 700;
+}
+.rooms-theme .public-discovery-panel-heading h2 { font: inherit; }
+.public-discovery-panel-heading > span {
+  color: var(--discovery-accent);
+  font-size: .82em;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.public-discovery-header :is(.public-discovery-option, .public-discovery-result) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  color: var(--rooms-text);
+  text-decoration: none;
+}
+.public-discovery-header :is(.public-discovery-option, .public-discovery-result):is(:hover, [aria-current]) {
+  background: var(--discovery-tint);
+}
+.public-discovery-option svg { width: 17px; height: 17px; color: var(--discovery-accent); }
+.public-discovery-header .public-discovery-result { min-height: 53px; }
+.public-discovery-result-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--discovery-border);
+  border-radius: 8px;
+  background: var(--discovery-tint);
+}
+.public-discovery-result-copy { display: grid; gap: 2px; min-width: 0; }
+.public-discovery-result-copy strong,
+.public-discovery-result-copy small { overflow-wrap: anywhere; }
+.public-discovery-result-copy small {
+  color: #486357;
+  font-size: .88em;
+  font-weight: 500;
+}
+.public-discovery-header .public-discovery-result-all { border-block-start: 1px solid var(--discovery-border); border-radius: 0 0 8px 8px; }
+.rooms-theme .public-discovery-status { padding: 10px 8px; font-weight: 500; }
+.public-discovery-preferences { margin-top: 4px; border-block-start: 1px solid var(--discovery-border); }
+.public-discovery-preferences .public-display-trigger {
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding-inline: 8px;
+  font: inherit;
+}
+.public-discovery-preferences .public-display-trigger span:last-child { margin-inline-start: auto; font-size: .86em; }
+.public-discovery-preferences .public-display-panel {
+  position: static;
+  width: auto;
+  max-width: none;
+  padding: 4px;
+  border: 0;
+  background: var(--discovery-tint);
+  box-shadow: none;
+}
+
+html:has(.public-discovery-header) { scroll-padding-block-start: 96px; }
+@media (max-width: 1023px) {
+  .public-discovery-header .public-discovery-control { padding-inline: 9px; }
+  .public-discovery-header .rooms-account-menu-toggle { padding-inline: 9px; }
+}
+@media (max-width: 980px) {
+  .public-discovery-header .public-discovery-contact span,
+  .public-discovery-header .rooms-account-menu-label { display: none; }
+  .public-discovery-suggestions:not(.public-discovery-suggestions--paired) { inset-inline-start: auto; inset-inline-end: var(--discovery-gutter); }
+}
+@media (max-width: 840px) {
+  .public-discovery-header {
+    --discovery-gap: 6px;
+    grid-template-areas: "menu brand actions" "search search search";
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-block: 7px;
+  }
+  .public-discovery-header .rooms-brand { gap: 5px; width: fit-content; }
+  .public-discovery-header .rooms-brand-mark { width: 24px; }
+  .public-discovery-header .rooms-brand-wordmark strong { font-size: 17px; }
+  .public-discovery-header .rooms-brand-wordmark small { font-size: 6.5px; }
+  .public-discovery-header .public-discovery-contact { display: none; }
+  .public-discovery-actions { position: static; }
+  .rooms-theme .public-discovery-header .notifications-bell { position: static; }
+  .rooms-theme .public-discovery-header .notifications-popup { inset-inline-end: var(--discovery-gutter); }
+  .public-discovery-location { position: static; }
+  .public-discovery-locations { inset-inline-start: var(--discovery-gutter); }
+  .public-discovery-panel { max-height: min(65dvh, 460px); }
+  .public-discovery-categories { width: min(280px, calc(100% - 2 * var(--discovery-gutter))); }
+  .public-discovery-suggestions--paired { display: none; }
+  .public-discovery-suggestions:not(.public-discovery-suggestions--paired) {
+    inset-inline: var(--discovery-gutter);
+    width: auto;
+  }
+  .public-discovery-header .public-discovery-option { min-height: 44px; }
+  .public-discovery-search-field input { font-size: 16px; }
+  html:has(.public-discovery-header) { scroll-padding-block-start: 132px; }
+}
+@media (max-width: 430px) {
+  .public-discovery-header .public-discovery-book span { display: none; }
+  .public-discovery-actions { gap: 0; }
+}
+@media (max-width: 359px) {
+  .public-discovery-header .rooms-brand-wordmark { display: none; }
+}

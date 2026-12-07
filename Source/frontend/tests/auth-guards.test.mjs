@@ -235,11 +235,12 @@ const textOf = node => Array.isArray(node) ? node.map(textOf).join('') : node &&
 const find = (root, predicate) => flatten(root).find(n => n && typeof n === 'object' && predicate(n))
 const findAll = (root, predicate) => flatten(root).filter(n => n && typeof n === 'object' && predicate(n))
 
-function loadLayout(file, { auth = { status: 'ready', user: null }, contact = {}, signOutState = { signOut() {}, signingOut: false } } = {}) {
+function loadLayout(file, { auth = { status: 'ready', user: null }, pathname = '/', contact = {}, signOutState = { signOut() {}, signingOut: false } } = {}) {
   const navigations = []
   const fakes = {
     Outlet: () => ({ outlet: true }),
     RoomsHeader: () => null,
+    PublicDiscoveryHeader: () => null,
     RoomsFooter: () => null,
     RoomsButton: () => null,
     LanguageSwitch: () => null,
@@ -253,9 +254,10 @@ function loadLayout(file, { auth = { status: 'ready', user: null }, contact = {}
   const modules = {
     'react/jsx-runtime': jsxRuntime,
     'react': { useState: initial => [typeof initial === 'function' ? initial() : initial, () => {}] },
-    'react-router': { Outlet: fakes.Outlet, useLocation: () => ({ pathname: '/' }), useNavigate: () => to => navigations.push(to) },
+    'react-router': { Outlet: fakes.Outlet, useLocation: () => ({ pathname, search: '', hash: '' }), useNavigate: () => to => navigations.push(to) },
     '../features/public/EntryScreen': { EntryScreen: () => null },
     '../features/public/DisplayPreferences': { DisplayPreferences: () => null },
+    '../features/public/PublicDiscoveryHeader': { PublicDiscoveryHeader: fakes.PublicDiscoveryHeader, PUBLIC_VIEWING_HREF: '/timphong#dat-lich' },
     '../features/public/building-locations': loadModule(draftFirst('src/features/public/building-locations.ts')),
     '@tanstack/react-query': { useQuery: () => ({ data: [] }) },
     '../features/public/api': { publicQueryKeys: { locations: ['locations'] } },
@@ -290,33 +292,26 @@ function loadLayout(file, { auth = { status: 'ready', user: null }, contact = {}
 
 const headerOf = (root, fakes) => find(root, n => n.type === fakes.RoomsHeader)
 
-// D-5 (PLAN.md CP-2, this draft): PublicLayout now always leads with { label: 'Tìm phòng', href: '/phong' }
-// before the account link, except while loading (menu still []). Mirrors the same D-5 update already made to
-// tests/auth-login-flow.test.mjs's FE-LOGIN-10 tests.
-const navAccountLinks = header => header.props.links.filter(item => !item.choice && !item.action && item.href !== '/lien-he' && item.href !== '/khu-vuc')
+const discoveryAccountOf = (root, fakes) => find(find(root, n => n.type === fakes.PublicDiscoveryHeader).props.account, n => n.type === fakes.AccountMenu)
 
 test('FE-LOGIN-10/D-5/KIT-17: PublicLayout has no account button while loading; signed out (or after a startup error) its account menu offers "Đăng nhập" and "Đăng ký"', () => {
   for (const status of ['ready', 'error']) {
-    const { exports, fakes } = loadLayout('../src/layouts/PublicLayout.tsx', { auth: { status, user: null } })
-    const header = headerOf(exports.PublicLayout(), fakes)
-    assert.deepEqual(navAccountLinks(header), [], status)
-    const account = find(header.props.account, node => node.type === fakes.AccountMenu)
+    const { exports, fakes } = loadLayout('../src/layouts/PublicLayout.tsx', { pathname: '/timphong', auth: { status, user: null } })
+    const account = discoveryAccountOf(exports.PublicLayout(), fakes)
     assert.ok(account, status)
     assert.equal(account.props.label, 'Tài khoản')
-    assert.deepEqual(account.props.items, [{ label: 'Đăng nhập', href: '/dang-nhap' }, { label: 'Đăng ký', href: '/dang-ky' }], status)
+    assert.deepEqual(account.props.items.map(({ href }) => href), ['/dang-nhap', '/dang-ky', '/thue', '/ql'], status)
   }
-  const loading = loadLayout('../src/layouts/PublicLayout.tsx', { auth: { status: 'loading', user: null } })
-  assert.equal(find(headerOf(loading.exports.PublicLayout(), loading.fakes).props.account, node => node.type === loading.fakes.AccountMenu), undefined)
+  const loading = loadLayout('../src/layouts/PublicLayout.tsx', { pathname: '/timphong', auth: { status: 'loading', user: null } })
+  assert.equal(discoveryAccountOf(loading.exports.PublicLayout(), loading.fakes), undefined)
 })
 
 test('AUTH-06/D-5/KIT-17: signed in, the PublicLayout account menu has "Trang của tôi" (role home), "Tài khoản của tôi" and "Đăng xuất"', () => {
   const expected = { TENANT: '/thue', MANAGER: '/ql', BOSS: '/ql' }
   for (const [role, href] of Object.entries(expected)) {
     const calls = []
-    const { exports, fakes } = loadLayout('../src/layouts/PublicLayout.tsx', { auth: { status: 'ready', user: { role } }, signOutState: { signOut: () => calls.push('out'), signingOut: false } })
-    const header = headerOf(exports.PublicLayout(), fakes)
-    assert.deepEqual(navAccountLinks(header), [], role)
-    const [mine, account, out] = find(header.props.account, node => node.type === fakes.AccountMenu).props.items
+    const { exports, fakes } = loadLayout('../src/layouts/PublicLayout.tsx', { pathname: '/timphong', auth: { status: 'ready', user: { role } }, signOutState: { signOut: () => calls.push('out'), signingOut: false } })
+    const [mine, account, out] = discoveryAccountOf(exports.PublicLayout(), fakes).props.items
     assert.deepEqual([mine, account], [{ label: 'Trang của tôi', href }, { label: 'Tài khoản của tôi', href: href + '/tai-khoan' }], role)
     assert.equal(out.label, 'Đăng xuất')
     assert.equal(out.href, undefined)

@@ -4,7 +4,7 @@ import './site-theme.css'
 
 export { RoomsButton } from './Button'
 export type { RoomsButtonProps } from './Button'
-export { RoomsHeader, RoomsFooter } from './Navigation'
+export { RoomsBrand, RoomsHeader, RoomsFooter } from './Navigation'
 export { LanguageSwitch } from './LanguageSwitch'
 export { AccountMenu } from './AccountMenu'
 export type { AccountMenuItem } from './AccountMenu'

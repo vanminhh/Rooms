@@ -31,6 +31,12 @@ async function boot(path = '/') {
 }
 
 const path = app => find(app.container, n => n.attributes['data-path'])[0]?.textContent
+const accountMenu = app => find(app.container, n => n.attributes.class === 'rooms-account-menu-list')[0]
+async function openAccount(app) {
+  const toggle = find(app.container, n => n.attributes.class === 'rooms-account-menu-toggle')[0]
+  dispatch(app.container, toggle, 'click')
+  await until(() => !accountMenu(app).hasAttribute('hidden'), 'account menu opened')
+}
 
 test('UI-11 (owner 29/11/2026): / is always the entry screen, "Tìm phòng" goes to /timphong, header offers direct entry choices', async () => {
   storage()
@@ -51,11 +57,9 @@ test('UI-11 (owner 29/11/2026): / is always the entry screen, "Tìm phòng" goes
     assert.equal(dialogs(app).length, 0)
     const header = find(app.container, n => n.tagName === 'HEADER')[0]
     const nav = find(header, n => n.tagName === 'NAV')[0]
-    assert.deepEqual(find(nav, n => n.tagName === 'A' || n.tagName === 'BUTTON').map(n => [n.textContent, n.attributes.href ?? n.attributes['aria-haspopup']]), [
-      ['Tìm phòng', '/phong'], ['Khu vực & Tòa nhà', '/khu-vuc'], ['Mô hình 3D', '#mo-hinh-3d'], ['Đặt lịch xem', '/phong'], ['Liên hệ', '#lien-he'],
-    ])
-    assert.equal(find(header, n => n.tagName === 'A' && n.textContent === 'Lên lịch xem')[0].attributes.href, '/phong')
-    const manager = find(header, n => n.tagName === 'A' && n.textContent === 'Quản lý tòa')[0]
+    assert.ok(find(nav, n => n.tagName === 'A' && n.textContent === 'Tìm phòng trống' && n.attributes.href === '/phong')[0])
+    await openAccount(app)
+    const manager = find(accountMenu(app), n => n.tagName === 'A' && n.textContent === 'Quản lý tòa')[0]
     dispatch(app.container, manager, 'click')
     await until(() => path(app) === '/ql' && store.get('rooms.entryChoice') === '/ql', 'home account menu remembers the selected portal')
   } finally { await app.stop() }
@@ -67,8 +71,8 @@ for (const path of ['/phong/12', '/dang-nhap', '/quen-mat-khau?token=example']) 
     const app = await boot(path)
     try {
       assert.equal(dialogs(app).length, 0)
-      const entry = find(app.container, n => n.attributes['data-header-choice'] === 'entry')[0]
-      const manager = find(entry, n => n.tagName === 'A' && n.attributes.href === '/ql')[0]
+      await openAccount(app)
+      const manager = find(accountMenu(app), n => n.tagName === 'A' && n.attributes.href === '/ql')[0]
       dispatch(app.container, manager, 'click')
       await until(() => store.get('rooms.entryChoice') === '/ql', 'remember manager')
     } finally { await app.stop() }

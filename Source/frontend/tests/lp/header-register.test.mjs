@@ -45,6 +45,7 @@ const menuList = app => find(app.container, n => n.attributes.class === 'rooms-a
 const menuToggle = app => find(app.container, n => n.attributes.class === 'rooms-account-menu-toggle')[0]
 const menuLinks = app => find(menuList(app), n => n.tagName === 'A').map(a => [a.textContent.trim(), a.attributes.href])
 const cornerHrefs = (app, label) => find(menuList(app), n => n.tagName === 'A' && n.textContent.trim() === label).map(a => a.attributes.href)
+const portalLinks = [['Người thuê', '/thue'], ['Quản lý tòa', '/ql']]
 
 test('KIT-17: the account button opens on click (not before), closes on Escape with focus back on the button, and closes after a menu link', async () => {
   storage()
@@ -86,7 +87,7 @@ test('KIT-17: signed out, the account menu offers "Đăng nhập" and "Đăng k�
     storage(choice)
     const app = await boot('/phong')
     try {
-      assert.deepEqual(menuLinks(app), [['Đăng nhập', '/dang-nhap'], ['Đăng ký', '/dang-ky']], String(choice))
+      assert.deepEqual(menuLinks(app), [['Đăng nhập', '/dang-nhap'], ['Đăng ký', '/dang-ky'], ...portalLinks], String(choice))
     } finally { await app.stop() }
   }
 })
@@ -95,7 +96,7 @@ test('UI-11/KIT-17: a signed-in visitor sees "Trang của tôi", "Tài khoản c
   storage('/')
   const app = await boot('/phong', { id: 9, role: 'GUEST', mustChangePassword: false })
   try {
-    assert.deepEqual(menuLinks(app), [['Trang của tôi', '/toi'], ['Tài khoản của tôi', '/toi/tai-khoan']])
+    assert.deepEqual(menuLinks(app), [['Trang của tôi', '/toi'], ['Tài khoản của tôi', '/toi/tai-khoan'], ...portalLinks])
     assert.ok(find(menuList(app), n => n.tagName === 'BUTTON' && n.textContent === 'Đăng xuất')[0])
     assert.equal(anchors(app, 'Đăng ký').length, 0)
   } finally { await app.stop() }

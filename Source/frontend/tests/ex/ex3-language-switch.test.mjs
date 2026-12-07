@@ -192,6 +192,9 @@ test('LOC-03, UI-12, FE-EX-09: public header changes without losing typed login 
     await until(() => byName(app.container, 'phone'), 'login form')
     const phone = byName(app.container, 'phone')
     fill(app.container, phone, '0912345678')
+    const menu = find(app.container, n => n.getAttribute('aria-label') === 'Danh mục')[0]
+    dispatch(app.container, menu, 'click')
+    await until(() => menu.getAttribute('aria-expanded') === 'true', 'categories open')
     const preferences = find(app.container, n => n.getAttribute('class') === 'public-display-preferences')[0]
     const trigger = find(preferences, n => n.getAttribute('class') === 'public-display-trigger')[0]
     dispatch(app.container, trigger, 'click')
@@ -199,7 +202,7 @@ test('LOC-03, UI-12, FE-EX-09: public header changes without losing typed login 
     const language = label => find(preferences, n => n.tagName === 'BUTTON' && n.textContent.startsWith(label))[0]
     assert.equal(language('Tiếng Việt').getAttribute('aria-pressed'), 'true')
     dispatch(app.container, language('English'), 'click')
-    await until(() => find(app.container, n => n.tagName === 'A' && n.textContent === 'Find a room').length > 0, 'English header')
+    await until(() => menu.getAttribute('aria-label') === 'Categories', 'English header')
     assert.equal(byName(app.container, 'phone'), phone)
     assert.equal(phone.value, '0912345678')
     assert.equal(store.get('rooms.lang'), 'en')

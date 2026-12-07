@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Checkbox, RoomsButton, TextField } from '../../components'
 import { t as translate, useI18n } from '../../shared/i18n'
 import type { PublicFiltersView, PublicLocation } from './api'
-import { filterSchemaFor } from './room-filters'
+import { filterSchemaFor, ROOM_KEYWORD_LIMIT } from './room-filters'
 import type { FilterFormValues, PublicFilters } from './room-filters'
 import './public.css'
 
@@ -65,7 +65,7 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
   return <form className="public-filters" data-expanded={expanded || Object.keys(errors).length > 0} noValidate onSubmit={handleSubmit(data => { onChange({ ...values, ...data }); setExpanded(false) })}>
     <div className="catalog-primary-fields">
       <TextField type="search" label={t('rooms.filters.keyword')} placeholder={t('rooms.filters.keywordHint')}
-        maxLength={160} error={errors.q?.message} {...register('q')} />
+        maxLength={ROOM_KEYWORD_LIMIT} error={errors.q?.message} {...register('q')} />
       <label className="rooms-field">
         <span className="rooms-field-label">{t('rooms.filters.district')}</span>
         <Controller control={control} name="district" render={({ field }) => (

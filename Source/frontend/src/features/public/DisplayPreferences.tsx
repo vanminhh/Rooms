@@ -3,7 +3,7 @@ import { useI18n } from '../../shared/i18n'
 import { usePublicMoney } from './display-currency'
 import './display-preferences.css'
 
-export function DisplayPreferences() {
+export function DisplayPreferences({ inMenu = false }: { inMenu?: boolean }) {
   const { lang, setLang, t } = useI18n()
   const { currency, setCurrency } = usePublicMoney()
   const [open, setOpen] = useState(false)
@@ -30,7 +30,8 @@ export function DisplayPreferences() {
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
         <circle cx="12" cy="12" r="9" /><ellipse cx="12" cy="12" rx="4" ry="9" /><path d="M3 12h18M5 6.5c4 2 10 2 14 0M5 17.5c4-2 10-2 14 0" />
       </svg>
-      <span aria-hidden="true" className="public-display-divider" /><span>{currency}</span>
+      {inMenu ? <span>{t('display.preferences')}</span> : <span aria-hidden="true" className="public-display-divider" />}
+      <span>{currency}</span>
     </button>
     <div id={id} className="public-display-panel" hidden={!open}>
       <div role="group" aria-label={t('display.language')}>

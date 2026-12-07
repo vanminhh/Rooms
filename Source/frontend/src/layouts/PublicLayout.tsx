@@ -5,6 +5,7 @@ import type { EntryChoice } from '../features/public/entry-choice'
 import { AccountMenu, RoomsFooter, RoomsHeader } from '../components'
 import { EntryScreen } from '../features/public/EntryScreen'
 import { DisplayPreferences } from '../features/public/DisplayPreferences'
+import { PUBLIC_VIEWING_HREF, PublicDiscoveryHeader } from '../features/public/PublicDiscoveryHeader'
 import { publicBuildingLocations } from '../features/public/building-locations'
 import { saveEntryChoice } from '../features/public/entry-choice'
 import { useAuth } from '../app/auth-context'
@@ -17,12 +18,11 @@ import { handleInternalLinkClick } from './internal-links'
 import './layouts.css'
 
 const quickViewingHash = '#dat-lich'
-const quickViewingHref = `/timphong${quickViewingHash}`
 
 export function PublicLayout() {
   const { status, user } = useAuth()
   const navigate = useNavigate()
-  const { pathname, hash } = useLocation()
+  const { pathname, search, hash } = useLocation()
   // UI-11 (owner 29/11/2026): / is always the entry screen; the find-room home is /timphong, so Back reaches the screen again.
   const showEntry = pathname === '/'
   const isPublicHome = pathname === '/timphong' || pathname === '/timphong/'
@@ -46,12 +46,7 @@ export function PublicLayout() {
       { label: t('nav.signOut'), disabled: signingOut, onSelect: () => void signOut() },
     ]
     : [{ label: t('nav.login'), href: '/dang-nhap' }, { label: t('auth.register'), href: '/dang-ky' }]
-  const links: RoomsNavItem[] = showcaseHeader ? [
-    { label: t('nav.findRoom'), href: '/phong' },
-    { label: t('home.header.areas'), href: '/khu-vuc' },
-    { label: t('services.title'), href: '/dich-vu' },
-    { label: t('nav.contact'), href: '/lien-he' },
-  ] : [
+  const entryLinks: RoomsNavItem[] = [
     { choice: 'entry', label: t('nav.findRoom'), links: [
       { label: t('nav.findRoom'), href: '/timphong', onSelect: () => remember('/') },
       ...portalLinks,
@@ -59,33 +54,24 @@ export function PublicLayout() {
     { label: t('nav.area'), href: '/khu-vuc' },
     { label: t('nav.contact'), href: '/lien-he' },
   ]
+  const account = status !== 'loading' && <AccountMenu label={t('nav.account')} showLabel={showcaseHeader}
+    items={showcaseHeader ? [...accountItems, ...portalLinks] : accountItems} />
 
   return <div className="rooms-theme" data-rooms-ui={showEntry ? undefined : ''} data-rooms-type={showEntry ? undefined : isPublicHome ? 'home' : 'app'} data-functional={isPublicHome || pathname === '/khu-vuc' || isRoomDetail || isServices || isContact ? undefined : ''} onClick={event => handleInternalLinkClick(event, navigate)}>
     <div className={isPublicHome ? 'layout-public layout-site layout-public-home' : isRoomDetail ? 'layout-public layout-site layout-public-room' : showcaseHeader ? 'layout-public layout-site layout-public-reference' : 'layout-public layout-site'} inert={showEntry}>
-    <RoomsHeader
-      key={showcaseHeader ? 'showcase' : 'public'}
-      wide={showcaseHeader}
-      homeHref="/timphong"
-      currentPath={isContact ? '/lien-he' : (isRoomDetail && !hash ? '/phong' : pathname) + hash}
-      links={links}
-      action={showcaseHeader && <a className="rooms-header-cta" href={quickViewingHref}
-        aria-current={isPublicHome && hash === quickViewingHash ? 'location' : undefined}>{t('home.header.consult')}</a>}
-      account={<><DisplayPreferences />{status !== 'loading' && <AccountMenu label={t('nav.account')} showLabel={showcaseHeader}
-        items={showcaseHeader ? [...accountItems, ...portalLinks] : accountItems} />}</>}
-      logoSrc="/images/rooms-logo.webp"
-      homeLabel={t('nav.homeLabel')}
-      closeLabel={t('nav.close')}
-      menuLabel={t('nav.menu')}
-      mainNavLabel={t('nav.main')}
-      exploreLabel={t('nav.explore')}
-    />
+    {showEntry ? <RoomsHeader
+      homeHref="/timphong" currentPath={pathname + hash} links={entryLinks}
+      account={<><DisplayPreferences />{account}</>} logoSrc="/images/rooms-logo.webp"
+      homeLabel={t('nav.homeLabel')} closeLabel={t('nav.close')} menuLabel={t('nav.menu')}
+      mainNavLabel={t('nav.main')} exploreLabel={t('nav.explore')} />
+      : <PublicDiscoveryHeader key={pathname + search + hash} account={account} />}
     <main className="layout-main"><Outlet /></main>
     <RoomsFooter id="lien-he" description={t(showcaseHeader ? 'footer.home.description' : 'footer.description')} phone={contact.data?.phone} contact={[contact.data?.zaloUrl, contact.data?.facebookUrl, contact.data?.instagramUrl, contact.data?.tiktokUrl].some(url => url?.startsWith('https://')) ? <ContactInfo contact={contact.data ?? null} socialOnly /> : null}
       home={showcaseHeader ? {
         phoneLabel: t('footer.home.phone'), emailLabel: t('footer.home.email'),
         bottomLinks: [
           { label: t('footer.home.process'), href: isPublicHome ? '#quy-trinh-thue' : '/timphong#quy-trinh-thue' },
-          { label: t('home.header.schedule'), href: isPublicHome ? quickViewingHash : quickViewingHref },
+          { label: t('home.header.schedule'), href: isPublicHome ? quickViewingHash : PUBLIC_VIEWING_HREF },
         ],
       } : undefined}
       faq={{

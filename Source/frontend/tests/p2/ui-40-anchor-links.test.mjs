@@ -94,7 +94,7 @@ test('UI-40/UI-01: "Khu vực" navigates to /#khu-vuc and then scrolls the secti
   assert.deepEqual(scrolls, [{ behavior: 'smooth', block: 'start' }])
 })
 
-test('UI-40/UI-21: "Tư vấn ngay" navigates home and waits for the quick viewing enquiry section', t => {
+test('UI-40/UI-21: the header viewing action navigates home and waits for the quick viewing enquiry section', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const { scrolls, lookups } = setup({ appearAfter: 3 })
   const navigated = []

@@ -17,6 +17,15 @@ const matchesPath = (href: string, path?: string) => {
   return path === href || (href.split('/').length > 2 && path.startsWith(`${href}/`))
 }
 
+export function RoomsBrand({ href, label, logoSrc, onClick }: {
+  href: string; label: string; logoSrc?: string; onClick?: () => void
+}) {
+  return <a className="rooms-brand" href={href} aria-label={label} onClick={onClick}>
+    {logoSrc && <span className="rooms-brand-mark" aria-hidden="true"><img src={logoSrc} alt="" /></span>}
+    <span className="rooms-brand-wordmark"><strong>ROOMS</strong><small>APARTMENTS HANOI</small></span>
+  </a>
+}
+
 type RoomsHeaderProps = {
   links: RoomsNavItem[]
   /** Current pathname and optional hash: the link (or group holding it) is marked as current. */
@@ -71,10 +80,7 @@ export function RoomsHeader({ links, currentPath, supplementalLinks = [], accoun
     return () => document.removeEventListener('pointerdown', closeOutside)
   }, [open, workspace])
 
-  const brand = <a className="rooms-brand" href={homeHref} aria-label={homeLabel} onClick={closeMenu}>
-    {logoSrc && <span className="rooms-brand-mark" aria-hidden="true"><img src={logoSrc} alt="" /></span>}
-    <span className="rooms-brand-wordmark"><strong>ROOMS</strong><small>APARTMENTS HANOI</small></span>
-  </a>
+  const brand = <RoomsBrand href={homeHref} label={homeLabel} logoSrc={logoSrc} onClick={closeMenu} />
 
   if (workspace) return <header ref={header} className="workspace-header" onKeyDown={event => {
     if (event.key === 'Escape' && open) { closeMenu(); toggle.current?.focus() }

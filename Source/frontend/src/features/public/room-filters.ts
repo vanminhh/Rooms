@@ -5,6 +5,7 @@ import type { PublicFiltersView, PublicRoomSort, PublicRoomsQuery } from './api'
 
 // int32 limit of the BE filters (public-rooms.dto.ts); the BE checks it again.
 const MAX_INT32 = 2147483647
+export const ROOM_KEYWORD_LIMIT = 160
 
 export interface PublicFilters {
   q?: string
@@ -45,7 +46,7 @@ function isBuildingId(value: string): boolean {
 // Messages copy the BE DTO text (public-rooms.dto.ts), so the client shows the same words as the API.
 const sortSchema = z.enum(['price', '-price', 'area', '-area', 'newest'])
 export function filterSchemaFor(t: I18nValue['t']) { return z.object({
-  q: z.string().trim().max(160, t('rooms.filters.keywordLength')).optional(),
+  q: z.string().trim().max(ROOM_KEYWORD_LIMIT, t('rooms.filters.keywordLength')).optional(),
   district: z.string(),
   ward: z.string(),
   minPrice: z.string().refine(isPrice, t('rooms.filters.invalidMinPrice')),
