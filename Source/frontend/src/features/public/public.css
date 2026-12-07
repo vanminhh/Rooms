@@ -58,7 +58,7 @@
 
 .rooms-theme .public-section-link a { color: var(--rooms-text); }
 .rooms-theme .public-room-card { background-color: #9caf88; }
-.rooms-theme .public-room-card { border-color: #f7f5ef; }
+.rooms-theme .public-room-card { border-color: var(--rooms-paper); }
 .rooms-theme .public-room-card h3 { color: var(--rooms-text); }
 .rooms-theme .public-room-card p { color: var(--rooms-text); }
 .rooms-theme .public-room-facts dt { color: var(--rooms-text); }

@@ -95,4 +95,4 @@
   .rooms-theme .public-room-cta { scale: 1 !important; }
 }
 
-.rooms-theme .public-room-cta { background-color: #e8412c; color: #f7f5ef; }
+.rooms-theme .public-room-cta { background-color: #e8412c; color: var(--rooms-paper); }

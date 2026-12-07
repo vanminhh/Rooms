@@ -1,5 +1,11 @@
 # Phase UI · Tiến độ
 
+## 07/12/2026 · Đổi trắng ngà sang #FAFAFA (KIT-09)
+
+- Màu dùng chung `--rooms-paper` và `--rooms-sand` đổi từ trắng ngà sang `#FAFAFA`. Header, menu, chữ trên nút, màu chữ khi bôi chọn và viền thẻ phòng dùng cùng biến màu. Đã rà mã nguồn frontend đang chạy và xác nhận không còn mã trắng ngà cũ.
+- Edge xác nhận màu trên các thành phần mẫu của giao diện công khai, khách, người thuê và quản lý. Kiểm tra kiểu TypeScript đạt. Lint và 83/83 kiểm thử liên quan đạt khi dùng TypeScript đã có ở backend, do bản cục bộ của frontend thiếu tệp thư viện. Build đóng gói dừng ở tệp native Rolldown bị thiếu.
+- Kiểm tay bằng cách mở trang chủ, mở menu rồi đối chiếu với nền khu người thuê và quản lý. Commit gợi ý `style(ui): replace ivory with soft white across Rooms (KIT-09)`.
+
 ## 07/12/2026 · Chữ nút đặt hẹn khi rê chuột (UI-21, KIT-05)
 
 - Nút **Đặt hẹn xem phòng** trên `/timphong` có lớp riêng trong `HomeVacantRooms.tsx` và `home-vacant-rooms.css`. Quy tắc hover dành cho liên kết thường trước đó làm chữ trùng với màu nền nút.
