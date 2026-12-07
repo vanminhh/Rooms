@@ -1,5 +1,12 @@
 # Phase UI · Tiến độ
 
+## 07/12/2026 · Thu gọn phần đầu trang Tìm phòng (FE-P2-14, UI-20)
+
+- `PublicHomePage.tsx` và `home-hero.css` căn giữa phần giới thiệu với thanh lọc ở khoảng hai phần ba chiều rộng màn hình máy tính. Ảnh tòa đặt trong khung dọc có chú thích, số phòng vẫn lấy từ danh mục công khai. Giữ nguyên header, nền `#FAFAFA` và các mục bên dưới.
+- `RoomSearch.tsx` và `home-search-stitch.css` đặt trạng thái cố định **Phòng trống** cạnh ba bộ lọc. Điện thoại xếp lại các ô, luồng gửi bộ lọc sang `/phong` giữ nguyên. Kiểm trên Edge ở 14 chiều rộng từ 320 đến 1.920 px, gồm căn lề, trạng thái và gửi bộ lọc. Header không có thay đổi mã nguồn.
+- TypeScript và lint đạt. Kiểm thử liên quan đạt 43/44. Ca mô hình 3D lấy phòng Đống Đa quá thời gian chờ cả trên mã gốc `57c5bed`. Build đóng gói vẫn thiếu tệp native Rolldown trong môi trường hiện tại.
+- Kiểm tay bằng cách mở `/timphong`, thu cửa sổ để kiểm tra ảnh và nút lọc xuống dòng, rồi chọn một quận và bấm **Lọc phòng trống**. Commit gợi ý `style(public): compact homepage intro and room filter (FE-P2-14, UI-20)`.
+
 ## 07/12/2026 · Đổi trắng ngà sang #FAFAFA (KIT-09)
 
 - Màu dùng chung `--rooms-paper` và `--rooms-sand` đổi từ trắng ngà sang `#FAFAFA`. Header, menu, chữ trên nút, màu chữ khi bôi chọn và viền thẻ phòng dùng cùng biến màu. Đã rà mã nguồn frontend đang chạy và xác nhận không còn mã trắng ngà cũ.

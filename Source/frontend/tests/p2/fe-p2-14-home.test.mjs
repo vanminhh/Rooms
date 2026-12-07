@@ -79,10 +79,13 @@ const emptyRules = [
   { prefix: '/public/locations', method: 'GET', handler: () => ok([]) },
 ]
 
-test('UI-20/PUB-01: the illustrative hero image carries only its illustration label', async () => {
+test('UI-20/PUB-01: the portrait card keeps the illustration caption with the hero photo', async () => {
   const app = await mountHome([])
   try {
-    const label = find(app.container, n => n.attributes.class === 'hero-photo-label')[0]
+    const portrait = find(app.container, n => n.tagName === 'FIGURE' && n.attributes.class === 'public-hero-visual')[0]
+    assert.ok(portrait)
+    assert.equal(find(portrait, n => n.tagName === 'IMG')[0].getAttribute('src'), '/images/hero-building.webp')
+    const label = find(portrait, n => n.tagName === 'FIGCAPTION')[0]
     assert.equal(label.textContent, 'Ảnh minh họa')
   } finally { await app.stop() }
 })
@@ -145,8 +148,12 @@ test('UI-20: hero summarizes vacancies by district from /public/locations; filte
   ])
   await until(() => app.container.textContent.includes('7 phòng trống tại Cầu Giấy và Đống Đa'), 'hero totals')
   for (const needle of [
-    'Quận / Khu vực', 'Khoảng ngân sách', 'Loại phòng', 'Lọc phòng trống', 'Ảnh minh họa',
+    'Quận / Khu vực', 'Khoảng ngân sách', 'Loại phòng', 'Tình trạng', 'Lọc phòng trống', 'Ảnh minh họa',
   ]) assert.ok(app.container.textContent.includes(needle), `missing "${needle}"`)
+  const form = searchForm(app.container)
+  const availability = find(form, n => n.attributes.class === 'home-search-availability')[0]
+  assert.equal(availability.textContent, 'Tình trạngPhòng trống')
+  assert.deepEqual(find(form, n => n.tagName === 'SELECT').map(n => n.name), ['district', 'maxPrice', 'roomType'])
   await app.stop()
 })
 

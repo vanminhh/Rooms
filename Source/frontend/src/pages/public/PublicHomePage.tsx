@@ -68,6 +68,7 @@ export function PublicHomePage() {
           <p className="rooms-eyebrow">{t('home.hero.styleLabel')}</p>
           <h1 id="public-home-title">{t('home.hero.leading')}<span><em>{t('home.hero.highlight')}</em>{t('home.hero.trailing')}</span></h1>
           <p className="public-hero-intro">{t('home.hero.intro')}</p>
+          <p className="home-hero-inventory">{summary}</p>
           <div className="home-hero-actions">
             <Link className="public-hero-link" to="/phong">{t('home.findVacant')} <span aria-hidden="true">→</span></Link>
             <a className="home-hero-model" href="#mo-hinh-3d">
@@ -76,13 +77,11 @@ export function PublicHomePage() {
               </svg>{t('home.hero.model')}
             </a>
           </div>
-          <p className="home-hero-inventory">{summary}</p>
-
         </div>
-        <div className="public-hero-visual">
+        <figure className="public-hero-visual">
           <img className="public-hero-image" src="/images/hero-building.webp" alt={t('home.hero.imageAlt')} />
-          <div className="hero-photo-label"><IllustrationLabel>{t('home.illustration')}</IllustrationLabel></div>
-        </div>
+          <figcaption className="hero-photo-label"><IllustrationLabel>{t('home.illustration')}</IllustrationLabel></figcaption>
+        </figure>
       </section>
 
       <div className="public-search">
@@ -94,6 +93,8 @@ export function PublicHomePage() {
             roomTypeLabel: t('home.search.roomType'),
             allRoomTypesLabel: catalog.isPending ? t('rooms.filters.loading') : t('home.search.allRoomTypes'),
             typesDisabled: !catalog.data,
+            availabilityLabel: t('home.search.availability'),
+            availabilityValue: t('home.search.vacant'),
           }}
           onSearch={values => navigate({ pathname: '/phong', search: roomsSearch(values) })} />
         {catalog.isError && !catalog.data && <p className="home-search-error" role="status">

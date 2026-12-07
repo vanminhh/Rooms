@@ -4,11 +4,12 @@ import { RoomsButton } from './Button'
 export type RoomSearchValues = { district: string; maxPrice: string; roomType?: string }
 
 type SearchOption = { value: string; label: string }
-type IconName = 'district' | 'budget' | 'roomType' | 'search'
+type IconName = 'district' | 'budget' | 'roomType' | 'availability' | 'search'
 const iconPaths: Record<IconName, string> = {
   district: 'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Zm-5 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
   budget: 'M2 5h20v14H2z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM5 9h1m12 6h1',
   roomType: 'M3 20h18M5 20V8l7-5 7 5v12M10 20v-6h4v6M8 9h1m6 0h1',
+  availability: 'M4 6h16v14H4z M4 10h16M8 4v4m8-4v4m-7 7 2 2 4-4',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6',
 }
 
@@ -21,6 +22,8 @@ type CatalogFields = {
   roomTypeLabel: string
   allRoomTypesLabel: string
   typesDisabled: boolean
+  availabilityLabel: string
+  availabilityValue: string
 }
 
 export function RoomSearch({ districts, budgets, onSearch, districtLabel = 'Khu vực', budgetLabel = 'Ngân sách / tháng', submitLabel = 'Tìm phòng', // i18n-allow: Vietnamese kit defaults preserve existing callers.
@@ -65,6 +68,10 @@ export function RoomSearch({ districts, budgets, onSearch, districtLabel = 'Khu 
           {catalog.roomTypes.map(type => <option key={type.value} value={type.value}>{type.label}</option>)}
         </select>
       </label>
+      <div className="home-search-availability">
+        <span><SearchIcon name="availability" />{catalog.availabilityLabel}</span>
+        <strong>{catalog.availabilityValue}</strong>
+      </div>
     </>}
     <RoomsButton type="submit" variant="sand" magnetic={!catalog}>
       {catalog && <SearchIcon name="search" />}{submitLabel}{!catalog && <span aria-hidden="true"> →</span>}

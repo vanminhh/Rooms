@@ -6,6 +6,8 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Tests and expected values
 
+- Use a relative path or a `file:` URL for Node `--import` on Windows. A bare drive-letter path was treated as an unsupported `d:` URL during the homepage baseline check [FE-P2-14, 07/12/2026].
+
 - Check computed text and background colors on both pointer hover and focus for links styled as buttons. The shared link hover color matched the viewing button's background on the home page [UI-21, KIT-05, 07/12/2026].
 
 - Check a cold room URL and a cached vacancy when changing the public room query key. The assistant missed the building phone and an old vacancy could briefly show booking controls after the last room was rented [UI-25, 07/12/2026].
