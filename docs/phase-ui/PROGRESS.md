@@ -848,3 +848,9 @@ Moved white surface tokens from administration to the screen-only staff layout. 
 ## 08/12/2026 — Nearby room distance (UI-20/PUB-01)
 
 - Distance labels on nearby vacancy cards pulse red three times over 3.6 seconds and then stay red. Reduced-motion users see a static label.
+
+## 08/12/2026 — Room booking card (UI-23 / UI-24)
+
+- Matched the supplied rental panel reference with a cream card, grouped lease terms, compact date controls, centered booking action and contact row.
+- UI-30 / AUTH-11 / AUTH-16: General login, staff login and registration now share the tenant login layout. Desktop uses the same centered two-column frame; at 740px and below the form is shown on its own. TypeScript, focused lint and all 75 focused authentication tests passed.
+- UI-21: widened the category menu for the language and currency label and kept currency codes on one line. Frontend lint, production build and all four discovery header tests passed.

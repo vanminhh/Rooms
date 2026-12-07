@@ -4,7 +4,7 @@
   --discovery-gap: clamp(4px, .65vw, 10px);
   --discovery-control: 40px;
   --discovery-copy: var(--rooms-type-nav);
-  --discovery-categories: clamp(208px, 20vw, 248px);
+  --discovery-categories: clamp(272px, 24vw, 280px);
   --discovery-panel-gap: 12px;
   --discovery-border: color-mix(in srgb, var(--rooms-ink) 38%, var(--rooms-paper));
   --discovery-tint: color-mix(in srgb, var(--rooms-ink) 13%, var(--rooms-paper));
@@ -239,7 +239,7 @@
   padding-inline: 8px;
   font: inherit;
 }
-.public-discovery-preferences .public-display-trigger span:last-child { margin-inline-start: auto; font-size: .86em; }
+.public-discovery-preferences .public-display-trigger span:last-child { margin-inline-start: auto; flex: none; white-space: nowrap; font-size: .86em; }
 .public-discovery-preferences .public-display-panel {
   position: static;
   width: auto;
@@ -278,7 +278,7 @@ html:has(.public-discovery-header) { scroll-padding-block-start: 96px; }
   .public-discovery-location { position: static; }
   .public-discovery-locations { inset-inline-start: var(--discovery-gutter); }
   .public-discovery-panel { max-height: min(65dvh, 460px); }
-  .public-discovery-categories { width: min(280px, calc(100% - 2 * var(--discovery-gutter))); }
+  .public-discovery-categories { width: min(312px, calc(100% - 2 * var(--discovery-gutter))); }
   .public-discovery-search { position: static; }
   .public-discovery-suggestions {
     inset-inline: var(--discovery-gutter);

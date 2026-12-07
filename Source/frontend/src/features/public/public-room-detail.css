@@ -173,6 +173,70 @@ body:has(.public-lightbox) { overflow: hidden; }
 }
 .rooms-theme .public-room-detail .public-booking-price > p span { white-space: nowrap; }
 
+/* UI-24: rental summary and viewing controls share one inset column. */
+.rooms-theme[data-rooms-ui] .public-room-composition .public-booking-card {
+  --booking-green: #163c35;
+  --booking-line: #dedac9;
+  --booking-heading: "Taviraj", Georgia, serif;
+  padding: clamp(16px, 1.7vw, 28px);
+  border: 1px solid var(--booking-line);
+  border-top: 6px solid var(--booking-green);
+  border-radius: 12px;
+  background: #fbf8ee;
+}
+.rooms-theme .public-room-composition .public-booking-price { padding: 0; gap: 6px; }
+.rooms-theme .public-room-composition .public-booking-price .rooms-eyebrow,
+.rooms-theme[data-rooms-ui][data-rooms-type="app"] .public-room-detail .public-booking-price dl dt {
+  color: #75654e; font-size: .75rem; letter-spacing: .035em; text-transform: uppercase; font-weight: 500;
+}
+.rooms-theme[data-rooms-ui] .public-room-composition .public-booking-price > p strong {
+  color: var(--booking-green); font: 700 clamp(26px, 2.3vw, 38px)/1.15 var(--booking-heading);
+}
+.rooms-theme .public-room-composition .public-booking-price dl {
+  grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin-top: 10px;
+  border: 1px solid var(--booking-line); border-radius: 8px; background: #faf6e9;
+}
+.rooms-theme .public-room-composition .public-booking-price dl > div { background: transparent; padding: 12px 14px; }
+.public-room-composition .public-booking-price dl > div + div { border-inline-start: 1px solid var(--booking-line); }
+.rooms-theme .public-room-composition .public-booking-card .public-viewing {
+  gap: 12px; margin-top: 20px; padding: 20px 0 0; border-top: 1px solid var(--booking-line);
+}
+.rooms-theme[data-rooms-ui] .public-room-composition .public-booking-card .public-viewing > h3 {
+  margin: 0; color: var(--booking-green); font: 650 clamp(20px, 1.55vw, 26px)/1.25 var(--booking-heading);
+}
+.public-booking-card .public-booking-form-intro { margin: -5px 0 4px; }
+.public-room-composition .viewing-calendar { position: relative; }
+.public-room-composition .public-booking-section-heading {
+  min-height: 44px; padding-inline-end: 46%; align-items: center; justify-content: flex-start; flex-wrap: wrap;
+}
+.public-room-composition .public-date-shortcuts, .public-room-composition .viewing-calendar-picker { margin-top: 0; }
+.public-room-composition .viewing-calendar-picker summary {
+  position: absolute; inset: 0 0 auto auto; max-width: 46%; color: #75654e;
+}
+.public-room-composition .viewing-calendar-picker[open] .viewing-calendar-heading { margin-top: 12px; }
+.rooms-theme .public-room-composition .public-date-shortcuts button:not([aria-pressed="true"]) {
+  border: 1px solid var(--booking-line); background: #faf6e9;
+}
+.rooms-theme .public-room-composition .public-date-shortcuts button { border-radius: 8px; }
+.public-room-composition .viewing-hours > p {
+  margin: 0; padding: 14px 8px; text-align: center; color: var(--rooms-muted);
+  border: 1px dashed var(--booking-line); border-radius: 8px;
+}
+.rooms-theme .public-room-composition .public-booking-form > .rooms-button {
+  display: flex; justify-content: center; align-items: center; border-radius: 8px;
+  min-height: 46px; background: var(--booking-green); color: white; text-align: center;
+}
+.rooms-theme .public-room-composition .public-booking-promises { padding: 18px 0; margin: 0; border: 0; }
+.rooms-theme .public-room-composition .public-booking-card .public-contact {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; padding: 16px 0 0;
+  border-top: 1px solid var(--booking-line);
+}
+.public-room-composition .public-contact h3 { margin-inline-end: auto; }
+.rooms-theme .public-room-composition .public-contact a {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-inline: 14px;
+  border: 1px solid var(--booking-line); border-radius: 8px; background: #faf6e9;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .rooms-theme[data-rooms-ui][data-rooms-type="app"] .public-room-detail :is(a[href],summary,button:enabled):hover,
   .rooms-theme[data-rooms-ui] .public-room-detail .public-gallery-item:hover .public-gallery-expand {

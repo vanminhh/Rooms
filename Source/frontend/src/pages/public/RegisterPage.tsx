@@ -49,7 +49,7 @@ export function RegisterPage() {
     }
   }
 
-  return <AuthFrame titleId="register-title" title={t('auth.register')} description={t('auth.registerIntro')}>
+  return <AuthFrame compact titleId="register-title" title={t('auth.register')} description={t('auth.registerIntro')}>
     <form noValidate onSubmit={handleSubmit(onSubmit)}>
       <TextField
         label={t('auth.fullName')}

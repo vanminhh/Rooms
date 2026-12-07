@@ -4,14 +4,15 @@ import './auth.css'
 import './signup.css'
 
 // The frame of /dang-nhap (photo and slogan on the left, form card on the right), for /dang-ky and /xac-minh-email.
-export function AuthFrame({ titleId, title, description, children }: {
+export function AuthFrame({ titleId, title, description, children, compact = false }: {
   titleId: string
   title: string
   description: string
   children: ReactNode
+  compact?: boolean
 }) {
   const { t } = useI18n()
-  return <div className="auth-login-page">
+  return <div className="auth-login-page" data-compact={compact || undefined}>
     <section className="auth-login-visual" aria-label={t('auth.intro')}>
       <img src="/images/auth-room.webp" alt="" />
 
