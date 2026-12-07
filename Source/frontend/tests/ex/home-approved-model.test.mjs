@@ -4,6 +4,25 @@ import { gunzipSync } from 'node:zlib'
 import test from 'node:test'
 import { approvedLayer, approvedRoomFootprint, hasApprovedRoomPosition } from '../../src/features/public/home-approved-layout.ts'
 import { isHiddenGroundModelRoom, modelBuildings } from '../../src/features/public/model-catalog.ts'
+import { modelListings } from '../../src/features/public/home-model-inventory.ts'
+
+test('UI-21 red only indicates an explicitly rented room, and updates from the latest inventory', () => {
+  assert.deepEqual(modelListings(undefined), [])
+  const snapshot = {
+    rooms: [{ code: '201' }],
+    unavailableRooms: [
+      { code: '202', status: 'Đang thuê' },
+      { code: '203', status: 'Đã cọc' },
+      { code: '204', status: 'Bảo trì' },
+      { code: '205', status: 'Chưa mở thuê' },
+    ],
+  }
+  assert.deepEqual(modelListings(snapshot).map(({ code, modelStatus }) => [code, modelStatus]), [
+    ['201', 'available'], ['202', 'rented'],
+  ])
+  assert.deepEqual(modelListings({ rooms: [], unavailableRooms: [{ code: '201', status: 'Đang thuê' }] })
+    .map(({ code, modelStatus }) => [code, modelStatus]), [['201', 'rented']])
+})
 
 test('UI-21 uses separate exterior and cutaway assets while retaining the existing basement', () => {
   assert.equal(approvedLayer(null), 'exterior')

@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Header, Param, Query } from '@nestjs/common';
 import { Public } from '../../common/guards/auth.decorators.js';
 import { PublicIdParamsDto, PublicInventoryQueryDto } from '../rooms/dto/public-rooms.dto.js';
 import type { PublicBuildingDetail } from '../rooms/public.types.js';
@@ -13,6 +13,13 @@ export class PublicBuildingsController {
   @Get('locations')
   locations(): Promise<PublicLocation[]> {
     return this.buildings.locations();
+  }
+
+  @Public()
+  @Get('buildings/by-code/:code')
+  @Header('Cache-Control', 'no-store')
+  inventory(@Param('code') code: string): Promise<PublicBuildingDetail> {
+    return this.buildings.detail({ code }, true);
   }
 
   @Public()

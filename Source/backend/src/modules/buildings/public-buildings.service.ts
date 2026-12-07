@@ -24,16 +24,16 @@ export class PublicBuildingsService {
   constructor(private readonly prisma: PrismaService, private readonly contacts: BuildingContactService) {}
 
   // BLD-05: the building page remains open when its last vacancy is rented.
-  async detail(id: number, includeInventory = false): Promise<PublicBuildingDetail> {
+  async detail(reference: number | { code: string }, includeInventory = false): Promise<PublicBuildingDetail> {
     const today = todayHanoi();
     const building = await this.prisma.building.findFirst({
-      where: { id, ...publicBuildingWhere(today, includeInventory) },
+      where: { ...(typeof reference === 'number' ? { id: reference } : reference), ...publicBuildingWhere(today, includeInventory) },
       include: PUBLIC_BUILDING_INCLUDE,
     });
     if (!building) throw new NotFoundException(ErrorCode.NOT_FOUND);
     const [rates, roomLists, contact] = await Promise.all([
-      loadPublicRates(this.prisma, id, today),
-      this.roomLists(id, today, includeInventory),
+      loadPublicRates(this.prisma, building.id, today),
+      this.roomLists(building.id, today, includeInventory),
       this.contacts.buildingContact(building),
     ]);
     return toPublicBuildingDetail(building, rates, contact, roomLists);

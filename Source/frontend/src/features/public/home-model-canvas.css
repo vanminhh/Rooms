@@ -39,7 +39,10 @@
 .home-model-pin[data-shown] { visibility: visible; pointer-events: auto; }
 .home-model-pin::before { content: ''; width: .65em; height: .65em; border-radius: 50%; background: var(--model-unlisted); }
 .home-model-pin[data-state="available"]::before { background: var(--model-available); }
-.home-model-pin[data-state="selected"]::before { background: var(--model-selected); }
+.home-model-pin[data-state="rented"]::before { background: var(--model-rented); }
+.home-model-pin[data-state="available"] { border-color: var(--model-available); }
+.home-model-pin[data-state="rented"] { border-color: var(--model-rented); }
+.home-model-pin[aria-pressed="true"] { outline: 2px solid var(--rooms-ink); outline-offset: 2px; }
 .home-model-message {
   position: absolute;
   inset: 0;

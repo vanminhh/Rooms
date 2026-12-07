@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { t as translate, useI18n } from '../../shared/i18n'
-import { modelBuildings, type ModelBuildingId, type ModelSide } from './model-catalog'
+import { modelBuildings, type ModelBuildingId, type ModelRoomStatus, type ModelSide } from './model-catalog'
 import type { createBuildingScene } from './home-model-scene'
 import { ApprovedModelCanvas } from './ApprovedModelCanvas'
 import { approvedLayer } from './home-approved-layout'
@@ -13,7 +13,7 @@ interface Props {
   roomId: string | null
   side: ModelSide
   resetKey?: number
-  availableRoomIds: ReadonlySet<string>
+  roomStatuses: ReadonlyMap<string, ModelRoomStatus>
   onPickBuilding: (id: ModelBuildingId) => void
   onPickRoom: (id: string) => void
   onPickFloor?: (floor: number) => void
@@ -34,11 +34,11 @@ function ApprovedOrLegacy({ building, layer, ...props }: Props & Pick<Parameters
   if (unavailable) return <ModelViewport {...props} />
   return <ApprovedModelCanvas building={building} layer={layer}
     view={{ floor: props.floor, roomId: props.roomId, side: props.side, focus: props.focus ?? null,
-      resetKey: props.resetKey, available: props.availableRoomIds }}
+      resetKey: props.resetKey, statuses: props.roomStatuses }}
     onFallback={() => setUnavailable(true)} onPickFloor={floor => props.onPickFloor?.(floor)} onPickRoom={props.onPickRoom} />
 }
 
-function ModelViewport({ buildingId, floor, roomId, side, resetKey, availableRoomIds, onPickBuilding, onPickRoom }: Props) {
+function ModelViewport({ buildingId, floor, roomId, side, resetKey, roomStatuses, onPickBuilding, onPickRoom }: Props) {
   const { lang, t } = useI18n()
   const stage = useRef<HTMLDivElement>(null)
   const tooltip = useRef<HTMLDivElement>(null)
@@ -99,7 +99,7 @@ function ModelViewport({ buildingId, floor, roomId, side, resetKey, availableRoo
     }
   }, [lang])
 
-  useEffect(() => { scene?.setAvailability(availableRoomIds) }, [scene, availableRoomIds])
+  useEffect(() => { scene?.setRoomStatuses(roomStatuses) }, [scene, roomStatuses])
   useEffect(() => { scene?.focusBuilding(buildingId) }, [scene, buildingId])
   useEffect(() => { scene?.setFloor(floor) }, [scene, buildingId, floor])
   useEffect(() => {

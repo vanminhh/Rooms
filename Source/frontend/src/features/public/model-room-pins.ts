@@ -1,5 +1,6 @@
 import { Vector3, type Camera, type Object3D } from 'three'
 import type { I18nValue } from '../../shared/i18n'
+import type { ModelRoomStatus } from './model-catalog'
 
 type Anchor = { buildingId: string; room: { id: string; floor: number; row: number; code: string }; volume: Object3D }
 
@@ -19,14 +20,14 @@ export function createRoomPins(container: HTMLElement, anchors: Anchor[], t: I18
   })
   const projected = new Vector3()
 
-  function update(camera: Camera, buildingId: string | null, floor: number | null, selected: string | null, available: ReadonlySet<string>) {
+  function update(camera: Camera, buildingId: string | null, floor: number | null, selected: string | null, statuses: ReadonlyMap<string, ModelRoomStatus>) {
     layer.hidden = !buildingId || floor !== null
     if (layer.hidden) return
     const width = container.clientWidth
     const height = container.clientHeight
     const pinWidth = pins[0]?.button.offsetWidth ?? 0
     const pinHeight = pins[0]?.button.offsetHeight ?? 0
-    const visible = pins.filter(pin => pin.buildingId === buildingId)
+    const visible = pins.filter(pin => pin.buildingId === buildingId && statuses.has(pin.room.id))
     const floors = visible.map(pin => pin.room.floor)
     const preferredFloors = new Set([Math.max(...floors), Math.min(...floors), Math.round((Math.max(...floors) + Math.min(...floors)) / 2)])
     const candidates = visible.flatMap(pin => {
@@ -39,7 +40,7 @@ export function createRoomPins(container: HTMLElement, anchors: Anchor[], t: I18
       const y = (1 - projected.y) * height / 2
       if (Math.abs(projected.z) > 1 || x < pinWidth / 2 || width - x < pinWidth / 2 ||
           y < pinHeight / 2 || height - y < pinHeight / 2) return []
-      const priority = isSelected ? 3 : available.has(room.id) ? 2 : preferredFloors.has(room.floor) ? 1 : 0
+      const priority = isSelected ? 3 : statuses.get(room.id) === 'available' ? 2 : preferredFloors.has(room.floor) ? 1 : 0
       return [{ pin, x, y, priority, distance: camera.position.distanceToSquared(anchor) }]
     }).sort((a, b) => b.priority - a.priority || a.distance - b.distance)
 
@@ -56,7 +57,11 @@ export function createRoomPins(container: HTMLElement, anchors: Anchor[], t: I18
     }
     for (const { pin: { button, room }, x, y } of placed) {
       button.dataset.shown = ''
-      button.dataset.state = room.id === selected ? 'selected' : available.has(room.id) ? 'available' : 'unlisted'
+      const status = statuses.get(room.id)
+      if (!status) continue
+      button.dataset.state = status
+      button.setAttribute('aria-pressed', String(room.id === selected))
+      button.setAttribute('aria-label', t('room.name', { code: room.code }) + ' · ' + t(status === 'rented' ? 'home.model.rented' : 'home.model.available'))
       button.style.left = x.toFixed(1) + 'px'
       button.style.top = y.toFixed(1) + 'px'
     }

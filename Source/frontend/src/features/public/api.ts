@@ -224,6 +224,14 @@ export async function getPublicRoom(id: number, includeInventory = false): Promi
 
 export async function getPublicBuilding(id: number, includeInventory = false): Promise<PublicBuildingDetail> {
   const building = await apiRequest<PublicBuildingDetail>(`/public/buildings/${id}${includeInventory ? '?includeInventory=true' : ''}`)
+  return withBuildingRoomCovers(building)
+}
+
+export async function getPublicBuildingInventory(code: string): Promise<PublicBuildingDetail> {
+  return withBuildingRoomCovers(await apiRequest<PublicBuildingDetail>(`/public/buildings/by-code/${encodeURIComponent(code)}`))
+}
+
+function withBuildingRoomCovers(building: PublicBuildingDetail): PublicBuildingDetail {
   if (!photoRoots.has(building.code)) return building
   return { ...building, rooms: building.rooms.map(roomCover), unavailableRooms: building.unavailableRooms?.map(roomCover) }
 }

@@ -1,9 +1,9 @@
 .layout-public-home .home-model-explorer {
   --model-panel: color-mix(in srgb, var(--rooms-paper) 84%, var(--rooms-ink));
   --model-card: color-mix(in srgb, white 84%, var(--rooms-paper));
-  --model-available: var(--rooms-ink);
+  --model-available: #167944;
+  --model-rented: #bd302a;
   --model-unlisted: color-mix(in srgb, var(--rooms-paper) 78%, var(--rooms-muted));
-  --model-selected: color-mix(in srgb, var(--rooms-gold) 68%, var(--rooms-paper));
   margin-inline: calc(0px - var(--page-gutter));
   padding: clamp(40px, 3.12vw, 80px) var(--home-gutter);
   background: var(--rooms-paper);
@@ -65,7 +65,7 @@
   background: var(--model-unlisted);
 }
 .home-model-legend [data-kind="available"]::before { background: var(--model-available); }
-.home-model-legend [data-kind="selected"]::before { background: var(--model-selected); }
+.home-model-legend [data-kind="rented"]::before { background: var(--model-rented); }
 .home-model-grid {
   display: grid;
   grid-template-columns: minmax(0, 2.06fr) minmax(0, 1fr);
@@ -215,9 +215,15 @@
 }
 .home-model-room-options { margin-bottom: 14px; }
 .home-model-room-options button { border-color: var(--home-soft-line); }
-.home-model-room-options button[data-available="true"]:not([aria-pressed="true"]) {
-  background: color-mix(in srgb, var(--model-available) 30%, white);
+.home-model-room-options button[data-state], .home-model-off-plan button[data-state] { --room-status: var(--model-available); }
+.home-model-room-options button[data-state="rented"], .home-model-off-plan button[data-state="rented"] { --room-status: var(--model-rented); }
+.home-model-room-options button[data-state] {
+  color: var(--room-status);
+  border-color: var(--room-status);
+  background: color-mix(in srgb, var(--room-status) 12%, var(--rooms-paper));
 }
+.home-model-room-options button[data-state][aria-pressed="true"] { outline: 2px solid var(--rooms-ink); outline-offset: 2px; }
+.home-model-off-plan button[data-state] { color: var(--room-status); }
 .home-model-off-plan { margin-bottom: .8em; font-size: .88em; }
 .home-model-off-plan p { font-weight: 600; }
 .home-model-off-plan > div { display: flex; flex-wrap: wrap; gap: 0 1em; }

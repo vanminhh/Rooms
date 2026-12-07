@@ -4,14 +4,14 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { DictKey } from '../../shared/i18n/core'
 import { approvedAssets } from './home-approved-assets'
 import { approvedFloorBase, approvedRoomFootprint, type ApprovedLayer } from './home-approved-layout'
-import type { ModelBuilding, ModelSide } from './model-catalog'
+import type { ModelBuilding, ModelRoomStatus, ModelSide } from './model-catalog'
 
 export interface ApprovedView {
   floor: number | null
   roomId: string | null
   side: ModelSide
   focus: 'core' | 'exit' | null
-  available: ReadonlySet<string>
+  statuses: ReadonlyMap<string, ModelRoomStatus>
   resetKey: number | undefined
 }
 
@@ -131,13 +131,13 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
     renderer.render(scene, camera)
     const width = target.clientWidth
     const height = target.clientHeight
-    for (const { element, point } of pins) {
+    for (const { element, point, roomId } of pins) {
       shot.copy(point).project(camera)
       const x = (shot.x + 1) * width / 2
       const y = (1 - shot.y) * height / 2
       element.style.left = x + 'px'
       element.style.top = y + 'px'
-      element.toggleAttribute('data-shown', shot.z >= -1 && shot.z <= 1 && x >= 28 && x <= width - 28 && y >= 14 && y <= height - 14)
+      element.toggleAttribute('data-shown', (!roomId || current.statuses.has(roomId)) && shot.z >= -1 && shot.z <= 1 && x >= 28 && x <= width - 28 && y >= 14 && y <= height - 14)
     }
   }
 
@@ -238,7 +238,8 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
     cursor.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2)
     camera.updateMatrixWorld()
     ray.setFromCamera(cursor, camera)
-    return ray.intersectObjects(picks, false)[0]?.object.userData.pick as Pick | undefined
+    const pick = ray.intersectObjects(picks, false)[0]?.object.userData.pick as Pick | undefined
+    return pick && 'roomId' in pick && !current.statuses.has(pick.roomId) ? undefined : pick
   }
 
   const eventScope = new AbortController()
@@ -279,10 +280,15 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
       for (const pin of pins) {
         if (!pin.roomId) continue
         const selected = next.roomId === pin.roomId
-        pin.element.dataset.state = selected ? 'selected' : next.available.has(pin.roomId) ? 'available' : 'unlisted'
+        const status = next.statuses.get(pin.roomId)
+        if (status) pin.element.dataset.state = status
+        else delete pin.element.dataset.state
+        const room = building.rooms.find(slot => slot.id === pin.roomId)
+        if (room && status) pin.element.setAttribute('aria-label', t('room.name', { code: room.code }) + ' · ' + t(status === 'rented' ? 'home.model.rented' : 'home.model.available'))
         pin.element.setAttribute('aria-pressed', String(selected))
       }
       if (recenter) frameView()
+      else queue()
     },
     dispose() {
       disposed = true

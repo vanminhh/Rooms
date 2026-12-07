@@ -5,12 +5,13 @@ import { RoomsButton, SectionHeading } from '../../components'
 import { usePublicMoney } from './display-currency'
 import { useI18n } from '../../shared/i18n'
 import { getPublicFilters, publicQueryKeys } from './api'
-import { listAreaBuildings } from './area-buildings'
+import { listModelBuildings } from './area-buildings'
+import { modelListings, type ModelListing } from './home-model-inventory'
 import { labelOf } from './attributes'
 import { publicBuildingLocations } from './building-locations'
 import { HomeModelCanvas } from './HomeModelCanvas'
 import { RoomPreviewDialog, type RoomPreviewSelection } from './RoomPreviewDialog'
-import { isHiddenGroundModelRoom, modelBuildings, type ModelBuildingId, type ModelSide } from './model-catalog'
+import { isHiddenGroundModelRoom, modelBuildings, type ModelBuildingId, type ModelRoomStatus, type ModelSide } from './model-catalog'
 import { hasApprovedRoomPosition } from './home-approved-layout'
 import './home-model-explorer.css'
 
@@ -26,36 +27,43 @@ export function HomeModelExplorer() {
   const [side, setSide] = useState<ModelSide>('iso')
   const [resetKey, setResetKey] = useState(0)
   const [preview, setPreview] = useState<RoomPreviewSelection | null>(null)
-  const directory = useQuery({ queryKey: ['public', 'area-buildings', lang], queryFn: listAreaBuildings })
+  const directory = useQuery({
+    queryKey: ['public', 'model-buildings', lang], queryFn: listModelBuildings,
+    refetchOnMount: 'always', refetchOnWindowFocus: 'always', refetchInterval: 60_000,
+  })
   const catalog = useQuery({ queryKey: [...publicQueryKeys.filters, lang], queryFn: getPublicFilters })
-  const availableRoomIds = useMemo(() => {
-    const ids = new Set<string>()
+  const roomStatuses = useMemo(() => {
+    const statuses = new Map<string, ModelRoomStatus>()
     for (const mapped of publicBuildingLocations) {
-      const publicRooms = directory.data?.find(item => item.code === mapped.code && item.district === mapped.name)?.rooms
+      const publicRooms = modelListings(directory.data?.find(item => item.code === mapped.code))
       const layout = modelBuildings.find(item => item.id === mapped.modelId)
-      if (!publicRooms || !layout) continue
+      if (!layout) continue
       for (const slot of layout.rooms) {
-        if (publicRooms.some(room => room.floor === slot.floor && room.code === slot.code)) ids.add(slot.id)
+        const room = publicRooms.find(room => room.floor === slot.floor && room.code === slot.code)
+        if (room) statuses.set(slot.id, room.modelStatus)
       }
     }
-    return ids
+    return statuses
   }, [directory.data])
   const model = modelBuildings.find(item => item.id === buildingId)
   const location = publicBuildingLocations.find(item => item.modelId === buildingId)
-  const building = location && directory.data?.find(item => item.code === location.code && item.district === location.name)
-  const rooms = building?.rooms ?? []
+  const building = location && directory.data?.find(item => item.code === location.code)
+  const rooms = modelListings(building)
+  const vacantRooms = building?.rooms ?? []
+  const statusText = (status: ModelRoomStatus) => t(status === 'rented' ? 'home.model.rented' : 'home.model.available')
+  const openRoom = (room: ModelListing) => setPreview({ id: room.id, code: room.code, building: name, includeInventory: true })
   const positionedRooms = model?.rooms.filter(room => legacy || hasApprovedRoomPosition(model.id, room)) ?? []
-  const listedModelRooms = positionedRooms.filter(room => availableRoomIds.has(room.id))
+  const listedModelRooms = positionedRooms.filter(room => roomStatuses.has(room.id))
   const offPlan = rooms.filter(room => (floor === null || floor === room.floor)
     && !isHiddenGroundModelRoom(buildingId, room)
     && !listedModelRooms.some(slot => slot.floor === room.floor && slot.code === room.code))
   const selected = model?.rooms.find(room => room.id === roomId)
   const listing = selected && rooms.find(room => room.floor === selected.floor && room.code === selected.code)
-  const roomOptions = floor === null ? listedModelRooms : positionedRooms.filter(room => room.floor === floor)
+  const roomOptions = floor === null ? listedModelRooms : listedModelRooms.filter(room => room.floor === floor)
   const name = building?.name ?? (location ? t('home.model.building', { district: location.name }) : t('home.model.network'))
   const address = building ? [building.address, building.ward, building.district, t('areas.city')].filter(Boolean).join(', ')
     : location ? t(location.addressKey) : undefined
-  const fromPrice = rooms.reduce<number | undefined>((min, room) => min === undefined ? room.price : Math.min(min, room.price), undefined)
+  const fromPrice = vacantRooms.reduce<number | undefined>((min, room) => min === undefined ? room.price : Math.min(min, room.price), undefined)
   const floorLabel = (value: number) => value === 0 ? t('home.model.basement')
     : value === 1 ? t(buildingId === 'DD01' ? 'home.model.groundParking' : 'home.model.ground')
       : t('home.model.floor', { floor: value })
@@ -69,12 +77,12 @@ export function HomeModelExplorer() {
   }
   const chooseRoom = (id: string) => {
     const room = model?.rooms.find(item => item.id === id)
-    if (room) {
+    if (room && roomStatuses.has(id)) {
       setFocus(null)
       setFloor(room.floor)
       setRoomId(room.id)
       const publicRoom = rooms.find(item => item.floor === room.floor && item.code === room.code)
-      setPreview({ id: publicRoom?.id, code: room.code, building: name })
+      if (publicRoom) openRoom(publicRoom)
     }
   }
   const chooseFloor = (value: number | null) => {
@@ -100,8 +108,7 @@ export function HomeModelExplorer() {
       <SectionHeading eyebrow={t('home.model.eyebrow')} description={t('home.model.intro')}>{t('home.model.title')}</SectionHeading>
       <ul className="home-model-legend" aria-label={t('home.model.legend')}>
         <li data-kind="available">{t('home.model.available')}</li>
-        <li data-kind="unlisted">{t('home.model.unlisted')}</li>
-        <li data-kind="selected">{t('home.model.selected')}</li>
+        <li data-kind="rented">{t('home.model.rented')}</li>
       </ul>
     </header>
     <div className="home-model-grid">
@@ -118,7 +125,7 @@ export function HomeModelExplorer() {
         <div className="home-model-canvas">
           <HomeModelCanvas buildingId={buildingId} floor={floor} roomId={roomId} side={side} resetKey={resetKey}
             legacy={legacy} focus={focus} onPickFloor={chooseFloor}
-            availableRoomIds={availableRoomIds} onPickRoom={chooseRoom} onPickBuilding={chooseBuilding} />
+            roomStatuses={roomStatuses} onPickRoom={chooseRoom} onPickBuilding={chooseBuilding} />
         </div>
         {model && <div className="home-model-controls">
           <div className="home-model-levels" role="group" aria-label={t('room.floor')}>
@@ -140,14 +147,14 @@ export function HomeModelExplorer() {
       <aside className="home-model-info" aria-label={t('home.model.details')}>
         <div className="home-model-meta">
           <span className="home-model-code">{location ? t('home.model.code', { code: location.code, district: location.name }) : t('home.model.eyebrow')}</span>
-          {location && directory.data && <span className="home-model-badge">{t('home.district.availableCount', { count: rooms.length })}</span>}
+          {location && directory.data && <span className="home-model-badge">{t('home.district.availableCount', { count: vacantRooms.length })}</span>}
         </div>
         <h3>{name}</h3>
         {address && <p className="home-model-address">{address}</p>}
         {model && <dl className="home-model-facts">
           <div><dt>{t('home.model.scale')}</dt><dd>{t('home.model.floors', { count: model.floors })}</dd></div>
           {building?.description && <div><dt>{t('home.model.description')}</dt><dd>{building.description}</dd></div>}
-          {directory.data && <div><dt>{t('home.model.available')}</dt><dd>{t('home.district.availableCount', { count: rooms.length })}</dd></div>}
+          {directory.data && <div><dt>{t('home.model.available')}</dt><dd>{t('home.district.availableCount', { count: vacantRooms.length })}</dd></div>}
           {fromPrice !== undefined && <div><dt>{t('home.model.price')}</dt><dd>{t('home.showcase.from', { price: formatMoney(fromPrice) })}</dd></div>}
           {building && building.amenities.length > 0 && catalog.data && <div><dt>{t('building.amenities.title')}</dt>
             <dd>{building.amenities.map(code => labelOf(code, catalog.data.amenities, lang)).join(', ')}</dd></div>}
@@ -156,17 +163,18 @@ export function HomeModelExplorer() {
         {location && directory.isError && <div role="alert"><p>{t('home.model.loadError')}</p>
           <RoomsButton variant="outline" onClick={() => void directory.refetch()}>{t('common.retry')}</RoomsButton></div>}
         <p className="home-model-note" aria-live="polite">{selected
-          ? [floorLabel(selected.floor), t('room.name', { code: selected.code }), listing ? formatMoney(listing.price) : directory.data ? t('home.model.unlisted') : t('home.model.noStatus')].join(' · ')
+          ? [floorLabel(selected.floor), t('room.name', { code: selected.code }), listing ? statusText(listing.modelStatus) : t('home.model.noStatus')].join(' · ')
           : buildingId === 'DD01' && floor === 1 ? t('home.model.groundParking') : t(model ? 'home.model.hint' : 'home.model.choose')}</p>
         {roomOptions.length > 0 && <div className="home-model-room-options" role="group" aria-label={t('home.model.chooseRoom')}>
           {roomOptions.map(room => <button type="button" key={room.id} aria-pressed={room.id === roomId}
-            data-available={availableRoomIds.has(room.id)} onClick={() => chooseRoom(room.id)}>{t('room.name', { code: room.code })}</button>)}
+            data-state={roomStatuses.get(room.id)} aria-label={t('room.name', { code: room.code }) + ' · ' + statusText(roomStatuses.get(room.id)!)}
+            onClick={() => chooseRoom(room.id)}>{t('room.name', { code: room.code })}</button>)}
         </div>}
         {offPlan.length > 0 && <div className="home-model-off-plan"><p>{t('home.model.offPlan')}</p>
-          <div>{offPlan.map(room => <button key={room.id} type="button" onClick={() => setPreview({ id: room.id, code: room.code, building: name })}>{t('room.name', { code: room.code })} ↗</button>)}</div>
+          <div>{offPlan.map(room => <button key={room.id} type="button" data-state={room.modelStatus} onClick={() => openRoom(room)}>{t('room.name', { code: room.code })} · {statusText(room.modelStatus)} ↗</button>)}</div>
         </div>}
         <div className="home-model-links">
-          {listing && <button type="button" className="home-model-primary" onClick={() => setPreview({ id: listing.id, code: listing.code, building: name })}>{t('home.model.openRoom', { code: listing.code })}</button>}
+          {listing && <button type="button" className="home-model-primary" onClick={() => openRoom(listing)}>{t(listing.modelStatus === 'rented' ? 'home.model.openRentedRoom' : 'home.model.openRoom', { code: listing.code })}</button>}
           {building ? <Link to={`/phong?buildingId=${building.id}`} className={listing ? undefined : 'home-model-primary'}>{t('home.model.list')}</Link>
             : <Link to="/phong" className="home-model-primary">{t('home.findVacant')}</Link>}
           {address ? <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer">{t('areas.directions')} ↗</a>

@@ -1,6 +1,7 @@
 // Geometry slots in the owner's v14 model. Availability and prices come from the public catalog.
 export type ModelBuildingId = 'DD01' | 'HM02' | 'CG03'
 export type ModelSide = 'iso' | 'front' | 'right' | 'back' | 'left'
+export type ModelRoomStatus = 'available' | 'rented'
 export type ModelRoom = { id: string; code: string; floor: number; row: number; col: number }
 export type ModelBuilding = {
   id: ModelBuildingId

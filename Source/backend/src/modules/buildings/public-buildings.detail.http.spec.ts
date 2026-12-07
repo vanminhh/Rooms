@@ -56,7 +56,7 @@ describe('CP-2 (BE-P2-30) · GET /public/buildings/:id HTTP contract', () => {
   let defaultContactRow: { key: string; value: unknown } | null;
 
   const buildingFindFirst = vi.fn(async ({ where }: any) =>
-    buildingRecord && where.id === buildingRecord.id ? buildingRecord : null,
+    buildingRecord && (where.id === buildingRecord.id || where.code === buildingRecord.code) ? buildingRecord : null,
   );
   const roomFindMany = vi.fn(async ({ where, orderBy }: any) => {
     const rows = roomRows.filter((r) => r.buildingId === where.AND[0].buildingId);
@@ -110,6 +110,22 @@ describe('CP-2 (BE-P2-30) · GET /public/buildings/:id HTTP contract', () => {
     defaultContactRow = { key: 'default_contact', value: { phone: '0900000000', zaloUrl: null, facebookUrl: null } };
     buildingFindFirst.mockClear(); roomFindMany.mockClear(); ratePlanFindMany.mockClear();
     serviceFindMany.mockClear(); settingFindUnique.mockClear();
+  });
+
+  it('UI-21: resolves public inventory by stable building code without requiring a vacancy', async () => {
+    roomRows = [roomListRow({ id: 201, code: '201', contracts: [{ status: 'ACTIVE' }] })];
+    const response = await request(app.getHttpServer())
+      .get('/api/v1/public/buildings/by-code/DD01').expect('Cache-Control', 'no-store').expect(200);
+    expect(buildingFindFirst.mock.calls[0][0].where).toEqual({ code: 'DD01', ...publicBuildingWhere(today, true) });
+    expect(roomFindMany.mock.calls[0][0].where).toEqual({ AND: [{ buildingId: 10 }, buildingInventoryRoomWhere(today)] });
+    expect(response.body.data.rooms).toEqual([]);
+    expect(response.body.data.unavailableRooms).toEqual([expect.objectContaining({ code: '201', status: 'Đang thuê' })]);
+    roomRows = [roomListRow({ id: 201, code: '201', contracts: [] })];
+    const afterMoveOut = await request(app.getHttpServer())
+      .get('/api/v1/public/buildings/by-code/DD01').expect('Cache-Control', 'no-store').expect(200);
+    expect(afterMoveOut.body.data.rooms).toEqual([expect.objectContaining({ code: '201' })]);
+    expect(afterMoveOut.body.data.unavailableRooms).toEqual([]);
+    await request(app.getHttpServer()).get('/api/v1/public/buildings/by-code/UNKNOWN').expect(404);
   });
 
   it('PUB-02: queries building.findFirst with exactly { id, ...publicBuildingWhere(today) } (no ad hoc public filter)', async () => {

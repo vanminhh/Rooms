@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { I18nValue } from '../../shared/i18n'
 import { createRoomPins } from './model-room-pins'
+import type { ModelRoomStatus } from './model-catalog'
 
 // Architectural geometry from the owner's Rooms-Dong-Da-3D v14 working model.
 export type FacadeStyle = 'brick' | 'fins' | 'wood' | 'lang-ha' | 'duy-tan' | 'hoang-mai'
@@ -20,7 +21,7 @@ type Info = { floor: number; plan?: boolean; ceilingOf?: number; roomId?: string
 type RoomPart = { volume: THREE.Mesh; glass: THREE.MeshLambertMaterial; fill: THREE.MeshLambertMaterial; room: SceneRoom; buildingId: string }
 type BuildingPart = { group: THREE.Group; hitbox: THREE.Mesh; outline: THREE.LineSegments; overview: THREE.Group; street: THREE.Group; attached: THREE.Group; neighbors: THREE.Group[]; site: THREE.Mesh; garage: THREE.Group; width: number; height: number; cut: THREE.Object3D[] }
 export type Side = 'front' | 'left' | 'back' | 'right'
-type RoomState = 'available' | 'unavailable' | 'hover' | 'selected'
+type RoomState = ModelRoomStatus | 'unavailable'
 
 // Metres. Basement: motorbike parking. Floor 1: lobby. Floors 2+: a front row of rooms with balconies on the street
 // and a back row with windows, either side of a corridor. Front faces +z.
@@ -35,12 +36,11 @@ const FRONT = DEPTH / 2
 const SPACING = 28
 const INTERIOR = '#f1e4c8'
 const GLASS: Record<RoomState, { color: string; emissive: string; intensity: number }> = {
-  available: { color: '#9caf88', emissive: '#4f7044', intensity: 0.45 },
+  available: { color: '#4fb176', emissive: '#247342', intensity: 0.45 },
   unavailable: { color: '#b8bab0', emissive: '#000000', intensity: 0 },
-  hover: { color: '#f3d9a2', emissive: '#8a6420', intensity: 0.5 },
-  selected: { color: '#ec7b68', emissive: '#8c3e26', intensity: 0.5 },
+  rented: { color: '#dc5146', emissive: '#a12a21', intensity: 0.35 },
 }
-const PLAN: Record<RoomState, string> = { available: '#b5c4a6', unavailable: '#e5e2d9', hover: '#dfc69f', selected: '#ed9786' }
+const PLAN: Record<RoomState, string> = { available: '#8ad3a3', rented: '#ed938b', unavailable: '#e5e2d9' }
 const easeInOut = (t: number) => t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
 
 function canvasTexture(size: number, draw: (ctx: CanvasRenderingContext2D) => void) {
@@ -88,7 +88,7 @@ const stoneTexture = () => canvasTexture(64, ctx => {
 export function createBuildingScene(container: HTMLElement, options: Options) {
   let disposed = false
   let needsRender = true
-  let availableRoomIds: ReadonlySet<string> = new Set()
+  let roomStatuses: ReadonlyMap<string, ModelRoomStatus> = new Map()
   const labelTextures = new Map<string, THREE.CanvasTexture>()
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -1337,8 +1337,8 @@ export function createBuildingScene(container: HTMLElement, options: Options) {
     scene.add(mesh)
     return mesh
   }
-  const hoverMark = mark('#dcbb84', '#aa7d45', 0.2)
-  const selectMark = mark('#ec7b68', '#b85337', 0.3)
+  const hoverMark = mark('#ffffff', '#4b5652', 0.08)
+  const selectMark = mark('#ffffff', '#273c33', 0.12)
 
   let focusedId: string | null = null
   let floorFilter: number | null = null
@@ -1355,7 +1355,7 @@ export function createBuildingScene(container: HTMLElement, options: Options) {
   function paint(layoutChanged = false) {
     needsRender = true
     for (const { glass, fill, room, buildingId } of rooms.values()) {
-      const state: RoomState = room.id === selectedId ? 'selected' : room.id === hoverRoomId ? 'hover' : availableRoomIds.has(room.id) ? 'available' : 'unavailable'
+      const state: RoomState = roomStatuses.get(room.id) ?? 'unavailable'
       glass.color.set(GLASS[state].color)
       glass.emissive.set(GLASS[state].emissive)
       glass.emissiveIntensity = GLASS[state].intensity
@@ -1539,15 +1539,15 @@ export function createBuildingScene(container: HTMLElement, options: Options) {
       for (const neighbor of part.neighbors) neighbor.visible = floorFilter !== 0 && dx * neighbor.position.x + dz * neighbor.position.z < 0
     }
     renderer.render(scene, camera)
-    pins.update(camera, focusedId, floorFilter, selectedId, availableRoomIds)
+    pins.update(camera, focusedId, floorFilter, selectedId, roomStatuses)
   }
   paint(true)
   frameView()
   frame = requestAnimationFrame(tick)
 
   return {
-    setAvailability(ids: ReadonlySet<string>) {
-      availableRoomIds = ids
+    setRoomStatuses(statuses: ReadonlyMap<string, ModelRoomStatus>) {
+      roomStatuses = statuses
       paint()
     },
     resetView: frameView,

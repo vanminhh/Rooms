@@ -44,6 +44,8 @@ export function configureApp(app: INestApplication): void {
       const http = context.switchToHttp();
       const req = http.getRequest<Request>();
       if (req.method !== 'GET' || !req.path.startsWith('/api/v1/public/')) return next.handle();
+      // The room-status model polls this inventory. Do not serve a cached occupancy snapshot.
+      if (req.path.startsWith('/api/v1/public/buildings/by-code/')) return next.handle();
       const res = http.getResponse<Response>();
       return next.handle().pipe(tap(() => {
         if (res.statusCode === 200) res.set('Cache-Control', 'public, max-age=0, s-maxage=60');
