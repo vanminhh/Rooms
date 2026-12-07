@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { FormError, RoomsButton, Spinner } from '../../components'
 import { ApiError } from '../../shared/api'
 import { useI18n } from '../../shared/i18n'
@@ -18,6 +18,7 @@ export function CopyButton({ value }: { value: string }) {
 // URLs stay in this mounted viewer, never in QueryClient/storage. Closing invalidates a late response.
 export function DocumentAccess({ label, load }: { label: string; load: () => Promise<{ label: string; document: SignedDocument }[]> }) {
   const { t } = useI18n()
+  const panelId = useId()
   const [documents, setDocuments] = useState<{ label: string; document: SignedDocument }[]>([])
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
@@ -43,11 +44,23 @@ export function DocumentAccess({ label, load }: { label: string; load: () => Pro
     } catch (cause) { if (current === revision.current) setMessage(cause instanceof ApiError ? cause.message : t('common.apiGeneric')) }
     finally { inFlight.current = false; if (current === revision.current) setPending(false) }
   }
+  const expanded = documents.length > 0
   return <div className="contracts-private-document">
-    <RoomsButton type="button" variant="outline" disabled={pending} onClick={() => void open()}>{pending ? t('contracts.loadingDocument') : label}</RoomsButton>
-    {documents.length > 0 && <div className="contracts-actions">{documents.map(item => <a key={item.label} href={item.document.url} target="_blank" rel="noopener noreferrer">{item.label} · {t('contracts.openDocument')}</a>)}
-      <RoomsButton type="button" variant="outline" onClick={() => { revision.current++; setDocuments([]) }}>{t('contracts.closeDocument')}</RoomsButton></div>}
-    {message && <p role="status">{message}</p>}
+    <RoomsButton type="button" variant="outline" magnetic={false} disabled={pending} aria-expanded={expanded}
+      aria-controls={expanded ? panelId : undefined}
+      onClick={() => {
+        if (expanded) {
+          revision.current++
+          setDocuments([])
+        } else void open()
+      }}>{pending ? t('contracts.loadingDocument') : expanded ? t('contracts.closeDocument') : label}</RoomsButton>
+    {expanded && <ul id={panelId} className="contracts-document-results">{documents.map(item =>
+      <li key={item.label}>
+        <span>{item.label}</span>
+        <a className="rooms-button rooms-button--primary" href={item.document.url} target="_blank" rel="noopener noreferrer"
+          aria-label={`${t('contracts.openDocument')} · ${item.label}`}>{t('contracts.openDocument')} <span aria-hidden="true">↗</span></a>
+      </li>)}</ul>}
+    {message && <p className="contracts-document-status" role="status">{message}</p>}
   </div>
 }
 

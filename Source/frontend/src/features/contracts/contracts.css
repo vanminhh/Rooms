@@ -30,9 +30,15 @@
 .rooms-theme .contracts-facts dt { color: var(--rooms-muted); font-size: var(--rooms-copy-small, 12px); font-weight: 500; }
 .rooms-theme .contracts-facts dd { margin: 4px 0 0; font-weight: 600; }
 .rooms-theme .contracts-actions { margin-top: 16px; }
+.rooms-theme .contracts-detail-toolbar { margin-top: 0; align-items: stretch; }
 .rooms-theme .contracts-form { display: grid; gap: 16px; max-width: 720px; margin-block: 20px; }
 .rooms-theme .contracts-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.rooms-theme .contracts-private-document { max-width: 100%; overflow-wrap: anywhere; }
+.rooms-theme .contracts-private-document { display: grid; justify-items: start; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.rooms-theme .contracts-document-results { display: grid; gap: 8px; width: 100%; max-width: 560px; margin: 0; padding: 0; list-style: none; }
+.rooms-theme .contracts-document-results > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px; border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-input); background: var(--rooms-paper); }
+.rooms-theme .contracts-document-results > li > span { font-weight: 600; }
+.rooms-theme .contracts-document-results .rooms-button { gap: 8px; }
+.rooms-theme .contracts-document-status { margin: 0; }
 .rooms-theme .contracts-fieldset { border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-input); padding: 16px; min-width: 0; display: grid; gap: 12px; }
 .rooms-theme .tenant-request-fields label { display: grid; gap: 4px; min-width: 0; }
 .rooms-theme .tenant-request-fields :is(input, select, textarea) { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; font: inherit; }

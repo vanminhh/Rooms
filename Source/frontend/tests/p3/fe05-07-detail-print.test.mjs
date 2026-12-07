@@ -18,6 +18,35 @@ async function detail(data = detailFixture(), extra = []) {
   return app
 }
 
+test('FE-P3-05/CON-16: staff can identify, open and close a signed contract without shifting the action toolbar', async () => {
+  const url = 'https://example.test/private-contract'
+  const app = await detail(undefined, [
+    { prefix: '/contracts/31/scan', handler: () => ok({ url, expiresAt: new Date(Date.now() + 300_000).toISOString() }) },
+  ])
+  try {
+    const toolbar = find(app.container, node => node.getAttribute('class')?.split(' ').includes('contracts-detail-toolbar'))[0]
+    assert.ok(toolbar.textContent.includes('In / Lưu PDF'))
+    assert.ok(toolbar.textContent.includes('Gia hạn'))
+    assert.ok(toolbar.textContent.includes('Đặt lại mật khẩu người thuê'))
+    const docLink = () => find(app.container, node => node.getAttribute('href') === url)[0]
+    const trigger = buttonByText(app.container, 'Xem bản hợp đồng đã ký')
+    assert.equal(trigger.getAttribute('aria-expanded'), 'false')
+    assert.equal(app.calls.some(call => call.url.endsWith('/scan')), false)
+    dispatch(app.container, trigger, 'click')
+    await until(docLink, 'signed contract link')
+    assert.equal(docLink().tagName, 'A')
+    assert.equal(docLink().getAttribute('target'), '_blank')
+    assert.match(docLink().getAttribute('aria-label'), /Mở tài liệu.*HD000031/)
+    assert.ok(docLink().getAttribute('class').split(' ').includes('rooms-button--primary'))
+    assert.equal(find(toolbar, node => node === docLink()).length, 0)
+    assert.equal(trigger.getAttribute('aria-expanded'), 'true')
+    dispatch(app.container, buttonByText(app.container, 'Đóng tài liệu'), 'click')
+    await until(() => !docLink(), 'signed link removed after closing')
+    assert.equal(trigger.getAttribute('aria-expanded'), 'false')
+    assert.equal(app.calls.filter(call => call.url.endsWith('/scan')).length, 1)
+  } finally { await app.stop() }
+})
+
 test('UI-13/CON-13/CON-14: staff edit occupants, vehicles and contract services inside separate modals', async () => {
   const data = detailFixture({ vehicles: [{ id: 61, plate: '29A12345', type: 'MOTORBIKE', serviceId: 6, registeredAt: '2027-01-31', removedAt: null, isActive: true }] })
   const app = await detail(data, [

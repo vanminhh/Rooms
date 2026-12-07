@@ -35,16 +35,18 @@ function ContractDetail({ id, scope }: { id: number; scope: string }) {
     {query.isError && <><FormError>{query.error.message}</FormError><RoomsButton onClick={() => void query.refetch()}>{tr("Thử lại")}</RoomsButton></>}
     {contract && query.isSuccess && <div className="contracts-list">
       <ContractSummaryCard contract={contract} />
-      {contract.status === 'ACTIVE' && !contract.nextContractId
-        ? <Link to={`/ql/hop-dong/${id}/gia-han`}>{tr("Gia hạn")}</Link>
-        : <div><RoomsButton disabled>{tr("Gia hạn")}</RoomsButton> {contract.nextContractId
-          ? <Link to={`/ql/hop-dong/${contract.nextContractId}`}>{tr("Đã có hợp đồng gia hạn")}</Link>
-          : tr('Chỉ có thể gia hạn hợp đồng đang thuê.')}</div>}
-      <div className="contracts-actions"><Link className="rooms-button rooms-button--outline" to={`/ql/hop-dong/${id}/in`}>{tr("In / Lưu PDF")}</Link>
-        {contract.signedAt && <DocumentAccess label={tr("Xem bản hợp đồng đã ký")} load={async () => [{ label: contract.code, document: await getContractScan(id) }]} />}
+      <div className="contracts-actions contracts-detail-toolbar">
+        <Link className="rooms-button rooms-button--outline" to={`/ql/hop-dong/${id}/in`}>{tr("In / Lưu PDF")}</Link>
+        {contract.status === 'ACTIVE' && !contract.nextContractId
+          ? <Link className="rooms-button rooms-button--outline" to={`/ql/hop-dong/${id}/gia-han`}>{tr("Gia hạn")}</Link>
+          : <RoomsButton type="button" variant="outline" disabled>{tr("Gia hạn")}</RoomsButton>}
         {contract.signedAt && <ResetPasswordAction contractId={id} onPassword={setPassword} />}
       </div>
+      {(contract.status !== 'ACTIVE' || contract.nextContractId) && <div>{contract.nextContractId
+          ? <Link to={`/ql/hop-dong/${contract.nextContractId}`}>{tr("Đã có hợp đồng gia hạn")}</Link>
+          : tr('Chỉ có thể gia hạn hợp đồng đang thuê.')}</div>}
       {password && <TemporaryPassword password={password} />}
+      {contract.signedAt && <DocumentAccess label={tr("Xem bản hợp đồng đã ký")} load={async () => [{ label: contract.code, document: await getContractScan(id) }]} />}
       <ContractInformation contract={contract} />
       {contract.status === 'HOLD' && !contract.signedAt && <SignContractForm contract={contract} onPassword={setPassword} />}
       {contract.previousContractId

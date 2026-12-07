@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createElement } from 'react'
 import { createRequire } from 'node:module'
-import { draftFirst, loadModule, fakeFetch, ok, fail, queryOf, mount, dispatch, until } from './public-dom.mjs'
+import { draftFirst, loadModule, fakeFetch, ok, fail, queryOf, mount, dispatch, find, until } from './public-dom.mjs'
 
 const require = createRequire(import.meta.url)
 const { QueryClient, QueryClientProvider } = require('@tanstack/react-query')
@@ -30,6 +30,26 @@ const places = [
   ['Đống Đa', '0x93dfe6e732ce156e'],
   ['Hoàng Mai', '0x74a16271b029dbca'],
 ]
+
+test('UI-11/LOC-01: all three building dialogs link to the building and rooms in both languages', async () => {
+  const { AreaBuildingDialog } = loadModule(draftFirst('src/features/public/AreaBuildingDialog.tsx'))
+  const { I18nProvider } = loadModule(draftFirst('src/shared/i18n'))
+  const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retry: false } } })
+  for (const [index, [district]] of places.entries()) {
+    const building = { ...court, id: index + 1, name: `Tòa ${district}`, district, amenities: [], rooms: [] }
+    const view = locale => createElement(QueryClientProvider, { client },
+      createElement(MemoryRouter, null, createElement(I18nProvider, { locale },
+        createElement(AreaBuildingDialog, { building, onClose() {} }))))
+    const app = await mount(view('vi'))
+    try {
+      const label = () => find(app.container, node => node.getAttribute('href') === `/toa/${building.id}`)[0]?.textContent
+      assert.equal(label(), 'Xem tòa và phòng →')
+      await app.rerender(view('en'))
+      assert.equal(label(), 'View building and rooms →')
+    } finally { await app.stop() }
+  }
+  client.clear()
+})
 
 test('UI-11/LOC-01: the selector opens the supplied Google Maps place for each building and keeps it when switching language', async () => {
   const { AreaMap } = loadModule(draftFirst('src/features/public/AreaMap.tsx'))

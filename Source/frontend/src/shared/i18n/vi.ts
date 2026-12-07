@@ -171,7 +171,7 @@ export const vi = {
   'areas.noPhotos': 'Chưa có ảnh',
   'areaPhoto.caption': 'Phòng {room} · {building}',
   'areas.photoError': 'Chưa tải được bộ ảnh đầy đủ.',
-  'areas.buildingPage': 'Xem tòa và phòng trống',
+  'areas.buildingPage': 'Xem tòa và phòng',
   'areas.directions': 'Chỉ đường trên Google Maps',
   'areas.city': 'Hà Nội, Việt Nam',
   "req.uploadFailed": "Tải ảnh không thành công. Vui lòng thử lại.",

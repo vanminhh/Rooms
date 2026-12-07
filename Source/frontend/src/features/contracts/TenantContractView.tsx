@@ -72,9 +72,8 @@ export function TenantContractView({ id, scope, overview = false }: { id: number
     </div>
     <DepositCard invoice={contract.depositInvoice} />
     {!overview && <>
-      <div className="contracts-actions tenant-document-actions"><Link className="rooms-button rooms-button--outline" to={`/thue/hop-dong/${id}/in`}>{t('contracts.print')}</Link>
-        {contract.signedAt && <DocumentAccess label={t('contracts.scan')} load={async () => [{ label: contract.code, document: await getMyContractScan(id) }]} />}
-      </div>
+      <div className="contracts-actions tenant-document-actions"><Link className="rooms-button rooms-button--outline" to={`/thue/hop-dong/${id}/in`}>{t('contracts.print')}</Link></div>
+      {contract.signedAt && <DocumentAccess label={t('contracts.scan')} load={async () => [{ label: contract.code, document: await getMyContractScan(id) }]} />}
       {contract.status === 'ACTIVE' && <RequestActions contractId={id} />}
       <div className="tenant-record-sections"><ContractInformation contract={contract} tenant /></div>
     </>}

@@ -1,5 +1,12 @@
 # Phase UI · Tiến độ
 
+## 07/12/2026 · Nút mở bản ký và nhãn xem tòa (FE-P3-05, CON-16, UI-11)
+
+- `ContractDetailPage.tsx` đặt **In / Lưu PDF**, **Gia hạn** và **Đặt lại mật khẩu người thuê** trên một thanh thao tác có thể xuống dòng. `ContractDocuments.tsx` và `contracts.css` hiển thị mã tài liệu cạnh nút **Mở tài liệu ↗** trong khu vực riêng. Nút mở chuyển thành **Đóng tài liệu** khi liên kết đã sẵn sàng. Trang người thuê dùng cùng trình xem. Liên kết riêng tư chỉ được lấy khi bấm xem và hết hạn theo CON-16.
+- Hộp thông tin Cầu Giấy, Đống Đa và Hoàng Mai dùng nhãn **Xem tòa và phòng** và bản dịch tiếng Anh tương ứng. Kiểm thử xác nhận cả sáu nhãn và ba đường dẫn.
+- Lint và build frontend đạt. Nhóm kiểm thử hợp đồng và khu vực đạt 33/33 qua hai lượt. Trên Edge với dữ liệu kiểm thử ở 390 và 1.440 px, thanh thao tác giữ vị trí khi hiện tài liệu, liên kết mở tab mới và nút đóng ẩn liên kết.
+- Kiểm tay bằng cách mở một hợp đồng đã có tệp ký, bấm **Xem bản hợp đồng đã ký** rồi bấm **Mở tài liệu ↗**. Trên trang **Khu vực**, mở từng hộp thông tin tòa để đối chiếu nhãn. Commit gợi ý `fix(ui): clarify contract documents and building links (CON-16, UI-11)`.
+
 ## 07/12/2026 · Giao diện và danh sách phòng của tòa (UI-25, ROOM-05, PUB-04)
 
 - `/toa/1`, `/toa/2` và `/toa/3` dùng chung kiểu chữ, nền, lưới và thẻ ảnh với `/phong`. Tên tòa, ảnh mặt tiền, địa chỉ và số phòng trống nằm trên danh sách phòng. Tiện ích, đơn giá và liên hệ nằm dưới danh sách.

@@ -173,7 +173,7 @@ export const en: Record<keyof typeof vi, string> = {
   'areas.noPhotos': 'No photos yet',
   'areaPhoto.caption': 'Room {room} · {building}',
   'areas.photoError': 'The complete photo gallery could not load.',
-  'areas.buildingPage': 'View building and available rooms',
+  'areas.buildingPage': 'View building and rooms',
   'areas.directions': 'Get directions on Google Maps',
   'areas.city': 'Hanoi, Vietnam',
   "req.uploadFailed": "Photo upload failed. Please try again.",
