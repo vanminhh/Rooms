@@ -2,7 +2,7 @@ import { useStaffText } from '../../shared/i18n/staff'
 import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { authScopeKey, useAuth } from '../../app/auth-context'
-import { FormError, RoomsButton, SectionHeading, Spinner, TextField } from '../../components'
+import { EditDialog, FormError, RoomsButton, SectionHeading, Spinner, TextField } from '../../components'
 import { accountAuditLabels } from '../../features/accounts/audit-labels'
 import { apiRequestPage, listPath } from '../../shared/api'
 import { useI18n } from '../../shared/i18n'
@@ -38,6 +38,7 @@ export function AuditPage() {
   const { user } = useAuth()
   const [draft, setDraft] = useState(empty)
   const [filters, setFilters] = useState(empty)
+  const [selected, setSelected] = useState<string | null>(null)
   const [page, setPage] = useState(1)
   const q = useQuery({ queryKey: ['audit-logs', authScopeKey(user), filters, page],
     queryFn: () => apiRequestPage<Entry>(listPath('/audit-logs', { ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v.trim())), page })) })
@@ -56,14 +57,16 @@ export function AuditPage() {
     {q.isPending && <Spinner block label={tr("Đang tải nhật ký")} />}
     {q.isError && <><FormError>{q.error.message}</FormError><RoomsButton onClick={() => void q.refetch()}>{tr("Thử lại")}</RoomsButton></>}
     {q.data && <>{q.data.data.length === 0 && <p>{tr("Không có thao tác phù hợp.")}</p>}
-      <div className="audit-list">{q.data.data.map(row => <details key={row.id} className="audit-entry" data-action={row.action}><summary>
+      <div className="audit-list">{q.data.data.map(row => <div key={row.id} className="audit-entry" data-action={row.action}><RoomsButton variant="outline" className="audit-opener" aria-haspopup="dialog" onClick={() => setSelected(row.id)}>
         <time dateTime={row.createdAt}>{new Date(row.createdAt).toLocaleString(lang === 'en' ? 'en-GB' : 'vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</time>
         <strong>{row.action}</strong><span>{row.actor?.fullName ?? tr('Hệ thống')}</span>
         {Object.hasOwn(ACTION_LABELS, row.action) && <span className="audit-label">{tr(ACTION_LABELS[row.action])}</span>}
-      </summary><div className="audit-snapshot"><p>{tr("Mã thao tác")} {row.action} · {row.entity} #{row.entityId} {tr("· Nhật ký #")}{row.id}{row.ip && ' · IP ' + row.ip}</p>
+      <span>{tr('Chi tiết')}</span></RoomsButton>
+      {selected === row.id && <EditDialog placement="side" title={tr(ACTION_LABELS[row.action] ?? row.action)} eyebrow={tr('Nhật ký')} closeLabel={tr('Đóng chi tiết')} onClose={() => setSelected(null)}>
+        <div className="audit-snapshot"><p>{tr("Mã thao tác")} {row.action} · {row.entity} #{row.entityId} {tr("· Nhật ký #")}{row.id}{row.ip && ' · IP ' + row.ip}</p>
         <h3>{tr("Trước thay đổi")}</h3><pre className="contracts-terms">{JSON.stringify(row.before, null, 2)}</pre>
         <h3>{tr("Sau thay đổi")}</h3><pre className="contracts-terms">{JSON.stringify(row.after, null, 2)}</pre>
-      </div></details>)}</div>
+      </div></EditDialog>}</div>)}</div>
       {q.data.meta.total > q.data.meta.limit && <nav aria-label={tr("Phân trang nhật ký")} className="contracts-actions">
         <RoomsButton disabled={page <= 1} onClick={() => setPage(page - 1)}>{tr("Trang trước")}</RoomsButton>
         <span>{tr("Trang")} {page}</span><RoomsButton disabled={page * q.data.meta.limit >= q.data.meta.total} onClick={() => setPage(page + 1)}>{tr("Trang sau")}</RoomsButton>

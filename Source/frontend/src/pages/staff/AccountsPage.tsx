@@ -130,7 +130,7 @@ export function AccountsPage() {
             <td data-label={tr('Đã xác minh')}><StatusBadge tone={row.emailVerified ? 'available' : 'reserved'}>{row.emailVerified ? tr('Đã xác minh') : tr('Chưa xác minh')}</StatusBadge></td>
             <td data-label={tr('Họ tên')}>{row.fullName}</td>
             <td data-label={tr('Tòa / Phòng')}>{row.place ?? '—'}</td>
-            <td><RoomsButton variant="outline" aria-label={`${tr('Xem chi tiết')} ${row.fullName}`} onClick={() => setSelected(row.id)}>{tr('Chi tiết')}</RoomsButton></td>
+            <td><RoomsButton variant="outline" aria-haspopup="dialog" aria-label={`${tr('Xem chi tiết')} ${row.fullName}`} onClick={() => setSelected(row.id)}>{tr('Chi tiết')}</RoomsButton></td>
           </tr>)}</tbody>
         </table>
       </div>

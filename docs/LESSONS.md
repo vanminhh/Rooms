@@ -271,3 +271,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Check observer support before querying the browser header in scroll effects so the catalog also renders in the lightweight DOM (UI-22).
 - Apply SCOPE-02's active-building condition when locking manager assignments for a scoped account change (ACC-17).
 - Capture the original account with the form draft so a background refetch cannot change the expected email of an open verification edit (ACC-17).
+- Check both the initial Details button and any nested Edit button when matching the room drawer interaction (UI-13, ACC-02).

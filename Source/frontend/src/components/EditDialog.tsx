@@ -31,7 +31,7 @@ export function EditDialog({ title, eyebrow, placement, onClose, animateOpen = f
   }
 
   return <dialog ref={ref} className="rooms-dialog rooms-edit-dialog" aria-labelledby={titleId} data-placement={placement} data-animate-open={animateOpen || undefined}
-    onCancel={event => { event.preventDefault(); dismiss() }}>
+    onCancel={event => { event.preventDefault(); event.stopPropagation(); dismiss() }}>
     <header className="rooms-edit-dialog-head">
       <div>{eyebrow && <p className="rooms-eyebrow">{eyebrow}</p>}
         <h2 id={titleId} className="rooms-dialog-title">{title}</h2>

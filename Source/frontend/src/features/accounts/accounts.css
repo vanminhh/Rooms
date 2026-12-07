@@ -11,6 +11,7 @@
 .rooms-theme .accounts-table td:first-child { width: 1%; white-space: nowrap; }
 .rooms-theme .accounts-table tr[aria-current='true'] td { background: var(--rooms-sand); font-weight: 600; }
 .rooms-theme .accounts-pager { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 16px; }
+.account-detail-content { display: grid; gap: 20px; min-width: 0; }
 .rooms-theme .accounts-detail { display: grid; gap: 20px; margin-top: 32px; padding: 20px; border: 1px solid var(--rooms-line); background: var(--rooms-paper); scroll-margin-top: 96px; }
 .rooms-theme .accounts-detail-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
 .rooms-theme .accounts-detail-head h2,

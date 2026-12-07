@@ -59,6 +59,7 @@ async function openDetail(app) {
   await until(() => buttonByText(app.container, 'Chi tiết'), 'table')
   dispatch(app.container, find(app.container, n => n.tagName === 'BUTTON' && n.attributes['aria-label'] === 'Xem chi tiết Khách 37')[0], 'click')
   await until(() => text(app.container).includes('Lịch sử thay đổi') && text(app.container).includes('Khách cũ'), 'detail and history')
+  assert.equal(find(app.container, n => n.tagName === 'DIALOG')[0]?.getAttribute('data-placement'), 'side')
 }
 
 test('ACC-02 / ACC-12: the table has STT, SĐT, Email, Đã xác minh, Họ tên, Tòa / Phòng; STT counts on from the page', async () => {

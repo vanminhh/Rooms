@@ -64,9 +64,13 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
     }
   }
 
-  if (account.isPending) return <Spinner block label={tr('Đang tải tài khoản')} />
-  if (account.isError) return <div className="accounts-state"><FormError>{account.error.message}</FormError>
-    <RoomsButton variant="sand" onClick={() => void account.refetch()}>{tr('Thử lại')}</RoomsButton></div>
+  const panel = (content: ReactNode) => <EditDialog placement="side" title={account.data ? account.data.fullName + ' · ' + account.data.phone : tr('Chi tiết')}
+    eyebrow={tr('Tài khoản')} closeLabel={tr('Đóng chi tiết')}
+    onClose={() => { if (!action.isPending && !confirm && !deleting) onClose() }}>{content}</EditDialog>
+
+  if (account.isPending) return panel(<Spinner block label={tr('Đang tải tài khoản')} />)
+  if (account.isError) return panel(<div className="accounts-state"><FormError>{account.error.message}</FormError>
+    <RoomsButton variant="sand" onClick={() => void account.refetch()}>{tr('Thử lại')}</RoomsButton></div>)
   const a = account.data
   const state = a.isDeleted ? tr('Đã xóa') : a.isActive ? tr('Đang hoạt động') : tr('Đã khóa')
 
@@ -135,11 +139,7 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
       description={confirm?.body}
     />
 
-  return <section className="accounts-detail" aria-labelledby="account-detail-title">
-    <header className="accounts-detail-head">
-      <h2 id="account-detail-title">{a.fullName} <span>· {a.phone}</span></h2>
-      <RoomsButton variant="outline" onClick={onClose}>{tr('Đóng chi tiết')}</RoomsButton>
-    </header>
+  return panel(<div className="account-detail-content">
     <dl className="accounts-facts">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
 
     {a.role === 'MANAGER' && a.canEdit && <RoomsButton variant="outline" aria-haspopup="dialog" onClick={() => { setActionError(''); setAssigning(true) }}>{tr('Tòa phụ trách')}</RoomsButton>}
@@ -203,7 +203,7 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
           value={typedPhone} error={phoneError || undefined} onChange={event => setTypedPhone(event.target.value)} />
       </>}
     />
-  </section>
+  </div>)
 }
 
 // ACC-13: each change is one PATCH /buildings/:id, so BLD-03 (max 2), BLD-06 (active buildings) and the audit stay in the

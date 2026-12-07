@@ -16,3 +16,8 @@ Administration forms use the room editor's right-side dialog for account details
 
 Review: DUYỆT. A background refresh could previously replace the expected address while preserving the old draft. The account editor now captures its initial record and regression coverage refreshes the detail cache during editing. The manager sends only the displayed email and verification flag. The fallback error message uses an existing bilingual string. Review and checks used source and rendered DOM tests; no authenticated live browser walk.
 Checks: frontend lint and build passed. Accounts, managers and settings tests passed 52/52. Full frontend suite: 1,134 passed, 132 failed out of 1,266, including import.meta errors in the login test loader, a navigation font-size assertion and tenant-page heading checks.
+
+## UI-13 / ACC-02 · Administration detail drawers
+
+The owner clarified that the first click on Details must open the right-hand panel. Account and personnel rows now open the same account drawer, including loading, retry and nested editing. Audit rows show before/after snapshots in a drawer. Reports open building figures and twelve-month history in separate drawers. Settings cards open their existing editor directly, and the webhook has a read-only drawer. Closing returns to the mounted list. No API or schema changes.
+Verification: frontend lint and production build passed. The four targeted suites passed 58/58. Full frontend run: 1,135 passed and 132 failed of 1,267. No authenticated visual walkthrough or deployment.

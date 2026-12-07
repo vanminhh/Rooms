@@ -5,7 +5,7 @@ import { source, mountContractPage, ok, fail, until, find, buttonByText, dispatc
 const { AuditPage } = source('pages/staff/AuditPage.tsx')
 const { SettingsPage } = source('pages/staff/SettingsPage.tsx')
 async function openSettings(root, name) {
-  const opener = () => find(root, n => n.tagName === 'BUTTON' && n.getAttribute('aria-label') === 'Sửa · ' + name)[0]
+  const opener = () => find(root, n => n.tagName === 'BUTTON' && n.getAttribute('aria-label') === 'Xem chi tiết · ' + name)[0]
   await until(opener, 'edit settings button')
   dispatch(root, opener(), 'click')
   await until(() => find(root, n => n.tagName === 'DIALOG' && n.getAttribute('data-placement') === 'side')[0], 'side drawer')
@@ -42,9 +42,14 @@ test('audit filters apply on submit, reset paging and preserve snapshot values a
   } }] })
   try {
     const root = app.container
+    const opener = () => find(root, n => n.tagName === 'BUTTON' && n.textContent.includes('Phát hành lại hóa đơn'))[0]
+    await until(opener, 'audit row')
+    dispatch(root, opener(), 'click')
     await until(() => root.textContent.includes(row.id), 'exact id')
     assert.ok(root.textContent.includes('225000'))
-    assert.ok(find(root, n => n.tagName === 'SUMMARY')[0].textContent.includes('Phát hành lại hóa đơn'), 'AUD-02 Vietnamese label')
+    const drawer = find(root, n => n.tagName === 'DIALOG')[0]
+    assert.equal(drawer.getAttribute('data-placement'), 'side')
+    dispatch(root, find(drawer, n => n.getAttribute('aria-label') === 'Đóng chi tiết')[0], 'click')
     dispatch(root, buttonByText(root, 'Trang sau'), 'click')
     await until(() => app.calls.some(c => queryOf(c.url).get('page') === '2'), 'page two')
     fill(root, byName(root, 'entity'), 'invoice')
@@ -113,5 +118,24 @@ test('CON-22/Q-15: Boss marks the contract template official, and an official te
     await until(() => root.textContent.includes('Đã lưu.'), 'saved')
     assert.deepEqual(JSON.parse(app.calls.find(c => c.method === 'PATCH').body), { key: 'contract_template', value: { content: 'Mẫu {{contract.code}}', isDraft: false } })
     await until(() => root.textContent.includes('Đang dùng bản chính thức.'), 'official status')
+  } finally { await app.stop() }
+})
+
+test('ACC-02 / UI-13: personnel details open in a side drawer for the selected manager', async () => {
+  const { ManagerList } = source('features/managers/ManagerList.tsx')
+  const manager = { id: 41, fullName: 'Lan', phone: '0900000041', email: null, isActive: true, buildings: [], mustChangePassword: false }
+  const app = await mountContractPage(ManagerList, { role: 'BOSS', rules: [
+    { prefix: '/managers', handler: () => ok([manager], { page: 1, limit: 20, total: 1 }) },
+    { prefix: '/accounts/41', handler: () => ok({ ...manager, role: 'MANAGER', contracts: [], loginMethod: 'PASSWORD', createdAt: '2026-11-01', locale: 'vi' }) },
+    { prefix: '/audit-logs', handler: () => ok([], { page: 1, limit: 20, total: 0 }) },
+  ] })
+  try {
+    const opener = () => buttonByText(app.container, 'Chi tiết')
+    await until(opener, 'manager row')
+    dispatch(app.container, opener(), 'click')
+    const drawer = () => find(app.container, n => n.tagName === 'DIALOG' && n.getAttribute('data-placement') === 'side')[0]
+    await until(() => drawer()?.textContent.includes(manager.phone), 'manager details')
+    dispatch(app.container, find(drawer(), n => n.getAttribute('aria-label') === 'Đóng chi tiết')[0], 'click')
+    await until(() => !drawer() && opener(), 'manager list restored')
   } finally { await app.stop() }
 })

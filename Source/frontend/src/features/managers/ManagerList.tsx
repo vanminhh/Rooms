@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FormError, RoomsButton, Spinner, StatusBadge } from '../../components'
 import { listManagers, updateManager } from './api'
 import type { ManagerBuilding } from './api'
+import { AccountDetail } from '../accounts/AccountDetail'
 import './managers.css'
 
 const PAGE_SIZE = 20
@@ -18,6 +19,7 @@ function buildingsText(buildings: ManagerBuilding[]): string {
 export function ManagerList({ buildingId }: { buildingId?: number }) {
   const tr = useStaffText()
   const queryClient = useQueryClient()
+  const [selected, setSelected] = useState<number | null>(null)
   const [page, setPage] = useState(1)
   const query = useQuery({
     queryKey: ['managers', 'list', buildingId, page],
@@ -33,6 +35,7 @@ export function ManagerList({ buildingId }: { buildingId?: number }) {
   })
 
   return <>
+    {selected !== null && <AccountDetail key={selected} id={selected} onClose={() => { setSelected(null); void queryClient.invalidateQueries({ queryKey: ['managers'] }) }} />}
     {query.isPending && <Spinner block label={tr("Đang tải danh sách quản lý")} />}
     {query.isError && <div className="managers-state">
       <FormError>{query.error.message}</FormError>
@@ -54,6 +57,8 @@ export function ManagerList({ buildingId }: { buildingId?: number }) {
             </div>
             {manager.mustChangePassword && <p className="managers-item-meta">{tr('Cần đổi mật khẩu lần đầu')}</p>}
           </div>
+          <RoomsButton variant="outline" aria-haspopup="dialog" aria-label={tr('Xem chi tiết') + ' ' + manager.fullName}
+            onClick={() => setSelected(manager.id)}>{tr('Chi tiết')}</RoomsButton>
           <RoomsButton variant="outline" disabled={toggle.isPending} onClick={() => toggle.mutate({ id: manager.id, isActive: !manager.isActive })}>
             {manager.isActive ? `${tr("Khóa ")}${manager.fullName}` : `${tr("Mở khóa ")}${manager.fullName}`}
           </RoomsButton>

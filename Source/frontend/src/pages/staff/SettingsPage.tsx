@@ -32,8 +32,8 @@ function SettingsCard(props: EditorProps) {
   const [editing, setEditing] = useState(false)
   const [saved, setSaved] = useState(false)
   return <section className="settings-panel"><header><h2>{tr(names[kind])}</h2>
-    <RoomsButton variant="outline" aria-haspopup="dialog" aria-label={tr('Sửa') + ' · ' + tr(names[kind])}
-      onClick={() => { setSaved(false); setEditing(true) }}>{tr('Sửa')}</RoomsButton></header>
+    <RoomsButton variant="outline" aria-haspopup="dialog" aria-label={tr('Xem chi tiết') + ' · ' + tr(names[kind])}
+      onClick={() => { setSaved(false); setEditing(true) }}>{tr('Chi tiết')}</RoomsButton></header>
     {(kind === 'bank_account' || kind === 'default_contact') && <dl>{Object.entries(fieldNames[kind]).map(([key, label]) =>
       <div key={key}><dt>{tr(label)}</dt><dd>{data[kind]?.[key] || '—'}</dd></div>)}</dl>}
     {kind === 'contract_template' && <p>{data.contract_template.isDraft ? tr('BẢN NHÁP - chưa dùng để ký') : tr('Đang dùng bản chính thức.')}</p>}
@@ -115,14 +115,16 @@ function Editor({ kind, data, scope, onClose, onSaved }: EditorProps & { onClose
 export function SettingsPage() {
   const tr = useStaffText()
   const { user } = useAuth()
+  const [showWebhook, setShowWebhook] = useState(false)
   const scope = authScopeKey(user)
   const q = useQuery({ queryKey: ['settings', scope], queryFn: () => apiRequest<Settings>('/settings') })
   return <div className="admin-settings"><h2 className="rooms-visually-hidden">{tr("Cài đặt")}</h2>
     {q.isPending && <Spinner block label={tr("Đang tải cài đặt")} />}
     {q.isError && <><FormError>{q.error.message}</FormError><RoomsButton onClick={() => void q.refetch()}>{tr("Thử lại")}</RoomsButton></>}
     {q.data && <><section className="settings-panel settings-webhook"><header><h2>Webhook {q.data.webhook.provider}</h2>
-      <StatusBadge tone={q.data.webhook.enabled ? 'available' : 'maintenance'}>{q.data.webhook.enabled ? tr('Đang bật') : tr('Đang tắt')}</StatusBadge></header>
-      <p>{tr('Để tắt webhook, quản trị viên xóa giá trị')} <code>BANK_WEBHOOK_SECRET</code> {tr('trên máy chủ rồi khởi động lại backend.')}</p></section>
+      <StatusBadge tone={q.data.webhook.enabled ? 'available' : 'maintenance'}>{q.data.webhook.enabled ? tr('Đang bật') : tr('Đang tắt')}</StatusBadge><RoomsButton variant="outline" aria-haspopup="dialog" onClick={() => setShowWebhook(true)}>{tr('Chi tiết')}</RoomsButton></header>
+      {showWebhook && <EditDialog placement="side" title={'Webhook ' + q.data.webhook.provider} eyebrow={tr('Cài đặt')} closeLabel={tr('Đóng chi tiết')} onClose={() => setShowWebhook(false)}>
+      <p>{tr('Để tắt webhook, quản trị viên xóa giá trị')} <code>BANK_WEBHOOK_SECRET</code> {tr('trên máy chủ rồi khởi động lại backend.')}</p></EditDialog>}</section>
       {(Object.keys(names) as Key[]).map(kind => <SettingsCard key={scope + kind} kind={kind} data={q.data!} scope={scope} />)}</>}
   </div>
 }
