@@ -1,5 +1,10 @@
 # Phase UI · Tiến độ
 
+## 07/12/2026 · Header và lề nội dung (UI-20/21/22)
+
+- Khôi phục cách cắt logo của bộ giao diện. Mở ô tìm kiếm để xem gợi ý, mở danh mục để xem điều hướng. Đặt lịch xem đứng trước Tài khoản.
+- Các phần trang chủ và danh mục phòng dùng chung chiều rộng căn giữa. TypeScript và 13 kiểm thử liên quan đạt.
+
 ## 07/12/2026 · Thu gọn phần đầu trang Tìm phòng (FE-P2-14, UI-20)
 
 - `PublicHomePage.tsx` và `home-hero.css` căn giữa phần giới thiệu với thanh lọc ở khoảng hai phần ba chiều rộng màn hình máy tính. Ảnh tòa đặt trong khung dọc có chú thích, số phòng vẫn lấy từ danh mục công khai. Giữ nguyên header, nền `#FAFAFA` và các mục bên dưới.

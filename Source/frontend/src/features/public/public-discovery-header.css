@@ -28,7 +28,6 @@
 .public-discovery-menu { grid-area: menu; }
 .public-discovery-header .rooms-brand { grid-area: brand; gap: 9px; }
 .public-discovery-header .rooms-brand-mark { display: block; width: clamp(29px, 2.6vw, 41px); }
-.public-discovery-header .rooms-brand-mark img { display: block; width: 100%; }
 .public-discovery-header .rooms-brand-wordmark strong { font-size: clamp(19px, 1.85vw, 28px); }
 .public-discovery-header .rooms-brand-wordmark small {
   color: var(--discovery-accent);
@@ -175,8 +174,8 @@
 .public-discovery-panel ul { margin: 0; padding: 0; list-style: none; }
 .public-discovery-categories { inset-inline-start: var(--discovery-gutter); width: var(--discovery-categories); }
 .public-discovery-locations { inset-inline-start: 0; min-width: 195px; }
-.public-discovery-suggestions { inset-inline-start: calc(var(--discovery-gutter) + clamp(220px, 27vw, 350px)); width: clamp(330px, 39vw, 450px); }
-.public-discovery-suggestions--paired { inset-inline-start: calc(var(--discovery-gutter) + var(--discovery-categories) + var(--discovery-panel-gap)); }
+.public-discovery-search { position: relative; min-width: 0; }
+.public-discovery-suggestions { inset-inline: 0; width: auto; }
 .public-discovery-panel-heading {
   display: flex;
   align-items: baseline;
@@ -257,7 +256,6 @@ html:has(.public-discovery-header) { scroll-padding-block-start: 96px; }
 @media (max-width: 980px) {
   .public-discovery-header .public-discovery-contact span,
   .public-discovery-header .rooms-account-menu-label { display: none; }
-  .public-discovery-suggestions:not(.public-discovery-suggestions--paired) { inset-inline-start: auto; inset-inline-end: var(--discovery-gutter); }
 }
 @media (max-width: 840px) {
   .public-discovery-header {
@@ -278,8 +276,8 @@ html:has(.public-discovery-header) { scroll-padding-block-start: 96px; }
   .public-discovery-locations { inset-inline-start: var(--discovery-gutter); }
   .public-discovery-panel { max-height: min(65dvh, 460px); }
   .public-discovery-categories { width: min(280px, calc(100% - 2 * var(--discovery-gutter))); }
-  .public-discovery-suggestions--paired { display: none; }
-  .public-discovery-suggestions:not(.public-discovery-suggestions--paired) {
+  .public-discovery-search { position: static; }
+  .public-discovery-suggestions {
     inset-inline: var(--discovery-gutter);
     width: auto;
   }

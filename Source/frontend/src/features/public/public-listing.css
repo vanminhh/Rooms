@@ -8,6 +8,10 @@
   padding-block: clamp(26px, 3vw, 56px) clamp(44px, 4vw, 80px);
   background: #fff9ed;
 }
+.room-catalog:has(> .public-listing-intro) {
+  max-inline-size: var(--public-content-width);
+  margin-inline: auto;
+}
 .rooms-theme .layout-main > .room-catalog {
   display: grid;
   gap: clamp(28px, 3vw, 52px);

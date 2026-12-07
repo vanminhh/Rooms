@@ -32,7 +32,7 @@ async function boot(path = '/timphong', { user = null, locale = 'vi', rooms } = 
   return { ...app, calls, router, stop: async () => { await app.stop(); client.clear(); router.dispose() } }
 }
 
-test('UI-21/KIT-15: the category disclosure pairs working links with recent public rooms and closes on Escape', async () => {
+test('UI-21/KIT-15: categories close on Escape and only search opens room suggestions', async () => {
   const app = await boot()
   try {
     const header = headerOf(app)
@@ -43,10 +43,16 @@ test('UI-21/KIT-15: the category disclosure pairs working links with recent publ
     assert.equal(find(brand, node => node.tagName === 'IMG')[0].getAttribute('src'), '/images/rooms-logo.webp')
     assert.equal(app.calls.some(call => call.url.includes('/public/rooms?')), false)
     dispatch(app.container, menu, 'click')
-    await until(() => heading(header, 'Gợi ý cho bạn'), 'suggestions opened')
+    await until(() => menu.getAttribute('aria-expanded') === 'true', 'categories opened')
+    assert.equal(app.calls.some(call => call.url.includes('/public/rooms?')), false)
     const categories = find(header, node => node.getAttribute('aria-label') === 'Danh mục' && node.tagName === 'NAV')[0]
     assert.deepEqual(find(categories, node => node.tagName === 'A').map(link => link.getAttribute('href')),
       ['/phong', '/khu-vuc', '/dich-vu', '/timphong#mo-hinh-3d', '/timphong#quy-trinh-thue', '/lien-he'])
+    dispatch(app.container, menu, 'keydown', { key: 'Escape' })
+    await until(() => menu.getAttribute('aria-expanded') === 'false', 'categories closed')
+    assert.equal(globalThis.document.activeElement, menu)
+    assert.equal(heading(header, 'Gợi ý cho bạn'), undefined)
+    dispatch(app.container, byName(header, 'q'), 'click')
     await until(() => linkByHref(header, '/phong/603'), 'actual public room')
     assert.match(linkByHref(header, '/phong/603').textContent, /603.*3.700.000/)
     assert.equal(queryOf(app.calls.find(call => call.url.includes('/public/rooms?')).url).get('sort'), 'newest')
@@ -54,10 +60,7 @@ test('UI-21/KIT-15: the category disclosure pairs working links with recent publ
     assert.equal(linkByHref(header, '/timphong#dat-lich').textContent, 'Đặt lịch xem')
     assert.ok(linkByHref(header, '/dang-nhap'))
     assert.equal(app.calls.some(call => call.url.includes('/me/notifications')), false)
-    dispatch(app.container, menu, 'keydown', { key: 'Escape' })
-    await until(() => menu.getAttribute('aria-expanded') === 'false', 'categories closed')
-    assert.equal(globalThis.document.activeElement, menu)
-    assert.equal(heading(header, 'Gợi ý cho bạn'), undefined)
+
   } finally { await app.stop() }
 })
 

@@ -107,7 +107,7 @@ export function PublicDiscoveryHeader({ account }: { account: ReactNode }) {
     { label: t('nav.contact'), href: '/lien-he', icon: 'contact' },
   ] satisfies { label: string; href: string; icon: IconName }[]
   const currentSection = pathname === '/phong' || pathname.startsWith('/phong/') ? '/phong' : pathname.replace(/\/$/, '') + hash
-  const showSuggestions = panel === 'categories' || panel === 'search'
+  const showSuggestions = panel === 'search'
   const hasInbox = status === 'ready' && user && !user.mustChangePassword && user.role !== 'GUEST'
 
   return <header ref={header} className="public-discovery-header" onKeyDown={closeOnEscape} onBlur={event => {
@@ -165,7 +165,7 @@ export function PublicDiscoveryHeader({ account }: { account: ReactNode }) {
           </button>
         </div>
         {showSuggestions && <RoomSuggestions id={suggestionsId} keyword={keyword} district={district}
-          withCategories={panel === 'categories'} onSelect={closePanel} />}
+          onSelect={closePanel} />}
       </form>
     </div>
 
@@ -182,18 +182,18 @@ export function PublicDiscoveryHeader({ account }: { account: ReactNode }) {
       <a className="public-discovery-control public-discovery-contact" href="/lien-he" aria-label={t('nav.contact')} onClick={closePanel}>
         <HeaderIcon name="contact" /><span>{t('nav.contact')}</span>
       </a>
-      {account}
       <a className="public-discovery-control public-discovery-book rooms-button rooms-button--primary"
         href={PUBLIC_VIEWING_HREF} aria-label={t('home.header.book')}
         aria-current={pathname + hash === PUBLIC_VIEWING_HREF ? 'location' : undefined} onClick={closePanel}>
         <HeaderIcon name="calendar" /><span>{t('home.header.book')}</span>
       </a>
+      {account}
     </div>
   </header>
 }
 
-function RoomSuggestions({ id, keyword, district, withCategories, onSelect }: {
-  id: string; keyword: string; district: string; withCategories: boolean; onSelect: () => void
+function RoomSuggestions({ id, keyword, district, onSelect }: {
+  id: string; keyword: string; district: string; onSelect: () => void
 }) {
   const { t, lang } = useI18n()
   const { formatMoney } = usePublicMoney()
@@ -215,7 +215,7 @@ function RoomSuggestions({ id, keyword, district, withCategories, onSelect }: {
   })
 
   return <section id={id} aria-labelledby={`${id}-title`}
-    className={`public-discovery-panel public-discovery-suggestions${withCategories ? ' public-discovery-suggestions--paired' : ''}`}>
+    className="public-discovery-panel public-discovery-suggestions">
     <div className="public-discovery-panel-heading">
       <h2 id={`${id}-title`}>{t(keyword ? 'rooms.list.results' : 'home.header.suggestions')}</h2>
       <span>{district || t('home.header.hanoi')}</span>

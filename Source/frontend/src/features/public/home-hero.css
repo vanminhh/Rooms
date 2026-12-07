@@ -3,15 +3,19 @@
   --home-gutter: clamp(24px, 3.75vw, 96px);
   --home-soft-line: color-mix(in srgb, var(--rooms-text) 14%, var(--rooms-paper));
 }
-.rooms-theme .layout-public-home > .layout-main { padding-block-start: 0; }
+.rooms-theme .layout-public-home > .layout-main {
+  --page-gutter: 0px;
+  --home-gutter: max(16px, calc((100% - var(--public-content-width)) / 2));
+  padding-inline: 0;
+  padding-block-start: 0;
+}
 .home-intro-band {
-  --home-intro-width: clamp(592px, 66vw, 1120px);
   margin-inline: calc(0px - var(--page-gutter));
   padding: clamp(32px, 4.8vw, 72px) var(--home-gutter) clamp(48px, 7vw, 108px);
   background: var(--rooms-paper);
 }
 .home-intro-band > :is(.public-hero, .public-search) {
-  max-inline-size: var(--home-intro-width);
+  max-inline-size: var(--public-content-width);
   margin-inline: auto;
 }
 .home-intro-band .public-hero {
