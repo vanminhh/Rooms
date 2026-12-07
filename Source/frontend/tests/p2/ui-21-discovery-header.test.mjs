@@ -47,7 +47,7 @@ test('UI-21/KIT-15: categories close on Escape and only search opens room sugges
     assert.equal(app.calls.some(call => call.url.includes('/public/rooms?')), false)
     const categories = find(header, node => node.getAttribute('aria-label') === 'Danh mục' && node.tagName === 'NAV')[0]
     assert.deepEqual(find(categories, node => node.tagName === 'A').map(link => link.getAttribute('href')),
-      ['/phong', '/khu-vuc', '/dich-vu', '/timphong#mo-hinh-3d', '/timphong#quy-trinh-thue', '/lien-he'])
+      ['/phong', '/khu-vuc', '/dich-vu', '/timphong#mo-hinh-3d', '/lien-he'])
     dispatch(app.container, menu, 'keydown', { key: 'Escape' })
     await until(() => menu.getAttribute('aria-expanded') === 'false', 'categories closed')
     assert.equal(globalThis.document.activeElement, menu)

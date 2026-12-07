@@ -28,7 +28,6 @@ const iconPaths = {
   buildings: 'M3 21h18M5 21V7h7v14m0-11h7v11M8.5 10v1m0 2v1m0 2v1m7-4v1m0 2v1',
   services: 'm14 6 3 3 4-4a6 6 0 0 1-7.6 7.6l-7 7a2 2 0 0 1-2.8-2.8l7-7A6 6 0 0 1 18 2l-4 4Z',
   model: 'm12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z M4 7.5l8 4.5 8-4.5M12 12v9',
-  document: 'M6 3h9l4 4v14H6z M14 3v5h5M9 12h7m-7 4h7',
   arrow: 'M4 12h15m-6-6 6 6-6 6',
 } as const
 
@@ -103,7 +102,6 @@ export function PublicDiscoveryHeader({ account }: { account: ReactNode }) {
     { label: t('home.header.areas'), href: '/khu-vuc', icon: 'buildings' },
     { label: t('services.title'), href: '/dich-vu', icon: 'services' },
     { label: t('home.header.model'), href: '/timphong#mo-hinh-3d', icon: 'model' },
-    { label: t('home.header.rentAndContracts'), href: '/timphong#quy-trinh-thue', icon: 'document' },
     { label: t('nav.contact'), href: '/lien-he', icon: 'contact' },
   ] satisfies { label: string; href: string; icon: IconName }[]
   const currentSection = pathname === '/phong' || pathname.startsWith('/phong/') ? '/phong' : pathname.replace(/\/$/, '') + hash

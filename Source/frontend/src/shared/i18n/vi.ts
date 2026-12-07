@@ -283,7 +283,6 @@ export const vi = {
   'home.header.suggestionsError': 'Chưa tải được gợi ý.',
   'home.header.updatedRooms': 'Phòng mới cập nhật',
   'home.header.allResults': 'Xem tất cả kết quả',
-  'home.header.rentAndContracts': 'Bảng giá & Hợp đồng',
   'home.header.signInNotifications': 'Đăng nhập để xem thông báo',
   'nav.homeLabel': 'Rooms — Trang chủ',
   'nav.close': 'Đóng',

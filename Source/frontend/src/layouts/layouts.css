@@ -30,6 +30,10 @@
 body:has(.layout-site),
 body:has(.layout-staff) { margin: 0; }
 @media screen {
+  .rooms-theme[data-rooms-ui]:is(.layout-tenant, .layout-guest, .layout-staff),
+  .rooms-theme[data-rooms-ui]:is(.layout-tenant, .layout-guest, .layout-staff) > .layout-main {
+    background-color: var(--rooms-page-background);
+  }
   .layout-site { --public-content-width: clamp(592px, 66vw, 1120px); --page-gutter: clamp(24px, 3.5vw, 64px); }
   .layout-site > :is(.rooms-header, .layout-main) { padding-inline: var(--page-gutter); }
 }

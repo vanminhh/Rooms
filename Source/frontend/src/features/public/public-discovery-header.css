@@ -27,6 +27,9 @@
 
 .public-discovery-menu { grid-area: menu; }
 .public-discovery-header .rooms-brand { grid-area: brand; gap: 6px; }
+@media (min-width: 1024px) {
+  .public-discovery-header .rooms-brand { margin-inline: clamp(6px, .65vw, 12px); }
+}
 .public-discovery-header .rooms-brand-mark { display: block; width: clamp(26px, 2vw, 33px); }
 .public-discovery-header .rooms-brand-wordmark strong { font-size: clamp(16px, 1.25vw, 20px); }
 .public-discovery-header .rooms-brand-wordmark small {

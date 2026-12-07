@@ -4,7 +4,6 @@
   --dashboard-border: color-mix(in srgb, var(--rooms-text) 13%, var(--rooms-paper));
   --dashboard-muted: color-mix(in srgb, var(--rooms-text) 76%, var(--rooms-paper));
   --dashboard-track: color-mix(in srgb, var(--rooms-text) 8%, var(--rooms-paper));
-  background-color: var(--dashboard-page);
 }
 .layout-staff:has(> .layout-main[data-home]) .workspace-header {
   background: var(--dashboard-page);

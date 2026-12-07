@@ -10,7 +10,6 @@
     --property-green: #163e38;
     --property-heading: var(--rooms-font-display);
     min-width: 0;
-    background: var(--property-paper);
     container: property / inline-size;
 
     & .workspace-intro .layout-building-select { width: min(100%, clamp(245px, 19vw, 300px)); }

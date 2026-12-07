@@ -8,7 +8,6 @@
     --workspace-muted: #414846;
     --workspace-line: #d6d9cf;
     min-width: 0;
-    background: var(--workspace-paper);
 
     & .workspace-intro { margin-bottom: var(--rooms-grid-gap); }
     & .workspace-intro h1 { margin: 0; font: 700 var(--rooms-type-page)/1.25 var(--rooms-font-display); color: #002721; }

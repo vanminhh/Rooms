@@ -68,3 +68,5 @@ On desktop the staff wordmark and toolbar share one continuous soft-white surfac
 **KIT-09 / UI-22 / UI-23, owner 03/12/2026.** Emphasise advertised public rent with the shared --rooms-price-text token (#C13525, a readable dark tomato red). Apply it to room details and the mobile booking bar, catalog cards, preview dialogs, home room/building cards and the base-rent fee row. Sage/photo cards put the rent on an ivory backing; units remain smaller and deep green. Deposits and utilities keep their secondary text styling. Prices remain API data rendered through the shared VND/USD formatter. This visual hierarchy is not an SEO ranking claim. Entry, printed contracts and internal financial tables retain their current styling.
 
 UI-13 uses the kit’s native edit dialog as a centered building form or a right-hand room drawer. Both retain keyboard focus, Escape handling and pending-save protection.
+
+**KIT-09 / UI-40 (08/12/2026).** Guest, tenant and staff screens use the same cream page background (#f7f2e8) as the public room catalog. The background fills the viewport on short pages.

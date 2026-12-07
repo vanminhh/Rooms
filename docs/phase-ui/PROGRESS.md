@@ -809,3 +809,10 @@ Số tệp và số dòng dưới đây được ghi tại thời điểm rà m�
 - Search, saved rooms and building inventory use one room card per row. Near-viewport rentable and rented rooms reuse their public detail gallery. The building sidebar holds amenities, rates and contact details. Search price shortcuts reuse the existing price presets and preserve saved mode.
 - Staff room lists show the cover, area and existing status, tenant and pricing information, grouped by building and floor with the existing pinned inspector.
 - Frontend eslint and production build passed. Search, building filter, building detail and staff room suites passed 69/69 in a sequential run, including a new lazy gallery case. The complete frontend suite remains red (including login, home and room detail cases). Browser layout and production deployment have not been verified.
+
+### 08/12/2026 - Account and staff page backgrounds (KIT-09, UI-40)
+- Guest, tenant and staff layout roots and main content now share the catalog background. Removed section-specific page fills for the dashboard, property, task lists and chat.
+- Frontend lint and build passed. The four layout and viewport test files passed 33/33. Verified the shared #f7f2e8 declaration and its four consumers in the compiled CSS.
+
+- UI-21 (08/12/2026): added up to 12 px on each side of the public header brand at widths of 1024 px and above. Frontend lint, production build and all four discovery header tests passed.
+- UI-21 (08/12/2026): removed the Rates & Contracts link from the public category menu in both languages. Frontend lint, build and 4/4 discovery header tests passed.

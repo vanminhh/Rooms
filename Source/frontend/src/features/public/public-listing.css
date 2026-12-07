@@ -6,7 +6,7 @@
   --catalog-muted: #4c584e;
   --catalog-saved: #775830;
   padding-block: var(--rooms-group-space) var(--rooms-section-space);
-  background: #f7f2e8;
+  background: var(--rooms-page-background);
 }
 .room-catalog:has(> .public-listing-intro) {
   max-inline-size: var(--public-content-width);

@@ -12,7 +12,6 @@
     --chat-paper: #fbf9f0;
     --chat-thread: #fffcf6;
     --chat-gold: #835d2a;
-    background: #fff9ed;
     color: var(--chat-ink);
   }
   .rooms-theme[data-rooms-ui] .layout-main[data-chat] .staff-chat-page {

@@ -285,7 +285,6 @@ export const en: Record<keyof typeof vi, string> = {
   'home.header.suggestionsError': 'Room suggestions could not be loaded.',
   'home.header.updatedRooms': 'Recently updated rooms',
   'home.header.allResults': 'View all results',
-  'home.header.rentAndContracts': 'Rates & contracts',
   'home.header.signInNotifications': 'Sign in to view notifications',
   'nav.homeLabel': 'Rooms — Home',
   'nav.close': 'Close',
