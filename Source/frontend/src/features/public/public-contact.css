@@ -1,10 +1,24 @@
-.public-contact-page { width: min(100%, var(--public-content-width)); margin-inline: auto; display: grid; gap: var(--rooms-group-space); padding-bottom: 0; color: var(--rooms-text); }
-.public-contact-intro { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding-top: 12px; }
-.public-contact-eyebrow { display: inline-flex; margin: 0 0 14px; padding: 7px 17px; border: 1px solid var(--ui-border, var(--rooms-line)); border-radius: 99px; font-size: var(--rooms-type-label); font-weight: 600; }
+.public-contact-page {
+  --contact-accent: var(--rooms-price-text);
+  --contact-accent-soft: color-mix(in srgb, var(--rooms-brand-text) 7%, var(--rooms-paper));
+  --contact-accent-line: color-mix(in srgb, var(--contact-accent) 24%, var(--rooms-paper));
+  width: min(100%, var(--public-content-width)); margin-inline: auto; display: grid; gap: var(--rooms-group-space); padding-bottom: 0; color: var(--rooms-text);
+}
+.public-contact-intro {
+  display: flex; align-items: center; justify-content: space-between; gap: 28px;
+  padding: var(--rooms-card-padding);
+  border: 1px solid var(--contact-accent-line);
+  border-radius: var(--rooms-radius-card);
+  background: radial-gradient(ellipse at 6% 0%, var(--contact-accent-soft), transparent 70%), var(--rooms-paper);
+}
+.public-contact-eyebrow { display: inline-flex; margin: 0 0 14px; padding: 7px 17px; border: 1px solid var(--contact-accent-line); border-radius: 99px; color: var(--contact-accent); font-size: var(--rooms-type-label); font-weight: 600; }
 .rooms-theme .public-contact-intro h1 { margin: 0 0 14px; font: 700 var(--rooms-type-page)/1.25 var(--rooms-font-display); }
 .public-contact-lead { max-width: 760px; margin: 0; font-size: var(--rooms-type-lead); line-height: 1.7; }
 .public-contact-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 46px; width: 46px; height: 46px; border: 1px solid var(--ui-border, var(--rooms-line)); border-radius: 9px; color: var(--rooms-text); }
 .public-contact-icon svg { width: 23px; height: 23px; }
+.public-contact-department > .public-contact-icon, .public-contact-support .public-contact-icon {
+  border-color: var(--contact-accent-line); background: var(--contact-accent-soft); color: var(--contact-accent);
+}
 .public-contact-support { display: flex; align-items: center; flex: 0 0 auto; gap: 13px; padding: 14px 20px; border: 1px solid var(--ui-border, var(--rooms-line)); border-radius: 10px; }
 .public-contact-support .public-contact-icon { border: 0; }
 .public-contact-support > div { display: grid; gap: 3px; font-size: var(--rooms-type-caption); }
@@ -12,8 +26,9 @@
 .rooms-theme .public-contact-department { display: flex; flex-direction: column; align-items: start; min-width: 0; padding: var(--rooms-card-padding); border: 1px solid var(--ui-border, var(--rooms-line)); border-radius: var(--rooms-radius-card); box-shadow: none; background: transparent; }
 .rooms-theme .public-contact-department h2 { margin: .75rem 0 .375rem; font: 600 var(--rooms-type-card)/1.5 var(--rooms-font-body); }
 .public-contact-department > p { flex: 1; margin: 0 0 1rem; font-size: var(--rooms-type-body); line-height: 1.7; }
-.rooms-theme .public-contact-phone { justify-content: center; gap: 10px; width: 100%; padding: 10px 14px; border-radius: 99px; font-size: var(--rooms-type-body); white-space: normal; text-align: center; }
-.public-contact-phone .public-contact-icon { flex-basis: 17px; width: 17px; height: 17px; border: 0; }
+.rooms-theme .public-contact-phone { justify-content: center; gap: 10px; width: 100%; padding: 10px 14px; border: 1px solid var(--contact-accent-line); border-radius: 99px; color: var(--contact-accent); font-size: var(--rooms-type-body); white-space: normal; text-align: center; }
+.rooms-theme .public-contact-phone:hover { background: var(--contact-accent-soft); border-color: var(--contact-accent); }
+.public-contact-phone .public-contact-icon { flex-basis: 17px; width: 17px; height: 17px; border: 0; color: inherit; }
 .public-contact-phone svg { width: 17px; height: 17px; }
 .public-contact-status { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 0; }
 .public-contact-columns { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: var(--rooms-group-space); }
@@ -36,6 +51,7 @@
 .rooms-theme .public-contact-address h2 { margin: 0 0 8px; font: 600 var(--rooms-type-label)/1.5 var(--rooms-font-body); }
 .public-contact-address p, .public-contact-address a { margin: 0; overflow-wrap: anywhere; font-size: var(--rooms-type-body); line-height: 1.65; }
 .public-contact-address a { text-decoration: underline; text-underline-offset: 3px; }
+.rooms-theme .public-contact-address a[href^="mailto:"] { color: var(--contact-accent); font-weight: 600; }
 .public-contact-address p + p { margin-top: 5px; }
 .public-contact-map-link { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 8px 0; border: 0; background: transparent; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; font-size: var(--rooms-type-caption); }
 .public-contact-map { display: grid; gap: 12px; min-width: 0; padding: 14px; border: 1px solid var(--ui-border, var(--rooms-line)); border-radius: var(--rooms-radius-card); }

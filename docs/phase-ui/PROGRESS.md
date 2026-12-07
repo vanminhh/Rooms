@@ -1,5 +1,10 @@
 # Phase UI · Tiến độ
 
+## 08/12/2026 · Màu nhấn trang Liên hệ (UI-25)
+
+- Thêm nền trắng ánh đỏ cho phần đầu `/lien-he`. Nhãn, biểu tượng hỗ trợ, số gọi và email dùng đỏ cà chua.
+- Kiểm thử Liên hệ đạt 5/6. Ca điều hướng vẫn chờ lớp header cũ `rooms-header--wide`. Kiểm tay tại `/lien-he`. Commit gợi ý `style(public): bring homepage accents to contact page (UI-25)`.
+
 ## 07/12/2026 · Màu nhấn cho nhãn nhỏ trang chủ (UI-21)
 
 - Các nhãn nhỏ dùng đỏ cà chua, riêng nhãn trên dải đăng ký xanh đậm dùng đỏ hồng nhạt. Áp dụng ánh đỏ nhẹ lên nền các vùng nội dung, giữ nguyên cỡ chữ và bố cục.
