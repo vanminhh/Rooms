@@ -346,7 +346,7 @@ const confirmButton = (app, label) => find(dialogs(app)[0], n => n.tagName === '
 
 async function openManager(app) {
   await openDetail(app)
-  dispatch(app.container, buttonByText(app.container, 'Tòa phụ trách'), 'click')
+  dispatch(app.container, buttonByText(app.container, 'Thay đổi'), 'click')
   await until(() => addSelect(app) && optionTexts(app).length === 3, 'managed buildings block')
 }
 

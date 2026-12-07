@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { RoomsButton } from './Button'
 
 // Mount only while editing. A modal dialog keeps keyboard focus and pointer input off the page behind it.
-export function EditDialog({ title, eyebrow, placement, onClose, animateOpen = false, animateDismiss = false, closeLabel = 'Đóng biểu mẫu', children }: { title: string; eyebrow?: string; placement?: 'side'; onClose(): void; animateOpen?: boolean; animateDismiss?: boolean; closeLabel?: string; children: ReactNode }) {
+export function EditDialog({ title, eyebrow, headerDetails, placement, onClose, animateOpen = false, animateDismiss = false, closeLabel = 'Đóng biểu mẫu', children }: { title: string; eyebrow?: string; headerDetails?: ReactNode; placement?: 'side'; onClose(): void; animateOpen?: boolean; animateDismiss?: boolean; closeLabel?: string; children: ReactNode }) {
   const titleId = useId()
   const ref = useRef<HTMLDialogElement>(null)
 
@@ -35,6 +35,7 @@ export function EditDialog({ title, eyebrow, placement, onClose, animateOpen = f
     <header className="rooms-edit-dialog-head">
       <div>{eyebrow && <p className="rooms-eyebrow">{eyebrow}</p>}
         <h2 id={titleId} className="rooms-dialog-title">{title}</h2>
+        {headerDetails}
       </div>
       <RoomsButton variant="outline" aria-label={closeLabel} onClick={event => dismiss(event.detail > 0)}><span aria-hidden="true">×</span></RoomsButton>
     </header>

@@ -3,6 +3,10 @@ import type { Lang } from './core'
 
 // Source-language keys only describe application copy. Building names and user-entered values pass through separately.
 const english: Readonly<Record<string, string>> = {
+  "Thông tin công khai & phụ trách": "Public contact and assignments",
+  "Thông tin tài khoản & bảo mật": "Account and security",
+  "Tài khoản người thuê": "Tenant account",
+  "Hồ sơ nhân sự": "Staff profile",
   "Báo cáo tổng hợp": "Summary report",
   "Chưa có quản lý phụ trách tòa này.": "No manager is assigned to this building.",
   "Theo dõi doanh thu, tỷ lệ lấp đầy và công nợ theo từng tòa nhà.": "Track revenue, occupancy and outstanding balances by building.",

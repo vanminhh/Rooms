@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ConfirmDialog, EditDialog, FormError, PasswordField, RoomsButton, Spinner, TextField } from '../../components'
+import { ConfirmDialog, EditDialog, FormError, PasswordField, RoomsButton, Spinner, StatusBadge, TextField } from '../../components'
 import { applyApiError } from '../../shared/form-errors'
 import { formatDate } from '../../shared/formatters'
 import { useI18n } from '../../shared/i18n'
@@ -64,15 +64,22 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
     }
   }
 
-  const panel = (content: ReactNode) => <EditDialog placement="side" title={account.data ? account.data.fullName + ' · ' + account.data.phone : tr('Chi tiết')}
-    eyebrow={tr('Tài khoản')} closeLabel={tr('Đóng chi tiết')}
-    onClose={() => { if (!action.isPending && !confirm && !deleting) onClose() }}>{content}</EditDialog>
+  const profile = account.data
+  const staff = profile?.role === 'MANAGER' || profile?.role === 'BOSS'
+  const state = profile?.isDeleted ? tr('Đã xóa') : profile?.isActive ? tr('Đang hoạt động') : tr('Đã khóa')
+  const panel = (content: ReactNode) => <EditDialog placement="side" title={profile?.fullName ?? tr('Chi tiết')}
+    eyebrow={tr(staff ? 'Hồ sơ nhân sự' : profile?.role === 'TENANT' ? 'Tài khoản người thuê' : 'Tài khoản')}
+    headerDetails={profile && <div className="account-identity"><p>{profile.phone}</p><div className="account-badges">
+      {staff && <StatusBadge tone="reserved">{tr(ROLE_LABELS[profile.role])}</StatusBadge>}
+      <StatusBadge tone={profile.isActive && !profile.isDeleted ? 'available' : 'maintenance'}>{state}</StatusBadge>
+      {!staff && <StatusBadge tone={profile.emailVerified ? 'available' : 'reserved'}>{tr(profile.emailVerified ? 'Đã xác minh' : 'Chưa xác minh')}</StatusBadge>}
+    </div></div>}
+    closeLabel={tr('Đóng chi tiết')} onClose={() => { if (!action.isPending && !confirm && !deleting) onClose() }}>{content}</EditDialog>
 
   if (account.isPending) return panel(<Spinner block label={tr('Đang tải tài khoản')} />)
   if (account.isError) return panel(<div className="accounts-state"><FormError>{account.error.message}</FormError>
     <RoomsButton variant="sand" onClick={() => void account.refetch()}>{tr('Thử lại')}</RoomsButton></div>)
   const a = account.data
-  const state = a.isDeleted ? tr('Đã xóa') : a.isActive ? tr('Đang hoạt động') : tr('Đã khóa')
 
   const askLock = () => setConfirm({
     title: a.isActive ? tr('Khóa tài khoản này?') : tr('Mở khóa tài khoản này?'),
@@ -109,22 +116,15 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
 
   const rows: [string, ReactNode][] = [
     [tr('Vai trò'), tr(ROLE_LABELS[a.role] ?? a.role)],
-    [tr('Trạng thái'), state],
+    ...(staff ? [[tr('Trạng thái'), state]] as [string, ReactNode][] : []),
     [tr('Cách đăng nhập'), tr(METHOD_LABELS[a.loginMethod] ?? a.loginMethod)],
     [tr('Gmail đã liên kết'), a.googleEmail ?? tr('Chưa liên kết')],
-    [tr('Phải đổi mật khẩu'), a.mustChangePassword ? tr('Có') : tr('Không')],
+    [tr('Phải đổi mật khẩu'), a.mustChangePassword ? <StatusBadge tone="reserved">{tr('Có')}</StatusBadge> : tr('Không')],
     [tr('Giới tính'), a.gender ? tr(GENDER_LABELS[a.gender]) : '—'],
     [tr('Ngày sinh'), a.dateOfBirth ? formatDate(a.dateOfBirth) : '—'],
     [tr('Ngôn ngữ'), a.locale === 'en' ? 'English' : 'Tiếng Việt'],
     [tr('Ngày tạo'), when(a.createdAt)],
     [tr('Đăng nhập lần cuối'), a.lastLoginAt ? when(a.lastLoginAt) : tr('Chưa đăng nhập')],
-    ...(a.role === 'MANAGER' || a.role === 'BOSS' ? [
-      [tr('Số liên hệ công khai'), a.contactPhone ?? '—'], ['Zalo', a.zaloUrl ?? '—'], ['Facebook', a.facebookUrl ?? '—'],
-    ] as [string, ReactNode][] : []),
-    ...(a.role === 'MANAGER' ? [[tr('Tòa phụ trách'), a.buildings.length === 0 ? tr('Chưa được giao tòa nào')
-      : a.buildings.map(b => `${b.name} (${b.code})`).join('; ')]] as [string, ReactNode][] : []),
-    ...(a.contracts.length > 0 ? [[tr('Hợp đồng'), a.contracts.map(c => `${c.code} · ${c.buildingName} · ${tr('phòng')} ${c.roomCode} · ${c.status}`).join('; ')]] as [string, ReactNode][] : []),
-    [tr('Số lịch hẹn'), String(a.viewingCount)],
   ]
 
   const confirmation = <ConfirmDialog
@@ -140,9 +140,27 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
     />
 
   return panel(<div className="account-detail-content">
-    <dl className="accounts-facts">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-
-    {a.role === 'MANAGER' && a.canEdit && <RoomsButton variant="outline" aria-haspopup="dialog" onClick={() => { setActionError(''); setAssigning(true) }}>{tr('Tòa phụ trách')}</RoomsButton>}
+    <section>
+      {staff && <h3 className="profile-label">{tr('Thông tin tài khoản & bảo mật')}</h3>}
+      <dl className="accounts-facts profile-card">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    </section>
+    {staff && <section>
+      <h3 className="profile-label">{tr('Thông tin công khai & phụ trách')}</h3>
+      <div className="profile-card profile-lines">
+        <div><span>{tr('Số liên hệ công khai')}</span><strong>{a.contactPhone || '—'}</strong></div>
+        {a.zaloUrl && <div><span>Zalo</span><span>{a.zaloUrl}</span></div>}
+        {a.facebookUrl && <div><span>Facebook</span><span>{a.facebookUrl}</span></div>}
+        {a.role === 'MANAGER' && <div><span>{tr('Tòa phụ trách')}</span><div className="profile-assignments">
+          {a.buildings.length ? a.buildings.map(b => <span className="profile-chip" key={b.id}>{b.name} ({b.code})</span>) : tr('Chưa được giao tòa nào')}
+          {a.canEdit && <RoomsButton variant="outline" aria-haspopup="dialog" onClick={() => { setActionError(''); setAssigning(true) }}>{tr('Thay đổi')}</RoomsButton>}
+        </div></div>}
+      </div>
+    </section>}
+    {(!staff || a.contracts.length > 0 || a.viewingCount > 0) && <section className="profile-card profile-lines">
+      {a.contracts.map(c => <div key={c.id}><div><h3 className="profile-label">{tr('Hợp đồng')}</h3>
+        {c.code} · {c.buildingName} · {tr('phòng')} {c.roomCode}</div><span className="profile-chip">{c.status}</span></div>)}
+      <div><span>{tr('Số lịch hẹn')}</span><span className="profile-chip">{a.viewingCount}</span></div>
+    </section>}
     {assigning && <EditDialog placement="side" title={tr('Tòa phụ trách')} eyebrow={a.fullName} closeLabel={tr('Đóng biểu mẫu')}
       onClose={() => { if (!action.isPending && !confirm) setAssigning(false) }}>
       <ManagedBuildings account={a} ask={setConfirm} />
@@ -150,11 +168,10 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
       {confirmation}
     </EditDialog>}
 
-    <div className="accounts-actions">
-      {a.canEdit && <RoomsButton variant="outline" onClick={() => setEditing(true)}>{tr('Sửa thông tin')}</RoomsButton>}
-      {a.canLock && <RoomsButton variant="outline" onClick={askLock}>{a.isActive ? tr('Khóa tài khoản') : tr('Mở khóa')}</RoomsButton>}
+    <div className="accounts-actions profile-actions">
+      {a.canEdit && <RoomsButton onClick={() => setEditing(true)}>{tr('Sửa thông tin')}</RoomsButton>}
       {a.canResetPassword && <RoomsButton variant="outline" onClick={() => setResetting(true)}>{tr('Đặt lại mật khẩu')}</RoomsButton>}
-      {a.canDelete && <RoomsButton variant="outline" onClick={() => setDeleting(true)}>{tr('Xóa tài khoản')}</RoomsButton>}
+      {a.canLock && <RoomsButton variant="outline" className="profile-lock" onClick={askLock}>{a.isActive ? tr('Khóa tài khoản') : tr('Mở khóa')}</RoomsButton>}
     </div>
     <FormError>{actionError}</FormError>
     {password && <IssuedPassword password={password} name={a.fullName} onClose={() => setPassword(null)} />}
@@ -177,6 +194,8 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
         </li>)}
       </ol>}
     </section>
+
+    {a.canDelete && <RoomsButton variant="outline" onClick={() => setDeleting(true)}>{tr('Xóa tài khoản')}</RoomsButton>}
 
     {editing && <EditDialog placement="side" eyebrow={a.fullName} title={tr('Sửa thông tin tài khoản')} closeLabel={tr('Đóng biểu mẫu')} onClose={() => setEditing(false)}>
       <EditForm account={a} onDone={() => { setEditing(false); void refresh() }} onCancel={() => setEditing(false)} />

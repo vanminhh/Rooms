@@ -45,3 +45,39 @@
 .rooms-theme .accounts-buildings { display: grid; gap: 12px; }
 .rooms-theme .accounts-building-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .rooms-theme .accounts-building-list > li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+
+/* Account and staff details share the same drawer, with role-specific information cards. */
+.rooms-theme[data-functional] .rooms-edit-dialog-head:has(.account-identity) {
+  align-items: flex-start;
+  padding: 22px var(--ui-dialog-padding);
+}
+.rooms-theme[data-functional] .rooms-edit-dialog-head:has(.account-identity) .rooms-dialog-title {
+  margin: 4px 0;
+  font: 600 var(--rooms-type-section)/1.2 var(--rooms-font-display);
+  overflow-wrap: anywhere;
+}
+.account-identity p { margin: 0; color: var(--rooms-muted); font-variant-numeric: tabular-nums; }
+.account-badges, .profile-assignments { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.account-badges { margin-top: 12px; }
+.rooms-theme .account-detail-content .profile-label,
+.rooms-theme .rooms-edit-dialog-head:has(.account-identity) .rooms-eyebrow {
+  margin: 0 0 8px; color: var(--rooms-muted); font: 600 var(--rooms-type-caption)/1.4 var(--rooms-font-body);
+  letter-spacing: .06em; text-transform: uppercase;
+}
+.profile-card { min-width: 0; padding: 16px; border: 1px solid var(--rooms-line); border-radius: 12px; background: #fff; }
+.rooms-theme .accounts-facts.profile-card { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 20px; }
+.accounts-facts.profile-card > div:last-child:nth-child(odd) { grid-column: 1/-1; padding-top: 10px; border-top: 1px solid var(--rooms-line); }
+.profile-lines > div { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; overflow-wrap: anywhere; }
+.profile-lines > div + div { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rooms-line); }
+.profile-chip { padding: 3px 8px; border: 1px solid var(--rooms-line); border-radius: 6px; font-size: var(--rooms-type-caption); }
+.rooms-theme .profile-actions > button { flex: 1 1 auto; }
+.rooms-theme .profile-actions .profile-lock { color: #913a2c; border-color: #dfbbb5; }
+.account-detail-content .accounts-history > .rooms-empty { padding: 20px 12px; text-align: center; border: 1px dashed var(--rooms-line); border-radius: 8px; }
+@media (max-width: 360px) {
+  .rooms-theme .accounts-facts.profile-card { grid-template-columns: minmax(0, 1fr); }
+}
+
+.rooms-theme .rooms-edit-dialog-head:has(.account-identity) > .rooms-button {
+  width: 36px; min-height: 36px; padding: 0; border: 1px solid var(--rooms-line); border-radius: 8px;
+}
+.account-detail-content > .rooms-button { justify-self: start; }

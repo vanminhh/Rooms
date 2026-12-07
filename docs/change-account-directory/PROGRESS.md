@@ -29,3 +29,7 @@ Scoped the white page, cards, inputs, table heads and detail/edit drawers to the
 ## UI-13 · Restore report, audit and settings interactions
 
 Restored the three pages to their behavior at 1b4875f. Report history and audit snapshots expand inline, and settings use the Edit button. The white theme and the account and personnel detail drawers remain. Frontend lint and build passed; all 58 targeted tests passed.
+
+## ACC-02 / ACC-13 / UI-13 · Account and staff profile layouts
+
+The white detail drawer now separates identity and status, account facts, role-specific contract or building information, permitted actions and change history. Managers can change assignments from the public contact card. Deletion remains available after history when authorized. Added English labels and updated the assignment interaction test. Frontend build and lint passed. Account, administration and personnel tests passed 53/53. No live browser visual comparison.
