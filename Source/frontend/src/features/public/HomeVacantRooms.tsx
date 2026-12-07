@@ -51,7 +51,7 @@ function VacantRoomCard({ room, catalog, saved, onToggle, onPreview }: {
         {tags.map(label => <li key={label}><span aria-hidden="true">✓</span> {label}</li>)}
       </ul>}
       <div className="home-vacancy-actions">
-        <Link to={`/phong/${room.id}`} onClick={event => {
+        <Link className="home-vacancy-cta" to={`/phong/${room.id}`} onClick={event => {
           if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
           event.preventDefault()
           event.currentTarget.focus({ preventScroll: true })

@@ -6,6 +6,8 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Tests and expected values
 
+- Check computed text and background colors on both pointer hover and focus for links styled as buttons. The shared link hover color matched the viewing button's background on the home page [UI-21, KIT-05, 07/12/2026].
+
 - Check a cold room URL and a cached vacancy when changing the public room query key. The assistant missed the building phone and an old vacancy could briefly show booking controls after the last room was rented [UI-25, 07/12/2026].
 
 - Check the computed heading-to-description gap on staff screens. The kit's important top margin overrode the tenant workspace spacing in the rendered cards [UI-13, 06/12/2026].

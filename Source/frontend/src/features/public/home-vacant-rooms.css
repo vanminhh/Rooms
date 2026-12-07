@@ -166,7 +166,7 @@
   border: 0;
   border-radius: 3px;
 }
-.home-vacancy-actions > a {
+.home-vacancy-actions > .home-vacancy-cta {
   flex: 1;
   padding: .6em;
   background: var(--rooms-text);
@@ -175,7 +175,7 @@
   font-size: clamp(14px, .9vw, 23px);
   text-align: center;
 }
-.home-vacancy-actions > a::after { content: ''; position: absolute; inset: 0; border-radius: var(--rooms-radius-card); }
+.home-vacancy-actions > .home-vacancy-cta::after { content: ''; position: absolute; inset: 0; border-radius: var(--rooms-radius-card); }
 .home-vacancy-actions > button {
   position: relative;
   width: clamp(44px, 3vw, 76px);
@@ -187,7 +187,7 @@
 .home-vacancies-more { display: flex; justify-content: flex-end; margin-top: 18px !important; }
 .home-vacancies-more a, .home-vacancies .rooms-empty a { display: inline-flex; align-items: center; min-height: 44px; gap: .4em; color: var(--rooms-text); font-weight: 700; text-decoration: underline; text-underline-offset: .23em; }
 @media (hover: hover) and (pointer: fine) {
-  .home-vacancy-actions > a:hover, .home-vacancy-actions > button:hover { box-shadow: inset 0 0 0 2px var(--rooms-ink); }
+  .home-vacancy-actions > :is(.home-vacancy-cta, button):hover { box-shadow: inset 0 0 0 2px var(--rooms-ink); }
 }
 @media (max-width: 930px) {
   .home-vacancies-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

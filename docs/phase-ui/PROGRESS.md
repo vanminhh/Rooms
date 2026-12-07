@@ -1,5 +1,11 @@
 # Phase UI · Tiến độ
 
+## 07/12/2026 · Chữ nút đặt hẹn khi rê chuột (UI-21, KIT-05)
+
+- Nút **Đặt hẹn xem phòng** trên `/timphong` có lớp riêng trong `HomeVacantRooms.tsx` và `home-vacant-rooms.css`. Quy tắc hover dành cho liên kết thường trước đó làm chữ trùng với màu nền nút.
+- Kiểm trong Edge với CSS của thẻ phòng. Khi rê chuột, màu chữ và nền trước sửa cùng là `#0f2b26`. Sau sửa, chữ `#f7f5ef` vẫn rõ trên nền `#0f2b26` khi rê chuột hoặc lấy tiêu điểm. Lint và build đạt. Kiểm thử trang chủ đạt 29/30. Ca mô hình 3D Đống Đa cũng hết thời gian chờ ở commit gốc `5b9de1c`.
+- Kiểm tay bằng cách rê chuột trên nút trong phần **Phòng đang trống**. Commit gợi ý `fix(ui): keep the home viewing button label visible on hover (UI-21, KIT-05)`.
+
 ## 07/12/2026 · Nút mở bản ký và nhãn xem tòa (FE-P3-05, CON-16, UI-11)
 
 - `ContractDetailPage.tsx` đặt **In / Lưu PDF**, **Gia hạn** và **Đặt lại mật khẩu người thuê** trên một thanh thao tác có thể xuống dòng. `ContractDocuments.tsx` và `contracts.css` hiển thị mã tài liệu cạnh nút **Mở tài liệu ↗** trong khu vực riêng. Nút mở chuyển thành **Đóng tài liệu** khi liên kết đã sẵn sàng. Trang người thuê dùng cùng trình xem. Liên kết riêng tư chỉ được lấy khi bấm xem và hết hạn theo CON-16.
