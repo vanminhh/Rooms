@@ -1,15 +1,6 @@
 /* UI-13 / KIT-16. Administration uses the staff shell with white surfaces. */
 @media screen {
-  .rooms-theme[data-rooms-ui].layout-staff:has(> .layout-main[data-admin]) {
-    --rooms-page-background: #fff;
-    --rooms-paper: #fff;
-    --ui-card: #fff;
-    --ui-soft: #fff;
-  }
   .rooms-theme[data-rooms-ui] .layout-main[data-admin] {
-    --workspace-paper: #fff;
-    --workspace-panel: #fff;
-    --workspace-card: #fff;
     --workspace-line: #dfdecf;
     container: admin-workspace / inline-size;
     & .workspace-intro p { margin: 3px 0 0; color: var(--workspace-muted); font-size: var(--rooms-type-detail); }

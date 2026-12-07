@@ -11,7 +11,7 @@
     & .meters-card-head .rooms-status { border-radius: 999px; }
     & .meters-field { min-width: 0; }
     & .meters-field + .meters-field, & .meters-history { padding-top: 12px; border-top: 1px solid var(--workspace-line); }
-    & .meters-field input[type='number'] { background: #fbf8ee; scroll-margin-bottom: 86px; }
+    & .meters-field input[type='number'] { background: var(--workspace-card); scroll-margin-bottom: 86px; }
     & .meters-hint { margin: 4px 0 0; font-size: var(--rooms-type-caption); color: var(--workspace-muted); }
     & .meters-photo { margin-top: 14px; display: grid; gap: 5px; color: var(--workspace-muted); font: 600 var(--rooms-type-label)/1.5 var(--rooms-font-body); }
     & .meters-photo input { display: block; width: 100%; min-width: 0; font: 400 var(--rooms-type-caption)/1.5 var(--rooms-font-body); }

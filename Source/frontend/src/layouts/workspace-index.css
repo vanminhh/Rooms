@@ -1,9 +1,9 @@
 /* Shared section headings, navigation and controls for the staff task lists. */
 @media screen {
   .rooms-theme[data-rooms-ui] .layout-main:is([data-tenants],[data-money],[data-admin]) {
-    --workspace-paper: #fff9ed;
-    --workspace-panel: #f9f3e7;
-    --workspace-card: #fff;
+    --workspace-paper: var(--rooms-paper);
+    --workspace-panel: var(--rooms-paper);
+    --workspace-card: var(--rooms-paper);
     --workspace-green: #153d36;
     --workspace-muted: #414846;
     --workspace-line: #d6d9cf;

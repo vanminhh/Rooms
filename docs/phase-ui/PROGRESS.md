@@ -830,3 +830,7 @@ The Hanoi vacancy preview prioritizes one available room from each mapped buildi
 Frontend lint and production build passed. The Phase 2 suites and approved-model suite passed 542 of 561 tests. The same 19 cases failed against the prior commit. All 45 focused homepage, header and model tests passed. The two exterior GLBs loaded and their overview hitboxes passed center-ray checks.
 
 - UI-21 (08/12/2026): Homepage vacancy cards reserve a 3:2 frame for every photo and empty placeholder. Portrait and landscape photos crop to fill the frame. Frontend build and 33/33 focused homepage tests passed.
+
+## UI-13 / KIT-16 · White staff workspace
+
+Moved white surface tokens from administration to the screen-only staff layout. Aligned the overview header, property panels, tenant-management tables, billing cards, meter inputs and staff inbox with the shared page surface. Lint and frontend build passed; 70 focused tests passed. An isolated browser color probe could not start Chrome, so rendered colors have not been confirmed on an authenticated page.

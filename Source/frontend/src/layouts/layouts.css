@@ -30,6 +30,12 @@
 body:has(.layout-site),
 body:has(.layout-staff) { margin: 0; }
 @media screen {
+  .rooms-theme.layout-staff[data-rooms-ui] {
+    --rooms-page-background: #fff;
+    --rooms-paper: #fff;
+    --ui-card: var(--rooms-paper);
+    --ui-soft: var(--rooms-paper);
+  }
   .rooms-theme[data-rooms-ui]:is(.layout-tenant, .layout-guest, .layout-staff),
   .rooms-theme[data-rooms-ui]:is(.layout-tenant, .layout-guest, .layout-staff) > .layout-main {
     background-color: var(--rooms-page-background);

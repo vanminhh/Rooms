@@ -1,6 +1,5 @@
 /* CHAT-61 / UI-13 / KIT-16. Staff inbox in the overview shell, using the public site's type scale. */
 @media screen {
-  .rooms-theme.layout-staff:has(> .layout-main[data-chat]) .workspace-header { background: #fffaf0; }
   body:has(.layout-main[data-chat]) .app-chat .chat-widget:has(.chat-widget-toggle [aria-expanded="false"]) {
     bottom: calc(12px + env(safe-area-inset-bottom, 0px)); flex-direction: row; gap: 8px;
   }
@@ -9,8 +8,8 @@
     --chat-ink: #153d36;
     --chat-muted: #525e56;
     --chat-line: #e0dfd3;
-    --chat-paper: #fbf9f0;
-    --chat-thread: #fffcf6;
+    --chat-paper: var(--rooms-paper);
+    --chat-thread: var(--rooms-paper);
     --chat-gold: #835d2a;
     color: var(--chat-ink);
   }
@@ -28,7 +27,7 @@
     & .staff-chat-heading > div { flex: 1 1 260px; }
     & .staff-chat-heading h1 { margin: 0; font: 700 var(--rooms-type-page)/1.23 var(--rooms-font-display); }
     & .staff-chat-heading p { margin: 4px 0 0; color: var(--chat-muted); font-size: var(--rooms-type-intro); }
-    & .staff-chat-heading a { gap: 8px; padding: 8px 16px; border: 1px solid #c7cdbd; border-radius: 12px; background: #fffefa; }
+    & .staff-chat-heading a { gap: 8px; padding: 8px 16px; border: 1px solid #c7cdbd; border-radius: 12px; background: var(--chat-paper); }
     & .staff-chat-heading img { width: 23px; height: 23px; object-fit: contain; }
 
     & .staff-chat-grid {
@@ -73,7 +72,7 @@
 
     & .staff-chat-thread { background: var(--chat-thread); }
     & .staff-chat-back { display: none; }
-    & .staff-chat-contact { padding: 15px clamp(16px,1.6vw,25px); border-bottom: 1px solid var(--chat-line); background: #fdfbf4; }
+    & .staff-chat-contact { padding: 15px clamp(16px,1.6vw,25px); border-bottom: 1px solid var(--chat-line); background: var(--chat-paper); }
     & .staff-chat-contact-person { display: flex; align-items: flex-start; gap: 12px; }
     & .staff-chat-contact-person > div { min-width: 0; }
     & .staff-chat-contact h2 { margin: 0; font: 650 var(--rooms-type-lead)/1.35 var(--rooms-font-body); overflow-wrap: anywhere; }
@@ -105,7 +104,7 @@
     & .chat-widget-msg--user .staff-chat-sent-at { color: inherit; opacity: .84; text-align: end; }
     & .chat-widget-msg-image { max-width: 100%; }
     & .staff-chat-retention { margin: 0; padding: 4px 16px; color: var(--chat-muted); font-size: var(--rooms-type-caption); }
-    & .chat-widget-form { margin: 0; padding: 12px 16px; max-width: none; border-top: 1px solid var(--chat-line); background: #fdfbf4; }
+    & .chat-widget-form { margin: 0; padding: 12px 16px; max-width: none; border-top: 1px solid var(--chat-line); background: var(--chat-paper); }
     & .manager-chat-composer { display: flex; align-items: center; gap: 9px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
     & .manager-chat-composer:has(input:focus-visible) { outline: 0; }
     & .manager-chat-composer .rooms-field { flex: 1; min-width: 0; }

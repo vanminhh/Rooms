@@ -1,6 +1,6 @@
 /* Staff overview (UI-13). */
 .rooms-theme.layout-staff:has(> .layout-main[data-home]) {
-  --dashboard-page: color-mix(in srgb, var(--rooms-sand) 68%, white);
+  --dashboard-page: var(--rooms-page-background);
   --dashboard-border: color-mix(in srgb, var(--rooms-text) 13%, var(--rooms-paper));
   --dashboard-muted: color-mix(in srgb, var(--rooms-text) 76%, var(--rooms-paper));
   --dashboard-track: color-mix(in srgb, var(--rooms-text) 8%, var(--rooms-paper));
