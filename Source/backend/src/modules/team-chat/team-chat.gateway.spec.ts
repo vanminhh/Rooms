@@ -1,7 +1,7 @@
-import { type INestApplication, NotFoundException } from '@nestjs/common';
+import type { INestApplication } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
-import type { Role } from '@prisma/client';
+import type { Prisma, Role } from '@prisma/client';
 import { inProcessTextHttp } from '../../../test/fixtures/in-process-http.js';
 import { configureApp } from '../../app.setup.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
@@ -9,8 +9,9 @@ import { TokenService } from '../auth/token.service.js';
 import { TeamChatEvents, type TeamMessageView } from './team-chat.events.js';
 import { TeamChatGateway } from './team-chat.gateway.js';
 import { TeamChatService } from './team-chat.service.js';
+import { assertTeamMember, assertThreadAccess } from './team-membership.js';
 
-// TEAM-04 over a real Socket.IO server, in process (no loopback port). The service's TEAM-01 check is faked.
+// TEAM-04 over a real Socket.IO server, in process (no loopback port), with real access helpers and a fake DB.
 const CONNECTION_PATH = '/socket.io/?EIO=4&transport=polling';
 const GROUP = 1;
 const BOSS = 1;
@@ -29,8 +30,24 @@ describe('TEAM-04 team Socket.IO gateway in process', () => {
   const engineIds: string[] = [];
   const users = new Map<number, { id: number; role: Role; isActive: boolean; mustChangePassword: boolean; passwordHash: string }>();
   const removed = new Set<number>();
-  const assertCanSee = vi.fn((userId: number, _threadId: number) => {
-    if (removed.has(userId)) throw new NotFoundException();
+  const groupMembers = new Set<number>();
+  const db = {
+    user: {
+      findUnique: async ({ where }: { where: { id: number } }) => users.get(where.id) ?? null,
+      findFirst: async ({ where }: { where: { id: number } }) => {
+        const user = users.get(where.id);
+        if (!user?.isActive || removed.has(where.id) || (user.role !== 'BOSS' && user.role !== 'MANAGER')) return null;
+        return { ...user, fullName: `Staff ${user.id}` };
+      },
+    },
+    teamGroupMember: { findFirst: async ({ where }: { where: { userId: number; isActive: boolean } }) =>
+      where.isActive && groupMembers.has(where.userId) ? { userId: where.userId, isActive: true } : null },
+    teamThread: { findUnique: async ({ where }: { where: { id: number } }) =>
+      where.id === GROUP ? { id: GROUP, kind: 'GROUP', userId: null } : null },
+  };
+  const assertCanSee = vi.fn(async (userId: number, threadId: number) => {
+    const tx = db as unknown as Prisma.TransactionClient;
+    await assertThreadAccess(tx, await assertTeamMember(tx, userId), threadId);
   });
 
   beforeAll(async () => {
@@ -40,7 +57,7 @@ describe('TEAM-04 team Socket.IO gateway in process', () => {
       imports: [JwtModule.register({})],
       providers: [
         TokenService, TeamChatEvents, TeamChatGateway,
-        { provide: PrismaService, useValue: { user: { findUnique: ({ where }: { where: { id: number } }) => users.get(where.id) ?? null } } },
+        { provide: PrismaService, useValue: db },
         { provide: TeamChatService, useValue: { assertCanSee } },
       ],
     }).compile();
@@ -54,6 +71,8 @@ describe('TEAM-04 team Socket.IO gateway in process', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     removed.clear();
+    groupMembers.clear();
+    groupMembers.add(MANAGER); groupMembers.add(OTHER_MANAGER);
     users.clear();
     for (const [id, role] of [[BOSS, 'BOSS'], [MANAGER, 'MANAGER'], [OTHER_MANAGER, 'MANAGER'], [TENANT, 'TENANT']] as const) {
       users.set(id, { id, role, isActive: true, mustChangePassword: false, passwordHash: `initial-${id}` });
@@ -175,5 +194,21 @@ describe('TEAM-04 team Socket.IO gateway in process', () => {
     const packets = await pending;
     expect(packets).toContain('41/team,');
     expect(packets.some(packet => packet.includes('"message"'))).toBe(false);
+  });
+
+  it('TEAM-04/19: a connected manager removed only from GROUP receives neither messages nor proposals', async () => {
+    const boss = await connect(await tokenFor(BOSS));
+    const manager = await connect(await tokenFor(MANAGER));
+    groupMembers.delete(MANAGER);
+    const card: TeamMessageView = { ...message, kind: 'TASK_PROPOSAL', proposalState: 'CANCELLED', senderName: null };
+
+    events.publish({ type: 'message', threadId: GROUP, senderId: BOSS, message });
+    expect(await poll(boss.sid)).toEqual([emitted('message', { ...message, mine: true })]);
+    events.publish({ type: 'proposal', threadId: GROUP, message: card });
+    expect(await poll(boss.sid)).toEqual([emitted('proposal', { ...card, mine: false })]);
+    expect(users.get(MANAGER)!.isActive).toBe(true);
+    expect(assertCanSee).toHaveBeenCalledWith(MANAGER, GROUP);
+    const late = await Promise.race([poll(manager.sid), new Promise<string[]>(resolve => setTimeout(() => resolve([]), 60))]);
+    expect(late.some(packet => packet.includes('"message"') || packet.includes('"proposal"'))).toBe(false);
   });
 });

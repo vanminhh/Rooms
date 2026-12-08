@@ -9,7 +9,7 @@ import { TeamChatEvents } from './team-chat.events.js';
 import { TeamAssistantService } from './team-assistant.service.js';
 import { BOT_COMMAND } from './team-bot-prompt.js';
 import { TEAM_MESSAGE_SELECT, teamMessageView } from './team-message-view.js';
-import { assertTeamMember, assertThreadAccess, botThreadId, groupThreadId } from './team-membership.js';
+import { assertTeamMember, assertThreadAccess, botThreadId, groupThreadFor, groupThreadId, isGroupMember } from './team-membership.js';
 import { PROPOSAL_TTL_MS } from './team-proposals.service.js';
 
 export { TEAM_MESSAGE_SELECT, teamMessageView } from './team-message-view.js';
@@ -21,11 +21,11 @@ export class TeamChatService {
   constructor(private readonly db: PrismaService, private readonly events: TeamChatEvents,
     private readonly assistant: TeamAssistantService) {}
 
-  // TEAM-14/15: the GROUP for every member, plus the manager's own bot thread.
+  // TEAM-15/19: only current group members see GROUP; managers retain their own bot thread.
   threads(actor: AuthUser) {
     return this.db.$transaction(async tx => {
       const member = await assertTeamMember(tx, actor.id);
-      const ids = [await groupThreadId(tx)];
+      const ids = await isGroupMember(tx, member) ? [await groupThreadId(tx)] : [];
       if (member.role === 'MANAGER') ids.push(await botThreadId(tx, member.id));
       const threads = [];
       for (const id of ids) {
@@ -69,13 +69,12 @@ export class TeamChatService {
   // TEAM-03/06: people write only in the GROUP; no message limit.
   async send(actor: AuthUser, dto: SendTeamMessageDto) {
     const threadId = await this.db.$transaction(async tx => {
-      await assertTeamMember(tx, actor.id);
-      return groupThreadId(tx);
+      return (await groupThreadFor(tx, actor.id)).threadId;
     });
     // Provider I/O stays outside the write transaction; membership is checked again inside it.
     const imageAssetId = dto.image ? await verifyChatPhoto(threadId, actor.id, dto.image, process.env, 'team') : undefined;
     const message = await this.db.$transaction(async tx => {
-      await assertTeamMember(tx, actor.id);
+      await groupThreadFor(tx, actor.id);
       const row = await tx.teamMessage.create({
         data: { threadId, kind: 'TEXT', senderId: actor.id, body: dto.body ?? null, imageAssetId },
         select: TEAM_MESSAGE_SELECT,
@@ -109,8 +108,7 @@ export class TeamChatService {
   // TEAM-18: private upload into team/<groupThreadId>, bound to the uploader.
   async signPhoto(actor: AuthUser) {
     const threadId = await this.db.$transaction(async tx => {
-      await assertTeamMember(tx, actor.id);
-      return groupThreadId(tx);
+      return (await groupThreadFor(tx, actor.id)).threadId;
     });
     return signChatPhoto(threadId, actor.id, process.env, new Date(), 'team');
   }

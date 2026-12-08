@@ -3,12 +3,31 @@ import { CurrentUser, Roles, type AuthUser } from '../../common/guards/auth.deco
 import { SendTeamMessageDto, TeamHistoryQuery, TeamIdParams } from './dto/team-chat.dto.js';
 import { TeamChatService } from './team-chat.service.js';
 import { TeamProposalsService } from './team-proposals.service.js';
+import { TeamMembersService } from './team-members.service.js';
 
 // TEAM-01: every signed-in role reaches the service, which answers NOT_FOUND to anyone outside the team.
 @Controller('staff/team')
 @Roles('BOSS', 'MANAGER', 'TENANT', 'GUEST')
 export class TeamChatController {
-  constructor(private readonly team: TeamChatService, private readonly proposals: TeamProposalsService) {}
+  constructor(private readonly team: TeamChatService, private readonly proposals: TeamProposalsService,
+    private readonly members: TeamMembersService) {}
+
+  @Get('members')
+  listMembers(@CurrentUser() user: AuthUser) {
+    return this.members.list(user);
+  }
+
+  @HttpCode(200)
+  @Post('members/:id')
+  addMember(@CurrentUser() user: AuthUser, @Param() params: TeamIdParams) {
+    return this.members.add(user, params.id);
+  }
+
+  @HttpCode(200)
+  @Post('members/:id/remove')
+  removeMember(@CurrentUser() user: AuthUser, @Param() params: TeamIdParams) {
+    return this.members.remove(user, params.id);
+  }
 
   @Get('threads')
   threads(@CurrentUser() user: AuthUser) {

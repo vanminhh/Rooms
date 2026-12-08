@@ -10,7 +10,7 @@ import { CreateTaskDto } from './dto/tasks.dto.js';
 import { ProposeTaskChangeDto, TeamTaskIdDto } from './dto/team-task-tools.dto.js';
 import type { TasksService } from './tasks.service.js';
 import type { TeamBotService } from './team-bot.service.js';
-import { assertTeamMember, TEAM_MEMBER_WHERE, type TeamMember } from './team-membership.js';
+import { assertGroupMember, assertTeamMember, TEAM_MEMBER_WHERE, type TeamMember } from './team-membership.js';
 import { type TaskChanges, type TaskDonePayload, type TaskProposalPayload, taskDoneText, taskProposalText } from './team-text.js';
 
 const logger = new Logger('TeamBotTools');
@@ -66,7 +66,7 @@ export function teamBotTools(db: PrismaService, member: TeamMember, deps: TeamBo
       run: input => guarded(async () => {
         const text = lookupText(input.text);
         return db.$transaction(async tx => {
-          await assertTeamMember(tx, member.id);
+          await assertGroupMember(tx, await assertTeamMember(tx, member.id));
           const named = await tx.user.findMany({
             where: { ...TEAM_MEMBER_WHERE, fullName: { contains: text, mode: 'insensitive' } },
             select: memberSelect, take: 10, orderBy: { id: 'asc' },
@@ -117,6 +117,7 @@ export function teamBotTools(db: PrismaService, member: TeamMember, deps: TeamBo
         const text = lookupText(input.text);
         return db.$transaction(async tx => {
           const current = await assertTeamMember(tx, member.id);
+          await assertGroupMember(tx, current);
           const today = todayHanoi();
           const tasks = await tx.task.findMany({
             where: { isActive: true, assigneeId: current.role === 'MANAGER' ? current.id : undefined,
@@ -140,6 +141,7 @@ export function teamBotTools(db: PrismaService, member: TeamMember, deps: TeamBo
         const dto = await taskDto(CreateTaskDto, input);
         const row = await db.$transaction(async tx => {
           const checked = await deps.tasks.checkCreate(tx, member, dto);
+          await assertGroupMember(tx, checked.member);
           const payload: TaskProposalPayload = { type: 'proposal', action: 'CREATE', senderId: checked.member.id,
             assigneeId: checked.assignee.id, assigneeName: checked.assignee.fullName, title: dto.title, repeat: dto.repeat,
             buildingId: dto.buildingId ?? null, buildingCode: checked.building?.code ?? null,
@@ -167,6 +169,7 @@ export function teamBotTools(db: PrismaService, member: TeamMember, deps: TeamBo
         if (dto.stop && Object.keys(changes).length > 0) throw new BadRequestException();
         const row = await db.$transaction(async tx => {
           const checked = await deps.tasks.checkChange(tx, member, dto.taskId, changes, dto.stop === true);
+          await assertGroupMember(tx, checked.member);
           const current = checked.task;
           const dueDate = current.dueDate === null ? null : formatDateOnly(current.dueDate);
           const payload: TaskProposalPayload = { type: 'proposal', action: 'CHANGE', senderId: checked.member.id,
@@ -188,7 +191,10 @@ export function teamBotTools(db: PrismaService, member: TeamMember, deps: TeamBo
       inputSchema: { type: 'object', properties: { taskId: idSchema }, required: ['taskId'], additionalProperties: false },
       run: input => guarded(async () => {
         const dto = await taskDto(TeamTaskIdDto, input);
+        // TEAM-19: the provider can call a tool after GROUP removal; PAGE task access remains independent.
+        await db.$transaction(async tx => { await assertGroupMember(tx, await assertTeamMember(tx, member.id)); });
         const { task, onDate } = await deps.tasks.markDone(member, dto.taskId, 'BOT');
+        await db.$transaction(async tx => { await assertGroupMember(tx, await assertTeamMember(tx, member.id)); });
         const payload: TaskDonePayload = { type: 'task_done', taskId: task.id, title: task.title,
           reportedById: member.id, assigneeId: task.assigneeId, assigneeName: task.assigneeName, onDate: onDate ?? null };
         let groupPosted = false;

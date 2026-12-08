@@ -118,6 +118,10 @@ const db = {
     findMany: vi.fn(async ({ where }: { where: unknown }) => buildings.filter(row => matches(row, where))),
     findFirst: vi.fn(async ({ where }: { where: unknown }) => buildings.find(row => matches(row, where)) ?? null),
   },
+  teamGroupMember: { findFirst: vi.fn(async ({ where }: { where: { userId: number; isActive: boolean } }) => {
+    const user = users.get(where.userId);
+    return user?.role === 'MANAGER' && user.isActive && where.isActive ? { userId: user.id, isActive: true } : null;
+  }) },
   teamThread: {
     findUnique: vi.fn(async ({ where }: { where: { id: number } }) => where.id === GROUP
       ? { id: GROUP, kind: 'GROUP', userId: null } : where.id === PRIVATE ? { id: PRIVATE, kind: 'BOT_DM', userId: OTHER } : null),

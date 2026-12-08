@@ -65,6 +65,10 @@ const db = {
     }),
   },
   building: { findMany: vi.fn(() => []) },
+  teamGroupMember: { findFirst: vi.fn(async ({ where }: { where: { userId: number; isActive: boolean } }) => {
+    const user = users.get(where.userId);
+    return user?.role === 'MANAGER' && user.isActive && where.isActive ? { userId: user.id, isActive: true } : null;
+  }) },
   teamThread: {
     findFirst: vi.fn(({ where }: { where: { kind: string; userId?: number } }) =>
       threads.find(t => t.kind === where.kind && (where.userId === undefined || t.userId === where.userId)) ?? null),

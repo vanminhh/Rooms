@@ -118,6 +118,10 @@ function fixture(senderId = BOSS) {
       }
       const row = { ...data, createdAt: new Date() }; completions.push(row); return row;
     }) },
+    teamGroupMember: { findFirst: vi.fn(async ({ where }: { where: { userId: number; isActive: boolean } }) => {
+      const user = users.get(where.userId);
+      return user?.role === 'MANAGER' && user.isActive && where.isActive ? { userId: user.id, isActive: true } : null;
+    }) },
     teamThread: { findFirst: vi.fn(async () => ({ id: GROUP })) },
     teamMessage: {
       findUnique: vi.fn(async ({ where }: { where: { id: number } }) => {
@@ -311,7 +315,8 @@ describe('BE-TEAM-06 part B immediate completion', () => {
       body: 'Đã xong: Sửa vòi P302 (@Quản lý Cầu Giấy)',
       payload: { type: 'task_done', taskId: current.id, title: TITLE, reportedById: sender,
         assigneeId: MANAGER, assigneeName: 'Quản lý Cầu Giấy', onDate: null } });
-    expect(f.trace).toEqual(['begin', 'mapping', `user:${sender}`, 'member', `task:${current.id}`, 'task:update', 'commit',
+    expect(f.trace).toEqual(['begin', 'member', 'commit',
+      'begin', 'mapping', `user:${sender}`, 'member', `task:${current.id}`, 'task:update', 'commit', 'begin', 'member', 'commit',
       'begin', 'message:create', 'commit', 'publish']);
     expect(await f.run('mark_task_done', { taskId: current.id })).toBe(CONFLICT); expect(f.messages()).toHaveLength(1);
   });
@@ -341,9 +346,9 @@ describe('BE-TEAM-06 part B immediate completion', () => {
   it('TEAM-09/13: notification uses the committed completion day even if posting crosses Hanoi midnight', async () => {
     const f = setup(MANAGER); const current = f.seed({ repeat: 'DAILY' });
     const transaction = f.db.$transaction.getMockImplementation()!;
-    f.db.$transaction.mockImplementationOnce(async work => {
+    f.db.$transaction.mockImplementation(async work => {
       const result = await transaction(work);
-      vi.setSystemTime(new Date('2026-12-31T17:00:01Z'));
+      if (f.completions().length > 0) vi.setSystemTime(new Date('2026-12-31T17:00:01Z'));
       return result;
     });
     await f.run('mark_task_done', { taskId: current.id });

@@ -9,7 +9,7 @@ import { TasksService } from './tasks.service.js';
 import { TeamBotService } from './team-bot.service.js';
 import { BOT_COMMAND, TEAM_BOT_BUSY, teamBotSystem } from './team-bot-prompt.js';
 import { teamBotTools } from './team-bot-tools.js';
-import { assertTeamMember } from './team-membership.js';
+import { assertGroupMember, assertTeamMember } from './team-membership.js';
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -26,18 +26,22 @@ export class TeamAssistantService {
 
   async answer(senderId: number, messageId: number): Promise<void> {
     try {
-      const { member, message } = await this.db.$transaction(async tx => ({
-        member: await assertTeamMember(tx, senderId),
-        message: await tx.teamMessage.findUnique({ where: { id: messageId }, select: {
+      const { member, message } = await this.db.$transaction(async tx => {
+        const member = await assertTeamMember(tx, senderId);
+        await assertGroupMember(tx, member);
+        const message = await tx.teamMessage.findUnique({ where: { id: messageId }, select: {
           body: true, imageAssetId: true, imageDeletedAt: true, senderId: true, kind: true, thread: { select: { kind: true } },
-        } }),
-      }));
+        } });
+        return { member, message };
+      });
       const body = message?.body;
       if (!message || message.senderId !== senderId || message.kind !== 'TEXT' || message.thread.kind !== 'GROUP' || !body || !BOT_COMMAND.test(body)) return;
       if (member.role !== 'BOSS' && member.role !== 'MANAGER') return;
       const image = message.imageAssetId !== null && message.imageDeletedAt === null ? await this.image(message.imageAssetId) : undefined;
-      // TEAM-01: image I/O can outlive a deactivation; recheck before any model request.
-      await this.db.$transaction(tx => assertTeamMember(tx, senderId));
+      // TEAM-01/19: image I/O can outlive a deactivation or removal; recheck before any model request.
+      await this.db.$transaction(async tx => {
+        await assertGroupMember(tx, await assertTeamMember(tx, senderId));
+      });
       const messages: BetaMessageParam[] = [{ role: 'user', content: image ? [image, { type: 'text', text: body }] : body }];
       let reply: string;
       let toolReplied = false;
@@ -55,7 +59,9 @@ export class TeamAssistantService {
       if (toolReplied) return;
       // TEAM-08: an invalid provider reply must still produce a storable unavailable notice.
       if (reply.includes(String.fromCharCode(0)) || Array.from(reply).length > 2000) reply = TEAM_BOT_BUSY;
-      await this.db.$transaction(tx => assertTeamMember(tx, senderId));
+      await this.db.$transaction(async tx => {
+        await assertGroupMember(tx, await assertTeamMember(tx, senderId));
+      });
       await this.bot.postToGroup(reply);
     } catch (error) {
       if (!(error instanceof NotFoundException)) this.logger.warn('TEAM-08: bot reply failed');

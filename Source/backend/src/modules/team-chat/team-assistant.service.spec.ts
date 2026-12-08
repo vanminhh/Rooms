@@ -55,6 +55,7 @@ interface TaskRow { id: number; title: string; assigneeId: number; createdById: 
 interface RunnerParams { messages: BetaMessageParam[]; system: BetaTextBlockParam[]; tools: BetaRunnableTool[]; max_iterations: number }
 
 let users: Map<number, UserRow>;
+let groupMembers: Set<number>;
 let buildings: BuildingRow[];
 let messages: MessageRow[];
 let tasks: TaskRow[];
@@ -102,6 +103,8 @@ const db = {
       return { count: found.length };
     }),
   },
+  teamGroupMember: { findFirst: vi.fn(async ({ where }: { where: { userId: number; isActive: boolean } }) =>
+    where.isActive && groupMembers.has(where.userId) ? { userId: where.userId, isActive: true } : null) },
   teamThread: { findFirst: vi.fn(() => ({ id: GROUP })) },
   teamMessage: {
     findUnique: vi.fn(({ where }: { where: { id: number } }) => {
@@ -176,6 +179,7 @@ beforeEach(() => {
   ] as const).map(([id, role, fullName, isActive]) => [id, { id, role, fullName, isActive, mustChangePassword: false,
     passwordHash: `assistant-hash-${id}`, phone: '0900000000', email: 'private@example.test',
   }]));
+  groupMembers = new Set([MANAGER, OTHER_MANAGER]);
   buildings = [
     { id: 10, code: 'CG01', name: 'Nhà Cầu Giấy', district: 'Cầu Giấy', managerId: MANAGER, isActive: true },
     { id: 20, code: 'DD01', name: 'Nhà Đống Đa', district: 'Đống Đa', managerId: OTHER_MANAGER, isActive: true },
@@ -253,6 +257,25 @@ describe('BE-TEAM-06 part A TeamAssistantService with the real ChatbotService', 
     expect(logged.join('\n')).not.toContain(COMMAND);
   });
 
+  it('TEAM-19: removal during completion keeps the committed task but suppresses both replies', async () => {
+    const { assistant, toolRunner, post } = fixture();
+    const current = task();
+    const update = db.task.updateMany.getMockImplementation()!;
+    db.task.updateMany.mockImplementationOnce(async args => {
+      const result = await update(args);
+      groupMembers.delete(MANAGER);
+      return result;
+    });
+    toolRunner.mockImplementationOnce(async ({ tools }) => {
+      expect(await tools.find(tool => tool.name === 'mark_task_done')!.run({ taskId: current.id }))
+        .toBe('Không có dữ liệu trong phạm vi của người gửi.');
+      return response();
+    });
+    await assistant.answer(MANAGER, command().id);
+    expect(current.doneAt).toEqual(NOW);
+    expect(post).not.toHaveBeenCalled(); expect(botReplies()).toHaveLength(0);
+  });
+
   it('TEAM-01: a sender locked before processing never reaches Claude and produces no reply', async () => {
     const { assistant, toolRunner, post } = fixture();
     const row = command(); users.get(MANAGER)!.isActive = false;
@@ -265,6 +288,60 @@ describe('BE-TEAM-06 part A TeamAssistantService with the real ChatbotService', 
     toolRunner.mockImplementationOnce(async () => { users.get(MANAGER)!.isActive = false; return response(); });
     await assistant.answer(MANAGER, command().id);
     expect(toolRunner).toHaveBeenCalledOnce(); expect(post).not.toHaveBeenCalled();
+  });
+
+  it('TEAM-01/19: a removed group member never reaches Claude or posts a reply', async () => {
+    const { assistant, toolRunner, post } = fixture();
+    const row = command();
+    groupMembers.delete(MANAGER);
+    await assistant.answer(MANAGER, row.id);
+    expect(users.get(MANAGER)!.isActive).toBe(true);
+    expect(toolRunner).not.toHaveBeenCalled();
+    expect(post).not.toHaveBeenCalled();
+    expect(logged.join('\n')).not.toContain(COMMAND);
+  });
+
+  it('TEAM-19: removal during image download prevents the model call', async () => {
+    const { assistant, toolRunner, post } = fixture();
+    vi.mocked(fetch).mockImplementationOnce(async () => {
+      groupMembers.delete(MANAGER);
+      return new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/png' } });
+    });
+    await assistant.answer(MANAGER, command({ imageAssetId: 'team-asset-1' }).id);
+    expect(toolRunner).not.toHaveBeenCalled();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('TEAM-19: removal while the provider is working suppresses its reply', async () => {
+    const { assistant, toolRunner, post } = fixture();
+    toolRunner.mockImplementationOnce(async () => { groupMembers.delete(MANAGER); return response(); });
+    await assistant.answer(MANAGER, command().id);
+    expect(toolRunner).toHaveBeenCalledOnce();
+    expect(post).not.toHaveBeenCalled();
+    expect(botReplies()).toHaveLength(0);
+  });
+
+  it.each([
+    ['find_assignee', { text: 'Cầu Giấy' }], ['find_task', { text: '' }],
+    ['propose_task', { assigneeId: MANAGER, title: 'Sửa vòi P302', repeat: 'NONE' }],
+    ['propose_task_change', { taskId: 1, title: 'Sửa cửa P302' }], ['mark_task_done', { taskId: 1 }],
+  ] as const)('TEAM-19: %s cannot act for a sender removed while Claude was working', async (name, input) => {
+    const { assistant, toolRunner, post } = fixture();
+    const current = task({ createdById: MANAGER });
+    const row = command();
+    const before = messages.length;
+    toolRunner.mockImplementationOnce(async ({ tools }) => {
+      groupMembers.delete(MANAGER);
+      const result = await tools.find(tool => tool.name === name)!.run(input);
+      expect(result).toBe('Không có dữ liệu trong phạm vi của người gửi.');
+      return response();
+    });
+    await assistant.answer(MANAGER, row.id);
+    expect(toolRunner).toHaveBeenCalledOnce();
+    expect(post).not.toHaveBeenCalled(); expect(messages).toHaveLength(before);
+    expect(current.doneAt).toBeNull(); expect(current.title).toBe('Sửa vòi P302');
+    expect(db.user.findMany).not.toHaveBeenCalled(); expect(db.task.findMany).not.toHaveBeenCalled();
+    expect(logged.join('\n')).not.toContain(COMMAND);
   });
 
   it.each(['foreign sender', 'bot message', 'private thread', 'ordinary text', 'missing message'])('TEAM-08: ignores %s rather than forwarding other messages', async kind => {

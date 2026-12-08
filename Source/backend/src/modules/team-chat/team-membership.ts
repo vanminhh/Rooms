@@ -4,7 +4,7 @@ import { type Prisma, Role } from '@prisma/client';
 export interface TeamMember { id: number; role: Role; fullName: string }
 type Tx = Prisma.TransactionClient;
 
-// TEAM-01: members are derived, never stored. Locked and deleted accounts have is_active = false.
+// TEAM-01: team membership is derived from active accounts; GROUP access also requires TEAM-19 membership.
 export const TEAM_MEMBER_WHERE = { isActive: true, role: { in: [Role.BOSS, Role.MANAGER] } } satisfies Prisma.UserWhereInput;
 
 // Always re-read inside the caller's transaction: the JWT guard may run before a deactivation commits.
@@ -12,6 +12,24 @@ export async function assertTeamMember(tx: Tx, userId: number): Promise<TeamMemb
   const member = await tx.user.findFirst({ where: { id: userId, ...TEAM_MEMBER_WHERE }, select: { id: true, role: true, fullName: true } });
   if (!member) throw new NotFoundException();
   return member;
+}
+
+// TEAM-19: the Boss is always in the group; a manager needs an active row.
+export async function isGroupMember(tx: Tx, member: TeamMember): Promise<boolean> {
+  if (member.role === 'BOSS') return true;
+  return member.role === 'MANAGER' && await tx.teamGroupMember.findFirst({
+    where: { userId: member.id, isActive: true }, select: { userId: true },
+  }) !== null;
+}
+
+export async function assertGroupMember(tx: Tx, member: TeamMember): Promise<void> {
+  if (!await isGroupMember(tx, member)) throw new NotFoundException();
+}
+
+export async function groupThreadFor(tx: Tx, userId: number): Promise<{ member: TeamMember; threadId: number }> {
+  const member = await assertTeamMember(tx, userId);
+  await assertGroupMember(tx, member);
+  return { member, threadId: await groupThreadId(tx) };
 }
 
 // TEAM-02: the migration creates the GROUP row; creating it here covers a database built from the schema alone.
@@ -28,9 +46,10 @@ export async function botThreadId(tx: Tx, userId: number): Promise<number> {
   return (await tx.teamThread.create({ data: { kind: 'BOT_DM', userId }, select: { id: true } })).id;
 }
 
-// GROUP: any member. BOT_DM: only its manager. Anything else is NOT_FOUND, never its content.
+// GROUP: current group members. BOT_DM: only its manager, including after removal from the GROUP.
 export async function assertThreadAccess(tx: Tx, member: TeamMember, threadId: number) {
   const thread = await tx.teamThread.findUnique({ where: { id: threadId }, select: { id: true, kind: true, userId: true } });
   if (!thread || (thread.kind === 'BOT_DM' && thread.userId !== member.id)) throw new NotFoundException();
+  if (thread.kind === 'GROUP') await assertGroupMember(tx, member);
   return thread;
 }
