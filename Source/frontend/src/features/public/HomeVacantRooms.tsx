@@ -6,7 +6,7 @@ import { usePublicMoney } from './display-currency'
 import { useI18n } from '../../shared/i18n'
 import { getPublicFilters, listPublicLocations, listPublicRooms, publicQueryKeys } from './api'
 import type { PublicFiltersView, PublicRoomListItem } from './api'
-import { labelOf } from './attributes'
+import { labelOf, roomTypeText } from './attributes'
 import { ListState } from './ListState'
 import { useSavedRooms } from './saved-rooms'
 import { RoomPreviewDialog } from './RoomPreviewDialog'
@@ -27,7 +27,7 @@ function VacantRoomCard({ room, catalog, distanceLabel, saved, onToggle, onPrevi
   const { lang, t } = useI18n()
   const { formatMoney } = usePublicMoney()
   const roomName = t('room.name', { code: room.code })
-  const type = room.roomType && catalog ? labelOf(room.roomType, catalog.roomTypes, lang) : null
+  const type = roomTypeText(room, catalog, lang)
   const tags = [
     ...(room.hasBalcony ? [t('room.balcony')] : []),
     ...(room.hasWindow ? [t('room.window')] : []),

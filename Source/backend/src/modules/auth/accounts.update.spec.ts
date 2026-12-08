@@ -247,3 +247,23 @@ describe('ACC-15: the Boss edits gender and date of birth', () => {
     expect(t.audit.log).not.toHaveBeenCalled();
   });
 });
+
+describe('ACC-04 / BLD-04 manager public contact', () => {
+  it('changes and clears only the public phone and audits actual changes', async () => {
+    const t = setup(account({ role: 'MANAGER', contactPhone: '0900000002' }));
+    const view = await t.service.update(boss, 37, { contactPhone: '0987654321' });
+    expect(view).toMatchObject({ phone: '0912345678', contactPhone: '0987654321' });
+    expect(t.audit.log).toHaveBeenCalledWith(1, 'user.update', 'user', 37, { contactPhone: '0900000002' }, { contactPhone: '0987654321' }, undefined, t.tx);
+    await t.service.update(boss, 37, { contactPhone: '0987654321' });
+    expect(t.audit.log).toHaveBeenCalledTimes(1);
+    expect(await t.service.update(boss, 37, { contactPhone: null })).toMatchObject({ phone: '0912345678', contactPhone: null });
+  });
+
+  it.each(['TENANT', 'GUEST'])('rejects public phone changes on a %s account', async role => {
+    const t = setup(account({ role }));
+    await expect(t.service.update(boss, 37, { contactPhone: null })).rejects.toMatchObject({
+      response: { fields: { contactPhone: expect.any(String) } },
+    });
+    expect(t.tx.user.update).not.toHaveBeenCalled();
+  });
+});

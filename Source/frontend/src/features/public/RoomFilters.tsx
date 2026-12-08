@@ -1,3 +1,4 @@
+import { roomTypeOptions } from './attributes'
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactElement } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
@@ -62,6 +63,7 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
   const scope = district ? locations.filter(item => item.district === district) : locations
   const wards = [...new Set(scope.flatMap(item => item.wards.map(ward => ward.ward)))]
 
+  const typeOptions = roomTypeOptions(catalog, values.roomType)
   const chips: { label: string; clear: Partial<PublicFilters> }[] = []
   const add = (label: string, clear: Partial<PublicFilters>) => chips.push({ label, clear })
   if (values.q) add(values.q, { q: '' })
@@ -71,7 +73,7 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
     const option = options.find(item => item.code === code)
     return (lang === 'en' && option?.labelEn) || option?.label || code
   }
-  if (values.roomType) add(optionLabel(values.roomType, catalog?.roomTypes), { roomType: '' })
+  if (values.roomType) add(optionLabel(values.roomType, typeOptions), { roomType: '' })
   for (const key of ['minPrice', 'maxPrice', 'minArea', 'maxArea', 'minOccupants', 'floor'] as const) {
     if (values[key]) add(t(`rooms.filters.${key}`) + ' · ' + values[key], { [key]: '' })
   }
@@ -86,7 +88,7 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
         <Controller control={control} name="roomType" render={({ field }) => (
           <select {...field} className="rooms-field-input" disabled={!catalog}>
             <option value="">{catalog ? t('rooms.filters.allTypes') : t('rooms.filters.loading')}</option>
-            {catalog?.roomTypes.map(item => <option key={item.code} value={item.code}>{lang === 'en' ? item.labelEn || item.label : item.label}</option>)}
+            {typeOptions.map(item => <option key={item.code} value={item.code}>{lang === 'en' ? item.labelEn || item.label : item.label}</option>)}
           </select>
         )} />
       </label>

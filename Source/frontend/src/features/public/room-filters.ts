@@ -1,3 +1,4 @@
+import { roomTypeOptions } from './attributes'
 import { z } from 'zod'
 import { t as translate } from '../../shared/i18n'
 import type { I18nValue } from '../../shared/i18n'
@@ -98,7 +99,7 @@ export function withCatalog(values: PublicFilters, catalog: PublicFiltersView): 
   return {
     ...values,
     amenities: values.amenities.filter(code => known.has(code)),
-    roomType: catalog.roomTypes.some(item => item.code === values.roomType) ? values.roomType : '',
+    roomType: roomTypeOptions(catalog, values.roomType).some(item => item.code === values.roomType) ? values.roomType : '',
   }
 }
 

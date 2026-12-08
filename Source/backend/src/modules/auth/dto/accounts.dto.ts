@@ -50,6 +50,10 @@ export class AccountIdParamsDto {
 
 // ACC-04, ACC-05. undefined = leave as is; `email: null` clears it (not for a GUEST, checked in the service).
 export class UpdateAccountDto {
+  @IsOptional()
+  @Matches(/^0[0-9]{9}$/, { message: 'Số điện thoại không hợp lệ' })
+  contactPhone?: string | null;
+
   @ValidateIf((_object, value) => value !== undefined)
   @IsBoolean()
   emailVerified?: boolean;

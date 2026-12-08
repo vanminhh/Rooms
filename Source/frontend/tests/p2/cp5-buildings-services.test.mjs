@@ -303,7 +303,7 @@ const pageMeta = (data, limit = 20) => ({ page: 1, limit, total: data.length })
 // PUB-06 fixture of GET /public/filters (Phase Extra EX-5); the request is answered but not recorded in `calls`.
 const FILTERS_FIXTURE = {
   amenities: [['ELEVATOR', 'Thang máy'], ['PARKING', 'Chỗ để xe'], ['SECURITY', 'Bảo vệ'], ['CAMERA', 'Camera'], ['SHARED_WASHER', 'Máy giặt chung'], ['DRYING_AREA', 'Sân phơi'], ['FINGERPRINT_LOCK', 'Khóa vân tay'], ['FREE_HOURS', 'Giờ giấc tự do']].map(([code, label]) => ({ code, label, labelEn: label })),
-  roomTypes: [['STUDIO', 'Studio'], ['LOFT', 'Có gác xép'], ['ONE_BEDROOM', '1 phòng ngủ'], ['TWO_BEDROOM', '2 phòng ngủ']].map(([code, label]) => ({ code, label, labelEn: label })),
+  roomTypes: [['STUDIO', 'Studio'], ['HOUSING', 'Nhà ở'], ['APARTMENT', 'Căn hộ'], ['LOFT', 'Có gác xép']].map(([code, label]) => ({ code, label, labelEn: label })),
 }
 const filtersResponse = () => new Response(JSON.stringify({ data: FILTERS_FIXTURE }), { status: 200, headers: { 'Content-Type': 'application/json' } })
 

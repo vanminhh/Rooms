@@ -7,7 +7,7 @@ import { FilterChip, RoomsButton } from '../../components'
 import { getPublicBuilding, getPublicFilters, listPublicLocations, listPublicRooms, listSavedRooms, publicQueryKeys } from '../../features/public/api'
 import { ListState } from '../../features/public/ListState'
 import { RoomCard } from '../../features/public/RoomCard'
-import { labelOf } from '../../features/public/attributes'
+import { roomTypeOptions, roomTypeText } from '../../features/public/attributes'
 import { districtImages } from '../../features/public/district-images'
 import { useSavedRooms } from '../../features/public/saved-rooms'
 import { useSearchPresets } from '../../features/public/search-presets'
@@ -164,7 +164,7 @@ export function PublicRoomsPage() {
       </select>
       <select aria-label={t('home.search.roomType')} value={values.roomType} onChange={e => apply({ ...values, roomType: e.target.value })}>
         <option value="">{t('home.search.roomType')}</option>
-        {catalog.data?.roomTypes.map(item => <option key={item.code} value={item.code}>{labelOf(item.code, catalog.data.roomTypes, lang)}</option>)}
+        {roomTypeOptions(catalog.data, values.roomType).map(item => <option key={item.code} value={item.code}>{lang === 'en' ? item.labelEn || item.label : item.label}</option>)}
       </select>
       {(['price', 'area'] as const).map(kind => {
         const [lower, upper] = kind === 'price' ? ['minPrice', 'maxPrice'] as const : ['minArea', 'maxArea'] as const
@@ -202,7 +202,7 @@ export function PublicRoomsPage() {
         <div className="public-grid public-room-listing">
           {rooms.data?.data.map(room => <RoomCard key={room.id} room={room} ctaLabel={t('rooms.list.viewDetail')}
             listing={{ saved: saved.ids.includes(room.id), onToggle: () => saved.toggle(room.id),
-              typeLabel: room.roomType && catalog.data ? labelOf(room.roomType, catalog.data.roomTypes, lang) : undefined }} />)}
+              typeLabel: roomTypeText(room, catalog.data, lang) }} />)}
         </div>
         {rooms.data && (page > 1 || rooms.data.meta.total > rooms.data.meta.limit) && <nav className="public-pager" aria-label={t('rooms.list.pagination')}>
           <RoomsButton variant="outline" disabled={page <= 1} onClick={() => goToPage(page - 1)}>{t('rooms.list.previous')}</RoomsButton>

@@ -66,6 +66,9 @@ test('PUB-06: withCatalog drops a code or a room type that GET /public/filters d
   assert.equal(filtersMod.needsCatalog(values), true)
   assert.deepEqual(filtersMod.withCatalog(values, FILTERS_FIXTURE), F({ amenities: ['ELEVATOR'], roomType: '' }))
   assert.deepEqual(filtersMod.withCatalog(F({ roomType: 'STUDIO' }), FILTERS_FIXTURE).roomType, 'STUDIO')
+  for (const roomType of ['HOUSING', 'APARTMENT', 'ONE_BEDROOM', 'TWO_BEDROOM']) {
+    assert.equal(filtersMod.withCatalog(F({ roomType }), FILTERS_FIXTURE).roomType, roomType)
+  }
 })
 
 test('PUB-06, UI-05: the numeric fields use the BE words; "0" area and floor are refused, a decimal count is refused', () => {
@@ -171,6 +174,9 @@ test('PUB-06: the amenity list and the room-type select stay disabled while /pub
 
 test('ROOM-10, FE-EX-20: a room with every value shows type, Có/Không for balcony, window and pets; a room with none shows none of them', () => {
   const full = attrs.roomAttributeFacts({ roomType: 'LOFT', hasBalcony: true, hasWindow: false, petsAllowed: true }, FILTERS_FIXTURE)
+  assert.equal(attrs.roomTypeText({ roomTypes: ['HOUSING', 'LOFT'], roomType: 'LOFT' }, FILTERS_FIXTURE, 'vi'), 'Nhà ở · Có gác xép')
+  assert.equal(attrs.roomTypeText({ roomTypes: ['HOUSING', 'LOFT'], roomType: 'LOFT' }, FILTERS_FIXTURE, 'en'), 'Housing · With a loft')
+  assert.equal(attrs.roomTypeText({ roomTypes: [], roomType: 'ONE_BEDROOM' }, FILTERS_FIXTURE, 'vi'), undefined)
   assert.deepEqual(full, [
     { label: 'Loại phòng', value: 'Có gác xép' }, { label: 'Ban công', value: 'Có' }, { label: 'Cửa sổ', value: 'Không' }, { label: 'Nuôi thú cưng', value: 'Có' },
   ])
@@ -203,12 +209,13 @@ async function mountDetail(room, catalog) {
 }
 
 test('ROOM-10, FE-EX-20: /phong/:id shows the entered attributes in the facts strip and the building amenities by label', async () => {
-  const app = await mountDetail(roomDetail({ roomType: 'STUDIO', hasBalcony: true, hasWindow: null, petsAllowed: false }), FILTERS_FIXTURE)
+  const app = await mountDetail(roomDetail({ roomType: 'STUDIO', roomTypes: ['STUDIO', 'HOUSING'], hasBalcony: true, hasWindow: null, petsAllowed: false }), FILTERS_FIXTURE)
   const facts = find(app.container, n => n.tagName === 'DL' && n.attributes['aria-label'] === 'Thông số phòng')[0]
   const t = text(facts)
-  assert.ok(t.includes('Loại phòng') && t.includes('Studio'))
+  assert.ok(t.includes('Loại phòng') && t.includes('Studio · Nhà ở'))
   assert.ok(t.includes('Ban công') && t.includes('Có'))
-  assert.ok(t.includes('Nuôi thú cưng') && t.includes('Không'))
+  const extraFacts = find(app.container, n => n.tagName === 'DL' && n !== facts).map(text).join(' ')
+  assert.ok(extraFacts.includes('Nuôi thú cưng') && extraFacts.includes('Không'))
   assert.ok(!t.includes('Cửa sổ'), 'a "chưa nhập" value is not shown at all')
   const tags = find(app.container, n => n.tagName === 'UL' && n.attributes.class?.includes('public-tags') || n.attributes.className?.includes?.('public-tags'))
   assert.ok(text(app.container).includes('Thang máy') && text(app.container).includes('Chỗ để xe'))
@@ -258,19 +265,21 @@ const select = (c, label) => find(find(c, n => n.tagName === 'LABEL' && n.textCo
 test('ROOM-10, FE-EX-18: saving a room without touching the four fields keeps "chưa nhập" (null, not false)', async () => {
   const calls = fakeFetch([{ prefix: '/rooms/9', method: 'PATCH', handler: () => ok(roomView({})) }])
   const app = await mountRoomForm(roomView({}))
-  await until(() => find(select(app.container, 'Loại phòng'), n => n.tagName === 'OPTION').length === 5, 'room type options')
+  await until(() => checkboxByLabel(app.container, 'Nhà ở') !== undefined, 'room type options')
   dispatch(app.container, form(app.container), 'submit')
   await until(() => calls.some(c => c.method === 'PATCH'), 'PATCH')
   const sent = JSON.parse(calls.find(c => c.method === 'PATCH').body)
-  assert.deepEqual([sent.roomType, sent.hasBalcony, sent.hasWindow, sent.petsAllowed], [null, null, null, null])
+  assert.deepEqual([sent.roomTypes, sent.hasBalcony, sent.hasWindow, sent.petsAllowed], [undefined, null, null, null])
   await app.stop()
 })
 
 test('ROOM-10, FE-EX-18: the form shows the saved values; Có / Không / Chưa nhập go out as true / false / null', async () => {
   const calls = fakeFetch([{ prefix: '/rooms/9', method: 'PATCH', handler: () => ok(roomView({})) }])
-  const app = await mountRoomForm(roomView({ roomType: 'LOFT', hasBalcony: true, hasWindow: false, petsAllowed: null }))
-  await until(() => find(select(app.container, 'Loại phòng'), n => n.tagName === 'OPTION').length === 5, 'room type options')
-  assert.equal(select(app.container, 'Loại phòng').value, 'LOFT')
+  const app = await mountRoomForm(roomView({ roomType: 'LOFT', roomTypes: ['HOUSING', 'LOFT'], hasBalcony: true, hasWindow: false, petsAllowed: null }))
+  await until(() => checkboxByLabel(app.container, 'Nhà ở') !== undefined, 'room type options')
+  assert.equal(checkboxByLabel(app.container, 'Có gác xép').checked, true)
+  assert.equal(checkboxByLabel(app.container, 'Nhà ở').checked, true)
+  check(app.container, checkboxByLabel(app.container, 'Studio'), true)
   assert.equal(select(app.container, 'Ban công').value, 'true')
   assert.equal(select(app.container, 'Cửa sổ').value, 'false')
   assert.equal(select(app.container, 'Cho nuôi thú cưng').value, '')
@@ -279,7 +288,20 @@ test('ROOM-10, FE-EX-18: the form shows the saved values; Có / Không / Chưa n
   dispatch(app.container, form(app.container), 'submit')
   await until(() => calls.some(c => c.method === 'PATCH'), 'PATCH')
   const sent = JSON.parse(calls.find(c => c.method === 'PATCH').body)
-  assert.deepEqual([sent.roomType, sent.hasBalcony, sent.hasWindow, sent.petsAllowed], ['LOFT', null, false, false])
+  assert.deepEqual([sent.roomTypes, sent.hasBalcony, sent.hasWindow, sent.petsAllowed], [['HOUSING', 'LOFT', 'STUDIO'], null, false, false])
+  await app.stop()
+})
+
+test('ROOM-10: unticking the last label sends an empty list and preserves the historical type', async () => {
+  const calls = fakeFetch([{ prefix: '/rooms/9', method: 'PATCH', handler: () => ok(roomView({ roomTypes: [] })) }])
+  const app = await mountRoomForm(roomView({ roomTypes: ['APARTMENT'], roomType: 'TWO_BEDROOM' }))
+  await until(() => checkboxByLabel(app.container, 'Căn hộ')?.checked, 'saved label')
+  check(app.container, checkboxByLabel(app.container, 'Căn hộ'), false)
+  dispatch(app.container, form(app.container), 'submit')
+  await until(() => calls.some(call => call.method === 'PATCH'), 'PATCH')
+  const sent = JSON.parse(calls.find(call => call.method === 'PATCH').body)
+  assert.deepEqual(sent.roomTypes, [])
+  assert.equal('roomType' in sent, false)
   await app.stop()
 })
 

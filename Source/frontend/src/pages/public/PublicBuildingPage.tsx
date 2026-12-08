@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { buildingExterior, getPublicBuilding, getPublicFilters, publicQueryKeys } from '../../features/public/api'
 import type { PublicBuildingDetail, PublicFiltersView } from '../../features/public/api'
-import { labelOf } from '../../features/public/attributes'
+import { labelOf, roomTypeText } from '../../features/public/attributes'
 import { ContactCard } from '../../features/public/ContactCard'
 import { ListState } from '../../features/public/ListState'
 import { RateTable } from '../../features/public/RateTable'
@@ -85,7 +85,7 @@ export function BuildingDetail({ building, catalog, catalogLoading = false }: { 
       {roomCount > 0
         ? <div className="public-grid public-room-listing">
             {orderedRooms.map(room => {
-              const typeLabel = room.roomType && catalog ? labelOf(room.roomType, catalog.roomTypes, lang) : undefined
+              const typeLabel = roomTypeText(room, catalog, lang)
               return <RoomCard key={room.id} room={room} ctaLabel={t('rooms.list.viewDetail')} listing={'status' in room
                 ? { typeLabel }
                 : { typeLabel, saved: saved.ids.includes(room.id), onToggle: () => saved.toggle(room.id) }} />

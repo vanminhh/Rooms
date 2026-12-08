@@ -526,3 +526,30 @@ test('ACC-17: manager saves only the displayed tenant email and verification sta
     assert.deepEqual(JSON.parse(calls(fetches, 'PATCH', path)[0].body), { expectedEmail: 'tenant@example.com', emailVerified: true })
   } finally { await app.stop() }
 })
+
+test('ACC-04 / BLD-04: Boss edits the manager public phone independently of the login phone', async () => {
+  let contactPhone = '0900000002'
+  const requests = fakeFetch(rules([
+    { prefix: '/accounts/37', method: 'GET', handler: () => ok(managerDetail({ contactPhone })) },
+    { prefix: '/accounts/37', method: 'PATCH', handler: call => {
+      contactPhone = JSON.parse(call.body).contactPhone
+      return ok(managerDetail({ contactPhone }))
+    } },
+  ]))
+  const app = await mountPage()
+  try {
+    await openDetail(app)
+    dispatch(app.container, buttonByText(app.container, 'Sửa số liên hệ'), 'click')
+    await until(() => byName(app.container, 'contactPhone'), 'public contact editor')
+    const field = byName(app.container, 'contactPhone')
+    const form = find(app.container, n => n.tagName === 'FORM' && n.contains(field))[0]
+    fill(app.container, field, 'invalid')
+    submit(app, form)
+    await until(() => text(app.container).includes('Số điện thoại không hợp lệ'), 'invalid public number')
+    assert.equal(calls(requests, 'PATCH', '/accounts/37').length, 0)
+    fill(app.container, field, '0987654321')
+    submit(app, form)
+    await until(() => !byName(app.container, 'contactPhone') && text(app.container).includes('0987654321'), 'saved contact')
+    assert.deepEqual(JSON.parse(calls(requests, 'PATCH', '/accounts/37')[0].body), { contactPhone: '0987654321' })
+  } finally { await app.stop() }
+})

@@ -8,8 +8,8 @@ UI from the kit only (`src/components/`); Vietnamese only (LOC-01, staff app). R
 |---|---|---|---|
 | [ ] | FE-TEAM-01 | API client + query keys for team threads, messages, proposals and tasks | unit test of URLs (exact query, LESSONS `listPath`) |
 | [ ] | FE-TEAM-02 | Socket hook `/team` with 15 s refetch fallback (TEAM-04) | hook test |
-| [ ] | FE-TEAM-03 | `/ql/nhom` tab "Nhóm Rooms": history, composer (1–2000), day groups, bot messages, viewing link (TEAM-03, TEAM-07) | page test |
-| [ ] | FE-TEAM-04 | Proposal card with "Xác nhận"/"Hủy" for the sender only, state labels (TEAM-10) | page test |
+| [ ] | FE-TEAM-03 | `/ql/nhom` tab "Nhóm Rooms": history, composer (1–2000 and/or one photo, shrunk to 1568 px), day groups, bot messages, viewing link, "Ảnh đã hết hạn" (TEAM-03, TEAM-07, TEAM-18) | page test |
+| [ ] | FE-TEAM-04 | Cards (new task, change, stop) with "Xác nhận"/"Hủy" for the sender only, state labels; "Hoàn tác" under done notices (TEAM-10, TEAM-13) | page test |
 | [ ] | FE-TEAM-05 | Tab "Bot nhắc việc" (managers only, read-only) (TEAM-15) | page test |
 | [ ] | FE-TEAM-06 | `/ql/viec`: Hôm nay / Quá hạn / Sắp tới, tick done/undone, Boss filter + "Giao việc", edit, "Dừng" (TEAM-11..14) | page test |
 | [ ] | FE-TEAM-07 | Menu items "Nhóm", "Việc" with unread badges; routes + route test stubs (LESSONS FE-EX-03, FE-P3-01) | route and menu tests |

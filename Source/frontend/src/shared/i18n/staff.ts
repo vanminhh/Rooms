@@ -222,6 +222,8 @@ const english: Readonly<Record<string, string>> = {
   "Đăng nhập lần cuối": "Last sign-in",
   "Chưa đăng nhập": "Never signed in",
   "Số liên hệ công khai": "Public contact phone",
+  "Sửa số liên hệ": "Edit contact phone",
+  "Áp dụng cho các tòa và phòng do quản lý này phụ trách. Để trống để dùng số liên hệ mặc định.": "Applies to the buildings and rooms assigned to this manager. Leave blank to use the default contact number.",
   "Tòa phụ trách": "Buildings",
   "phòng": "room",
   "Số lịch hẹn": "Viewings",

@@ -252,7 +252,7 @@ const pageMeta = (data, limit = 20) => ({ page: 1, limit, total: data.length })
 // PUB-06 fixture of GET /public/filters (Phase Extra EX-5); the request is answered but not recorded in `calls`.
 const FILTERS_FIXTURE = {
   amenities: [['ELEVATOR', 'Thang máy'], ['PARKING', 'Chỗ để xe'], ['SECURITY', 'Bảo vệ'], ['CAMERA', 'Camera'], ['SHARED_WASHER', 'Máy giặt chung'], ['DRYING_AREA', 'Sân phơi'], ['FINGERPRINT_LOCK', 'Khóa vân tay'], ['FREE_HOURS', 'Giờ giấc tự do']].map(([code, label]) => ({ code, label, labelEn: label })),
-  roomTypes: [['STUDIO', 'Studio'], ['LOFT', 'Có gác xép'], ['ONE_BEDROOM', '1 phòng ngủ'], ['TWO_BEDROOM', '2 phòng ngủ']].map(([code, label]) => ({ code, label, labelEn: label })),
+  roomTypes: [['STUDIO', 'Studio'], ['HOUSING', 'Nhà ở'], ['APARTMENT', 'Căn hộ'], ['LOFT', 'Có gác xép']].map(([code, label]) => ({ code, label, labelEn: label })),
 }
 const filtersResponse = () => new Response(JSON.stringify({ data: FILTERS_FIXTURE }), { status: 200, headers: { 'Content-Type': 'application/json' } })
 
@@ -294,7 +294,7 @@ function baseRoomView(overrides = {}) {
 // ======================================================================================
 
 test('ROOM-01: code must be 1..10 chars — empty and 11 chars fail, 1 and 10 chars pass', () => {
-  const base = { floor: 1, areaM2: 20, maxOccupants: 2, furniture: '', description: '', roomType: '', hasBalcony: '', hasWindow: '', petsAllowed: '' }
+  const base = { floor: 1, areaM2: 20, maxOccupants: 2, furniture: '', description: '', roomTypes: [], hasBalcony: '', hasWindow: '', petsAllowed: '' }
   assert.equal(roomFormSchema.safeParse({ ...base, code: '' }).success, false, 'empty code must fail')
   assert.equal(roomFormSchema.safeParse({ ...base, code: 'A' }).success, true, '1 char must pass')
   assert.equal(roomFormSchema.safeParse({ ...base, code: 'A'.repeat(10) }).success, true, '10 chars must pass')
@@ -302,7 +302,7 @@ test('ROOM-01: code must be 1..10 chars — empty and 11 chars fail, 1 and 10 ch
 })
 
 test('ROOM-01: floor is an integer from 1 to 2147483647 — 0 and 2147483648 fail, 1 and 2147483647 pass', () => {
-  const base = { code: 'A1', areaM2: 20, maxOccupants: 2, furniture: '', description: '', roomType: '', hasBalcony: '', hasWindow: '', petsAllowed: '' }
+  const base = { code: 'A1', areaM2: 20, maxOccupants: 2, furniture: '', description: '', roomTypes: [], hasBalcony: '', hasWindow: '', petsAllowed: '' }
   assert.equal(roomFormSchema.safeParse({ ...base, floor: 0 }).success, false, 'floor 0 must fail')
   assert.equal(roomFormSchema.safeParse({ ...base, floor: 1 }).success, true, 'floor 1 must pass')
   assert.equal(roomFormSchema.safeParse({ ...base, floor: 2147483647 }).success, true, 'floor INT_MAX must pass')
@@ -311,7 +311,7 @@ test('ROOM-01: floor is an integer from 1 to 2147483647 — 0 and 2147483648 fai
 })
 
 test('ROOM-01: areaM2 must be >0, <=9999.9, at most one decimal place', () => {
-  const base = { code: 'A1', floor: 1, maxOccupants: 2, furniture: '', description: '', roomType: '', hasBalcony: '', hasWindow: '', petsAllowed: '' }
+  const base = { code: 'A1', floor: 1, maxOccupants: 2, furniture: '', description: '', roomTypes: [], hasBalcony: '', hasWindow: '', petsAllowed: '' }
   assert.equal(roomFormSchema.safeParse({ ...base, areaM2: 0 }).success, false, 'area 0 must fail')
   assert.equal(roomFormSchema.safeParse({ ...base, areaM2: 0.1 }).success, true, 'area 0.1 must pass')
   assert.equal(roomFormSchema.safeParse({ ...base, areaM2: 9999.9 }).success, true, 'area 9999.9 (the max) must pass')
@@ -320,7 +320,7 @@ test('ROOM-01: areaM2 must be >0, <=9999.9, at most one decimal place', () => {
 })
 
 test('ROOM-01: maxOccupants is an integer >=1 — 0 and negative fail, 1 passes', () => {
-  const base = { code: 'A1', floor: 1, areaM2: 20, furniture: '', description: '', roomType: '', hasBalcony: '', hasWindow: '', petsAllowed: '' }
+  const base = { code: 'A1', floor: 1, areaM2: 20, furniture: '', description: '', roomTypes: [], hasBalcony: '', hasWindow: '', petsAllowed: '' }
   assert.equal(roomFormSchema.safeParse({ ...base, maxOccupants: 0 }).success, false, 'maxOccupants 0 must fail')
   assert.equal(roomFormSchema.safeParse({ ...base, maxOccupants: -1 }).success, false, 'negative maxOccupants must fail')
   assert.equal(roomFormSchema.safeParse({ ...base, maxOccupants: 1 }).success, true, 'maxOccupants 1 must pass')
@@ -348,7 +348,7 @@ test('ROOM-02: creating a room sends buildingId/code/floor/areaM2/maxOccupants/f
   assert.ok(post, 'POST /rooms was never sent (form stayed invalid)')
   const sent = JSON.parse(post.body)
   // ROOM-10: the four attributes left on "Chưa nhập" go out as null, which is not "Không" (false)
-  assert.deepEqual(sent, { buildingId: 5, code: 'A101', floor: 3, areaM2: 20.5, maxOccupants: 2, furniture: [], description: null, roomType: null, hasBalcony: null, hasWindow: null, petsAllowed: null })
+  assert.deepEqual(sent, { buildingId: 5, code: 'A101', floor: 3, areaM2: 20.5, maxOccupants: 2, furniture: [], description: null, roomTypes: [], hasBalcony: null, hasWindow: null, petsAllowed: null })
   assert.equal('price' in sent, false, 'ROOM-02: price must never be sent by the form')
   await app.stop()
 })

@@ -207,7 +207,7 @@ export class AccountsService {
         const data: Prisma.UserUpdateInput = {};
         const before: Record<string, string | boolean | null> = {};
         const after: Record<string, string | boolean | null> = {};
-        const change = (field: 'fullName' | 'phone' | 'email' | 'gender', value: string | null | undefined) => {
+        const change = (field: 'fullName' | 'phone' | 'email' | 'gender' | 'contactPhone', value: string | null | undefined) => {
           if (value === undefined || value === current[field]) return;
           data[field] = value as never;
           before[field] = current[field];
@@ -215,6 +215,10 @@ export class AccountsService {
         };
         change('fullName', dto.fullName?.trim());
         change('phone', dto.phone);
+        if (dto.contactPhone !== undefined && current.role !== 'MANAGER') {
+          throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { contactPhone: 'Chỉ áp dụng cho quản lý tòa' } });
+        }
+        change('contactPhone', dto.contactPhone);
         if (email === null && current.role === 'GUEST' && current.email !== null) {
           // AUTH-11: a guest signs in and recovers its password through its email.
           throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { email: 'Tài khoản khách phải có email' } });

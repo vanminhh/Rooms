@@ -20,8 +20,7 @@ export const roomFormSchema = z.object({
   furniture: z.string(),
   description: z.string(),
   internalNote: z.string().optional(),
-  // ROOM-10: '' = chưa nhập (sent as null); 'true' / 'false' = Có / Không. roomType '' or one of the 4 codes.
-  roomType: z.string(),
+  roomTypes: z.array(z.string()),
   hasBalcony: z.enum(['', 'true', 'false']),
   hasWindow: z.enum(['', 'true', 'false']),
   petsAllowed: z.enum(['', 'true', 'false']),

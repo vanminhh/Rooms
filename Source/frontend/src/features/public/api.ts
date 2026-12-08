@@ -8,6 +8,7 @@ export type PublicRoomType = 'STUDIO' | 'LOFT' | 'ONE_BEDROOM' | 'TWO_BEDROOM'
 
 // ROOM-10: null = "chưa nhập"; the page shows nothing for it.
 export interface PublicRoomAttributes {
+  roomTypes?: string[] // Older cached responses only carry roomType.
   roomType: PublicRoomType | null
   hasBalcony: boolean | null
   hasWindow: boolean | null

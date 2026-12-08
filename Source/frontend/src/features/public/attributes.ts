@@ -8,13 +8,32 @@ export function labelOf(code: string, items: readonly PublicCatalogItem[] | unde
   return (lang === 'en' ? item?.labelEn || item?.label : item?.label) ?? code
 }
 
+// Legacy bedroom-count links retain their original meaning when the catalog changes.
+const legacyTypes: PublicCatalogItem[] = [
+  { code: 'ONE_BEDROOM', label: '1 phòng ngủ', labelEn: 'One bedroom' },
+  { code: 'TWO_BEDROOM', label: '2 phòng ngủ', labelEn: 'Two bedrooms' },
+]
+
+export function roomTypeOptions(catalog: PublicFiltersView | undefined, selected: string) {
+  const options = catalog?.roomTypes ?? []
+  const legacy = legacyTypes.find(item => item.code === selected)
+  return legacy && !options.some(item => item.code === selected) ? [...options, legacy] : options
+}
+
+export function roomTypeText(room: Pick<PublicRoomAttributes, 'roomTypes' | 'roomType'>, catalog: PublicFiltersView | undefined, lang: Lang) {
+  if (!catalog) return undefined
+  const codes = room.roomTypes ?? (room.roomType ? [room.roomType] : [])
+  return codes.map(code => labelOf(code, roomTypeOptions(catalog, code), lang)).join(' · ') || undefined
+}
+
 const yesNo = (value: boolean, lang: Lang) => t(value ? 'room.yes' : 'room.no', undefined, lang)
 
 // ROOM-10: the facts shown on /phong/:id. A "chưa nhập" (null) value is not shown at all; false is shown as "Không".
 // `loading`: the list of labels is still on its way, so the room type waits instead of flashing its code.
 export function roomAttributeFacts(room: PublicRoomAttributes, catalog: PublicFiltersView | undefined, loading = false, lang: Lang = 'vi'): { label: string; value: string }[] {
   const facts: { label: string; value: string }[] = []
-  if (room.roomType !== null && !loading) facts.push({ label: t('room.type', undefined, lang), value: labelOf(room.roomType, catalog?.roomTypes, lang) })
+  const type = !loading && roomTypeText(room, catalog, lang)
+  if (type) facts.push({ label: t('room.type', undefined, lang), value: type })
   if (room.hasBalcony !== null) facts.push({ label: t('room.balcony', undefined, lang), value: yesNo(room.hasBalcony, lang) })
   if (room.hasWindow !== null) facts.push({ label: t('room.window', undefined, lang), value: yesNo(room.hasWindow, lang) })
   if (room.petsAllowed !== null) facts.push({ label: t('room.pets', undefined, lang), value: yesNo(room.petsAllowed, lang) })

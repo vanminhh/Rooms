@@ -43,7 +43,7 @@ Source files (verified): [schema.prisma](../../Source/backend/prisma/schema.pris
 | | `chat_conversations` | Tenant ↔ building staff chat (D-53) | UK (tenant_id, building_id); the application exposes one current chat per account (CHAT-50); purge on transfer or 90 days after `last_exchange_at` (CHAT-56, G-05 exceptions) |
 | | `chat_messages` | Messages of a chat conversation | cascade with conversation; TEXT ⇔ sender; TEXT needs body or image; SYSTEM has no image |
 | | `team_threads` | Team group and per-manager bot threads (D-55) | exactly one GROUP (with no user); at most one BOT_DM per user, which always has a user (TEAM-02) |
-| | `team_messages` | Messages of a team thread | TEXT ⇔ sender; BOT and TASK_PROPOSAL have no sender; `payload` and `proposal_state` are set only on a TASK_PROPOSAL; body not blank; never deleted (A-45) |
+| | `team_messages` | Messages of a team thread | TEXT ⇔ sender; TEXT needs body or image; BOT and TASK_PROPOSAL have no sender and no image; TASK_PROPOSAL ⇔ `proposal_state` set, and it needs `payload`; body not blank when set; `image_deleted_at` only with an image; rows never deleted (A-45), images destroyed after 90 days (TEAM-18) |
 | | `team_read_marks` | Per-user read mark of a team thread | PK (thread_id, user_id) |
 | Work | `tasks` | Tasks given to staff (D-55) | title not blank; UK `source_message_id`; no hard delete (`is_active`, TEAM-13) |
 | | `task_completions` | Daily ticks of a DAILY task | PK (task_id, on_date); cascade with the task |

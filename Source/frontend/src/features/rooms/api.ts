@@ -22,6 +22,7 @@ export interface RoomView {
   furniture: string[]
   internalNote: string | null
   description: string | null
+  roomTypes?: string[]
   roomType: RoomType | null // ROOM-10: null = chưa nhập
   hasBalcony: boolean | null
   hasWindow: boolean | null
@@ -37,6 +38,7 @@ export type RoomType = 'STUDIO' | 'LOFT' | 'ONE_BEDROOM' | 'TWO_BEDROOM'
 
 export interface RoomAttributesInput {
   internalNote?: string | null
+  roomTypes?: string[]
   roomType?: RoomType | null
   hasBalcony?: boolean | null
   hasWindow?: boolean | null
@@ -131,6 +133,7 @@ export function createRoom(input: CreateRoomInput) {
       furniture: input.furniture,
       description: input.description,
       internalNote: input.internalNote,
+      roomTypes: input.roomTypes,
       roomType: input.roomType,
       hasBalcony: input.hasBalcony,
       hasWindow: input.hasWindow,
@@ -150,6 +153,7 @@ export function updateRoom(id: number, input: UpdateRoomInput) {
       furniture: input.furniture,
       description: input.description,
       internalNote: input.internalNote,
+      roomTypes: input.roomTypes,
       roomType: input.roomType,
       hasBalcony: input.hasBalcony,
       hasWindow: input.hasWindow,

@@ -1,20 +1,20 @@
 import { useI18n } from '../../shared/i18n'
 import { useStaffText } from '../../shared/i18n/staff'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FormError, RoomsButton, Spinner, TextField } from '../../components'
+import { Checkbox, FormError, RoomsButton, Spinner, TextField } from '../../components'
 import { applyApiError } from '../../shared/form-errors'
 import { SelectField, TextAreaField } from '../buildings/fields'
 import { getPublicFilters, publicQueryKeys } from '../public/api'
 import { createRoom, updateRoom } from './api'
-import type { RoomType, RoomView } from './api'
+import type { RoomView } from './api'
 import { roomFormSchema } from './schemas'
 import type { RoomFormValues } from './schemas'
 import './staff-rooms.css'
 
-const roomFields = ['code', 'floor', 'areaM2', 'maxOccupants', 'internalNote'] as const
+const roomFields = ['code', 'floor', 'areaM2', 'maxOccupants', 'internalNote', 'roomTypes'] as const
 
 // "ghế, bàn" becomes ["ghế", "bàn"]; the API takes lists for furniture.
 function toList(text: string): string[] {
@@ -32,7 +32,7 @@ export function RoomForm({ buildingId, room, onSaved, onCancel }: { buildingId: 
   const [formError, setFormError] = useState('')
   const { lang } = useI18n()
   const catalog = useQuery({ queryKey: publicQueryKeys.filters, queryFn: getPublicFilters })
-  const { register, handleSubmit, setError, formState: { errors, dirtyFields } } = useForm<RoomFormValues>({
+  const { control, register, handleSubmit, setError, formState: { errors, dirtyFields } } = useForm<RoomFormValues>({
     resolver: zodResolver(roomFormSchema),
     defaultValues: room
       ? {
@@ -43,13 +43,13 @@ export function RoomForm({ buildingId, room, onSaved, onCancel }: { buildingId: 
         maxOccupants: room.maxOccupants,
         furniture: room.furniture.join(', '),
         description: room.description ?? '',
-        roomType: room.roomType ?? '',
+        roomTypes: room.roomTypes ?? (room.roomType === 'STUDIO' || room.roomType === 'LOFT' ? [room.roomType] : room.roomType ? ['APARTMENT'] : []),
         hasBalcony: triState(room.hasBalcony),
         hasWindow: triState(room.hasWindow),
         petsAllowed: triState(room.petsAllowed),
       }
       // shortcut: 2 is the BE default when maxOccupants is omitted (rooms.service create).
-      : { internalNote: '', maxOccupants: 2, furniture: '', description: '', roomType: '', hasBalcony: '', hasWindow: '', petsAllowed: '' },
+      : { internalNote: '', maxOccupants: 2, furniture: '', description: '', roomTypes: [], hasBalcony: '', hasWindow: '', petsAllowed: '' },
   })
 
   const save = useMutation({
@@ -62,14 +62,17 @@ export function RoomForm({ buildingId, room, onSaved, onCancel }: { buildingId: 
         furniture: toList(values.furniture),
         internalNote: dirtyFields.internalNote ? values.internalNote?.trim() || null : undefined,
         description: values.description.trim() || null,
-        roomType: (values.roomType || null) as RoomType | null,
+        roomTypes: !room || dirtyFields.roomTypes ? values.roomTypes : undefined,
         hasBalcony: fromTriState(values.hasBalcony),
         hasWindow: fromTriState(values.hasWindow),
         petsAllowed: fromTriState(values.petsAllowed),
       }
       return room ? updateRoom(room.id, input) : createRoom({ buildingId, ...input })
     },
-    onSuccess: saved => onSaved?.(saved),
+    onSuccess: saved => {
+      void queryClient.invalidateQueries({ queryKey: ['public'] })
+      onSaved?.(saved)
+    },
     // After success or a 409 (capacity, locked building, duplicate code) the list refetches what the server kept.
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ['rooms'] })
@@ -93,10 +96,17 @@ export function RoomForm({ buildingId, room, onSaved, onCancel }: { buildingId: 
     <TextField label={tr("Diện tích (m²)")} type="number" inputMode="decimal" step="0.1" min={0.1} max={9999.9} error={errors.areaM2?.message} {...register('areaM2', { valueAsNumber: true })} />
     <TextField label={tr("Số người tối đa")} type="number" inputMode="numeric" min={1} error={errors.maxOccupants?.message} {...register('maxOccupants', { valueAsNumber: true })} />
     <TextField label={tr("Nội thất (cách nhau bằng dấu phẩy)")} autoComplete="off" {...register('furniture')} />
-    <SelectField label={tr("Loại phòng")} error={errors.roomType?.message} {...register('roomType')}>
-      <option value="">{tr("Chưa nhập")}</option>
-      {catalog.data?.roomTypes.map(item => <option key={item.code} value={item.code}>{lang === 'en' ? item.labelEn || item.label : item.label}</option>)}
-    </SelectField>
+    <fieldset className="buildings-amenities" disabled={!catalog.data}>
+      <legend className="rooms-field-label">{tr('Loại phòng')}{catalog.isPending ? tr(' (đang tải…)') : ''}</legend>
+      {catalog.isError && <FormError>{catalog.error.message}</FormError>}
+      <Controller name="roomTypes" control={control} render={({ field }) => <>
+        {catalog.data?.roomTypes.map(item => <Checkbox key={item.code}
+          label={lang === 'en' ? item.labelEn || item.label : item.label}
+          checked={field.value.includes(item.code)}
+          onChange={event => field.onChange(event.target.checked ? [...field.value, item.code] : field.value.filter(code => code !== item.code))} />)}
+      </>} />
+      <FormError>{errors.roomTypes?.message}</FormError>
+    </fieldset>
     {([['hasBalcony', tr('Ban công')], ['hasWindow', tr('Cửa sổ')], ['petsAllowed', tr('Cho nuôi thú cưng')]] as const).map(([name, label]) =>
       <SelectField key={name} label={label} error={errors[name]?.message} {...register(name)}>
         <option value="">{tr("Chưa nhập")}</option>

@@ -24,6 +24,7 @@ const METHOD_LABELS: Record<string, string> = {
   PASSWORD: 'Mật khẩu', GOOGLE_ONLY: 'Google (không có mật khẩu)', PENDING_TENANT: 'Chờ ký hợp đồng đầu tiên', DELETED: 'Đã xóa',
 }
 const FIELD_LABELS: Record<string, string> = {
+  contactPhone: 'Số liên hệ công khai',
   fullName: 'Họ và tên', phone: 'Số điện thoại', email: 'Email', googleEmail: 'Gmail', emailVerified: 'Đã xác minh', isActive: 'Đang hoạt động', gender: 'Giới tính', dateOfBirth: 'Ngày sinh',
 }
 const GENDER_LABELS: Record<string, string> = { MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác' } // ACC-14
@@ -40,6 +41,8 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
   const account = useQuery({ queryKey: accountKeys.detail(id), queryFn: () => getAccount(id) })
   const history = useQuery({ queryKey: accountKeys.history(id), queryFn: () => listAccountHistory(id) })
   const [assigning, setAssigning] = useState(false)
+  const [contactDraft, setContactDraft] = useState<string | null>(null)
+  const [contactError, setContactError] = useState('')
   const [editing, setEditing] = useState(false)
   const [resetting, setResetting] = useState(false)
   const [confirm, setConfirm] = useState<Confirm | null>(null)
@@ -147,7 +150,10 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
     {staff && <section>
       <h3 className="profile-label">{tr('Thông tin công khai & phụ trách')}</h3>
       <div className="profile-card profile-lines">
-        <div><span>{tr('Số liên hệ công khai')}</span><strong>{a.contactPhone || '—'}</strong></div>
+        <div><span>{tr('Số liên hệ công khai')}</span><div className="profile-assignments"><strong>{a.contactPhone || '—'}</strong>
+          {a.canEdit && a.role === 'MANAGER' && <RoomsButton variant="outline" aria-haspopup="dialog"
+            onClick={() => { setContactError(''); setContactDraft(a.contactPhone ?? '') }}>{tr('Sửa số liên hệ')}</RoomsButton>}
+        </div></div>
         {a.zaloUrl && <div><span>Zalo</span><span>{a.zaloUrl}</span></div>}
         {a.facebookUrl && <div><span>Facebook</span><span>{a.facebookUrl}</span></div>}
         {a.role === 'MANAGER' && <div><span>{tr('Tòa phụ trách')}</span><div className="profile-assignments">
@@ -161,6 +167,29 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
         {c.code} · {c.buildingName} · {tr('phòng')} {c.roomCode}</div><span className="profile-chip">{c.status}</span></div>)}
       <div><span>{tr('Số lịch hẹn')}</span><span className="profile-chip">{a.viewingCount}</span></div>
     </section>}
+    {a.canEdit && a.role === 'MANAGER' && contactDraft !== null && <EditDialog placement="side"
+      title={tr('Sửa số liên hệ')} eyebrow={a.fullName} closeLabel={tr('Đóng biểu mẫu')} onClose={() => { if (!action.isPending) setContactDraft(null) }}>
+      <form className="accounts-form" onSubmit={async event => {
+        event.preventDefault()
+        const phone = contactDraft.trim() || null
+        if (phone && !/^0[0-9]{9}$/.test(phone)) { setContactError(tr('Số điện thoại không hợp lệ')); return }
+        if (phone === a.contactPhone) { setContactDraft(null); return }
+        setContactError('')
+        try {
+          const updated = await action.mutateAsync(() => updateAccount(id, { contactPhone: phone }))
+          queryClient.setQueryData(accountKeys.detail(id), updated)
+          setContactDraft(null)
+          await Promise.all([refresh(), ...[['public', 'building'], ['public', 'room'], ['managers']].map(queryKey =>
+            queryClient.invalidateQueries({ queryKey }))])
+        } catch (error) { setContactError(error instanceof Error ? tr(error.message) : tr('Có lỗi xảy ra, vui lòng thử lại sau')) }
+      }}>
+        <TextField label={tr('Số liên hệ công khai')} name="contactPhone" type="tel" value={contactDraft} disabled={action.isPending}
+          onChange={event => { setContactDraft(event.target.value); setContactError('') }} error={contactError} />
+        <p className="accounts-hint">{tr('Áp dụng cho các tòa và phòng do quản lý này phụ trách. Để trống để dùng số liên hệ mặc định.')}</p>
+        <div className="accounts-actions"><RoomsButton type="submit" disabled={action.isPending}>{tr('Lưu thay đổi')}</RoomsButton>
+          <RoomsButton variant="outline" disabled={action.isPending} onClick={() => setContactDraft(null)}>{tr('Hủy')}</RoomsButton></div>
+      </form>
+    </EditDialog>}
     {assigning && <EditDialog placement="side" title={tr('Tòa phụ trách')} eyebrow={a.fullName} closeLabel={tr('Đóng biểu mẫu')}
       onClose={() => { if (!action.isPending && !confirm) setAssigning(false) }}>
       <ManagedBuildings account={a} ask={setConfirm} />

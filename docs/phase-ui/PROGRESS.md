@@ -890,3 +890,7 @@ Moved white surface tokens from administration to the screen-only staff layout. 
 - Reviewer decision: DUYỆT. The initial combined payload dropped an explicit historical bedroom count. Create and PATCH now preserve it and have regression tests. Reviewed catalog, DTOs, create/update, staff and public projections, membership checks shared by list and saved rooms, and the legacy form resubmission. Coordinate migration and API rollout to prevent legacy backend instances writing stale labels. Frontend editing and rendering remain CP-3.
 - Full backend run during edits: 2,010 passed, 1,334 failed, 49 skipped. The log contained 1,331 localhost EACCES errors. The two combined-field regressions passed in the final focused run.
 - Final broader room, building and chatbot checks: 361 passed; the two remaining room-detail routing cases encountered EACCES on localhost.
+
+## 08/12/2026 — Manager public contact phone (ACC-04 / BLD-04)
+
+- Boss can edit the public phone directly in the manager account drawer. Assigned buildings and their rooms read the manager contact through BLD-04, with the default contact on clear or deactivation.
