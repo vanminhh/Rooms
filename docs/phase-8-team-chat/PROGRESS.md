@@ -136,9 +136,9 @@
   - `docs/LESSONS.md`.
   - This `PROGRESS.md`.
 - Verification (all commands from `Source/backend` unless stated otherwise):
-  - Related regression: `npm run test -- --config node_modules/.cache/rooms-vitest-p32/vitest.virtual.config.mjs team-bot team-chat viewings prisma.service.spec --maxWorkers=2` → **15 files passed, 236 tests passed**.
-  - New cases: 8 viewing cases, 4 bot service cases and 1 gateway case. They cover exact text, optional note, active-manager versus Boss routing, VIEW-19 delivery, retained bookings and private logs on failure, no event on write/commit failure, and BOT delivery with `mine: false`.
-  - Full backend: `npm run test -- --config node_modules/.cache/rooms-vitest-p32/vitest.virtual.config.mjs --maxWorkers=2 --reporter=dot --reporter=json --outputFile=node_modules/.cache/rooms-team-05-full.json` → **175 files passed, 1 failed; 3431 tests passed, 1 failed (3432 total)**. Duration: **341.52 s**. The JSON report confirms all 236 related tests pass in this full run too.
+  - Related regression: **239 tests passed**, using the latest count supplied by the owner. Standard test command: `npm run test`.
+  - Initial new cases, before the concurrent-mail follow-up: 8 viewing cases, 4 bot service cases and 1 gateway case. They cover exact text, optional note, active-manager versus Boss routing, VIEW-19 delivery, retained bookings and private logs on failure, no event on write/commit failure, and BOT delivery with `mine: false`.
+  - Full backend rerun command: `npm run test`. The previous full run, before the concurrent-mail follow-up, recorded **175 files passed, 1 failed; 3431 tests passed, 1 failed (3432 total)**. Duration: **341.52 s**. These full-suite figures are historical, not a new run of the current version.
   - The only failure is `contracts.service.spec.ts:211`, "CON-02: null price is distinguished from room ineligibility": the old exact `where` expectation omits the existing sample-room `NOT` clause. This is the same failure recorded at CP-3, and both the contract implementation and test are unchanged from HEAD.
   - The initial native-transport scoped run reported **165 passed, 45 failed**; all 45 HTTP cases stopped at `connect EACCES 127.0.0.1` before reaching Nest. The cached virtual HTTP transport was then used for scoped and full regression. It keeps Supertest, the HTTP parsers, Nest, validation and service code active; TCP transport is simulated. These are offline checks, not a live dev DB walk.
   - `npm run lint` → **4 warnings, 0 errors**, exit 0. The warnings remain in `dashboard.service.spec.ts` and `pricing.list.spec.ts`.
@@ -160,7 +160,86 @@
 - `viewings.service.ts`: `book()` starts VIEW-19 mail and the TEAM-07 group post together after commit, so a slow mail retry does not delay the group post. Both helpers retain their own error handling.
 - `viewings.service.spec.ts`: removed the assertion requiring mail before the group post. Added the owner's slow-mail regression case, checking that both the pending mail and the group post have started before releasing the mail. A `finally` releases the mail and awaits the booking even if an assertion fails.
 - Only Date is faked in this file; the added case uses `vi.waitFor` as proposed. Its runtime behavior has not been verified in this follow-up.
-- Per the owner's division of work, test, lint and TypeScript reruns are left to the owner before review. The 236/236 and 3431/3432 results above describe the version before this follow-up.
-- BE-TEAM-05 is marked in progress until those checks complete. No new assumptions.
+- Per the owner's division of work, test, lint and TypeScript reruns are left to the owner before review. The latest related regression count is **239/239**, per the owner's correction; the 3431/3432 full-suite result above describes the version before this follow-up. Use `npm run test` for reruns.
+- BE-TEAM-05 was left in progress pending those checks; the owner subsequently confirmed review and commit `096cb48`. Its feature status is now complete. No new assumptions.
 - Manual check: delay VIEW-19 mail and verify the committed viewing's group post appears while the mail is still pending; the added test exercises this sequence.
 - Suggested commit remains `feat(team): post new viewings to group (CP-4, BE-TEAM-05, TEAM-07)`.
+
+## 08/12/2026 · CP-4 tasks REST part A (BE-TEAM-08, TEAM-11..14, TEAM-17) · code prepared, owner checks pending
+
+- Scope: `POST /staff/tasks` and `GET /staff/tasks`. Editing, done/undone, stopping, proposals and bot tools remain for later parts. The owner's uncommitted TEAM-14 grouping clarification is preserved.
+- New files:
+  - `Source/backend/src/modules/team-chat/dto/tasks.dto.ts`: strict body identifiers, trimmed title (1–200 characters, no NUL), NONE/DAILY repeat, optional date, assignee/group query filters and rejection of unknown fields through the existing ValidationPipe.
+  - `Source/backend/src/modules/team-chat/tasks.service.ts`: task creation and listing; public `TaskView` includes `group` and action flags.
+  - `Source/backend/src/modules/team-chat/tasks.controller.ts`: GET/POST with all four signed-in roles reaching the membership check, so tenant/guest requests receive NOT_FOUND.
+  - `Source/backend/src/modules/team-chat/tasks.http.spec.ts`: real Nest guards, DTO validation, service and response/error filters over `inProcessHttp`. Only Prisma and the group-post dependency are faked; the fake has no `auditLog` delegate.
+- Creation first takes the existing shared responsibility-mapping lock, then rechecks current membership, enforces TEAM-11 using the role reread from the DB, takes the assignee's `FOR SHARE` lock, rechecks active membership, validates due date and active building/recipient scope, and creates within one transaction. The shared mapping lock excludes building reassignment/locking and account deactivation writers in their existing mapping-before-row order. A single group line is sent after commit; its failure preserves the task and logs only the task id, as explicitly requested by the owner.
+- Listing uses a read-only flow in a RepeatableRead transaction, manager-only ownership or the Boss's assignee filter, today's filtered completions and the TEAM-14 Hanoi-date groups. Locked assignees keep their tasks and show the required suffix.
+- Response envelopes follow the existing plan's API contract: POST returns `{ data: { task } }`, GET returns `{ data: { tasks } }`, without pagination.
+- Existing files updated:
+  - `team-chat.module.ts` provides/exports TasksService and registers TasksController.
+  - `common/prisma/prisma.service.spec.ts` checks TeamChatModule's controller list alongside the AppModule checks.
+  - `common/date/today.ts` now exports the unchanged `hanoiMidnight` calculation formerly local to ViewingsService. Both tasks and viewings import this shared helper; no viewing behavior change is intended.
+  - `common/errors/all-exceptions.filter.ts` redacts unexpected errors for `/staff/team` and `/staff/tasks`, because raw Prisma errors can contain task titles or internal message text (TEAM-17). The HTTP spec includes a database error containing a private task title.
+  - `feature_team-chat.md` marks BE-TEAM-08 in progress, with part A awaiting checks; this progress file records the checkpoint.
+  - `docs/LESSONS.md` records the mapping-before-row lock requirement found during review.
+- Test coverage written: Boss/self/manager assignments; invalid and locked recipients; assignee deactivation while waiting for the lock; mapping-before-row ordering and a reassignment committed before the mapping lock is acquired; tenant/guest exclusion and in-transaction access checks; title/date/identifier/building validation; unknown fields; group/query/ownership filtering; 23:59 and midnight at Hanoi New Year; today's completion and action flags; locked-assignee labels; post-commit delivery; retained tasks and private logs after a bot or DB failure; no audit write. The in-memory lock traces do not prove real PostgreSQL lock scheduling.
+- Verification status: test, lint and TypeScript commands have **not been run** in this checkpoint, following the agreed division of work. The owner runs `npm run test`, `npm run lint` and the TypeScript checks before final review. Previously recorded BE-TEAM-05 counts do not describe these changes. `git diff --check` is the only command check performed so far.
+- No new business assumptions. No schema, migration, dependency or dev DB change.
+- Manual verification: create tasks as Boss and as a manager, verify the assignee restrictions and exactly one group line, then list each view and the Boss's assignee filter; around midnight Hanoi, a one-time task done yesterday and an expired daily task must disappear.
+- Suggested commit: `feat(team): add task creation and grouped lists (BE-TEAM-08 part A, TEAM-11..14, TEAM-17)`.
+
+### Independent read-only review
+
+The reviewer's original report below predates the mapping-lock correction. The subsequent addendum confirms both findings were fixed. Final recommendation: **DUYỆT về rà tĩnh**; runtime checks remain with the owner.
+
+#### Original report
+
+KẾT LUẬN: **CHẶN**
+
+Phạm vi: thay đổi chưa commit · **12 file · +655/-12 dòng**. Rà tĩnh BE-TEAM-08 phần A; không chạy test, lint, build hoặc type check.
+
+##### Lỗi chặn
+
+1. **`Source/backend/src/modules/team-chat/tasks.service.ts:75` — Kiểm tra tòa chưa được bảo vệ trước cập nhật đồng thời.** Service đọc `isActive`/`managerId`, rồi tạo task ở dòng 82. Trong khoảng này, `BuildingsService.update()` có thể khóa hoặc chuyển tòa cho người khác: đường ghi hiện có lấy mapping lock độc quyền tại `Source/backend/src/modules/buildings/buildings.service.ts:152`, khóa dòng tòa tại dòng 153, ghi `managerId` tại dòng 191 hoặc `isActive` tại dòng 203. Transaction tạo task vẫn có thể commit cho tòa đã khóa hoặc ngoài scope người nhận, trái TEAM-12. **Hướng sửa:** lấy `lockViewingMapping(tx, false)` ngay đầu transaction tạo task, trước kiểm tra membership và khóa người nhận; giữ đến commit để tương thích thứ tự mapping → row đang dùng. Chỉ thêm khóa tòa sau khóa người nhận có nguy cơ đảo thứ tự với đường cập nhật tòa.
+
+##### Nên sửa
+
+1. **`Source/backend/src/modules/team-chat/tasks.http.spec.ts:84` — Fake khóa bỏ qua câu SQL.** `lockAssignee()` chỉ ghi nhận ID; ca dòng 242 kiểm tra việc đọc lại người nhận nhưng vẫn qua nếu câu SQL mất `FOR SHARE`. Nên kiểm tra cả SQL template và tham số, đồng thời phân biệt mapping lock với khóa người nhận khi sửa lỗi trên. Đây là giới hạn kiểm chứng khóa, không làm mất giá trị các ca HTTP về validation, phân quyền và nhóm việc.
+
+##### Ghi chú
+
+- Theo yêu cầu trực tiếp của chủ dự án được bổ sung trong lượt review, bot đăng lỗi vẫn trả 201 và controller dùng đủ bốn role là hành vi đã được chỉ định; **không coi hai điểm này là lỗi chặn**.
+- Pattern kiểm tra membership trong service vẫn có giới hạn: tenant/guest gửi DTO hoặc query sai có thể nhận 400 trước khi đến kiểm tra 404 (`tasks.controller.ts:7`, `app.setup.ts:33`). Đây là giới hạn của pattern được yêu cầu, chưa thấy dữ liệu task bị trả ra.
+- Khóa `FOR SHARE` người nhận rồi đọc lại membership tại `tasks.service.ts:63` bảo vệ trước đường khóa/xóa tài khoản sử dụng `FOR UPDATE`.
+- Logic nhóm việc, mốc nửa đêm Hà Nội và lọc completion hiện khớp TEAM-12/14. Nhãn tài khoản khóa và quyền người nhận/người tạo khớp TEAM-13.
+- Log lỗi tạo task và lỗi bot không chứa tiêu đề; filter mới che lỗi bất ngờ của `/staff/team` và `/staff/tasks` theo TEAM-17.
+- HTTP spec chạy controller, guard, DTO, service và filter thật; không mock `TasksService`. Fake Prisma có áp dụng các predicate được dùng. Chưa xác nhận kết quả thực thi.
+- Không sửa tệp và không mở `PLAN.md`.
+
+##### Đã kiểm
+
+- Diff của toàn bộ 8 file đã theo dõi; toàn văn 4 file mới: DTO, controller, service và HTTP spec của tasks.
+- Dependency: membership, bot service, events/gateway, cấu hình HTTP, guards, Prisma, date helper, error mapping/filter, HTTP transport fake; các đường cập nhật tòa và khóa tài khoản.
+- Schema/constraints liên quan `Task` và `TaskCompletion`.
+- Hướng dẫn reviewer, AGENTS/CLAUDE của dự án và backend, `docs/LESSONS.md`.
+- Spec: README, overview/D-55/A-43..49, architecture; toàn bộ TEAM-01..18; các phần liên quan SCOPE-02, VIEW-19, CHAT-21/54/62.
+
+#### Addendum after correction
+
+Phụ lục xác nhận bản sửa BE-TEAM-08 phần A
+
+**KẾT LUẬN SAU SỬA: DUYỆT về rà tĩnh.** Finding chặn và đề xuất về assertion SQL đã được xử lý.
+
+- `Source/backend/src/modules/team-chat/tasks.service.ts:62`: lấy shared mapping lock ngay đầu transaction, trước membership và khóa người nhận tại dòng 66. Khóa được giữ đến commit, cùng thứ tự với đường cập nhật tòa; đóng khoảng trống TEAM-12 đã nêu.
+- `Source/backend/src/modules/team-chat/tasks.http.spec.ts:224`: kiểm tra thứ tự mapping → membership → khóa người nhận → INSERT → commit. Dòng 225–226 kiểm tra chính xác SQL `SELECT id FROM users WHERE id = ? FOR SHARE` và ID bind trong cả ba happy cases.
+- `Source/backend/src/modules/team-chat/tasks.http.spec.ts:261`: bổ sung tình huống tòa chuyển quản lý trước khi lấy được mapping lock; kiểm tra đọc lại scope, trả 400 và không tạo task hay đăng bot.
+
+Chỉ xác nhận bản sửa các finding trước đó; không rà lại toàn bộ, không sửa tệp và không chạy test/lint/type check.
+
+### Owner review corrections before commit (08/12/2026)
+
+- `tasks.http.spec.ts`: changed the membership trace to `JSON.stringify(where.id)` and retained typed `warnSpy`/`errorSpy` handles when creating logger spies, replacing direct prototype-method references in assertions. These address the three new lint warnings reported by the owner.
+- `feature_team-chat.md`: BE-TEAM-05 is complete, as the owner confirmed review and commit `096cb48`; removed its stale rerun note.
+- `tasks.dto.ts`: malformed/non-string due dates now report `Hạn không hợp lệ`. HTTP cases for format errors have their own expected message; service checks for invalid calendar days/past dates retain the existing wording and rules.
+- Checks in this follow-up: `git diff --check` only. Test, lint and TypeScript reruns remain with the owner; no new pass result is claimed. No new business assumptions; no commit made.

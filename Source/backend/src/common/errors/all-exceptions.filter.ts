@@ -27,6 +27,8 @@ const STATUS_TO_CODE: Record<number, ErrorCode> = {
 
 // CHAT-62: Prisma errors can include the original query arguments.
 const MANAGER_CHAT_PATH = /^\/api\/v1\/(?:me\/chat\/manager|staff\/chat\/conversations)(?:\/|$)/i;
+// TEAM-17: internal messages and task titles can also appear in Prisma error arguments.
+const TEAM_PATH = /^\/api\/v1\/staff\/(?:team|tasks)(?:\/|$)/i;
 
 const isErrorCode = (value: unknown): value is ErrorCode =>
   typeof value === 'string' && Object.hasOwn(ERRORS, value);
@@ -74,7 +76,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     const req = host.switchToHttp().getRequest<Request>();
     if (code === ErrorCode.INTERNAL_ERROR) {
-      if (MANAGER_CHAT_PATH.test(req?.path ?? '')) {
+      if (TEAM_PATH.test(req?.path ?? '')) {
+        this.logger.error('Team request failed');
+      } else if (MANAGER_CHAT_PATH.test(req?.path ?? '')) {
         this.logger.error('Manager chat request failed');
       } else {
         this.logger.error(

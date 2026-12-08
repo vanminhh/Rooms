@@ -64,6 +64,8 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Backend rules that reviewers had to catch
 
+- Reuse the responsibility-mapping lock before user row locks for building-scoped task creation. An unlocked building read allowed reassignment to race the task insert [BE-TEAM-08, 08/12/2026].
+
 - Keep socket delivery ordered across awaited access checks and serialize room changes per connection. Parallel sends reordered read marks and delayed joins could undo a leave [BE-CHAT-58, 02/12/2026].
 - Set no-store in Engine.IO itself for chat. Socket.IO polling bypasses Express response middleware [CHAT-52/54, 02/12/2026].
 - Recheck active status under the shared assignment lock for both current-manager and former-participant chat access; the JWT guard can run before account deactivation commits [BE-CHAT-54..57, 02/12/2026].

@@ -26,10 +26,10 @@ Reuse: the socket gateway pattern in `chatbot/manager-chat.gateway.ts` + `manage
 | [x] | BE-TEAM-03 | REST: threads, history, send (text and/or image), read mark, no limit (TEAM-03, TEAM-05, TEAM-06), `no-store` | HTTP spec | `team-chat.http.spec.ts` 11/11 |
 | [x] | BE-TEAM-12 | Images: photo-sign, signed view URL ≤ 5 min, purge job after 90 days + start-up catch-up (TEAM-18) | image + purge specs | `files.service.spec` 51/51 (2 TEAM-18), HTTP spec photo cases, `team-photo-purge.job.spec.ts` 3/3 |
 | [x] | BE-TEAM-04 | Socket `/team`, push after commit, access recheck per delivery (TEAM-04) | gateway spec | `team-chat.gateway.spec.ts` 6/6 |
-| [~] | BE-TEAM-05 | Viewing post from `book()` and `create()`, after commit, failure only logged (TEAM-07) | Previous run: viewings 35/35, bot 4/4, gateway 7/7, related regression 236/236. Concurrent mail/group posting and the added slow-mail case await the owner's rerun and review. |
+| [x] | BE-TEAM-05 | Viewing post from `book()` and `create()`, after commit, failure only logged (TEAM-07) | Owner reviewed and committed as `096cb48`; latest related regression 239/239 (owner-reported). |
 | [ ] | BE-TEAM-06 | `@bot` with optional image: tools `find_assignee`, `find_task`, `propose_task`, `propose_task_change`, `mark_task_done`; prompt (tasks only, image only to understand the task), limits, unavailable reply (TEAM-08, TEAM-09) | service spec with a fake Claude client; nothing but the `@bot` message and its image sent |
 | [ ] | BE-TEAM-07 | Card confirm/cancel/expire for new task and change/stop, applied in the same transaction; "Hoàn tác" on done notices (TEAM-10, TEAM-11, TEAM-13) | double confirm → CONFLICT_STATE; manager → other → FORBIDDEN |
-| [ ] | BE-TEAM-08 | Tasks REST: list views, create, edit, done/undone/stop, daily completions; each page change posts one bot line in the group (TEAM-12, TEAM-13) | HTTP + service specs |
+| [~] | BE-TEAM-08 | Tasks REST: list views, create, edit, done/undone/stop, daily completions; each page change posts one bot line in the group (TEAM-12, TEAM-13) | Part A in progress: POST/GET `/staff/tasks` and HTTP specs. Edit/done/undone/stop remain pending. |
 | [ ] | BE-TEAM-09 | Job `task-reminders` 08:00 + start-up catch-up (TEAM-16) | job spec: once per day, only managers with open tasks |
 | [ ] | BE-TEAM-11 | Page guides for `/ql/nhom` and `/ql/viec` in `chatbot/page-guides.ts` (CHAT-40), wording reviewed by the owner | `page-guides.spec.ts` list extended |
 | [ ] | BE-TEAM-10 | Module in `AppModule` (+ `prisma.service.spec.ts`), full suite, lint, type check | `npm run test`, `npm run lint`, `tsc --noEmit -p tsconfig.build.json` |
@@ -37,7 +37,7 @@ Reuse: the socket gateway pattern in `chatbot/manager-chat.gateway.ts` + `manage
 
 ## Issues log
 
-- Existing baseline carried from CP-3: `contracts.service.spec.ts` "CON-02: null price is distinguished from room ineligibility" still expects a room predicate without the sample-room `NOT` filter. Full regression: 3431/3432; the 236 tests related to BE-TEAM-05 pass. The contract test and implementation are unchanged in this checkpoint; see `docs/phase-8-team-chat/PROGRESS.md`.
+- Existing baseline carried from CP-3: `contracts.service.spec.ts` "CON-02: null price is distinguished from room ineligibility" still expects a room predicate without the sample-room `NOT` filter. The historical full regression was 3431/3432; the latest BE-TEAM-05 related regression is 239/239 (owner-reported). The contract test and implementation were unchanged during the BE-TEAM-05 checkpoint; see `docs/phase-8-team-chat/PROGRESS.md`.
 
 ## Questions for the owner
 

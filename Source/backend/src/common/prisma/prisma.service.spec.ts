@@ -20,6 +20,8 @@ import { RequestsModule } from '../../modules/requests/requests.module.js';
 import { ReportsModule } from '../../modules/reports/reports.module.js';
 import { ChatbotModule } from '../../modules/chatbot/chatbot.module.js';
 import { TeamChatModule } from '../../modules/team-chat/team-chat.module.js';
+import { TeamChatController } from '../../modules/team-chat/team-chat.controller.js';
+import { TasksController } from '../../modules/team-chat/tasks.controller.js';
 import { BankModule } from '../../modules/bank/bank.module.js';
 
 // The real PrismaService is built from the generated client (it does not connect
@@ -61,6 +63,7 @@ describe('BE-LOGIN-05: PrismaService', () => {
       RoomsModule, PricingModule, ViewingsModule, NotificationsModule, ContractsModule, BillingModule, MetersModule, BankModule, RequestsModule, ReportsModule, ChatbotModule, TeamChatModule,
     ]);
     expect(Reflect.getMetadata('controllers', AppModule)).toEqual([HealthController]);
+    expect(Reflect.getMetadata('controllers', TeamChatModule)).toEqual([TeamChatController, TasksController]);
     expect(Reflect.getMetadata('providers', AppModule)).toEqual([ChatPurgeJob, TeamPhotoPurgeJob]);
   });
   it('BE-LOGIN-05: AppModule compiles and closes without a DB; shutdown disconnects once', async () => {

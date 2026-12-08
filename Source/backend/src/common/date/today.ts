@@ -18,6 +18,10 @@ export function todayHanoi(now: Date = new Date()): Date {
   return toDateOnly(new Date(now.getTime() + HANOI_OFFSET_MS));
 }
 
+export function hanoiMidnight(day: Date): Date {
+  return new Date(day.getTime() - HANOI_OFFSET_MS);
+}
+
 export function hanoiMinutesOfDay(now: Date = new Date()): number {
   const ms = now.getTime() + HANOI_OFFSET_MS;
   return Math.floor((((ms % DAY_MS) + DAY_MS) % DAY_MS) / 60_000);
