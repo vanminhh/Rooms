@@ -213,3 +213,26 @@ CREATE UNIQUE INDEX IF NOT EXISTS "chat_conversations_tenant_id_building_id_key"
   ON "chat_conversations" ("tenant_id", "building_id") WHERE "archived_at" IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS "chat_conversations_one_boss_thread"
   ON "chat_conversations" ("tenant_id") WHERE "building_id" IS NULL;
+
+-- TEAM-02 (D-55): one GROUP for the chain; one BOT_DM per manager; a BOT_DM always names its user.
+CREATE UNIQUE INDEX IF NOT EXISTS "team_threads_one_group" ON "team_threads" ("kind") WHERE "kind" = 'GROUP';
+CREATE UNIQUE INDEX IF NOT EXISTS "team_threads_one_bot_dm" ON "team_threads" ("user_id") WHERE "kind" = 'BOT_DM';
+ALTER TABLE team_threads ADD CONSTRAINT team_threads_shape CHECK (
+  (kind = 'GROUP' AND user_id IS NULL) OR (kind = 'BOT_DM' AND user_id IS NOT NULL));
+-- TEAM-02/18: a TEXT message has a sender and a body or image; BOT and TASK_PROPOSAL have no sender and no image;
+-- only a TASK_PROPOSAL has a state, and it always has a payload.
+ALTER TABLE team_messages
+  ADD CONSTRAINT team_messages_body_not_blank CHECK (body IS NULL OR length(btrim(body)) > 0),
+  ADD CONSTRAINT team_messages_image_deleted CHECK (image_deleted_at IS NULL OR image_asset_id IS NOT NULL),
+  ADD CONSTRAINT team_messages_kind_shape CHECK (
+    (kind = 'TEXT' AND sender_id IS NOT NULL AND proposal_state IS NULL
+       AND (body IS NOT NULL OR image_asset_id IS NOT NULL))
+    OR (kind = 'BOT' AND sender_id IS NULL AND image_asset_id IS NULL
+       AND proposal_state IS NULL AND body IS NOT NULL)
+    OR (kind = 'TASK_PROPOSAL' AND sender_id IS NULL AND image_asset_id IS NULL
+       AND proposal_state IS NOT NULL AND payload IS NOT NULL)
+  );
+-- TEAM-12: a title is not blank; a DAILY task is ticked per day in task_completions, never by done_at.
+ALTER TABLE tasks
+  ADD CONSTRAINT tasks_title_not_blank CHECK (length(btrim(title)) > 0),
+  ADD CONSTRAINT tasks_daily_not_done_once CHECK (repeat <> 'DAILY' OR done_at IS NULL);

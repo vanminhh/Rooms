@@ -37,3 +37,23 @@
 - These answers are written into TEAM-03 (image reference, plan A2), TEAM-13, TEAM-14 and TEAM-18 and into the cron table.
 - Docs only: no code, no lint or test run.
 - Next: CP-2, the schema, migration, constraints, checker and seed. The migration is applied only after the owner says OK.
+
+## 08/12/2026 · CP-2 schema (BE-TEAM-01) · ready for owner verification
+
+- `schema.prisma`:
+  - New enums `TeamThreadKind`, `TeamMessageKind`, `TeamProposalState`, `TaskRepeat`.
+  - New models `TeamThread`, `TeamMessage`, `TeamReadMark`, `Task`, `TaskCompletion`, with back-relations on `User` and `Building`.
+  - Edited by hand, without `prisma format`.
+- `constraints.sql`:
+  - Partial unique indexes `team_threads_one_group` and `team_threads_one_bot_dm`.
+  - CHECKs `team_threads_shape`, `team_messages_body_not_blank`, `team_messages_image_deleted`, `team_messages_kind_shape`, `tasks_title_not_blank`, `tasks_daily_not_done_once`.
+- Migration `20261208010000_team_chat_tasks`:
+  - Contains the `prisma migrate diff` output from HEAD's schema (new objects only), plus the same constraints and one `INSERT` of the GROUP row.
+  - Deviation from plan §3: the plan put the GROUP row in the seed. The migration also creates it on production, where the seed does not run. `seed.ts` and `seed.spec.ts` are unchanged.
+- Checks:
+  - `prisma validate`: valid.
+  - DB checker `node prisma/check-constraints.mjs . prisma`: **200/200**, 32 new TEAM scenarios.
+  - The migration applied in PGlite on HEAD's schema plus constraints: 1 GROUP row; a second GROUP is refused (`team_threads_one_group`).
+  - `seed.spec.ts` 40/40; `src/common/errors` 63/63.
+- **Not applied to any database.** `prisma generate` is not run yet; it runs at the start of CP-3.
+- Next: with the owner's OK, run `prisma migrate deploy` on the dev DB, then CP-3.

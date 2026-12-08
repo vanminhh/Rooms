@@ -21,7 +21,7 @@ Reuse: the socket gateway pattern in `chatbot/manager-chat.gateway.ts` + `manage
 | Status | ID | Task | Done when |
 |---|---|---|---|
 | [x] | SPEC-TEAM-01 | Spec 22-team-chat.md (TEAM-01..18), D-55, A-43..A-49 (2 owner rounds), notes in CHAT-25/62, VIEW-19, 01/02/30 spec files | owner reviews checkpoint 1 |
-| [ ] | BE-TEAM-01 | Schema: 5 tables + 4 enums, migration written by hand, CHECKs in `constraints.sql`, scenarios in `check-constraints.mjs`, seed of the GROUP thread | `prisma validate`; DB checker all green; **owner OK before applying** |
+| [~] | BE-TEAM-01 | Schema: 5 tables + 4 enums, migration `20261208010000_team_chat_tasks` (inserts the GROUP row), CHECKs in `constraints.sql`, 32 scenarios in `check-constraints.mjs` | `prisma validate` OK; DB checker 200/200; applies on the previous schema in PGlite; **waiting for owner OK to apply to the dev DB** |
 | [ ] | BE-TEAM-02 | Membership + thread access (TEAM-01, TEAM-15), with lock/deactivation rechecked per request | unit cases for each role/state |
 | [ ] | BE-TEAM-03 | REST: threads, history, send (text and/or image), read mark, no limit (TEAM-03, TEAM-05, TEAM-06), `no-store` | HTTP spec |
 | [ ] | BE-TEAM-12 | Images: photo-sign, signed view URL ≤ 5 min, purge job after 90 days + start-up catch-up (TEAM-18) | image + purge specs |

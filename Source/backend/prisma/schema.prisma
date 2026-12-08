@@ -189,6 +189,33 @@ enum ChatMessageKind {
   SYSTEM
 }
 
+// TEAM-02 (D-55): one GROUP for Boss + managers, one BOT_DM per manager (TEAM-15)
+enum TeamThreadKind {
+  GROUP
+  BOT_DM
+}
+
+// TEAM-02: TEXT is written by a person; BOT and TASK_PROPOSAL by the bot
+enum TeamMessageKind {
+  TEXT
+  BOT
+  TASK_PROPOSAL
+}
+
+// TEAM-10: state of a task card
+enum TeamProposalState {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  EXPIRED
+}
+
+// TEAM-12: "Một lần" / "Hằng ngày"
+enum TaskRepeat {
+  NONE
+  DAILY
+}
+
 // ACC-14: shown "Nam / Nữ / Khác"; null = not given
 enum Gender {
   MALE
@@ -249,6 +276,11 @@ model User {
   pricingIdempotencyKeys PricingIdempotencyKey[]
   chatConversations   ChatConversation[]   @relation("ChatTenant")
   chatMessagesSent    ChatMessage[]        @relation("ChatSender")
+  teamBotThreads      TeamThread[]         @relation("TeamThreadUser")
+  teamMessagesSent    TeamMessage[]        @relation("TeamSender")
+  teamReadMarks       TeamReadMark[]
+  tasksAssigned       Task[]               @relation("TaskAssignee")
+  tasksCreated        Task[]               @relation("TaskCreator")
 
   @@map("users")
 }
@@ -326,6 +358,7 @@ model Building {
   announcements Announcement[]
   serviceInquiries ServiceInquiry[]
   chatConversations ChatConversation[]
+  tasks         Task[]
 
   @@index([district, ward])
   @@index([managerId])
@@ -874,6 +907,92 @@ model ChatMessage {
 
   @@index([conversationId, id])
   @@map("chat_messages")
+}
+
+// TEAM-01..18 (D-55): internal group of Boss + managers, bot threads and tasks. Rows are never deleted (A-45, G-05).
+model TeamThread {
+  id        Int            @id @default(autoincrement())
+  kind      TeamThreadKind
+  userId    Int?           @map("user_id") // manager of a BOT_DM, null for the GROUP (CHECK)
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+
+  user      User?          @relation("TeamThreadUser", fields: [userId], references: [id], onDelete: Restrict)
+  messages  TeamMessage[]
+  readMarks TeamReadMark[]
+
+  // One GROUP and one BOT_DM per user are partial SQL indexes (constraints.sql).
+  @@index([userId])
+  @@map("team_threads")
+}
+
+model TeamMessage {
+  id             Int                @id @default(autoincrement())
+  threadId       Int                @map("thread_id")
+  kind           TeamMessageKind
+  senderId       Int?               @map("sender_id") // null ⇔ BOT / TASK_PROPOSAL (CHECK)
+  body           String?            @db.VarChar(2000)
+  imageAssetId   String?            @unique @map("image_asset_id") @db.VarChar(64) // private Cloudinary asset (TEAM-18)
+  imageDeletedAt DateTime?          @map("image_deleted_at") @db.Timestamptz // set by the 90-day purge (TEAM-18)
+  payload        Json? // card data and linked ids (viewing, task, completion)
+  proposalState  TeamProposalState? @map("proposal_state") // TASK_PROPOSAL only (CHECK)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz
+
+  thread     TeamThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  sender     User?      @relation("TeamSender", fields: [senderId], references: [id], onDelete: Restrict)
+  sourceTask Task?
+
+  @@index([threadId, id])
+  @@index([createdAt])
+  @@map("team_messages")
+}
+
+model TeamReadMark {
+  threadId   Int      @map("thread_id")
+  userId     Int      @map("user_id")
+  lastReadAt DateTime @map("last_read_at") @db.Timestamptz // only moves forward (TEAM-05)
+
+  thread TeamThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([threadId, userId])
+  @@map("team_read_marks")
+}
+
+model Task {
+  id              Int        @id @default(autoincrement())
+  title           String     @db.VarChar(200)
+  assigneeId      Int        @map("assignee_id")
+  buildingId      Int?       @map("building_id")
+  createdById     Int        @map("created_by_id")
+  repeat          TaskRepeat
+  dueDate         DateTime?  @map("due_date") @db.Date // Hà Nội date: deadline (NONE) or last day (DAILY)
+  doneAt          DateTime?  @map("done_at") @db.Timestamptz // one-time tasks only (CHECK)
+  isActive        Boolean    @default(true) @map("is_active") // "Dừng" (TEAM-13)
+  sourceMessageId Int?       @unique @map("source_message_id") // one task per card (TEAM-10)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+
+  assignee      User             @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  createdBy     User             @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  building      Building?        @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  sourceMessage TeamMessage?     @relation(fields: [sourceMessageId], references: [id], onDelete: Restrict)
+  completions   TaskCompletion[]
+
+  @@index([assigneeId, isActive, dueDate])
+  @@index([buildingId])
+  @@map("tasks")
+}
+
+model TaskCompletion {
+  taskId    Int      @map("task_id")
+  onDate    DateTime @map("on_date") @db.Date // Hà Nội day of a DAILY task (TEAM-12)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, onDate])
+  @@map("task_completions")
 }
 
 model Announcement {

@@ -306,6 +306,45 @@ cases.push(
   ['ROOM-01', 'A room note can be set and cleared independently', `UPDATE rooms SET internal_note='staff room' WHERE id=1; UPDATE rooms SET internal_note=NULL WHERE id=1`, 'ok'],
 );
 
+// TEAM-02..18 (D-55): team group, bot threads, tasks.
+const TEAM_GROUP = `INSERT INTO team_threads (id, kind, updated_at) VALUES (950,'GROUP',now());`;
+const TEAM_MSG = `${TEAM_GROUP} INSERT INTO team_messages (thread_id, kind, sender_id, body, image_asset_id, payload, proposal_state) VALUES`;
+const TASK = `INSERT INTO tasks (id, title, assignee_id, building_id, created_by_id, repeat, done_at, updated_at) VALUES`;
+cases.push(
+  ['TEAM-02', 'A manager text message in the group is stored', `${TEAM_MSG} (950,'TEXT',2,'Khách 203 hẹn 9h',NULL,NULL,NULL)`, 'ok'],
+  ['TEAM-18', 'A photo-only message is stored', `${TEAM_MSG} (950,'TEXT',1,NULL,'t1',NULL,NULL)`, 'ok'],
+  ['TEAM-07', 'A bot message with link ids is stored', `${TEAM_MSG} (950,'BOT',NULL,'Lịch hẹn mới',NULL,'{"viewingId":1}',NULL)`, 'ok'],
+  ['TEAM-10', 'A pending task card is stored', `${TEAM_MSG} (950,'TASK_PROPOSAL',NULL,'Giao việc',NULL,'{"action":"CREATE"}','PENDING')`, 'ok'],
+  ['TEAM-02', 'A second group is refused', TEAM_GROUP + `INSERT INTO team_threads (kind, updated_at) VALUES ('GROUP',now())`, 'team_threads_one_group'],
+  ['TEAM-15', 'One bot thread per manager', `INSERT INTO team_threads (kind, user_id, updated_at) VALUES ('BOT_DM',2,now()),('BOT_DM',2,now())`, 'team_threads_one_bot_dm'],
+  ['TEAM-15', 'Two managers each get a bot thread', `INSERT INTO team_threads (kind, user_id, updated_at) VALUES ('BOT_DM',2,now()),('BOT_DM',3,now())`, 'ok'],
+  ['TEAM-02', 'The group has no user', `INSERT INTO team_threads (kind, user_id, updated_at) VALUES ('GROUP',2,now())`, 'team_threads_shape'],
+  ['TEAM-15', 'A bot thread needs its user', `INSERT INTO team_threads (kind, updated_at) VALUES ('BOT_DM',now())`, 'team_threads_shape'],
+  ['TEAM-03', 'A text message needs a body or a photo', `${TEAM_MSG} (950,'TEXT',2,NULL,NULL,NULL,NULL)`, 'team_messages_kind_shape'],
+  ['TEAM-03', 'A blank body is refused', `${TEAM_MSG} (950,'TEXT',2,'   ',NULL,NULL,NULL)`, 'team_messages_body_not_blank'],
+  ['TEAM-03', 'A body over 2000 characters is refused', `${TEAM_MSG} (950,'TEXT',2,repeat('a',2001),NULL,NULL,NULL)`, 'value too long'],
+  ['TEAM-02', 'A text message needs a sender', `${TEAM_MSG} (950,'TEXT',NULL,'x',NULL,NULL,NULL)`, 'team_messages_kind_shape'],
+  ['TEAM-02', 'A text message has no card state', `${TEAM_MSG} (950,'TEXT',2,'x',NULL,'{}','PENDING')`, 'team_messages_kind_shape'],
+  ['TEAM-02', 'A bot message has no sender', `${TEAM_MSG} (950,'BOT',2,'x',NULL,NULL,NULL)`, 'team_messages_kind_shape'],
+  ['TEAM-02', 'A bot message has no photo', `${TEAM_MSG} (950,'BOT',NULL,'x','t1',NULL,NULL)`, 'team_messages_kind_shape'],
+  ['TEAM-02', 'A bot message needs a body', `${TEAM_MSG} (950,'BOT',NULL,NULL,NULL,NULL,NULL)`, 'team_messages_kind_shape'],
+  ['TEAM-10', 'A card needs a state', `${TEAM_MSG} (950,'TASK_PROPOSAL',NULL,'x',NULL,'{}',NULL)`, 'team_messages_kind_shape'],
+  ['TEAM-10', 'A card needs a payload', `${TEAM_MSG} (950,'TASK_PROPOSAL',NULL,'x',NULL,NULL,'PENDING')`, 'team_messages_kind_shape'],
+  ['TEAM-10', 'A card has no sender', `${TEAM_MSG} (950,'TASK_PROPOSAL',1,'x',NULL,'{}','PENDING')`, 'team_messages_kind_shape'],
+  ['TEAM-18', 'A purge mark needs a photo', `${TEAM_MSG} (950,'TEXT',2,'x',NULL,NULL,NULL); UPDATE team_messages SET image_deleted_at=now()`, 'team_messages_image_deleted'],
+  ['TEAM-18', 'A purged photo keeps its message', `${TEAM_MSG} (950,'TEXT',2,NULL,'t1',NULL,NULL); UPDATE team_messages SET image_deleted_at=now()`, 'ok'],
+  ['TEAM-18', 'One photo asset is stored once', `${TEAM_MSG} (950,'TEXT',2,NULL,'t1',NULL,NULL),(950,'TEXT',3,NULL,'t1',NULL,NULL)`, 'team_messages_image_asset_id_key'],
+  ['TEAM-05', 'One read mark per thread and user', `${TEAM_GROUP} INSERT INTO team_read_marks (thread_id, user_id, last_read_at) VALUES (950,2,now()),(950,2,now())`, 'team_read_marks_pkey'],
+  ['TEAM-12', 'A one-time task is stored and ticked', `${TASK} (960,'Liên hệ khách',2,1,1,'NONE',now(),now())`, 'ok'],
+  ['TEAM-12', 'A blank title is refused', `${TASK} (960,'  ',2,1,1,'NONE',NULL,now())`, 'tasks_title_not_blank'],
+  ['TEAM-12', 'A title over 200 characters is refused', `${TASK} (960,repeat('a',201),2,1,1,'NONE',NULL,now())`, 'value too long'],
+  ['TEAM-12', 'A daily task is never done once', `${TASK} (960,'Liên hệ khách',2,1,1,'DAILY',now(),now())`, 'tasks_daily_not_done_once'],
+  ['TEAM-12', 'A daily task is ticked once per day', `${TASK} (960,'Liên hệ khách',2,1,1,'DAILY',NULL,now()); INSERT INTO task_completions (task_id, on_date) VALUES (960,'2026-12-08'),(960,'2026-12-08')`, 'task_completions_pkey'],
+  ['TEAM-10', 'A card creates at most one task', `${TEAM_MSG} (950,'TASK_PROPOSAL',NULL,'x',NULL,'{}','CONFIRMED'); ${TASK} (960,'a',2,NULL,1,'NONE',NULL,now()),(961,'b',2,NULL,1,'NONE',NULL,now()); UPDATE tasks SET source_message_id=(SELECT id FROM team_messages LIMIT 1)`, 'tasks_source_message_id_key'],
+  ['TEAM-13', 'A building with a task cannot be deleted', `${TASK} (960,'a',1,3,1,'NONE',NULL,now()); DELETE FROM buildings WHERE id=3`, 'tasks_building_id_fkey'],
+  ['TEAM-13', 'A user with a task cannot be deleted', `${TASK} (960,'a',3,NULL,1,'NONE',NULL,now()); DELETE FROM users WHERE id=3`, 'tasks_assignee_id_fkey'],
+);
+
 let failed = 0;
 const rows = [];
 for (const [group, name, sql, expect] of cases) {
