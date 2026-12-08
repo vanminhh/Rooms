@@ -69,6 +69,22 @@ describe('BE-TEAM-05 TeamBotService', () => {
     expect(tx.teamMessage.create).toHaveBeenCalledOnce();
   });
 
+  it('TEAM-04/15: postToThread saves in the given DM, retains replyTo and publishes after commit', async () => {
+    const { service, tx, row, publish, calls, subscription } = setup();
+    const threadId = 25;
+    const payload = { replyTo: 9 };
+    tx.teamMessage.create.mockImplementationOnce(async () => { calls.push('insert'); return { ...row, threadId, payload }; });
+    await service.postToThread(threadId, BODY, payload);
+    subscription.unsubscribe();
+    expect(tx.teamThread.findFirst).not.toHaveBeenCalled(); expect(tx.teamThread.create).not.toHaveBeenCalled();
+    expect(tx.teamMessage.create).toHaveBeenCalledExactlyOnceWith({
+      data: { threadId, kind: 'BOT', senderId: null, body: BODY, payload }, select: TEAM_MESSAGE_SELECT,
+    });
+    expect(publish).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ type: 'message', threadId,
+      senderId: null, message: expect.objectContaining({ threadId, mine: false, payload }) }));
+    expect(calls).toEqual(['begin', 'insert', 'commit', 'publish']);
+  });
+
   it('TEAM-04/07: a failed insert propagates without publishing', async () => {
     const { service, tx, publish, subscription } = setup();
     tx.teamMessage.create.mockRejectedValueOnce(new Error('insert failed'));

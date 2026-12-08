@@ -4,7 +4,7 @@ import { ErrorCode } from '../../common/errors/error-code.js';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { signChatPhoto, signedContractAssetUrl, verifyChatPhoto } from '../files/files.service.js';
-import { type SendTeamMessageDto, TEAM_HISTORY_LIMIT, type TeamHistoryQuery } from './dto/team-chat.dto.js';
+import { type SendTeamDmDto, type SendTeamMessageDto, TEAM_HISTORY_LIMIT, type TeamHistoryQuery } from './dto/team-chat.dto.js';
 import { TeamChatEvents } from './team-chat.events.js';
 import { TeamAssistantService } from './team-assistant.service.js';
 import { BOT_COMMAND } from './team-bot-prompt.js';
@@ -21,12 +21,12 @@ export class TeamChatService {
   constructor(private readonly db: PrismaService, private readonly events: TeamChatEvents,
     private readonly assistant: TeamAssistantService) {}
 
-  // TEAM-15/19: only current group members see GROUP; managers retain their own bot thread.
+  // TEAM-15/19: only current group members see GROUP; every team member has their own bot thread.
   threads(actor: AuthUser) {
     return this.db.$transaction(async tx => {
       const member = await assertTeamMember(tx, actor.id);
       const ids = await isGroupMember(tx, member) ? [await groupThreadId(tx)] : [];
-      if (member.role === 'MANAGER') ids.push(await botThreadId(tx, member.id));
+      ids.push(await botThreadId(tx, member.id));
       const threads = [];
       for (const id of ids) {
         const thread = await tx.teamThread.findUniqueOrThrow({ where: { id }, select: { kind: true } });
@@ -88,6 +88,22 @@ export class TeamChatService {
     });
     this.events.publish({ type: 'message', threadId, message, senderId: actor.id });
     if (BOT_COMMAND.test(message.body ?? '')) this.assistant.answerLater(actor.id, message.id);
+    return { message };
+  }
+
+  // TEAM-15: the owner writes in their own BOT_DM; the bot answers there.
+  async sendToBot(actor: AuthUser, threadId: number, dto: SendTeamDmDto) {
+    const message = await this.db.$transaction(async tx => {
+      const member = await assertTeamMember(tx, actor.id);
+      const thread = await assertThreadAccess(tx, member, threadId);
+      if (thread.kind !== 'BOT_DM') throw new NotFoundException();
+      const row = await tx.teamMessage.create({
+        data: { threadId, kind: 'TEXT', senderId: member.id, body: dto.body }, select: TEAM_MESSAGE_SELECT,
+      });
+      return teamMessageView(row, member.id);
+    });
+    this.events.publish({ type: 'message', threadId, message, senderId: actor.id });
+    this.assistant.answerDmLater(actor.id, message.id);
     return { message };
   }
 

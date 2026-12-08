@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool.js';
 import { formatDateVn, todayHanoi } from '../../common/date/today.js';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { InvoiceQueriesService } from '../billing/invoice-queries.service.js';
@@ -28,12 +29,18 @@ export class StaffChatService {
     private readonly contracts: ContractsService,
   ) {}
 
+  // CHAT-22/40: read-only staff tools and page guides scoped by this account (SCOPE-02).
+  tools(user: AuthUser): BetaRunnableTool[] {
+    const { reports, dashboard, rooms, invoices, contracts } = this;
+    return [...staffChatTools(user, { reports, dashboard, rooms, invoices, contracts }),
+      pageGuideTool(user.role === 'BOSS' ? GUIDE_AREAS.boss : GUIDE_AREAS.manager)];
+  }
+
   // CHAT-26: nothing is stored, no audit row, message text never logged. roomId is ignored (CHAT-20).
   async reply(dto: ChatRequestDto, user: AuthUser, clientSignal?: AbortSignal): Promise<{ reply: string }> {
-    const { reports, dashboard, rooms, invoices, contracts } = this;
     return this.chat.ask({
       system: staffChatSystem(formatDateVn(todayHanoi()), user.role, dto.page),
-      tools: [...staffChatTools(user, { reports, dashboard, rooms, invoices, contracts }), pageGuideTool(user.role === 'BOSS' ? GUIDE_AREAS.boss : GUIDE_AREAS.manager)],
+      tools: this.tools(user),
       messages: modelMessages(dto),
       maxIterations: STAFF_CHAT_MAX_ITERATIONS,
       timeoutMs: STAFF_CHAT_TIMEOUT_MS,

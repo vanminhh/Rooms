@@ -21,6 +21,7 @@ import { PublicBuildingsService } from '../buildings/public-buildings.service.js
 import { ANTHROPIC_CLIENT } from '../chatbot/anthropic.provider.js';
 import { ChatbotService } from '../chatbot/chatbot.service.js';
 import { ManagerChatGateway } from '../chatbot/manager-chat.gateway.js';
+import type { StaffChatService } from '../chatbot/staff-chat.service.js';
 import { PublicRoomsService } from '../rooms/public-rooms.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { SendTeamMessageDto } from './dto/team-chat.dto.js';
@@ -142,7 +143,8 @@ function fixture(nullClient = false) {
   const bot = new TeamBotService(prisma, events);
   const post = vi.spyOn(bot, 'postToGroup');
   const taskService = new TasksService(prisma, bot);
-  const assistant = new TeamAssistantService(prisma, chat, bot, taskService);
+  const staff = { tools: () => [] } as unknown as StaffChatService;
+  const assistant = new TeamAssistantService(prisma, chat, bot, taskService, staff);
   const team = new TeamChatService(prisma, events, assistant);
   return { client, toolRunner, assistant, team, bot, post, events, taskService };
 }

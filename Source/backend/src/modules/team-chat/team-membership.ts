@@ -39,14 +39,14 @@ export async function groupThreadId(tx: Tx): Promise<number> {
   return found?.id ?? (await tx.teamThread.create({ data: { kind: 'GROUP' }, select: { id: true } })).id;
 }
 
-// TEAM-15: one bot thread per manager, created on first use.
+// TEAM-15: one bot thread per team member, including Boss, created on first use.
 export async function botThreadId(tx: Tx, userId: number): Promise<number> {
   const found = await tx.teamThread.findFirst({ where: { kind: 'BOT_DM', userId }, select: { id: true } });
   if (found) return found.id;
   return (await tx.teamThread.create({ data: { kind: 'BOT_DM', userId }, select: { id: true } })).id;
 }
 
-// GROUP: current group members. BOT_DM: only its manager, including after removal from the GROUP.
+// GROUP: current group members. BOT_DM: only its owner, including after removal from the GROUP.
 export async function assertThreadAccess(tx: Tx, member: TeamMember, threadId: number) {
   const thread = await tx.teamThread.findUnique({ where: { id: threadId }, select: { id: true, kind: true, userId: true } });
   if (!thread || (thread.kind === 'BOT_DM' && thread.userId !== member.id)) throw new NotFoundException();

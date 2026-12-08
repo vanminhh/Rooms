@@ -7,6 +7,7 @@ import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { BuildingContactService } from '../buildings/building-contact.service.js';
 import { PublicBuildingsService } from '../buildings/public-buildings.service.js';
 import { ChatbotService } from '../chatbot/chatbot.service.js';
+import type { StaffChatService } from '../chatbot/staff-chat.service.js';
 import { PublicRoomsService } from '../rooms/public-rooms.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { TeamAssistantService } from './team-assistant.service.js';
@@ -423,7 +424,8 @@ describe('TEAM-09 assistant with real task tools and ChatbotService', () => {
     const client = { beta: { messages: { toolRunner } } } as unknown as Anthropic;
     const contacts = new BuildingContactService(new SettingsService(f.prisma));
     const chat = new ChatbotService(client, new PublicRoomsService(f.prisma, contacts), new PublicBuildingsService(f.prisma, contacts));
-    const assistant = new TeamAssistantService(f.prisma, chat, f.bot, f.service);
+    const staff = { tools: () => [] } as unknown as StaffChatService;
+    const assistant = new TeamAssistantService(f.prisma, chat, f.bot, f.service, staff);
     await assistant.answer(MANAGER, command.id);
     expect(toolRunner).toHaveBeenCalledOnce();
     expect(f.messages()).toHaveLength(2); expect(f.events).toHaveLength(1);

@@ -264,18 +264,24 @@ describe('TEAM routes over HTTP', () => {
     expect((await call(MANAGER, 'GET', '/threads/abc/messages')).status).toBe(400);
   });
 
-  it('TEAM-14/15: the Boss sees only the GROUP; a manager also gets their own bot thread, created on first use', async () => {
+  it('TEAM-14/15: Boss and managers each get their own bot thread, created on first use', async () => {
     const boss = await call(BOSS, 'GET', '/threads');
     expect(boss.status).toBe(200);
     expect(boss.headers['cache-control']).toBe('no-store');
-    expect(boss.body.data.threads).toEqual([{ id: GROUP, kind: 'GROUP', title: 'Nhóm Rooms', unread: 0, lastMessageAt: null }]);
+    expect(boss.body.data.threads).toEqual([
+      { id: GROUP, kind: 'GROUP', title: 'Nhóm Rooms', unread: 0, lastMessageAt: null },
+      { id: expect.any(Number), kind: 'BOT_DM', title: 'Bot nhắc việc', unread: 0, lastMessageAt: null },
+    ]);
     const manager = await call(MANAGER, 'GET', '/threads');
     expect(manager.body.data.threads.map((t: { kind: string; title: string }) => [t.kind, t.title]))
       .toEqual([['GROUP', 'Nhóm Rooms'], ['BOT_DM', 'Bot nhắc việc']]);
     expect(threads.filter(t => t.kind === 'BOT_DM' && t.userId === MANAGER)).toHaveLength(1);
     await call(MANAGER, 'GET', '/threads');
     expect(threads.filter(t => t.kind === 'BOT_DM' && t.userId === MANAGER)).toHaveLength(1);
-    expect(threads.some(t => t.kind === 'BOT_DM' && t.userId === BOSS)).toBe(false);
+    await call(BOSS, 'GET', '/threads');
+    expect(threads.filter(t => t.kind === 'BOT_DM' && t.userId === BOSS)).toHaveLength(1);
+    expect(threads.find(t => t.kind === 'BOT_DM' && t.userId === BOSS)!.id)
+      .not.toBe(threads.find(t => t.kind === 'BOT_DM' && t.userId === MANAGER)!.id);
   });
 
   it('TEAM-15: another manager\'s bot thread is NOT_FOUND for history, read and its photos, even for the Boss', async () => {

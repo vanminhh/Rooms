@@ -20,6 +20,15 @@ export class TeamBotService {
     this.publishMessage(row);
   }
 
+  // TEAM-15/16: a BOT line in a given thread (BOT_DM replies, later the morning reminder).
+  async postToThread(threadId: number, body: string, payload?: Prisma.InputJsonObject): Promise<void> {
+    const row = await this.prisma.$transaction(tx => tx.teamMessage.create({
+      data: { threadId, kind: 'BOT', senderId: null, body, ...(payload === undefined ? {} : { payload }) },
+      select: TEAM_MESSAGE_SELECT,
+    }));
+    this.publishMessage(row);
+  }
+
   // TEAM-09/10: the caller validates and writes the proposal in its transaction, then publishes after commit.
   async postProposal(tx: Prisma.TransactionClient, body: string, payload: Prisma.InputJsonObject): Promise<TeamMessageRow> {
     const threadId = await groupThreadId(tx);

@@ -23,6 +23,15 @@ export class SendTeamMessageDto {
   image?: ManagerChatPhotoDto;
 }
 
+// TEAM-15: text only in the caller's own BOT_DM.
+export class SendTeamDmDto {
+  @Transform(({ value }: { value: unknown }) => typeof value === 'string' ? value.trim() : value)
+  @IsString({ message: BODY_MESSAGE })
+  @Length(1, 2000, { message: BODY_MESSAGE })
+  @NotContains(String.fromCharCode(0), { message: BODY_MESSAGE })
+  body!: string;
+}
+
 export class TeamIdParams {
   @Type(() => Number)
   @IsInt({ message: ID_MESSAGE })

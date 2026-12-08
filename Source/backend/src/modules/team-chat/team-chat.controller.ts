@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { CurrentUser, Roles, type AuthUser } from '../../common/guards/auth.decorators.js';
-import { SendTeamMessageDto, TeamHistoryQuery, TeamIdParams } from './dto/team-chat.dto.js';
+import { SendTeamDmDto, SendTeamMessageDto, TeamHistoryQuery, TeamIdParams } from './dto/team-chat.dto.js';
 import { TeamChatService } from './team-chat.service.js';
 import { TeamProposalsService } from './team-proposals.service.js';
 import { TeamMembersService } from './team-members.service.js';
@@ -42,6 +42,11 @@ export class TeamChatController {
   @Post('messages')
   send(@CurrentUser() user: AuthUser, @Body() dto: SendTeamMessageDto) {
     return this.team.send(user, dto);
+  }
+
+  @Post('threads/:id/messages')
+  sendToBot(@CurrentUser() user: AuthUser, @Param() params: TeamIdParams, @Body() dto: SendTeamDmDto) {
+    return this.team.sendToBot(user, params.id, dto);
   }
 
   @HttpCode(200)

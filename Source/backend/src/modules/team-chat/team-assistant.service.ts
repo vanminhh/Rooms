@@ -1,17 +1,19 @@
 import type { BetaImageBlockParam, BetaMessageParam } from '@anthropic-ai/sdk/resources/beta/messages/messages.js';
 import { Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { formatDateVn, todayHanoi } from '../../common/date/today.js';
+import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
+import { allowedBuildingIds } from '../../common/scope/scope.js';
 import { ChatbotService } from '../chatbot/chatbot.service.js';
 import { GUIDE_AREAS, pageGuideTool } from '../chatbot/page-guides.js';
-import { STAFF_CHAT_MAX_ITERATIONS, STAFF_CHAT_TIMEOUT_MS } from '../chatbot/staff-chat.service.js';
+import { StaffChatService, STAFF_CHAT_MAX_ITERATIONS, STAFF_CHAT_TIMEOUT_MS } from '../chatbot/staff-chat.service.js';
 import { signedContractAssetUrl } from '../files/files.service.js';
 import { TasksService } from './tasks.service.js';
 import { TeamBotService } from './team-bot.service.js';
-import { BOT_COMMAND, TEAM_BOT_BUSY, teamBotSystem } from './team-bot-prompt.js';
+import { BOT_COMMAND, TEAM_BOT_BUSY, teamBotSystem, teamDmSystem } from './team-bot-prompt.js';
 import { recentExchanges } from './team-bot-context.js';
-import { readGroupTool, teamBotTools } from './team-bot-tools.js';
-import { assertGroupMember, assertTeamMember } from './team-membership.js';
+import { findTaskTool, readGroupTool, teamBotTools } from './team-bot-tools.js';
+import { assertGroupMember, assertTeamMember, isGroupMember } from './team-membership.js';
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -20,10 +22,14 @@ export class TeamAssistantService {
   private readonly logger = new Logger(TeamAssistantService.name);
 
   constructor(private readonly db: PrismaService, private readonly chat: ChatbotService, private readonly bot: TeamBotService,
-    private readonly tasks: TasksService) {}
+    private readonly tasks: TasksService, private readonly staff: StaffChatService) {}
 
   answerLater(senderId: number, messageId: number): void {
     void this.answer(senderId, messageId).catch(() => this.logger.warn('TEAM-08: bot reply failed'));
+  }
+
+  answerDmLater(senderId: number, messageId: number): void {
+    void this.answerDm(senderId, messageId).catch(() => this.logger.warn('TEAM-15: bot reply failed'));
   }
 
   async answer(senderId: number, messageId: number): Promise<void> {
@@ -74,6 +80,46 @@ export class TeamAssistantService {
       await this.bot.postToGroup(reply, { replyTo: messageId });
     } catch (error) {
       if (!(error instanceof NotFoundException)) this.logger.warn('TEAM-08: bot reply failed');
+    }
+  }
+
+  async answerDm(senderId: number, messageId: number): Promise<void> {
+    try {
+      const snapshot = await this.db.$transaction(async tx => {
+        const member = await assertTeamMember(tx, senderId);
+        const message = await tx.teamMessage.findUnique({ where: { id: messageId }, select: {
+          threadId: true, body: true, senderId: true, kind: true, thread: { select: { kind: true, userId: true } },
+        } });
+        if (!message || message.senderId !== senderId || message.kind !== 'TEXT' || message.thread.kind !== 'BOT_DM' ||
+            message.thread.userId !== senderId || !message.body) return null;
+        const context = await recentExchanges(tx, { threadId: message.threadId, senderId, beforeId: messageId,
+          now: new Date(), isCommand: () => true });
+        const inGroup = await isGroupMember(tx, member);
+        const buildingIds = await allowedBuildingIds(tx, member);
+        return { member, threadId: message.threadId, body: message.body, context, inGroup, buildingIds };
+      });
+      if (!snapshot) return;
+      const { member, threadId, body, context, inGroup, buildingIds } = snapshot;
+      if (member.role !== 'BOSS' && member.role !== 'MANAGER') return;
+      const user: AuthUser = { id: member.id, role: member.role, mustChangePassword: false, buildingIds };
+      const tools = [...this.staff.tools(user), findTaskTool(this.db, member, { requireGroup: false }),
+        ...(inGroup ? [readGroupTool(this.db, member)] : [])];
+      let reply: string;
+      try {
+        ({ reply } = await this.chat.ask({
+          system: teamDmSystem(formatDateVn(todayHanoi()), member.role), tools,
+          messages: [...context, { role: 'user', content: body }],
+          maxIterations: STAFF_CHAT_MAX_ITERATIONS, timeoutMs: STAFF_CHAT_TIMEOUT_MS,
+        }));
+      } catch (error) {
+        if (!(error instanceof ServiceUnavailableException)) throw error;
+        reply = TEAM_BOT_BUSY;
+      }
+      if (reply.includes(String.fromCharCode(0)) || Array.from(reply).length > 2000) reply = TEAM_BOT_BUSY;
+      await this.db.$transaction(tx => assertTeamMember(tx, senderId));
+      await this.bot.postToThread(threadId, reply, { replyTo: messageId });
+    } catch (error) {
+      if (!(error instanceof NotFoundException)) this.logger.warn('TEAM-15: bot reply failed');
     }
   }
 
