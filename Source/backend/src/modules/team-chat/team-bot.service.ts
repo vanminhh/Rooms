@@ -33,4 +33,8 @@ export class TeamBotService {
   publishMessage(row: TeamMessageRow): void {
     this.events.publish({ type: 'message', threadId: row.threadId, message: teamMessageView(row, 0), senderId: null });
   }
+
+  publishProposal(row: TeamMessageRow): void {
+    this.events.publish({ type: 'proposal', threadId: row.threadId, message: teamMessageView(row, 0) });
+  }
 }

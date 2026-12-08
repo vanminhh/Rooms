@@ -150,6 +150,23 @@ describe('TEAM-04 team Socket.IO gateway in process', () => {
     expect(await poll(manager.sid)).toEqual([emitted('message', message)]);
   });
 
+  it('TEAM-04/10: proposal state is pushed with mine false and never reaches a member who lost access', async () => {
+    const boss = await connect(await tokenFor(BOSS));
+    const manager = await connect(await tokenFor(MANAGER));
+    const outside = await connect(await tokenFor(OTHER_MANAGER));
+    removed.add(OTHER_MANAGER);
+    const card: TeamMessageView = { ...message, kind: 'TASK_PROPOSAL', senderName: null, mine: true,
+      body: 'Đề xuất giao việc', proposalState: 'CONFIRMED', payload: { type: 'proposal', senderId: BOSS } };
+
+    events.publish({ type: 'proposal', threadId: GROUP, message: card });
+
+    expect(await poll(boss.sid)).toEqual([emitted('proposal', { ...card, mine: false })]);
+    expect(await poll(manager.sid)).toEqual([emitted('proposal', { ...card, mine: false })]);
+    expect(assertCanSee).toHaveBeenCalledWith(OTHER_MANAGER, GROUP);
+    const late = await Promise.race([poll(outside.sid), new Promise<string[]>(resolve => setTimeout(() => resolve([]), 60))]);
+    expect(late.some(packet => packet.includes('"proposal"'))).toBe(false);
+  });
+
   it('TEAM-04: a revoked credential disconnects the socket before any message is forwarded', async () => {
     const manager = await connect(await tokenFor(MANAGER));
     users.get(MANAGER)!.passwordHash = 'changed-after-connect';

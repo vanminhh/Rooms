@@ -10,6 +10,7 @@ import { TeamAssistantService } from './team-assistant.service.js';
 import { BOT_COMMAND } from './team-bot-prompt.js';
 import { TEAM_MESSAGE_SELECT, teamMessageView } from './team-message-view.js';
 import { assertTeamMember, assertThreadAccess, botThreadId, groupThreadId } from './team-membership.js';
+import { PROPOSAL_TTL_MS } from './team-proposals.service.js';
 
 export { TEAM_MESSAGE_SELECT, teamMessageView } from './team-message-view.js';
 
@@ -45,7 +46,15 @@ export class TeamChatService {
   }
 
   // TEAM-03: newest first, pages of 50.
-  history(actor: AuthUser, threadId: number, query: TeamHistoryQuery) {
+  async history(actor: AuthUser, threadId: number, query: TeamHistoryQuery) {
+    // TEAM-01/A-43: authorize the expiry write, then keep it outside the RR history snapshot.
+    await this.db.$transaction(async tx => {
+      await assertThreadAccess(tx, await assertTeamMember(tx, actor.id), threadId);
+    });
+    await this.db.teamMessage.updateMany({
+      where: { threadId, kind: 'TASK_PROPOSAL', proposalState: 'PENDING', createdAt: { lt: new Date(Date.now() - PROPOSAL_TTL_MS) } },
+      data: { proposalState: 'EXPIRED' },
+    });
     return this.db.$transaction(async tx => {
       const member = await assertTeamMember(tx, actor.id);
       await assertThreadAccess(tx, member, threadId);

@@ -83,6 +83,8 @@ const db = {
     }),
   },
   teamMessage: {
+    // This fixture has no pending proposal rows; proposal expiry is exercised in team-proposals.http.spec.ts.
+    updateMany: vi.fn(async () => ({ count: 0 })),
     findFirst: vi.fn(({ where }: { where: Where }) => messages.filter(m => matches(m, where)).at(-1) ?? null),
     findUnique: vi.fn(({ where }: { where: { id: number } }) => messages.find(m => m.id === where.id) ?? null),
     count: vi.fn(({ where }: { where: Where }) => messages.filter(m => matches(m, where)).length),

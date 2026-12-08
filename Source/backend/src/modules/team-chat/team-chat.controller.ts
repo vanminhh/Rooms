@@ -2,12 +2,13 @@ import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/com
 import { CurrentUser, Roles, type AuthUser } from '../../common/guards/auth.decorators.js';
 import { SendTeamMessageDto, TeamHistoryQuery, TeamIdParams } from './dto/team-chat.dto.js';
 import { TeamChatService } from './team-chat.service.js';
+import { TeamProposalsService } from './team-proposals.service.js';
 
 // TEAM-01: every signed-in role reaches the service, which answers NOT_FOUND to anyone outside the team.
 @Controller('staff/team')
 @Roles('BOSS', 'MANAGER', 'TENANT', 'GUEST')
 export class TeamChatController {
-  constructor(private readonly team: TeamChatService) {}
+  constructor(private readonly team: TeamChatService, private readonly proposals: TeamProposalsService) {}
 
   @Get('threads')
   threads(@CurrentUser() user: AuthUser) {
@@ -28,6 +29,18 @@ export class TeamChatController {
   @Post('threads/:id/read')
   markRead(@CurrentUser() user: AuthUser, @Param() params: TeamIdParams) {
     return this.team.markRead(user, params.id);
+  }
+
+  @HttpCode(200)
+  @Post('proposals/:id/confirm')
+  confirm(@CurrentUser() user: AuthUser, @Param() params: TeamIdParams) {
+    return this.proposals.confirm(user, params.id);
+  }
+
+  @HttpCode(200)
+  @Post('proposals/:id/cancel')
+  cancel(@CurrentUser() user: AuthUser, @Param() params: TeamIdParams) {
+    return this.proposals.cancel(user, params.id);
   }
 
   @HttpCode(200)

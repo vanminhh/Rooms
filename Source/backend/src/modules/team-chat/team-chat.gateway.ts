@@ -11,6 +11,7 @@ import { TeamChatService } from './team-chat.service.js';
 
 interface ServerEvents {
   message: (data: TeamMessageView) => void;
+  proposal: (data: TeamMessageView) => void;
   read: (data: { threadId: number }) => void;
 }
 interface TeamSocketData { userId: number }
@@ -99,6 +100,7 @@ export class TeamChatGateway implements OnGatewayInit<TeamNamespace>, OnModuleDe
         await this.service.assertCanSee(socket.data.userId, event.threadId);
         if (!socket.connected) return;
         if (event.type === 'message') socket.emit('message', { ...event.message, mine: event.senderId === socket.data.userId });
+        else if (event.type === 'proposal') socket.emit('proposal', { ...event.message, mine: false });
         else socket.emit('read', { threadId: event.threadId });
       } catch (error) {
         if (error instanceof UnauthorizedException) socket.disconnect(true);

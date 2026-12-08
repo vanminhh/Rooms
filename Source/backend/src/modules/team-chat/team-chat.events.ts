@@ -18,6 +18,7 @@ export interface TeamMessageView {
 // Published only after the write transaction commits (TEAM-04).
 export type TeamChatEvent =
   | { type: 'message'; threadId: number; message: TeamMessageView; senderId: number | null }
+  | { type: 'proposal'; threadId: number; message: TeamMessageView }
   | { type: 'read'; threadId: number; userId: number };
 
 @Injectable()
