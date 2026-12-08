@@ -903,3 +903,7 @@ Moved white surface tokens from administration to the screen-only staff layout. 
 - Frontend lint and production build passed. The 106 focused tests for editing, public search, home and room details passed. The 20-test filter and form suite passed again after the bilingual label check was added.
 - Manual verification after deployment: assign Housing + Loft to one eligible room, reopen its form, then find it under each label separately with the same building and price filters. Switch language and inspect the labels on its detail page.
 - The full frontend suite exited 1. Its output includes PublicContactPage fixture import errors, loading timeouts and a TenantContractsPage title assertion. The focused room detail, editing and filter suites passed on the final changes.
+
+## 08/12/2026 — Account detail refresh (ACC-02 / ACC-04)
+
+- Display the account email and its verification status alongside the linked Google identity in the shared account drawer. Apply the saved account response immediately, then refresh the account list, history and detail.

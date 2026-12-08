@@ -553,3 +553,29 @@ test('ACC-04 / BLD-04: Boss edits the manager public phone independently of the 
     assert.deepEqual(JSON.parse(calls(requests, 'PATCH', '/accounts/37')[0].body), { contactPhone: '0987654321' })
   } finally { await app.stop() }
 })
+
+for (const role of ['MANAGER', 'TENANT']) {
+  test('ACC-02 / ACC-04: ' + role + ' drawer shows saved email independently of Google while refetch is pending', async () => {
+    const original = detail({ role, email: 'old@example.com', googleEmail: null })
+    let saved = false
+    fakeFetch(rules([
+      { prefix: '/accounts/37', method: 'GET', handler: () => saved ? new Promise(() => {}) : ok(original) },
+      { prefix: '/accounts/37', method: 'PATCH', handler: () => {
+        saved = true
+        return ok({ ...original, email: 'changed@example.com', emailVerified: false })
+      } },
+    ]))
+    const app = await mountPage()
+    try {
+      await openDetail(app)
+      dispatch(app.container, buttonByText(app.container, 'Sửa thông tin'), 'click')
+      await until(() => byName(app.container, 'fullName'), 'edit form')
+      fill(app.container, byName(app.container, 'email'), 'changed@example.com')
+      submit(app, find(app.container, n => n.tagName === 'FORM' && n.attributes.class === 'accounts-form')[0])
+      const facts = () => find(app.container, n => n.tagName === 'DL' && n.attributes.class?.includes('accounts-facts'))[0]?.textContent ?? ''
+      await until(() => facts().includes('Email tài khoảnchanged@example.com'), 'saved email in account facts')
+      assert.ok(facts().includes('Trạng thái xác minh emailChưa xác minh'))
+      assert.ok(facts().includes('Gmail đã liên kếtChưa liên kết'))
+    } finally { await app.stop() }
+  })
+}

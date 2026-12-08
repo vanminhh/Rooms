@@ -1120,6 +1120,8 @@ const english: Readonly<Record<string, string>> = {
   "Bản hợp đồng phải là JPG, PNG, WebP hoặc PDF.": "The contract must be JPG, PNG, WebP or PDF.",
   "Ảnh CCCD phải là JPG, PNG hoặc WebP.": "ID image must be JPG, PNG or WebP.",
   "Xác minh email": "Verify email",
+  "Email tài khoản": "Account email",
+  "Trạng thái xác minh email": "Email verification status",
   "Lịch xem mới": "New viewing",
   "Xác nhận lịch xem": "Confirm viewing",
   "Chậm nhập chỉ số": "Late meter entry",

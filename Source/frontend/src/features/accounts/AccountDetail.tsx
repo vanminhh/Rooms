@@ -118,6 +118,8 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
   }
 
   const rows: [string, ReactNode][] = [
+    [tr('Email tài khoản'), a.email ?? '—'],
+    [tr('Trạng thái xác minh email'), a.email ? tr(a.emailVerified ? 'Đã xác minh' : 'Chưa xác minh') : '—'],
     [tr('Vai trò'), tr(ROLE_LABELS[a.role] ?? a.role)],
     ...(staff ? [[tr('Trạng thái'), state]] as [string, ReactNode][] : []),
     [tr('Cách đăng nhập'), tr(METHOD_LABELS[a.loginMethod] ?? a.loginMethod)],
@@ -227,7 +229,11 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
     {a.canDelete && <RoomsButton variant="outline" onClick={() => setDeleting(true)}>{tr('Xóa tài khoản')}</RoomsButton>}
 
     {editing && <EditDialog placement="side" eyebrow={a.fullName} title={tr('Sửa thông tin tài khoản')} closeLabel={tr('Đóng biểu mẫu')} onClose={() => setEditing(false)}>
-      <EditForm account={a} onDone={() => { setEditing(false); void refresh() }} onCancel={() => setEditing(false)} />
+      <EditForm account={a} onDone={updated => {
+        if (updated) queryClient.setQueryData(accountKeys.detail(id), updated)
+        setEditing(false)
+        void refresh()
+      }} onCancel={() => setEditing(false)} />
     </EditDialog>}
 
     {resetting && a.canResetPassword && <ResetPasswordDialog account={a} onClose={() => setResetting(false)}
@@ -382,7 +388,7 @@ function IssuedPassword({ password, name, onClose }: { password: string; name: s
 
 const editFields = ['fullName', 'phone', 'email', 'gender', 'dateOfBirth'] as const
 
-function EditForm({ account: initialAccount, onDone, onCancel }: { account: Account; onDone(): void; onCancel(): void }) {
+function EditForm({ account: initialAccount, onDone, onCancel }: { account: Account; onDone(updated?: Account): void; onCancel(): void }) {
   const tr = useStaffText()
   const [formError, setFormError] = useState('')
   const [account] = useState(initialAccount)
@@ -413,8 +419,7 @@ function EditForm({ account: initialAccount, onDone, onCancel }: { account: Acco
     if (dateOfBirth !== account.dateOfBirth) body.dateOfBirth = dateOfBirth
     if (Object.keys(body).length === 0) return onDone()
     try {
-      await updateAccount(account.id, body)
-      onDone()
+      onDone(await updateAccount(account.id, body))
     } catch (error) {
       setFormError(applyApiError(error, setError, editFields))
     }
