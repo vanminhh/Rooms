@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { HealthController } from './health.controller.js';
 import { ChatPurgeJob } from './jobs/chat-purge.job.js';
+import { TeamPhotoPurgeJob } from './jobs/team-photo-purge.job.js';
 import { PrismaModule } from './common/prisma/prisma.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { FilesModule } from './modules/files/files.module.js';
@@ -18,13 +19,14 @@ import { RequestsModule } from './modules/requests/requests.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { BankModule } from './modules/bank/bank.module.js';
 import { ChatbotModule } from './modules/chatbot/chatbot.module.js';
+import { TeamChatModule } from './modules/team-chat/team-chat.module.js';
 
 // Cron (PRC-06 job) runs outside tests only.
 const scheduleImports = process.env.NODE_ENV === 'test' ? [] : [ScheduleModule.forRoot()];
 
 @Module({
   controllers: [HealthController],
-  providers: [ChatPurgeJob],
-  imports: [PrismaModule, AuthModule, SettingsModule, FilesModule, BuildingsModule, RoomsModule, PricingModule, ViewingsModule, NotificationsModule, ContractsModule, BillingModule, MetersModule, BankModule, RequestsModule, ReportsModule, ChatbotModule, ...scheduleImports],
+  providers: [ChatPurgeJob, TeamPhotoPurgeJob],
+  imports: [PrismaModule, AuthModule, SettingsModule, FilesModule, BuildingsModule, RoomsModule, PricingModule, ViewingsModule, NotificationsModule, ContractsModule, BillingModule, MetersModule, BankModule, RequestsModule, ReportsModule, ChatbotModule, TeamChatModule, ...scheduleImports],
 })
 export class AppModule {}

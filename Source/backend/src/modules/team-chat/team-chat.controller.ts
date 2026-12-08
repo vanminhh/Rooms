@@ -1,0 +1,43 @@
+import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import { CurrentUser, Roles, type AuthUser } from '../../common/guards/auth.decorators.js';
+import { SendTeamMessageDto, TeamHistoryQuery, TeamIdParams } from './dto/team-chat.dto.js';
+import { TeamChatService } from './team-chat.service.js';
+
+// TEAM-01: every signed-in role reaches the service, which answers NOT_FOUND to anyone outside the team.
+@Controller('staff/team')
+@Roles('BOSS', 'MANAGER', 'TENANT', 'GUEST')
+export class TeamChatController {
+  constructor(private readonly team: TeamChatService) {}
+
+  @Get('threads')
+  threads(@CurrentUser() user: AuthUser) {
+    return this.team.threads(user);
+  }
+
+  @Get('threads/:id/messages')
+  history(@CurrentUser() user: AuthUser, @Param() params: TeamIdParams, @Query() query: TeamHistoryQuery) {
+    return this.team.history(user, params.id, query);
+  }
+
+  @Post('messages')
+  send(@CurrentUser() user: AuthUser, @Body() dto: SendTeamMessageDto) {
+    return this.team.send(user, dto);
+  }
+
+  @HttpCode(200)
+  @Post('threads/:id/read')
+  markRead(@CurrentUser() user: AuthUser, @Param() params: TeamIdParams) {
+    return this.team.markRead(user, params.id);
+  }
+
+  @HttpCode(200)
+  @Post('photo-sign')
+  signPhoto(@CurrentUser() user: AuthUser) {
+    return this.team.signPhoto(user);
+  }
+
+  @Get('messages/:id/image')
+  photoUrl(@CurrentUser() user: AuthUser, @Param() params: TeamIdParams) {
+    return this.team.photoUrl(user, params.id);
+  }
+}

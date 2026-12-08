@@ -4,6 +4,7 @@ import { PrismaModule } from './prisma.module.js';
 import { AppModule } from '../../app.module.js';
 import { HealthController } from '../../health.controller.js';
 import { ChatPurgeJob } from '../../jobs/chat-purge.job.js';
+import { TeamPhotoPurgeJob } from '../../jobs/team-photo-purge.job.js';
 import { AuthModule } from '../../modules/auth/auth.module.js';
 import { SettingsModule } from '../../modules/settings/settings.module.js';
 import { FilesModule } from '../../modules/files/files.module.js';
@@ -18,6 +19,7 @@ import { MetersModule } from '../../modules/meters/meters.module.js';
 import { RequestsModule } from '../../modules/requests/requests.module.js';
 import { ReportsModule } from '../../modules/reports/reports.module.js';
 import { ChatbotModule } from '../../modules/chatbot/chatbot.module.js';
+import { TeamChatModule } from '../../modules/team-chat/team-chat.module.js';
 import { BankModule } from '../../modules/bank/bank.module.js';
 
 // The real PrismaService is built from the generated client (it does not connect
@@ -52,14 +54,14 @@ describe('BE-LOGIN-05: PrismaService', () => {
     expect(Reflect.getMetadata('exports', PrismaModule)).toEqual([PrismaService]);
     expect(Reflect.getMetadata('providers', PrismaModule)).toEqual([PrismaService]);
   });
-  it('BE-P3-05/16, BE-P4-06, BE-P4-25, DEP-10, CHAT-56: AppModule registers the feature modules, public health controller and chat purge job', () => {
+  it('BE-P3-05/16, BE-P4-06, BE-P4-25, DEP-10, CHAT-56, TEAM-18: AppModule registers the feature modules, public health controller and chat purge job', () => {
     // ScheduleModule (cron) is registered only outside tests.
     expect(Reflect.getMetadata('imports', AppModule)).toEqual([
       PrismaModule, AuthModule, SettingsModule, FilesModule, BuildingsModule,
-      RoomsModule, PricingModule, ViewingsModule, NotificationsModule, ContractsModule, BillingModule, MetersModule, BankModule, RequestsModule, ReportsModule, ChatbotModule,
+      RoomsModule, PricingModule, ViewingsModule, NotificationsModule, ContractsModule, BillingModule, MetersModule, BankModule, RequestsModule, ReportsModule, ChatbotModule, TeamChatModule,
     ]);
     expect(Reflect.getMetadata('controllers', AppModule)).toEqual([HealthController]);
-    expect(Reflect.getMetadata('providers', AppModule)).toEqual([ChatPurgeJob]);
+    expect(Reflect.getMetadata('providers', AppModule)).toEqual([ChatPurgeJob, TeamPhotoPurgeJob]);
   });
   it('BE-LOGIN-05: AppModule compiles and closes without a DB; shutdown disconnects once', async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();

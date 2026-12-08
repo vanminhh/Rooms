@@ -67,3 +67,26 @@
   - `team_threads` holds exactly 1 GROUP row with `user_id` null.
   - `team_messages` and `tasks` have 0 rows.
   - `rooms.room_types` is filled on all 65 rooms that have a `room_type`.
+
+## 08/12/2026 · CP-3 backend core (BE-TEAM-02, 03, 12, 04) · ready for owner verification
+
+- New module `src/modules/team-chat/`:
+  - `team-membership.ts` derives the members (TEAM-01) and rechecks them inside every transaction; also thread access (TEAM-15).
+  - `team-chat.service.ts` and `team-chat.controller.ts` serve the routes under `staff/team`: threads, history, send, read, photo-sign, image.
+  - `team-chat.gateway.ts` is the socket on namespace `/team`.
+  - `team-chat.events.ts` and `dto/team-chat.dto.ts`.
+- `files.service.ts`: chat photo helpers take a scope (`'chat' | 'team'`). The default `'chat'` keeps existing callers unchanged.
+- `jobs/team-photo-purge.job.ts`: runs at 03:50 Asia/Ho_Chi_Minh, with a catch-up at start-up. It needs no job state because it is idempotent.
+- `app.module.ts` registers `TeamChatModule` and `TeamPhotoPurgeJob`.
+- TEAM-01 for a tenant or guest: every route answers NOT_FOUND, not FORBIDDEN. The controller lets all 4 roles through and the service decides.
+- Not done: an orphan-upload inventory for team photos (a photo signed but never sent). The spec does not require it.
+- Checks:
+  - New specs:
+    - `team-chat.http.spec.ts`: 11/11.
+    - `team-chat.gateway.spec.ts`: 6/6.
+    - `team-photo-purge.job.spec.ts`: 3/3.
+    - `files.service.spec.ts`: 51/51.
+    - `prisma.service.spec.ts`: 7/7.
+  - Lint: 0 errors. The 4 warnings are in older spec files, not in this change.
+  - `tsc --noEmit -p tsconfig.build.json`: clean.
+  - Full unit suite: 3418/3419. The 1 failure is `contracts.service.spec.ts` "CON-02: null price…". It is pre-existing and unrelated to this change: the room `where` gained the sample-room `NOT` clause in commit 3c0a6ae (07/12), and the spec's exact `where` was not updated.

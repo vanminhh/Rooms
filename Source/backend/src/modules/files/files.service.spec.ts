@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { BadRequestException, ForbiddenException, InternalServerErrorException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { destroyAuthenticatedAsset, signChatPhoto, signContractUpload, signedContractAssetUrl, signRoomImageUpload, verifyContractAsset, verifyRoomImage } from './files.service.js';
+import { destroyAuthenticatedAsset, signChatPhoto, signContractUpload, signedContractAssetUrl, signRoomImageUpload, verifyChatPhoto, verifyContractAsset, verifyRoomImage } from './files.service.js';
 import { signParams } from './cloudinary.js';
 
 const env = { CLOUDINARY_URL: 'cloudinary://test-key:test-secret@rooms-demo' };
@@ -59,6 +59,27 @@ describe('Private manager chat assets', () => {
       asset_folder: 'chat/21', type: 'authenticated', public_id: result.publicId, timestamp: result.timestamp,
       allowed_formats: 'jpg,png,webp', overwrite: 'false', backup: 'false', tags: 'rooms-manager-chat-21',
     }, 'test-secret'));
+  });
+
+  it('TEAM-18: team photos sign the team folder and tag of the thread, still private', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(cloudinaryResponse({ settings: { folder_mode: 'fixed' } })));
+    const result = await signChatPhoto(1, 14, { CLOUDINARY_URL: 'cloudinary://test-key:test-secret@team-fixed' }, now, 'team');
+    expect(result).toMatchObject({
+      folder: 'team/1', folderParameter: 'folder', publicId: expect.stringMatching(/^photo-14-[a-f0-9-]{36}$/),
+      type: 'authenticated', tags: 'rooms-team-1',
+    });
+    expect(result.signature).toBe(signParams({
+      folder: 'team/1', type: 'authenticated', public_id: result.publicId, timestamp: result.timestamp,
+      allowed_formats: 'jpg,png,webp', overwrite: 'false', backup: 'false', tags: 'rooms-team-1',
+    }, 'test-secret'));
+  });
+
+  it('TEAM-18: a manager chat photo cannot be reused as a team photo', async () => {
+    const provider = vi.fn();
+    vi.stubGlobal('fetch', provider);
+    const image = { assetId: 'a1', publicId: `chat/1/photo-14-${'0'.repeat(8)}-0000-0000-0000-${'0'.repeat(12)}`, version: 1, format: 'jpg' };
+    await expect(verifyChatPhoto(1, 14, image, env, 'team')).rejects.toMatchObject({ response: { fields: { 'image.publicId': 'Ảnh không thuộc hội thoại này' } } });
+    expect(provider).not.toHaveBeenCalled();
   });
 
   it('CHAT-56: destroys by immutable asset ID and succeeds again if the asset is gone', async () => {

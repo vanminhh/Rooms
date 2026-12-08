@@ -251,8 +251,11 @@ function isContractAssetId(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && !/[^A-Za-z0-9_-]/.test(value);
 }
 
-function chatPhotoPrefix(conversationId: number, uploaderId: number) {
-  return { folder: `chat/${conversationId}`, leaf: `photo-${uploaderId}-` };
+// CHAT-55 photos live in chat/<conversation>; TEAM-18 team group photos in team/<thread>.
+export type ChatPhotoScope = 'chat' | 'team';
+
+function chatPhotoPrefix(conversationId: number, uploaderId: number, scope: ChatPhotoScope = 'chat') {
+  return { folder: `${scope}/${conversationId}`, leaf: `photo-${uploaderId}-` };
 }
 
 type CloudinaryFolderMode = 'fixed' | 'dynamic';
@@ -282,18 +285,18 @@ function chatFolderMode(cfg: CloudinaryConfig): Promise<CloudinaryFolderMode> {
 
 // CHAT-55: call after authorization. Bind the conversation and uploader to the signed upload.
 export async function signChatPhoto(
-  conversationId: number, uploaderId: number, env: NodeJS.ProcessEnv = process.env, now = new Date(),
+  conversationId: number, uploaderId: number, env: NodeJS.ProcessEnv = process.env, now = new Date(), scope: ChatPhotoScope = 'chat',
 ): Promise<SignedContractUpload & { backup: false; tags: string; folderParameter: 'folder' | 'asset_folder' }> {
   const cfg = cloudinaryConfig(env);
   const mode = await chatFolderMode(cfg);
   const timestamp = Math.floor(now.getTime() / 1_000);
-  const { folder, leaf } = chatPhotoPrefix(conversationId, uploaderId);
+  const { folder, leaf } = chatPhotoPrefix(conversationId, uploaderId, scope);
   const folderParameter = mode === 'dynamic' ? 'asset_folder' : 'folder';
   const name = leaf + randomUUID();
   const publicId = mode === 'dynamic' ? `${folder}/${name}` : name;
   const allowedFormats = ALLOWED_FORMATS.join(',');
   const type = 'authenticated';
-  const tags = `rooms-manager-chat-${conversationId}`;
+  const tags = scope === 'team' ? `rooms-team-${conversationId}` : `rooms-manager-chat-${conversationId}`;
   const signature = signParams({
     timestamp, [folderParameter]: folder, allowed_formats: allowedFormats, type, public_id: publicId,
     overwrite: 'false', backup: 'false', tags,
@@ -307,8 +310,9 @@ export async function signChatPhoto(
 
 export async function verifyChatPhoto(
   conversationId: number, uploaderId: number, image: RoomImageUploadMetadata, env: NodeJS.ProcessEnv = process.env,
+  scope: ChatPhotoScope = 'chat',
 ): Promise<string> {
-  const { folder, leaf } = chatPhotoPrefix(conversationId, uploaderId);
+  const { folder, leaf } = chatPhotoPrefix(conversationId, uploaderId, scope);
   if (!isContractAssetId(image.assetId) || image.assetId.length > 64 || !ALLOWED_FORMATS.includes(image.format)) {
     throw invalidImage({ image: 'Tài sản Cloudinary riêng tư không hợp lệ' });
   }

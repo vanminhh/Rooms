@@ -1,0 +1,41 @@
+import { Transform, Type } from 'class-transformer';
+import { IsInt, IsObject, IsOptional, IsString, Length, Max, Min, NotContains, ValidateIf, ValidateNested } from 'class-validator';
+import { ManagerChatPhotoDto } from '../../chatbot/dto/manager-chat.dto.js';
+
+const MAX_ID = 2_147_483_647;
+const ID_MESSAGE = 'Mã không hợp lệ';
+const BODY_MESSAGE = 'Tin nhắn phải có từ 1 đến 2000 ký tự và không chứa ký tự NUL';
+export const TEAM_HISTORY_LIMIT = 50;
+
+// TEAM-03: a body, a photo (TEAM-18) or both.
+export class SendTeamMessageDto {
+  @ValidateIf((dto: SendTeamMessageDto) => dto.body !== undefined || dto.image === undefined)
+  @Transform(({ value }: { value: unknown }) => typeof value === 'string' ? value.trim() : value)
+  @IsString({ message: BODY_MESSAGE })
+  @Length(1, 2000, { message: BODY_MESSAGE })
+  @NotContains(String.fromCharCode(0), { message: BODY_MESSAGE })
+  body?: string;
+
+  @ValidateIf((_dto, value) => value !== undefined)
+  @IsObject({ message: 'Ảnh không hợp lệ' })
+  @ValidateNested()
+  @Type(() => ManagerChatPhotoDto)
+  image?: ManagerChatPhotoDto;
+}
+
+export class TeamIdParams {
+  @Type(() => Number)
+  @IsInt({ message: ID_MESSAGE })
+  @Min(1, { message: ID_MESSAGE })
+  @Max(MAX_ID, { message: ID_MESSAGE })
+  id!: number;
+}
+
+export class TeamHistoryQuery {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: ID_MESSAGE })
+  @Min(1, { message: ID_MESSAGE })
+  @Max(MAX_ID, { message: ID_MESSAGE })
+  beforeId?: number;
+}
