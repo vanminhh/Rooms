@@ -500,8 +500,6 @@ export const en: Record<keyof typeof vi, string> = {
   'home.stories.quote8': 'Once I needed to ask the manager about my room while I was at work. That evening I could reread the instructions in our chat instead of trying to remember a phone call.',
   'home.stories.quote9': 'I checked the room photos again before buying anything for the move. I decided to bring my small bookcase and wait until I had the keys to measure up for a table.',
   'home.stories.quote10': 'A friend came to the viewing with me. We had already found all three rooms on the model, so we spent the visit asking about the details we couldn’t picture.',
-  'home.stories.pause': 'Pause',
-  'home.stories.resume': 'Resume',
   'home.featured.viewing': 'Book a room viewing',
   'home.areas.label': 'Areas',
   'home.areas.eyebrow': 'Locations in Hanoi',

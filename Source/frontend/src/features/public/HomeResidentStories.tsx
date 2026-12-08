@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useI18n } from '../../shared/i18n'
 import { publicBuildingLocations } from './building-locations'
 import './home-resident-stories.css'
@@ -23,7 +22,6 @@ const stories = [
 
 export function HomeResidentStories() {
   const { t } = useI18n()
-  const [paused, setPaused] = useState(false)
   const cards = stories.map(story => <figure key={story.quote} className="home-story">
     <span className="home-story-stars" aria-hidden="true">☆ ☆ ☆ ☆ ☆</span>
     <blockquote><p>“{t(story.quote)}”</p></blockquote>
@@ -41,14 +39,11 @@ export function HomeResidentStories() {
       <h2 id="home-stories-title">{t('home.stories.title')}</h2>
       <p id="home-stories-note">{t('home.stories.illustration')}</p>
     </header>
-    <div className="home-stories-window" data-paused={paused}>
+    <div className="home-stories-window">
       <div className="home-stories-track">
         <div className="home-stories-group">{cards}</div>
         <div className="home-stories-group" aria-hidden="true">{cards}</div>
       </div>
     </div>
-    <button type="button" className="home-stories-toggle" onClick={() => setPaused(!paused)}>
-      {t(paused ? 'home.stories.resume' : 'home.stories.pause')}
-    </button>
   </section>
 }

@@ -860,3 +860,7 @@ Moved white surface tokens from administration to the screen-only staff layout. 
 ## 08/12/2026 — Landmark radius search (UI-21 / UI-22 / PUB-01)
 
 - The public header accepts 31 fixed Hanoi landmarks or device location. It ranks five buildings by straight-line distance and applies the selected radius across the full filtered room catalogue before pagination.
+- UI-21 / LOC-01 (08/12/2026): The home resident story strip scrolls continuously through ten illustrative stories, two for each published building. Desktop hover and a pause button stop motion. Reduced motion uses native horizontal scrolling. Lint, production build and focused Vietnamese/English DOM checks passed.
+  Full frontend suite exited 1, including FE-P3-01/LOC-01/UI-12 (TenantContractsPage:vi). Local visual verification was blocked by browser access.
+- UI-21: Removed the pause/resume button from resident stories. The strip still auto-scrolls and pauses on hover.
+- UI-21: The home vacancy carousel uses clickable page dots, an elongated active indicator and a round pause/play control. All 28 homepage tests, frontend lint and production build passed.

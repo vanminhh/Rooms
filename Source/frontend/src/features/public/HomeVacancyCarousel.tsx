@@ -55,9 +55,15 @@ export function HomeVacancyCarousel({ children, previewOpen }: { children: React
       </>}
     </div>
     {pages > 1 && <div className="home-vacancy-pagination">
-      <span>{current + 1} / {pages}</span>
-      {!reducedMotion && <button type="button" onClick={() => setPaused(!paused)}>
-        {t(paused ? 'home.vacant.resume' : 'home.vacant.pause')}
+      {Array.from({ length: pages }, (_, index) => <button key={index} type="button"
+        className="home-vacancy-dot" aria-label={t('rooms.list.page', { page: index + 1, total: pages })}
+        aria-current={current === index ? 'page' : undefined} onClick={() => setPage(index)} />)}
+      {!reducedMotion && <button type="button" className="home-vacancy-playback"
+        title={t(paused ? 'home.vacant.resume' : 'home.vacant.pause')} onClick={() => setPaused(!paused)}>
+        <span className="rooms-visually-hidden">{t(paused ? 'home.vacant.resume' : 'home.vacant.pause')}</span>
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d={paused ? 'M4 2.5 13 8l-9 5.5z' : 'M4 2.5h2.5v11H4zm5.5 0H12v11H9.5z'} />
+        </svg>
       </button>}
     </div>}
   </div>

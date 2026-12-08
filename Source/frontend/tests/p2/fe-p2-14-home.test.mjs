@@ -176,12 +176,19 @@ test('UI-21: on a phone one visible card rotates through both rooms and the paus
   const app = await mountHome([publicRoomList([room(), room({ id: 2, code: 'B204' })]), ...emptyRules])
   try {
     await until(() => tick && roomCards(app.container).length === 1, 'mobile auto rotation')
+    const dots = find(vacancySection(app.container), n => n.getAttribute('class') === 'home-vacancy-dot')
+    assert.equal(dots.length, 2)
+    assert.equal(dots[0].getAttribute('aria-current'), 'page')
     tick()
     await until(() => roomCards(app.container)[0].textContent.includes('B204'), 'rotate to second room')
     tick()
     await until(() => roomCards(app.container)[0].textContent.includes('B203'), 'wrap to first room')
     dispatch(app.container, buttonByText(vacancySection(app.container), 'Tạm dừng tự chuyển'), 'click')
     await until(() => !tick, 'rotation paused')
+    dispatch(app.container, dots[1], 'click')
+    await until(() => dots[1].getAttribute('aria-current') === 'page' &&
+      roomCards(app.container)[0].textContent.includes('B204'), 'dot selects its room while paused')
+    assert.ok(!tick)
   } finally { await app.stop() }
 })
 

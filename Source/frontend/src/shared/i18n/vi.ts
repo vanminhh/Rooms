@@ -498,8 +498,6 @@ export const vi = {
   'home.stories.quote8': 'Có lần đang đi làm mình cần hỏi quản lý một việc trong phòng. Tối về mở lại đoạn chat vẫn thấy phần hướng dẫn, tiện hơn việc cố nhớ từng lời qua điện thoại.',
   'home.stories.quote9': 'Mình xem lại ảnh phòng trước khi mua đồ chuyển nhà. Có sẵn hình để đối chiếu nên mình quyết định mang kệ sách nhỏ theo, còn chiếc bàn thì để hôm nhận phòng đo sau.',
   'home.stories.quote10': 'Mình đi xem phòng cùng một người bạn. Trước khi đến, hai đứa đã xem vị trí cả ba phòng trên mô hình nên chỉ việc hỏi thêm những chỗ chưa hình dung được.',
-  'home.stories.pause': 'Tạm dừng',
-  'home.stories.resume': 'Tiếp tục',
   'home.featured.viewing': 'Đặt hẹn xem phòng',
   'home.areas.label': 'Khu vực',
   'home.areas.eyebrow': 'Vị trí tại Hà Nội',
