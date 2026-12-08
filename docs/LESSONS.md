@@ -295,3 +295,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Recheck GROUP membership inside bot tools as well as the assistant: a tool can post its own card or completion notice before the model returns (TEAM-19, 08/12/2026).
 - Authorize before committing a task change; a later GROUP removal must not turn a committed completion into an out-of-scope result or suppress its done notice (TEAM-09/19, 08/12/2026).
 - Build fixed date/time output from Hanoi-offset UTC fields; vi-VN locale separators vary across Node/ICU versions and do not guarantee dd/MM (A-53, 08/12/2026).
+- Run backend tests from Source/backend or via npm --prefix Source/backend run test; plain Vitest at the repo root misses globals/provider env overrides and can fail before collecting tests (TEAM-16, 09/12/2026).

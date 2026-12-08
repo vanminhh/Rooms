@@ -5,6 +5,7 @@ import { AppModule } from '../../app.module.js';
 import { HealthController } from '../../health.controller.js';
 import { ChatPurgeJob } from '../../jobs/chat-purge.job.js';
 import { TeamPhotoPurgeJob } from '../../jobs/team-photo-purge.job.js';
+import { TaskReminderJob } from '../../jobs/task-reminder.job.js';
 import { AuthModule } from '../../modules/auth/auth.module.js';
 import { SettingsModule } from '../../modules/settings/settings.module.js';
 import { FilesModule } from '../../modules/files/files.module.js';
@@ -56,7 +57,7 @@ describe('BE-LOGIN-05: PrismaService', () => {
     expect(Reflect.getMetadata('exports', PrismaModule)).toEqual([PrismaService]);
     expect(Reflect.getMetadata('providers', PrismaModule)).toEqual([PrismaService]);
   });
-  it('BE-P3-05/16, BE-P4-06, BE-P4-25, DEP-10, CHAT-56, TEAM-18: AppModule registers the feature modules, public health controller and chat purge job', () => {
+  it('BE-P3-05/16, BE-P4-06, BE-P4-25, DEP-10, CHAT-56, TEAM-16/18: AppModule registers feature modules, health and background jobs', () => {
     // ScheduleModule (cron) is registered only outside tests.
     expect(Reflect.getMetadata('imports', AppModule)).toEqual([
       PrismaModule, AuthModule, SettingsModule, FilesModule, BuildingsModule,
@@ -64,7 +65,7 @@ describe('BE-LOGIN-05: PrismaService', () => {
     ]);
     expect(Reflect.getMetadata('controllers', AppModule)).toEqual([HealthController]);
     expect(Reflect.getMetadata('controllers', TeamChatModule)).toEqual([TeamChatController, TasksController]);
-    expect(Reflect.getMetadata('providers', AppModule)).toEqual([ChatPurgeJob, TeamPhotoPurgeJob]);
+    expect(Reflect.getMetadata('providers', AppModule)).toEqual([ChatPurgeJob, TeamPhotoPurgeJob, TaskReminderJob]);
   });
   it('BE-LOGIN-05: AppModule compiles and closes without a DB; shutdown disconnects once', async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
