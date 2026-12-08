@@ -10,14 +10,14 @@ type ProposalFields = {
   dueDate: string | null;
 };
 export type TaskChanges = { title?: string; buildingId?: number | null; dueDate?: string | null };
-export type TaskProposalPayload = ProposalFields & { type: 'proposal'; senderId: number } & (
+export type TaskProposalPayload = ProposalFields & { type: 'proposal'; senderId: number; replyTo?: number } & (
   { action: 'CREATE' } |
   { action: 'CHANGE'; taskId: number; changes: TaskChanges; stop?: true;
     before: { title: string; buildingId: number | null; buildingCode: string | null; dueDate: string | null } }
 );
 export type TaskDonePayload = {
   type: 'task_done'; taskId: number; title: string; reportedById: number;
-  assigneeId: number; assigneeName: string; onDate: string | null;
+  assigneeId: number; assigneeName: string; onDate: string | null; replyTo?: number;
 };
 
 const deadline = (date: string | null): string => date === null ? 'Không có' : formatDateVn(parseDateOnly(date)!);

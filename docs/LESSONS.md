@@ -294,3 +294,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - For offline Prisma diffs, use a verified project-cache schema snapshot and stop on PowerShell write errors; app-container temp paths may be unavailable to the CLI (TEAM-19, 08/12/2026).
 - Recheck GROUP membership inside bot tools as well as the assistant: a tool can post its own card or completion notice before the model returns (TEAM-19, 08/12/2026).
 - Authorize before committing a task change; a later GROUP removal must not turn a committed completion into an out-of-scope result or suppress its done notice (TEAM-09/19, 08/12/2026).
+- Build fixed date/time output from Hanoi-offset UTC fields; vi-VN locale separators vary across Node/ICU versions and do not guarantee dd/MM (A-53, 08/12/2026).

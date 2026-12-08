@@ -3,12 +3,14 @@ import { Injectable, Logger, NotFoundException, ServiceUnavailableException } fr
 import { formatDateVn, todayHanoi } from '../../common/date/today.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { ChatbotService } from '../chatbot/chatbot.service.js';
+import { GUIDE_AREAS, pageGuideTool } from '../chatbot/page-guides.js';
 import { STAFF_CHAT_MAX_ITERATIONS, STAFF_CHAT_TIMEOUT_MS } from '../chatbot/staff-chat.service.js';
 import { signedContractAssetUrl } from '../files/files.service.js';
 import { TasksService } from './tasks.service.js';
 import { TeamBotService } from './team-bot.service.js';
 import { BOT_COMMAND, TEAM_BOT_BUSY, teamBotSystem } from './team-bot-prompt.js';
-import { teamBotTools } from './team-bot-tools.js';
+import { recentExchanges } from './team-bot-context.js';
+import { readGroupTool, teamBotTools } from './team-bot-tools.js';
 import { assertGroupMember, assertTeamMember } from './team-membership.js';
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -26,13 +28,17 @@ export class TeamAssistantService {
 
   async answer(senderId: number, messageId: number): Promise<void> {
     try {
-      const { member, message } = await this.db.$transaction(async tx => {
+      const { member, message, context } = await this.db.$transaction(async tx => {
         const member = await assertTeamMember(tx, senderId);
         await assertGroupMember(tx, member);
         const message = await tx.teamMessage.findUnique({ where: { id: messageId }, select: {
-          body: true, imageAssetId: true, imageDeletedAt: true, senderId: true, kind: true, thread: { select: { kind: true } },
+          threadId: true, body: true, imageAssetId: true, imageDeletedAt: true, senderId: true, kind: true, thread: { select: { kind: true } },
         } });
-        return { member, message };
+        const context = message?.senderId === senderId && message.kind === 'TEXT' && message.thread.kind === 'GROUP' &&
+          message.body && BOT_COMMAND.test(message.body) ? await recentExchanges(tx, {
+            threadId: message.threadId, senderId, beforeId: messageId, now: new Date(), isCommand: body => BOT_COMMAND.test(body),
+          }) : [];
+        return { member, message, context };
       });
       const body = message?.body;
       if (!message || message.senderId !== senderId || message.kind !== 'TEXT' || message.thread.kind !== 'GROUP' || !body || !BOT_COMMAND.test(body)) return;
@@ -42,13 +48,16 @@ export class TeamAssistantService {
       await this.db.$transaction(async tx => {
         await assertGroupMember(tx, await assertTeamMember(tx, senderId));
       });
-      const messages: BetaMessageParam[] = [{ role: 'user', content: image ? [image, { type: 'text', text: body }] : body }];
+      const messages: BetaMessageParam[] = [...context, { role: 'user', content: image ? [image, { type: 'text', text: body }] : body }];
       let reply: string;
       let toolReplied = false;
       try {
         ({ reply } = await this.chat.ask({
           system: teamBotSystem(formatDateVn(todayHanoi()), member.role),
-          tools: teamBotTools(this.db, member, { tasks: this.tasks, bot: this.bot, onPosted: () => { toolReplied = true; } }), messages,
+          tools: [
+            ...teamBotTools(this.db, member, { tasks: this.tasks, bot: this.bot, replyTo: messageId, onPosted: () => { toolReplied = true; } }),
+            readGroupTool(this.db, member), pageGuideTool(member.role === 'BOSS' ? GUIDE_AREAS.boss : GUIDE_AREAS.manager),
+          ], messages,
           maxIterations: STAFF_CHAT_MAX_ITERATIONS, timeoutMs: STAFF_CHAT_TIMEOUT_MS,
         }));
       } catch (error) {
@@ -62,7 +71,7 @@ export class TeamAssistantService {
       await this.db.$transaction(async tx => {
         await assertGroupMember(tx, await assertTeamMember(tx, senderId));
       });
-      await this.bot.postToGroup(reply);
+      await this.bot.postToGroup(reply, { replyTo: messageId });
     } catch (error) {
       if (!(error instanceof NotFoundException)) this.logger.warn('TEAM-08: bot reply failed');
     }

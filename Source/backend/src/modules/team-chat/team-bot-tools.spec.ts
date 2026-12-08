@@ -21,6 +21,7 @@ const BOSS = 1;
 const MANAGER = 2;
 const OTHER = 3;
 const GROUP = 100;
+const REPLY_TO = 999;
 const NOW = new Date('2026-12-31T16:59:00Z');
 const TITLE = 'Sửa vòi P302';
 const OUT_OF_SCOPE = 'Không có dữ liệu trong phạm vi của người gửi.';
@@ -38,6 +39,8 @@ function matches(row: unknown, predicate: unknown): boolean {
   return Object.entries(predicate).every(([key, value]) => {
     if (key === 'in') return (value as unknown[]).includes(row);
     if (key === 'gte') return row instanceof Date && value instanceof Date && row >= value;
+    if (key === 'lt') return typeof row === 'number' && typeof value === 'number' && row < value;
+    if (key === 'gt') return typeof row === 'number' && typeof value === 'number' && row > value;
     return matches((row as Record<string, unknown> | null)?.[key], value);
   });
 }
@@ -124,6 +127,8 @@ function fixture(senderId = BOSS) {
     }) },
     teamThread: { findFirst: vi.fn(async () => ({ id: GROUP })) },
     teamMessage: {
+      findMany: vi.fn(async ({ where, take, orderBy }: { where: unknown; take?: number; orderBy: { id: 'asc' | 'desc' } }) =>
+        messages.filter(row => matches(row, where)).sort((a, b) => orderBy.id === 'asc' ? a.id - b.id : b.id - a.id).slice(0, take)),
       findUnique: vi.fn(async ({ where }: { where: { id: number } }) => {
         const row = messages.find(message => message.id === where.id);
         return row ? { ...row, thread: { kind: 'GROUP' } } : null;
@@ -163,7 +168,7 @@ function fixture(senderId = BOSS) {
   const service = new TasksService(prisma, bot);
   const sender = users.get(senderId)!;
   const member: TeamMember = { id: sender.id, fullName: sender.fullName, role: sender.role };
-  const tools = teamBotTools(prisma, member, { tasks: service, bot });
+  const tools = teamBotTools(prisma, member, { tasks: service, bot, replyTo: REPLY_TO });
   async function run(name: string, input: unknown) {
     const tool = tools.find(tool => tool.name === name)!;
     return tool.run(input);
@@ -195,7 +200,7 @@ describe('BE-TEAM-06 part B proposals', () => {
     expect(f.rows()).toHaveLength(0); expect(f.db.task.create).not.toHaveBeenCalled();
     expect(f.messages()).toHaveLength(1);
     expect(f.messages()[0]).toMatchObject({ kind: 'TASK_PROPOSAL', senderId: null, proposalState: 'PENDING', imageAssetId: null,
-      payload: { type: 'proposal', action: 'CREATE', senderId: BOSS, assigneeId: MANAGER, assigneeName: 'Quản lý Cầu Giấy',
+      payload: { type: 'proposal', action: 'CREATE', senderId: BOSS, replyTo: REPLY_TO, assigneeId: MANAGER, assigneeName: 'Quản lý Cầu Giấy',
         title: TITLE, repeat: 'DAILY', buildingId: 10, buildingCode: 'CG01', dueDate: '2026-12-31' },
       body: 'Đề xuất giao việc\nGiao cho: @Quản lý Cầu Giấy\nTòa: CG01\nViệc: Sửa vòi P302\nLặp lại: Hằng ngày\nHạn: 31/12/2026' });
     expect(f.events).toHaveLength(1); expect(f.trace.at(-2)).toBe('commit'); expect(f.trace.at(-1)).toBe('publish');
@@ -260,7 +265,7 @@ describe('BE-TEAM-06 part B proposals', () => {
     await f.run('propose_task_change', { taskId: current.id, title: 'Sửa cửa P302', buildingId: null, dueDate: null });
     expect(f.messages()).toHaveLength(1); expect(f.events).toHaveLength(1);
     expect(f.messages()[0]).toMatchObject({ kind: 'TASK_PROPOSAL', proposalState: 'PENDING',
-      payload: { type: 'proposal', action: 'CHANGE', senderId: BOSS, taskId: current.id, title: 'Sửa cửa P302',
+      payload: { type: 'proposal', action: 'CHANGE', senderId: BOSS, replyTo: REPLY_TO, taskId: current.id, title: 'Sửa cửa P302',
         buildingId: null, buildingCode: null, dueDate: null, changes: { title: 'Sửa cửa P302', buildingId: null, dueDate: null },
         before: { title: TITLE, buildingId: 10, buildingCode: 'CG01', dueDate: '2026-12-31' } },
       body: 'Đề xuất sửa việc\nGiao cho: @Quản lý Cầu Giấy\nViệc: Sửa vòi P302 → Sửa cửa P302\nTòa: CG01 → Không có\nHạn: 31/12/2026 → Không có' });
@@ -313,7 +318,7 @@ describe('BE-TEAM-06 part B immediate completion', () => {
     expect(f.rows()[0].doneAt).toEqual(NOW); expect(f.messages()).toHaveLength(1); expect(f.events).toHaveLength(1);
     expect(f.messages()[0]).toMatchObject({ kind: 'BOT', senderId: null, proposalState: null,
       body: 'Đã xong: Sửa vòi P302 (@Quản lý Cầu Giấy)',
-      payload: { type: 'task_done', taskId: current.id, title: TITLE, reportedById: sender,
+      payload: { type: 'task_done', taskId: current.id, title: TITLE, reportedById: sender, replyTo: REPLY_TO,
         assigneeId: MANAGER, assigneeName: 'Quản lý Cầu Giấy', onDate: null } });
     expect(f.trace).toEqual(['begin', 'member', 'commit',
       'begin', 'mapping', `user:${sender}`, 'member', `task:${current.id}`, 'task:update', 'commit',
