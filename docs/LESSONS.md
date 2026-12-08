@@ -6,6 +6,8 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Tests and expected values
 
+- Test create and update with both old and new fields during a data transition. A combined room-label payload initially discarded the explicit bedroom count [ROOM-10, 08/12/2026].
+
 - Insert PostgreSQL dollar-quoted blocks literally when editing the DB checker. JavaScript replacement strings interpreted SQL dollar delimiters and broke the checker [ROOM-10, 08/12/2026].
 
 - Match homepage 3D fixtures to the by-code public inventory endpoint. Numeric building URLs left the model picker empty in the room-preview regression [UI-21, 07/12/2026].

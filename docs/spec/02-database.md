@@ -42,6 +42,11 @@ Source files (verified): [schema.prisma](../../Source/backend/prisma/schema.pris
 | | `notifications` | Per-user inbox | 1 per (announcement, user) |
 | | `chat_conversations` | Tenant ↔ building staff chat (D-53) | UK (tenant_id, building_id); the application exposes one current chat per account (CHAT-50); purge on transfer or 90 days after `last_exchange_at` (CHAT-56, G-05 exceptions) |
 | | `chat_messages` | Messages of a chat conversation | cascade with conversation; TEXT ⇔ sender; TEXT needs body or image; SYSTEM has no image |
+| | `team_threads` | Team group and per-manager bot threads (D-55) | exactly one GROUP (with no user); at most one BOT_DM per user, which always has a user (TEAM-02) |
+| | `team_messages` | Messages of a team thread | TEXT ⇔ sender; BOT and TASK_PROPOSAL have no sender; `payload` and `proposal_state` are set only on a TASK_PROPOSAL; body not blank; never deleted (A-45) |
+| | `team_read_marks` | Per-user read mark of a team thread | PK (thread_id, user_id) |
+| Work | `tasks` | Tasks given to staff (D-55) | title not blank; UK `source_message_id`; no hard delete (`is_active`, TEAM-13) |
+| | `task_completions` | Daily ticks of a DAILY task | PK (task_id, on_date); cascade with the task |
 | System | `settings` | Key/value config (no secrets) | |
 | | `audit_logs` | Who did what | |
 
@@ -69,6 +74,7 @@ The EX-1, EX-5 and EX-6 changes below are included in the owner-accepted Phase E
 QA-P5-02 (25/11/2026): 128/128 constraint scenarios passed on embedded PostgreSQL, including M1, M2 and M3. Dev concurrency results are tracked in the [M9 checklist](../phase-5-operations/p5-9-qa-checklist.md).
 | Phase 7 · CHAT-50 | `chat_conversations`, `chat_messages`, enum `NotificationKind` | New tables and enum `ChatMessageKind` (TEXT, SYSTEM); `NotificationKind` gets `CHAT_MESSAGE`; CHECKs in `constraints.sql`. Ask the owner before applying the migration; evidence in `docs/phase-7-manager-chat/PROGRESS.md` | CHAT-51, CHAT-56, D-53 |
 | Account profile · ACC-14 | `users`, enum `Gender` | Enum `Gender` (MALE, FEMALE, OTHER); `users.gender` and `users.date_of_birth date`, both nullable and null on existing rows; CHECK `users_dob_range` (null, or 1900-01-01 up to CURRENT_DATE + 1: CURRENT_DATE is the server's day, the BE checks today in Asia/Ho_Chi_Minh). Migration `20261204000000_user_profile`, applied to the dev DB with the owner's approval on 04/12/2026; offline checker 161/161 | ACC-14, D-54 |
+| Phase 8 · TEAM | `team_threads`, `team_messages`, `team_read_marks`, `tasks`, `task_completions` | New tables and enums `TeamThreadKind` (GROUP, BOT_DM), `TeamMessageKind` (TEXT, BOT, TASK_PROPOSAL), `TeamProposalState` (PENDING, CONFIRMED, CANCELLED, EXPIRED), `TaskRepeat` (NONE, DAILY); CHECKs in `constraints.sql`. Ask the owner before applying the migration; evidence in `docs/phase-8-team-chat/PROGRESS.md` | TEAM-02, TEAM-12, D-55 |
 
 ## Enforced by DB (the BE still validates first and returns a friendly code)
 

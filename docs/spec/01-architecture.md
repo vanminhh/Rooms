@@ -120,6 +120,7 @@ BE maps DB constraint/trigger errors to these codes. Module specs add their own.
 | 01:00 daily **and at app start** | Sync `rooms.price` with the current approved room price (PRC-06; the start-up run fixes days missed while the server was off); auto-close incidents `RESOLVED` > 3 days | [12-pricing.md](12-pricing.md), [18-requests.md](18-requests.md) |
 | 08:00 daily from the 2nd to the 10th of the month (catch-up at app start in that window, once per day) | Late-readings email to Boss while some monthly invoices still wait for readings (NOTI-10, D-42) | [19-notifications.md](19-notifications.md) |
 | 08:00 daily | Invoice reminders; contract expiry notices (30 and 7 days); stale drafts > 2 days; expired unresolved contracts | [19-notifications.md](19-notifications.md) |
+| 08:00 daily **and at app start** (once per day, missed days not resent) | Bot message to each active manager with open tasks (TEAM-16, D-55) | [22-team-chat.md](22-team-chat.md) |
 
 Every job MUST be idempotent (safe to run twice the same day) and log a summary line.
 

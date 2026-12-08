@@ -880,3 +880,13 @@ Moved white surface tokens from administration to the screen-only staff layout. 
 
 **Reviewer decision: DUYỆT CP-1.** Reviewed the schema, migration, sample-label helper, two room generators, seed tests, constraint checker and ROOM-10/PUB-06/UI-22 specs. The checker syntax finding was fixed. The legacy room service still writes a single type during create/update. Coordinate the migration and CP-2 rollout so old writes cannot leave stale or missing labels. Historical bedroom counts are preserved and only former LOFT rooms receive the loft label.
 - Full backend run: 2,053 passed and 1,331 failed. HTTP tests reported EACCES on localhost. This was not a green run; the updated seed suite passed separately after fixing its fixture.
+
+### ROOM-10 / PUB-06 · CP-2 · 08/12/2026
+
+- Staff create and update accept distinct room labels, including an empty list to clear them. Updates with the labels omitted preserve existing labels. The legacy single-type writer and shared bedroom-count URLs remain supported.
+- The public catalog serves Studio, Nhà ở, Căn hộ and Có gác xép in that order. Public and saved searches match the selected array member before counting and paging. Room projections and chatbot results include the labels.
+- Focused verification: 97/97 catalog, DTO, staff service and chatbot tests plus the public service regression for overlapping labels, price, saved IDs, historical URLs and pagination. Backend build passed. Lint completed with four existing warnings in notifications and pricing.
+- Manual check after deployment: assign HOUSING and LOFT to the same room, save, and query /api/v1/public/rooms?roomType=HOUSING and /api/v1/public/rooms?roomType=LOFT. Both searches should include that room when it meets the other public eligibility criteria.
+- Reviewer decision: DUYỆT. The initial combined payload dropped an explicit historical bedroom count. Create and PATCH now preserve it and have regression tests. Reviewed catalog, DTOs, create/update, staff and public projections, membership checks shared by list and saved rooms, and the legacy form resubmission. Coordinate migration and API rollout to prevent legacy backend instances writing stale labels. Frontend editing and rendering remain CP-3.
+- Full backend run during edits: 2,010 passed, 1,334 failed, 49 skipped. The log contained 1,331 localhost EACCES errors. The two combined-field regressions passed in the final focused run.
+- Final broader room, building and chatbot checks: 361 passed; the two remaining room-detail routing cases encountered EACCES on localhost.

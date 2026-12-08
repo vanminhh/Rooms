@@ -78,7 +78,12 @@ export class RoomsQueryDto extends PaginationQuery {
   sort?: 'code' | '-code' | 'floor' | '-floor';
 }
 
-class RoomNotesDto {
+class RoomAttributesDto {
+  // ROOM-10: each optional; null = "chưa nhập" is a valid value and is not the same as false.
+  @ValidateIf((_object, value) => value !== undefined && value !== null)
+  @IsIn(ROOM_FILTER_CODES, { message: 'Loại phòng không hợp lệ' })
+  roomType?: RoomType | RoomTypeLabel | null;
+
   @ValidateIf((_object, value) => value !== undefined)
   @IsArray({ message: 'Danh sách loại phòng không hợp lệ' })
   @ArrayUnique({ message: 'Loại phòng không được trùng nhau' })
@@ -90,7 +95,7 @@ class RoomNotesDto {
   internalNote?: string | null;
 }
 
-export class CreateRoomDto extends RoomNotesDto {
+export class CreateRoomDto extends RoomAttributesDto {
   @Type(() => Number)
   @IsInt({ message: 'Mã tòa không hợp lệ' })
   @Min(1, { message: 'Mã tòa không hợp lệ' })
@@ -130,11 +135,6 @@ export class CreateRoomDto extends RoomNotesDto {
   @IsString({ message: 'Mô tả phải là chuỗi' })
   description?: string | null;
 
-  // ROOM-10: each optional; null = "chưa nhập" is a valid value and is not the same as false.
-  @ValidateIf((_object, value) => value !== undefined && value !== null)
-  @IsIn(ROOM_FILTER_CODES, { message: 'Loại phòng không hợp lệ' })
-  roomType?: RoomType | RoomTypeLabel | null;
-
   @ValidateIf((_object, value) => value !== undefined && value !== null)
   @IsBoolean({ message: 'Giá trị ban công không hợp lệ' })
   hasBalcony?: boolean | null;
@@ -148,7 +148,7 @@ export class CreateRoomDto extends RoomNotesDto {
   petsAllowed?: boolean | null;
 }
 
-export class UpdateRoomDto extends RoomNotesDto {
+export class UpdateRoomDto extends RoomAttributesDto {
   @ValidateIf((_object, value) => value !== undefined)
   @IsString({ message: 'Mã phòng phải là chuỗi từ 1 đến 10 ký tự' })
   @MinLength(1, { message: 'Mã phòng phải là chuỗi từ 1 đến 10 ký tự' })
@@ -184,11 +184,6 @@ export class UpdateRoomDto extends RoomNotesDto {
   @ValidateIf((_object, value) => value !== undefined && value !== null)
   @IsString({ message: 'Mô tả phải là chuỗi' })
   description?: string | null;
-
-  // ROOM-10: each optional; null = "chưa nhập" is a valid value and is not the same as false.
-  @ValidateIf((_object, value) => value !== undefined && value !== null)
-  @IsIn(ROOM_FILTER_CODES, { message: 'Loại phòng không hợp lệ' })
-  roomType?: RoomType | RoomTypeLabel | null;
 
   @ValidateIf((_object, value) => value !== undefined && value !== null)
   @IsBoolean({ message: 'Giá trị ban công không hợp lệ' })
