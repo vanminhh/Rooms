@@ -10,8 +10,8 @@ import { CreateTaskDto } from './dto/tasks.dto.js';
 import { ProposeTaskChangeDto, TeamTaskIdDto } from './dto/team-task-tools.dto.js';
 import type { TasksService } from './tasks.service.js';
 import type { TeamBotService } from './team-bot.service.js';
-import { assertGroupMember, assertTeamMember, groupThreadId, TEAM_MEMBER_WHERE, type TeamMember } from './team-membership.js';
-import { type TaskChanges, type TaskDonePayload, type TaskProposalPayload, taskDoneText, taskProposalText } from './team-text.js';
+import { assertGroupMember, assertTeamMember, assertThreadAccess, groupThreadId, TEAM_MEMBER_WHERE, type TeamMember } from './team-membership.js';
+import { GROUP_POST_MAX, type GroupPostPayload, type TaskChanges, type TaskDonePayload, type TaskProposalPayload, taskDoneText, taskProposalText } from './team-text.js';
 
 const logger = new Logger('TeamBotTools');
 const LOOKUP_FAILED = 'Không tìm được dữ liệu việc. Vui lòng thử lại hoặc xem trang Việc.';
@@ -192,6 +192,32 @@ export function teamBotTools(db: PrismaService, member: TeamMember, deps: TeamBo
       }),
     }),
   ];
+}
+
+export function proposeGroupPostTool(db: PrismaService, member: TeamMember, deps: {
+  bot: TeamBotService; threadId: number; replyTo: number; onPosted?: () => void;
+}): BetaRunnableTool {
+  return betaTool({
+    name: 'propose_group_post',
+    description: 'Chỉ dành cho Boss. Soạn bài đăng vào nhóm theo yêu cầu của Boss và tạo thẻ nháp trong khung riêng. Chưa đăng cho tới khi Boss bấm Xác nhận.',
+    inputSchema: { type: 'object', properties: { text: { type: 'string', minLength: 1, maxLength: GROUP_POST_MAX } }, required: ['text'], additionalProperties: false },
+    run: input => guarded(async () => {
+      if (typeof input.text !== 'string') throw new BadRequestException();
+      const text = input.text.trim();
+      if (!text || Array.from(text).length > GROUP_POST_MAX || text.includes(String.fromCharCode(0))) throw new BadRequestException();
+      const row = await db.$transaction(async tx => {
+        const current = await assertTeamMember(tx, member.id);
+        if (current.role !== 'BOSS') throw new ForbiddenException();
+        const thread = await assertThreadAccess(tx, current, deps.threadId);
+        if (thread.kind !== 'BOT_DM' || thread.userId !== current.id) throw new NotFoundException();
+        const payload: GroupPostPayload = { type: 'group_post', senderId: current.id, text, replyTo: deps.replyTo };
+        return deps.bot.postProposal(tx, text, payload, deps.threadId);
+      });
+      deps.bot.publishMessage(row);
+      deps.onPosted?.();
+      return { proposalId: row.id, status: 'PENDING', message: 'Đã tạo thẻ nháp, Boss cần bấm Xác nhận để đăng.' };
+    }),
+  });
 }
 
 // TEAM-15/19: the GROUP needs group membership; the BOT_DM does not.

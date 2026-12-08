@@ -1,5 +1,9 @@
 import { formatDateVn, parseDateOnly } from '../../common/date/today.js';
 
+export const GROUP_POST_SUFFIX = ' (Boss nhờ)';
+export const GROUP_POST_MAX = 2000 - Array.from(GROUP_POST_SUFFIX).length;
+export type GroupPostPayload = { type: 'group_post'; senderId: number; text: string; replyTo?: number };
+
 type ProposalFields = {
   assigneeId: number;
   assigneeName: string;

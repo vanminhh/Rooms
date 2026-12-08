@@ -12,7 +12,7 @@ import { TasksService } from './tasks.service.js';
 import { TeamBotService } from './team-bot.service.js';
 import { BOT_COMMAND, TEAM_BOT_BUSY, teamBotSystem, teamDmSystem } from './team-bot-prompt.js';
 import { recentExchanges } from './team-bot-context.js';
-import { findTaskTool, readGroupTool, teamBotTools } from './team-bot-tools.js';
+import { findTaskTool, proposeGroupPostTool, readGroupTool, teamBotTools } from './team-bot-tools.js';
 import { assertGroupMember, assertTeamMember, isGroupMember } from './team-membership.js';
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -102,8 +102,12 @@ export class TeamAssistantService {
       const { member, threadId, body, context, inGroup, buildingIds } = snapshot;
       if (member.role !== 'BOSS' && member.role !== 'MANAGER') return;
       const user: AuthUser = { id: member.id, role: member.role, mustChangePassword: false, buildingIds };
+      let toolReplied = false;
       const tools = [...this.staff.tools(user), findTaskTool(this.db, member, { requireGroup: false }),
-        ...(inGroup ? [readGroupTool(this.db, member)] : [])];
+        ...(inGroup ? [readGroupTool(this.db, member)] : []),
+        ...(member.role === 'BOSS' ? [proposeGroupPostTool(this.db, member, {
+          bot: this.bot, threadId, replyTo: messageId, onPosted: () => { toolReplied = true; },
+        })] : [])];
       let reply: string;
       try {
         ({ reply } = await this.chat.ask({
@@ -115,6 +119,7 @@ export class TeamAssistantService {
         if (!(error instanceof ServiceUnavailableException)) throw error;
         reply = TEAM_BOT_BUSY;
       }
+      if (toolReplied) return;
       if (reply.includes(String.fromCharCode(0)) || Array.from(reply).length > 2000) reply = TEAM_BOT_BUSY;
       await this.db.$transaction(tx => assertTeamMember(tx, senderId));
       await this.bot.postToThread(threadId, reply, { replyTo: messageId });

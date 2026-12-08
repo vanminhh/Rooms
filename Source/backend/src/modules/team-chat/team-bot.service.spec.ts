@@ -133,4 +133,30 @@ describe('BE-TEAM-05 TeamBotService', () => {
     subscription.unsubscribe();
     expect(publish).toHaveBeenCalledOnce();
   });
+
+  it('TEAM-15: insertBot uses only the caller transaction and leaves publication to the caller', async () => {
+    const { service, prisma, tx, publish, subscription, row } = setup();
+    const payload = { type: 'group_post', proposalId: 9 };
+    tx.teamMessage.create.mockResolvedValueOnce({ ...row, payload });
+    await service.insertBot(tx as unknown as Prisma.TransactionClient, GROUP, BODY, payload);
+    subscription.unsubscribe();
+    expect(prisma.$transaction).not.toHaveBeenCalled(); expect(publish).not.toHaveBeenCalled();
+    expect(tx.teamThread.findFirst).not.toHaveBeenCalled();
+    expect(tx.teamMessage.create).toHaveBeenCalledExactlyOnceWith({
+      data: { threadId: GROUP, kind: 'BOT', senderId: null, body: BODY, payload }, select: TEAM_MESSAGE_SELECT,
+    });
+  });
+
+  it('TEAM-15: postProposal accepts an explicit private thread without resolving GROUP or publishing', async () => {
+    const { service, prisma, tx, publish, subscription, row } = setup();
+    const payload = { type: 'group_post', senderId: 1, text: 'Chào nhóm', replyTo: 9 };
+    tx.teamMessage.create.mockResolvedValueOnce({ ...row, threadId: 25, kind: 'TASK_PROPOSAL', payload, proposalState: 'PENDING' });
+    await service.postProposal(tx as unknown as Prisma.TransactionClient, payload.text, payload, 25);
+    subscription.unsubscribe();
+    expect(prisma.$transaction).not.toHaveBeenCalled(); expect(publish).not.toHaveBeenCalled();
+    expect(tx.teamThread.findFirst).not.toHaveBeenCalled();
+    expect(tx.teamMessage.create).toHaveBeenCalledExactlyOnceWith({
+      data: { threadId: 25, kind: 'TASK_PROPOSAL', senderId: null, body: 'Chào nhóm', payload, proposalState: 'PENDING' }, select: TEAM_MESSAGE_SELECT,
+    });
+  });
 });

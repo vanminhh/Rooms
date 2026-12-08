@@ -19,7 +19,7 @@ import { TeamChatGateway } from './team-chat.gateway.js';
 import { TeamChatModule } from './team-chat.module.js';
 import type { TeamMessageRow } from './team-message-view.js';
 import { PROPOSAL_TTL_MS } from './team-proposals.service.js';
-import { type TaskChanges, type TaskProposalPayload, taskProposalText } from './team-text.js';
+import { GROUP_POST_MAX, GROUP_POST_SUFFIX, type GroupPostPayload, type TaskChanges, type TaskProposalPayload, taskProposalText } from './team-text.js';
 
 const ROOT = '/api/v1/staff/team';
 const BOSS = 1;
@@ -28,6 +28,7 @@ const OTHER = 3;
 const TENANT = 4;
 const GROUP = 100;
 const PRIVATE = 101;
+const BOSS_PRIVATE = 102;
 const NOW = new Date('2026-12-08T02:00:00Z');
 const TITLE = 'Sửa vòi P302';
 
@@ -90,6 +91,10 @@ function changeCard(current: Task, changes: TaskChanges, stop = false, senderId 
     before: { title: current.title, buildingId: current.buildingId, buildingCode, dueDate }, ...(stop ? { stop: true } : {}) };
   return seedMessage({ kind: 'TASK_PROPOSAL', payload: json(payload), body: taskProposalText(payload), proposalState: 'PENDING' });
 }
+function groupPostCard(text = 'Chào mọi người!') {
+  const payload: GroupPostPayload = { type: 'group_post', senderId: BOSS, text, replyTo: 99 };
+  return seedMessage({ threadId: BOSS_PRIVATE, kind: 'TASK_PROPOSAL', payload: json(payload), body: text, proposalState: 'PENDING' });
+}
 function taskRecord(row: Task) {
   const user = users.get(row.assigneeId)!;
   const building = buildings.find(building => building.id === row.buildingId);
@@ -124,7 +129,8 @@ const db = {
   }) },
   teamThread: {
     findUnique: vi.fn(async ({ where }: { where: { id: number } }) => where.id === GROUP
-      ? { id: GROUP, kind: 'GROUP', userId: null } : where.id === PRIVATE ? { id: PRIVATE, kind: 'BOT_DM', userId: OTHER } : null),
+      ? { id: GROUP, kind: 'GROUP', userId: null } : where.id === PRIVATE ? { id: PRIVATE, kind: 'BOT_DM', userId: OTHER }
+        : where.id === BOSS_PRIVATE ? { id: BOSS_PRIVATE, kind: 'BOT_DM', userId: BOSS } : null),
     findFirst: vi.fn(async () => ({ id: GROUP })),
   },
   teamMessage: {
@@ -411,5 +417,103 @@ describe('BE-TEAM-07 proposals over HTTP', () => {
     const privateCard = createCard(); privateCard.threadId = PRIVATE;
     expect((await act(BOSS, 'confirm', privateCard.id)).status).toBe(404);
     expect(published).toHaveLength(0); expect(tasks).toHaveLength(0);
+  });
+
+  it('TEAM-15: confirm posts text with Boss suffix in GROUP once, atomically with the card and publishes after commit', async () => {
+    const card = groupPostCard();
+    const result = await act(BOSS, 'confirm', card.id);
+    expect(result.status).toBe(200); expect(result.body.data!.message).toMatchObject({ id: card.id, proposalState: 'CONFIRMED', threadId: BOSS_PRIVATE });
+    expect(cardById(card.id).proposalState).toBe('CONFIRMED');
+    expect(notices()).toHaveLength(1);
+    expect(notices()[0]).toMatchObject({ threadId: GROUP, kind: 'BOT', body: 'Chào mọi người! (Boss nhờ)', senderId: null,
+      payload: { type: 'group_post', proposalId: card.id } });
+    expect(tasks).toHaveLength(0); expect(published.map(event => event.type)).toEqual(['proposal', 'message']);
+    expect(trace.filter(step => step === 'begin')).toHaveLength(1);
+    expect(trace.indexOf('claim:CONFIRMED')).toBeLessThan(trace.indexOf('bot:insert'));
+    expect(trace.indexOf('bot:insert')).toBeLessThan(trace.indexOf('commit'));
+    expect(trace.indexOf('commit')).toBeLessThan(trace.indexOf('event:proposal'));
+    expect(trace.indexOf('event:proposal')).toBeLessThan(trace.indexOf('event:message'));
+    expect(published[0]).toMatchObject({ threadId: BOSS_PRIVATE }); expect(published[1]).toMatchObject({ threadId: GROUP });
+  });
+
+  it('TEAM-15: maximal Unicode draft plus suffix fits exactly 2000 characters without a title prefix', async () => {
+    expect(GROUP_POST_MAX).toBe(1989); expect(GROUP_POST_SUFFIX).toBe(' (Boss nhờ)');
+    const text = '😀'.repeat(1989); const card = groupPostCard(text);
+    expect(card.body).toBe(text);
+    expect((await act(BOSS, 'confirm', card.id)).status).toBe(200);
+    expect(notices()[0].body).toBe(text + ' (Boss nhờ)'); expect(Array.from(notices()[0].body!).length).toBe(2000);
+  });
+
+  it('TEAM-15/17: group insert failure rolls back the claim, retains PENDING and emits nothing', async () => {
+    const text = 'Nội dung Boss chưa công khai'; const card = groupPostCard(text);
+    db.teamMessage.create.mockRejectedValueOnce(new Error(text));
+    expect((await act(BOSS, 'confirm', card.id)).status).toBe(500);
+    expect(cardById(card.id).proposalState).toBe('PENDING'); expect(notices()).toHaveLength(0);
+    expect(published).toHaveLength(0); expect(trace).toContain('rollback');
+    expect(logged.join('\n')).not.toContain(text);
+    expect((await act(BOSS, 'confirm', card.id)).status).toBe(200);
+    expect(notices()).toHaveLength(1);
+  });
+
+  it('TEAM-15: second group-post confirmation conflicts and never posts twice', async () => {
+    const card = groupPostCard(); expect((await act(BOSS, 'confirm', card.id)).status).toBe(200);
+    const second = await act(BOSS, 'confirm', card.id);
+    expect(second.status).toBe(409); expect(second.body.error!.code).toBe('CONFLICT_STATE');
+    expect(notices()).toHaveLength(1); expect(published).toHaveLength(2);
+  });
+
+  it('TEAM-15: concurrent group-post confirmations have one winner and one GROUP message', async () => {
+    const card = groupPostCard();
+    const results = await Promise.all([act(BOSS, 'confirm', card.id), act(BOSS, 'confirm', card.id)]);
+    expect(results.map(result => result.status).sort((a, b) => a - b)).toEqual([200, 409]);
+    expect(notices()).toHaveLength(1); expect(published.map(event => event.type)).toEqual(['proposal', 'message']);
+  });
+
+  it('TEAM-15: cancel group-post draft changes only the private card', async () => {
+    const card = groupPostCard(); expect((await act(BOSS, 'cancel', card.id)).status).toBe(200);
+    expect(cardById(card.id).proposalState).toBe('CANCELLED'); expect(notices()).toHaveLength(0);
+    expect(published).toHaveLength(1); expect(published[0]).toMatchObject({ type: 'proposal', threadId: BOSS_PRIVATE });
+    expect((await act(BOSS, 'confirm', card.id)).status).toBe(409);
+    expect((await act(BOSS, 'cancel', card.id)).status).toBe(409);
+  });
+
+  it.each(['confirm', 'cancel'] as const)('A-43/TEAM-15: group-post %s at 24 h + 1 ms persists EXPIRED without posting', async action => {
+    const card = groupPostCard(); vi.setSystemTime(new Date(NOW.getTime() + 86_400_001));
+    const result = await act(BOSS, action, card.id);
+    expect(result.status).toBe(409); expect(result.body.error!.code).toBe('CONFLICT_STATE');
+    expect(cardById(card.id).proposalState).toBe('EXPIRED'); expect(notices()).toHaveLength(0);
+    expect(published).toHaveLength(1); expect(published[0]).toMatchObject({ type: 'proposal', threadId: BOSS_PRIVATE });
+  });
+
+  it('A-43/TEAM-15: group-post draft exactly 24 hours old remains confirmable', async () => {
+    const card = groupPostCard(); vi.setSystemTime(new Date(NOW.getTime() + 86_400_000));
+    expect((await act(BOSS, 'confirm', card.id)).status).toBe(200);
+    expect(cardById(card.id).proposalState).toBe('CONFIRMED'); expect(notices()).toHaveLength(1);
+  });
+
+  it('A-43/TEAM-15: reading Boss DM history expires only its stale group-post drafts outside RR', async () => {
+    const stale = groupPostCard(); stale.createdAt = new Date(NOW.getTime() - 86_400_001);
+    const current = groupPostCard();
+    const group = createCard(); group.createdAt = new Date(NOW.getTime() - 86_400_001);
+    expect((await request(BOSS, 'GET', `/threads/${BOSS_PRIVATE}/messages`)).status).toBe(200);
+    expect(cardById(stale.id).proposalState).toBe('EXPIRED'); expect(cardById(current.id).proposalState).toBe('PENDING');
+    expect(cardById(group.id).proposalState).toBe('PENDING'); expect(notices()).toHaveLength(0);
+    expect(trace.indexOf('expire:outside')).toBeLessThan(trace.indexOf('begin:RR'));
+  });
+
+  it.each(['confirm', 'cancel'] as const)('TEAM-15: other managers or tenants cannot %s the Boss private card', async action => {
+    const card = groupPostCard();
+    for (const actor of [MANAGER, OTHER, TENANT]) {
+      const result = await act(actor, action, card.id);
+      expect(result.status).toBe(404); expect(result.body.error!.code).toBe('NOT_FOUND');
+    }
+    expect(cardById(card.id).proposalState).toBe('PENDING'); expect(notices()).toHaveLength(0); expect(published).toHaveLength(0);
+  });
+
+  it('TEAM-15: confirmation rechecks current Boss role before claiming a group-post card', async () => {
+    const card = groupPostCard(); users.get(BOSS)!.role = 'MANAGER';
+    const result = await act(BOSS, 'confirm', card.id);
+    expect(result.status).toBe(403); expect(result.body.error!.code).toBe('FORBIDDEN');
+    expect(cardById(card.id).proposalState).toBe('PENDING'); expect(notices()).toHaveLength(0); expect(published).toHaveLength(0);
   });
 });
