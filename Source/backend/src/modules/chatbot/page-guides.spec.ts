@@ -1,12 +1,12 @@
 import { GUIDE_AREAS, PAGE_GUIDES, findGuide, pageGuideTool } from './page-guides.js';
 
-// CHAT-40/41: page guides. Expected pages come from docs/spec/30-frontend.md (36 pages + the entry screen and /timphong home).
+// CHAT-40/41: page guides. Expected pages come from docs/spec/30-frontend.md.
 
 describe('Page guides (CHAT-40, CHAT-41)', () => {
   it('CHAT-40: every staff, Boss, tenant and guest page of 30-frontend has a guide, with at least one step', () => {
     const paths = PAGE_GUIDES.map(g => g.path);
     for (const path of ['/ql', '/ql/toa-nha', '/ql/toa-nha/:id', '/ql/phong', '/ql/lich-hen', '/ql/hop-dong', '/ql/hop-dong/:id', '/ql/chi-so',
-      '/ql/hoa-don', '/ql/hoa-don/:id', '/ql/don-gia', '/ql/yeu-cau', '/ql/xe', '/ql/thong-bao', '/ql/bao-cao', '/ql/tai-khoan',
+      '/ql/hoa-don', '/ql/hoa-don/:id', '/ql/don-gia', '/ql/yeu-cau', '/ql/xe', '/ql/thong-bao', '/ql/bao-cao', '/ql/tai-khoan', '/ql/nhom', '/ql/viec',
       '/ql/giao-dich', '/ql/duyet-gia', '/ql/nhan-su', '/ql/cai-dat', '/ql/nhat-ky',
       '/thue', '/thue/hoa-don', '/thue/hoa-don/:id', '/thue/hop-dong', '/thue/hop-dong/:id', '/thue/yeu-cau', '/thue/yeu-cau/:id', '/thue/thong-bao', '/thue/tai-khoan',
       '/toi', '/toi/lich-hen/:id', '/toi/tai-khoan', '/phong', '/phong/:id', '/toa/:id', '/dang-nhap', '/dang-ky', '/quen-mat-khau', '/doi-mat-khau']) {
@@ -21,6 +21,19 @@ describe('Page guides (CHAT-40, CHAT-41)', () => {
     expect(findGuide(GUIDE_AREAS.tenant, '/thue/hoa-don/7?x=1')).toMatchObject({ path: '/thue/hoa-don/:id' });
     expect(findGuide(GUIDE_AREAS.public, '/phong/12/')).toMatchObject({ path: '/phong/:id' });
     expect(findGuide(GUIDE_AREAS.public, '/phong')).toMatchObject({ path: '/phong' });
+  });
+
+  it('CHAT-40/41, TEAM-14: team pages are guides for both managers and the Boss', () => {
+    for (const areas of [GUIDE_AREAS.manager, GUIDE_AREAS.boss]) {
+      expect(findGuide(areas, '/ql/nhom')).toMatchObject({ path: '/ql/nhom', title: 'Nhóm' });
+      expect(findGuide(areas, '/ql/viec?view=today')).toMatchObject({ path: '/ql/viec', title: 'Việc' });
+    }
+    for (const areas of [GUIDE_AREAS.tenant, GUIDE_AREAS.public]) {
+      for (const path of ['/ql/nhom', '/ql/viec']) {
+        const result = findGuide(areas, path) as { pages: { path: string }[] };
+        expect(result.pages.some(p => p.path === path)).toBe(false);
+      }
+    }
   });
 
   it('CHAT-41: each assistant only reads its own areas; an unknown or forbidden path returns that assistant page list', () => {

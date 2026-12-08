@@ -186,6 +186,27 @@ export const PAGE_GUIDES: readonly PageGuide[] = [
   { path: '/ql/tai-khoan', area: 'staff', title: 'Tài khoản nhân sự', steps: [
     'Đổi mật khẩu; sửa thông tin liên hệ công khai (điện thoại, Zalo, Facebook) và xem trước.',
   ] },
+  { path: '/ql/nhom', area: 'staff', title: 'Nhóm', steps: [
+    'Tab "Nhóm Rooms" là nhóm chat chung của Boss và các quản lý được Boss thêm vào. Mỗi tin kèm được một ảnh; ảnh tự hết hạn sau 90 ngày, tin nhắn vẫn còn.',
+    'Khi có lịch hẹn xem phòng mới, bot tự đăng lên nhóm: tên và số điện thoại đầy đủ của khách, phòng, tòa, giờ hẹn, ghi chú nếu có, người phụ trách và link mở lịch hẹn.',
+    'Gõ "@bot" ở đầu tin để nhờ bot giao, sửa hoặc dừng việc, báo xong việc, hỏi cách dùng trang, nhắn chung cho nhóm hoặc tóm tắt tin trong nhóm. Ví dụ: "@bot giao anh Huy sửa vòi P302 hạn thứ 6".',
+    'Giao, sửa hoặc dừng việc qua bot sẽ hiện một thẻ; chỉ người gửi lệnh thấy "Xác nhận" và "Hủy", thẻ hết hạn sau 24 giờ. Báo xong việc thì bot ghi nhận ngay; bấm nhầm thì dùng "Hoàn tác" trong cùng ngày theo giờ Hà Nội.',
+    'Quản lý chỉ giao việc cho chính mình; Boss giao được cho chính mình hoặc các quản lý đang hoạt động.',
+    'Trong nhóm, bot không trả lời số liệu tòa nhà như doanh thu, hóa đơn, phòng; hãy hỏi ở tab "Bot nhắc việc".',
+    'Bấm "Thành viên" để xem ai đang trong nhóm. Boss bấm biểu tượng người có dấu + bên cạnh để thêm hoặc xóa quản lý khỏi nhóm.',
+    'Tab "Bot nhắc việc" là khung chat riêng của bạn với bot, chỉ gửi chữ và không cần gõ "@bot". Quản lý có việc đang mở nhận danh sách việc lúc 08:00 giờ Hà Nội; cả Boss và quản lý đều hỏi được số liệu theo quyền của mình, tìm việc và hỏi cách dùng trang. Giao, sửa, dừng hoặc báo xong việc thì làm ở nhóm hoặc trang Việc.',
+    'Boss có thể nhờ bot đăng tin lên nhóm từ "Bot nhắc việc": bot soạn thẻ nháp, Boss bấm "Xác nhận" thì tin mới lên nhóm, kèm "(Boss nhờ)". Hủy hoặc để thẻ quá 24 giờ thì không đăng.',
+    'Số trên mục "Nhóm" ở menu là tổng số tin chưa đọc trong các khung chat của bạn.',
+  ] },
+  { path: '/ql/viec', area: 'staff', title: 'Việc', steps: [
+    '"Hôm nay" gồm việc hằng ngày đang chạy, việc một lần chưa xong có hạn hôm nay hoặc không có hạn, và việc một lần đã xong hôm nay. "Quá hạn" gồm việc một lần đã qua hạn mà chưa xong. "Sắp tới" gồm việc một lần chưa xong có hạn sau hôm nay.',
+    'Người nhận việc hoặc Boss bấm "Xong" khi làm xong; việc hằng ngày được tích riêng từng ngày. Bấm nhầm thì "Hoàn tác" trong cùng ngày theo giờ Hà Nội.',
+    'Người giao việc hoặc Boss sửa được tên việc, hạn, tòa, hoặc bấm "Dừng". Không đổi được người nhận: dừng việc cũ rồi giao việc mới. Việc không xóa được.',
+    'Bấm "Giao việc" để tạo việc: người nhận, tên việc, tòa nếu có, "Một lần" hoặc "Hằng ngày", và hạn nếu có. Hạn phải từ hôm nay trở đi; với việc hằng ngày, đây là ngày cuối cùng việc còn chạy. Quản lý chỉ giao cho chính mình.',
+    'Quản lý chỉ thấy việc của mình; Boss thấy việc của mọi người và lọc theo người. Việc của quản lý đã khóa tài khoản hiện kèm "(tài khoản đã khóa)" để Boss dừng hoặc giao lại thành việc mới.',
+    'Mỗi lần giao, sửa, dừng, tích xong hoặc hoàn tác ở trang này, bot đều báo một dòng lên nhóm.',
+    'Số trên mục "Việc" ở menu là số việc của chính bạn đang quá hạn cộng việc hôm nay chưa xong.',
+  ] },
 
   // ---------- Riêng Boss ----------
   { path: '/ql/giao-dich', area: 'boss', title: 'Giao dịch ngân hàng', steps: [
