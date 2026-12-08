@@ -162,7 +162,10 @@ Decisions D-35..D-37: owner 16/11/2026, before Phase 3 (`docs/phase-3-contracts/
 - **A-46** Replaced by the owner 08/12/2026: the group has no message limit (TEAM-06).
 - **A-47** [ASSUMPTION, D-55, confirmed with the plan 08/12/2026] Viewings that staff add by hand (VIEW-03) are also posted to the group, not only guest bookings (TEAM-07).
 - **A-48** [ASSUMPTION, D-55, confirmed by the owner 08/12/2026] Task changes write no `audit_logs` row; the task row keeps its creator, its `done_at` and its daily completions (TEAM-13).
-- **A-49** [ASSUMPTION, D-55, confirmed by the owner 08/12/2026] The manager cannot reply in the "Bot nhắc việc" thread; only the bot writes there. Changes and "done" go through `@bot` in the group or the "Việc" page (TEAM-15).
+- **A-49** [replaced by the owner 08/12/2026] ~~The manager cannot reply in the "Bot nhắc việc" thread.~~ Every member, the Boss included, may now write text in their own "Bot nhắc việc" thread to ask the bot about the project's data within their scope (TEAM-15).
+- **A-52** [ASSUMPTION, D-55] Every group member, not only the Boss, can see the list of group members; only the Boss can change it (TEAM-19).
+- **A-51** [ASSUMPTION, D-55] A request in the group such as "@bot chào mọi người đi" is answered at once in the group, with no draft to confirm, because the request is already visible to everyone; only the Boss's request from the private thread gets a draft (TEAM-08, TEAM-15).
+- **A-50** [ASSUMPTION, D-55] Task changes are not made in the "Bot nhắc việc" thread: they stay with `@bot` in the group or the "Việc" page, so the whole team sees every change (TEAM-13, TEAM-15).
 - **A-27** [ASSUMPTION, BE-P3-25 technical date-entry default] Vehicle registeredAt/removedAt default to today's Hanoi date; staff may supply an actual date no later than today, with removal on/after registration. Removed registrations remain immutable and a new POST preserves their old interval. Q-P3-19/20/21 separately confirm writable contract statuses, monthly parking departure and automatic vehicle removal on HOLD cancellation.
 - **A-01** [ASSUMPTION] On early move-out, services (wifi, rác, parking) are charged in full for the current period; remaining periods charge rent only.
 - **A-02** [ASSUMPTION] Deposit invoice due date = contract `start_date` (or issue date if later). Move-in is blocked until it is paid.
