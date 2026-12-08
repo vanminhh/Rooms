@@ -18,7 +18,7 @@ export const PUBLIC_ROOM_LIST_INCLUDE = {
 
 export const PUBLIC_ROOM_CARD_SELECT = {
   id: true, code: true, floor: true, areaM2: true, price: true, maxOccupants: true, buildingId: true,
-  roomType: true, hasBalcony: true, hasWindow: true, petsAllowed: true, ...PUBLIC_ROOM_LIST_INCLUDE,
+  roomTypes: true, roomType: true, hasBalcony: true, hasWindow: true, petsAllowed: true, ...PUBLIC_ROOM_LIST_INCLUDE,
 } satisfies Prisma.RoomSelect;
 
 type PublicRoomListRecord = Prisma.RoomGetPayload<{ select: typeof PUBLIC_ROOM_CARD_SELECT }>;
@@ -51,6 +51,7 @@ export function toPublicRoomCard(room: PublicRoomListRecord) {
     district: room.building.district,
     ward: room.building.ward,
     imageUrl: room.images.at(0)?.url ?? null,
+    roomTypes: room.roomTypes,
     roomType: room.roomType,
     hasBalcony: room.hasBalcony,
     hasWindow: room.hasWindow,
@@ -157,6 +158,7 @@ export function toPublicRoomOverview(room: PublicRoomDetailRecord, rates: Public
     maxOccupants: room.maxOccupants,
     furniture: jsonStrings(room.furniture),
     description: room.description,
+    roomTypes: room.roomTypes,
     roomType: room.roomType,
     hasBalcony: room.hasBalcony,
     hasWindow: room.hasWindow,

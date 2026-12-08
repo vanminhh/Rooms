@@ -190,6 +190,18 @@ describe('BE-P2-18 · RoomsService maintenance and locking', () => {
 });
 
 describe('ROOM-10 · RoomsService attributes', () => {
+  it('ROOM-10: staff can replace and clear labels while preserving a historical bedroom count', async () => {
+    const { service, state } = makeHarness();
+    Object.assign(state, { roomType: 'ONE_BEDROOM', roomTypes: ['APARTMENT'] });
+    expect(await service.update(boss, 101, { roomTypes: ['HOUSING', 'LOFT'] })).toMatchObject({
+      roomType: 'ONE_BEDROOM', roomTypes: ['HOUSING', 'LOFT'],
+    });
+    expect(await service.update(boss, 101, { roomType: 'ONE_BEDROOM', floor: 3 })).toMatchObject({ roomTypes: ['HOUSING', 'LOFT'] });
+    expect(await service.update(boss, 101, { roomTypes: [] })).toMatchObject({ roomType: 'ONE_BEDROOM', roomTypes: [] });
+    expect(await service.update(boss, 101, { roomType: 'TWO_BEDROOM', roomTypes: ['APARTMENT'] }))
+      .toMatchObject({ roomType: 'TWO_BEDROOM', roomTypes: ['APARTMENT'] });
+  });
+
   it('ROOM-10: an update that does not mention the attributes leaves them as they are (null stays "chưa nhập")', async () => {
     const { service, state, tx } = makeHarness();
     Object.assign(state, { roomType: null, hasBalcony: null, hasWindow: null, petsAllowed: null });

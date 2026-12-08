@@ -1,3 +1,4 @@
+import type { RoomTypeLabel } from '@prisma/client';
 export type RoomStatus = 'Đang thuê' | 'Đã cọc' | 'Bảo trì' | 'Trống';
 
 export interface RoomImageView {
@@ -19,6 +20,7 @@ export interface RoomView {
   furniture: string[];
   description: string | null;
   internalNote: string | null;
+  roomTypes: RoomTypeLabel[];
   roomType: 'STUDIO' | 'LOFT' | 'ONE_BEDROOM' | 'TWO_BEDROOM' | null; // ROOM-10: null = chưa nhập
   hasBalcony: boolean | null;
   hasWindow: boolean | null;

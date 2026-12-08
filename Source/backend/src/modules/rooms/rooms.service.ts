@@ -7,7 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { Prisma as PrismaTypes, Room } from '@prisma/client';
+import type { Prisma as PrismaTypes, Room, RoomTypeLabel } from '@prisma/client';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import { pageParams, paginated } from '../../common/pagination.js';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
@@ -26,6 +26,25 @@ import { destroyRoomImageByAssetId, verifyRoomImage } from '../files/files.servi
 import { syncRoomPrices } from '../pricing/room-price-sync.js';
 import { deriveRoomStatus } from './room-status.js';
 import type { RoomGridItem, RoomImageView, RoomStatus, RoomView } from './rooms.types.js';
+
+// Preserve historical bedroom counts for shared links and legacy clients.
+function typeChanges(dto: Pick<CreateRoomDto, 'roomType' | 'roomTypes'>, current?: Pick<Room, 'roomType'>) {
+  const single = dto.roomType;
+  const previous = single === 'ONE_BEDROOM' || single === 'TWO_BEDROOM' ? single : current?.roomType;
+  const bedroomCount = previous === 'ONE_BEDROOM' || previous === 'TWO_BEDROOM' ? previous : null;
+  if (dto.roomTypes !== undefined) {
+    const roomType = bedroomCount ?? dto.roomTypes.find(label => label === 'STUDIO' || label === 'LOFT') ?? null;
+    return { roomTypes: dto.roomTypes, roomType };
+  }
+  // The old edit form resends its current selection when changing unrelated fields.
+  if (single === undefined || (current && single === current.roomType)) return {};
+  if (single === 'ONE_BEDROOM' || single === 'TWO_BEDROOM') {
+    return { roomType: single, roomTypes: ['APARTMENT'] satisfies RoomTypeLabel[] };
+  }
+  if (single === 'HOUSING' || single === 'APARTMENT') return { roomTypes: [single], roomType: bedroomCount };
+  const roomTypes: RoomTypeLabel[] = single === null ? [] : [single, 'HOUSING'];
+  return { roomType: single, roomTypes };
+}
 
 const ROOM_INCLUDE = {
   images: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] },
@@ -256,7 +275,7 @@ export class RoomsService {
             description: dto.description ?? null,
             internalNote: dto.internalNote?.trim() || null,
             // ROOM-10: a missing key stays NULL ("chưa nhập"); an explicit null or false is kept as sent.
-            roomType: dto.roomType,
+            ...typeChanges(dto),
             hasBalcony: dto.hasBalcony,
             hasWindow: dto.hasWindow,
             petsAllowed: dto.petsAllowed,
@@ -280,7 +299,7 @@ export class RoomsService {
         if (!current) throw new NotFoundException(ErrorCode.NOT_FOUND);
         this.assertRoomScope(user, current);
 
-        const data = this.updateData(dto);
+        const data = this.updateData(dto, current);
         if (dto.maxOccupants !== undefined && dto.maxOccupants < current.maxOccupants) {
           const today = todayHanoi();
           const occupantCount = await tx.occupant.count({
@@ -344,8 +363,8 @@ export class RoomsService {
     }
   }
 
-  private updateData(dto: UpdateRoomDto): Prisma.RoomUpdateInput {
-    const data: Prisma.RoomUpdateInput = {};
+  private updateData(dto: UpdateRoomDto, current: Room): Prisma.RoomUpdateInput {
+    const data: Prisma.RoomUpdateInput = typeChanges(dto, current);
     if (dto.code !== undefined) data.code = dto.code;
     if (dto.floor !== undefined) data.floor = dto.floor;
     if (dto.areaM2 !== undefined) data.areaM2 = new Prisma.Decimal(dto.areaM2);
@@ -353,7 +372,6 @@ export class RoomsService {
     if (dto.furniture !== undefined) data.furniture = dto.furniture as Prisma.InputJsonValue;
     if (dto.description !== undefined) data.description = dto.description;
     if (dto.internalNote !== undefined) data.internalNote = dto.internalNote?.trim() || null;
-    if (dto.roomType !== undefined) data.roomType = dto.roomType;
     if (dto.hasBalcony !== undefined) data.hasBalcony = dto.hasBalcony;
     if (dto.hasWindow !== undefined) data.hasWindow = dto.hasWindow;
     if (dto.petsAllowed !== undefined) data.petsAllowed = dto.petsAllowed;
@@ -395,6 +413,7 @@ export class RoomsService {
       code: row.code,
       floor: row.floor,
       areaM2: Number(row.areaM2),
+      roomTypes: row.roomTypes,
       price: row.price,
       maxOccupants: row.maxOccupants,
       isActive: row.isActive,
@@ -454,6 +473,7 @@ export class RoomsService {
       code: row.code,
       floor: row.floor,
       areaM2: Number(row.areaM2),
+      roomTypes: row.roomTypes,
       price: row.price,
       maxOccupants: row.maxOccupants,
       furniture,

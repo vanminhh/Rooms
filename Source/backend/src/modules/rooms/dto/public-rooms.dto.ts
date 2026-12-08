@@ -1,6 +1,7 @@
+import type { RoomType, RoomTypeLabel } from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
-import { AMENITY_CODES, ROOM_TYPE_CODES } from '../../../common/catalog/catalog.js';
+import { AMENITY_CODES, ROOM_FILTER_CODES } from '../../../common/catalog/catalog.js';
 import { PaginationQuery } from '../../../common/pagination.js';
 
 // '?amenities=ELEVATOR,PARKING' -> ['ELEVATOR','PARKING'] (trimmed, empty parts dropped, duplicates dropped).
@@ -128,6 +129,6 @@ export class PublicRoomsQueryDto extends PaginationQuery {
   pets?: 'true';
 
   @IsOptional()
-  @IsIn(ROOM_TYPE_CODES, { message: 'Loại phòng không hợp lệ' })
-  roomType?: 'STUDIO' | 'LOFT' | 'ONE_BEDROOM' | 'TWO_BEDROOM';
+  @IsIn(ROOM_FILTER_CODES, { message: 'Loại phòng không hợp lệ' })
+  roomType?: RoomType | RoomTypeLabel;
 }

@@ -136,12 +136,17 @@ describe('ROOM-10 · room attribute fields', () => {
     for (const type of [CreateRoomDto, UpdateRoomDto]) {
       const extra = type === CreateRoomDto ? base : {};
       expect(await invalidProperties(type, { ...extra })).toEqual([]);
+      expect(await invalidProperties(type, { ...extra, roomTypes: ['HOUSING', 'LOFT'] })).toEqual([]);
       expect(await invalidProperties(type, { ...extra, roomType: null, hasBalcony: null, hasWindow: null, petsAllowed: null })).toEqual([]);
       expect(await invalidProperties(type, { ...extra, roomType: 'LOFT', hasBalcony: false, hasWindow: true, petsAllowed: false })).toEqual([]);
     }
   });
 
   it.each([
+    [{ roomTypes: ['LOFT', 'LOFT'] }, 'roomTypes'],
+    [{ roomTypes: ['ONE_BEDROOM'] }, 'roomTypes'],
+    [{ roomTypes: null }, 'roomTypes'],
+    [{ roomTypes: 'HOUSING' }, 'roomTypes'],
     [{ roomType: 'DUPLEX' }, 'roomType'],
     [{ roomType: 'studio' }, 'roomType'],
     [{ hasBalcony: 'true' }, 'hasBalcony'],

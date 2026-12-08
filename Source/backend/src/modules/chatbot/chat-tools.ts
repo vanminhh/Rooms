@@ -20,7 +20,7 @@ const logger = new Logger('ChatTools');
 const listItem = (r: PublicRoomListItem) => ({
   id: r.id, code: r.code, link: `/phong/${r.id}`, building: r.buildingName, buildingId: r.buildingId,
   district: r.district, ward: r.ward, floor: r.floor, areaM2: r.areaM2, price: r.price,
-  maxOccupants: r.maxOccupants, roomType: r.roomType, hasBalcony: r.hasBalcony, hasWindow: r.hasWindow,
+  maxOccupants: r.maxOccupants, roomType: r.roomType, roomTypes: r.roomTypes, hasBalcony: r.hasBalcony, hasWindow: r.hasWindow,
   petsAllowed: r.petsAllowed, amenities: r.buildingAmenities,
 });
 

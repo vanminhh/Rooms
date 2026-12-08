@@ -1,9 +1,10 @@
+import type { RoomType, RoomTypeLabel } from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
 import {
-  ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString,
+  ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString,
   Max, MaxLength, Min, MinLength, ValidateIf,
 } from 'class-validator';
-import { ROOM_TYPE_CODES } from '../../../common/catalog/catalog.js';
+import { ROOM_FILTER_CODES, ROOM_TYPE_CODES } from '../../../common/catalog/catalog.js';
 import { PaginationQuery } from '../../../common/pagination.js';
 
 const ROOM_ID_MESSAGE = 'Mã phòng không hợp lệ';
@@ -78,6 +79,12 @@ export class RoomsQueryDto extends PaginationQuery {
 }
 
 class RoomNotesDto {
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsArray({ message: 'Danh sách loại phòng không hợp lệ' })
+  @ArrayUnique({ message: 'Loại phòng không được trùng nhau' })
+  @IsIn(ROOM_TYPE_CODES, { each: true, message: 'Loại phòng không hợp lệ' })
+  roomTypes?: RoomTypeLabel[];
+
   @IsOptional()
   @IsString({ message: 'Ghi chú nội bộ phải là chuỗi' })
   internalNote?: string | null;
@@ -125,8 +132,8 @@ export class CreateRoomDto extends RoomNotesDto {
 
   // ROOM-10: each optional; null = "chưa nhập" is a valid value and is not the same as false.
   @ValidateIf((_object, value) => value !== undefined && value !== null)
-  @IsIn(ROOM_TYPE_CODES, { message: 'Loại phòng không hợp lệ' })
-  roomType?: 'STUDIO' | 'LOFT' | 'ONE_BEDROOM' | 'TWO_BEDROOM' | null;
+  @IsIn(ROOM_FILTER_CODES, { message: 'Loại phòng không hợp lệ' })
+  roomType?: RoomType | RoomTypeLabel | null;
 
   @ValidateIf((_object, value) => value !== undefined && value !== null)
   @IsBoolean({ message: 'Giá trị ban công không hợp lệ' })
@@ -180,8 +187,8 @@ export class UpdateRoomDto extends RoomNotesDto {
 
   // ROOM-10: each optional; null = "chưa nhập" is a valid value and is not the same as false.
   @ValidateIf((_object, value) => value !== undefined && value !== null)
-  @IsIn(ROOM_TYPE_CODES, { message: 'Loại phòng không hợp lệ' })
-  roomType?: 'STUDIO' | 'LOFT' | 'ONE_BEDROOM' | 'TWO_BEDROOM' | null;
+  @IsIn(ROOM_FILTER_CODES, { message: 'Loại phòng không hợp lệ' })
+  roomType?: RoomType | RoomTypeLabel | null;
 
   @ValidateIf((_object, value) => value !== undefined && value !== null)
   @IsBoolean({ message: 'Giá trị ban công không hợp lệ' })

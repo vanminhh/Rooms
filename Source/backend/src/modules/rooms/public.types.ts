@@ -1,3 +1,4 @@
+import type { RoomTypeLabel } from '@prisma/client';
 import type { RoomStatus } from './rooms.types.js';
 
 export type PublicRoomType = 'STUDIO' | 'LOFT' | 'ONE_BEDROOM' | 'TWO_BEDROOM';
@@ -20,6 +21,7 @@ export interface PublicRoomListItem {
   district: string;
   ward: string;
   imageUrl: string | null; // image with the smallest sort_order
+  roomTypes: RoomTypeLabel[];
   roomType: PublicRoomType | null; // ROOM-10: null = chưa nhập
   hasBalcony: boolean | null;
   hasWindow: boolean | null;
@@ -75,6 +77,7 @@ export interface PublicRoomDetail {
   maxOccupants: number;
   furniture: string[];
   description: string | null;
+  roomTypes: RoomTypeLabel[];
   roomType: PublicRoomType | null;
   hasBalcony: boolean | null;
   hasWindow: boolean | null;

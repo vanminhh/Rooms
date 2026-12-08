@@ -37,7 +37,11 @@ function publicWhere(query: PublicRoomsQueryDto, today: Date): Prisma.RoomWhereI
   if (query.balcony === 'true') conditions.push({ hasBalcony: true });
   if (query.window === 'true') conditions.push({ hasWindow: true });
   if (query.pets === 'true') conditions.push({ petsAllowed: true });
-  if (query.roomType !== undefined) conditions.push({ roomType: query.roomType });
+  if (query.roomType === 'ONE_BEDROOM' || query.roomType === 'TWO_BEDROOM') {
+    conditions.push({ roomType: query.roomType });
+  } else if (query.roomType !== undefined) {
+    conditions.push({ roomTypes: { has: query.roomType } });
+  }
   // One condition per code: the building must have every listed code. Old free text never equals a code (BLD-08).
   for (const code of query.amenities ?? []) conditions.push({ building: { amenities: { array_contains: [code] } } });
   return { AND: conditions };

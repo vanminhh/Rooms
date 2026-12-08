@@ -44,7 +44,7 @@ function room(overrides: Partial<Record<string, unknown>> = {}) {
   return {
     id: 1, code: 'X', floor: 1, areaM2: 20, price: 2_000_000, maxOccupants: 2,
     isActive: true, underMaintenance: false, contracts: [] as { status: string }[],
-    roomType: null as string | null, hasBalcony: null as boolean | null, hasWindow: null as boolean | null, petsAllowed: null as boolean | null,
+    roomTypes: [] as string[], roomType: null as string | null, hasBalcony: null as boolean | null, hasWindow: null as boolean | null, petsAllowed: null as boolean | null,
     images: [] as { url: string; sortOrder: number }[],
     buildingId: 10, building: BUILD_DD,
     ...overrides,
@@ -54,14 +54,14 @@ function room(overrides: Partial<Record<string, unknown>> = {}) {
 // Public rooms: 101, 102, 201, 301..304 (7 total). Hidden: 103 (price null), 104 (maintenance),
 // 105 (locked), 106 (HOLD contract), 107 (building missing WATER).
 const ROOMS = [
-  room({ id: 101, code: 'A101', price: 3_000_000, areaM2: 30, hasBalcony: true, hasWindow: true, petsAllowed: true, roomType: 'STUDIO', images: [{ url: 'https://img/101.jpg', sortOrder: 0 }] }),
-  room({ id: 102, code: 'A102', price: 1_000_000, areaM2: 22, hasBalcony: false, roomType: 'LOFT' }),
+  room({ id: 101, code: 'A101', price: 3_000_000, areaM2: 30, hasBalcony: true, hasWindow: true, petsAllowed: true, roomTypes: ['STUDIO', 'HOUSING'], roomType: 'STUDIO', images: [{ url: 'https://img/101.jpg', sortOrder: 0 }] }),
+  room({ id: 102, code: 'A102', price: 1_000_000, areaM2: 22, hasBalcony: false, roomTypes: ['HOUSING', 'LOFT'], roomType: 'LOFT' }),
   room({ id: 103, code: 'A103', price: null, areaM2: 50, hasBalcony: true }),
   room({ id: 104, code: 'A104', underMaintenance: true, areaM2: 50, hasBalcony: true }),
   room({ id: 105, code: 'A105', isActive: false, areaM2: 50, hasBalcony: true }),
   room({ id: 106, code: 'A106', contracts: [{ status: 'HOLD' }], areaM2: 50, hasBalcony: true }),
   room({ id: 107, code: 'N107', buildingId: 30, building: BUILD_NORATE, areaM2: 50, hasBalcony: true }),
-  room({ id: 201, code: 'B201', buildingId: 12, building: BUILD_HK, price: 5_000_000, areaM2: 40, hasBalcony: true, roomType: 'TWO_BEDROOM' }),
+  room({ id: 201, code: 'B201', buildingId: 12, building: BUILD_HK, price: 5_000_000, areaM2: 40, hasBalcony: true, roomTypes: ['APARTMENT'], roomType: 'TWO_BEDROOM' }),
   room({ id: 301, code: 'A301', price: 1_500_000, areaM2: 25, floor: 3, hasBalcony: true }),
   room({ id: 302, code: 'A302', price: 1_600_000, areaM2: 28 }),
   room({ id: 303, code: 'A303', price: 1_700_000, areaM2: 26, hasBalcony: true }),
@@ -99,6 +99,7 @@ function matches(row: unknown, where: Record<string, unknown>): boolean {
       if ('in' in c) return (c.in as unknown[]).includes(value);
       if ('gte' in c) return compareVal(value, c.gte) >= 0;
       if ('lte' in c) return compareVal(value, c.lte) <= 0;
+      if ('has' in c) return Array.isArray(value) && value.includes(c.has);
       if ('array_contains' in c) return Array.isArray(value) && (c.array_contains as unknown[]).every((x) => value.includes(x));
       if ('none' in c) return !(value as unknown[]).some((item) => matches(item, c.none as Record<string, unknown>));
       if ('some' in c) return (value as unknown[]).some((item) => matches(item, c.some as Record<string, unknown>));
@@ -125,7 +126,7 @@ function toIncludeShape(r: (typeof ROOMS)[number]) {
     id: r.id, code: r.code, floor: r.floor, areaM2: r.areaM2, price: r.price, maxOccupants: r.maxOccupants,
     buildingId: r.buildingId,
     building: { code: r.building.code, name: r.building.name, district: r.building.district, ward: r.building.ward, amenities: r.building.amenities },
-    roomType: r.roomType, hasBalcony: r.hasBalcony, hasWindow: r.hasWindow, petsAllowed: r.petsAllowed,
+    roomTypes: r.roomTypes, roomType: r.roomType, hasBalcony: r.hasBalcony, hasWindow: r.hasWindow, petsAllowed: r.petsAllowed,
     images: [...r.images].sort((a, b) => a.sortOrder - b.sortOrder).slice(0, 1).map((i) => ({ url: i.url })),
   };
 }
@@ -176,6 +177,20 @@ describe('CP-1 (BE-P2-29) · /public/rooms, /public/featured-rooms HTTP contract
   });
   afterAll(async () => { await app.close(); delete process.env.JWT_SECRET; });
   beforeEach(() => { roomFindMany.mockClear(); roomCount.mockClear(); roomPriceFindMany.mockClear(); });
+
+  it('PUB-06: each label finds the same room before counting, paging and filtering saved rooms', async () => {
+    const service = app.get(PublicRoomsService);
+    const housing = await service.list({ roomType: 'HOUSING', buildingId: 10, limit: 1 });
+    expect(housing.meta.total).toBe(2);
+    expect(housing.data.map(room => room.id)).toEqual([102]);
+    expect(housing.data[0].roomTypes).toEqual(['HOUSING', 'LOFT']);
+    for (const roomType of ['HOUSING', 'LOFT'] as const) {
+      const saved = await service.list({ roomType, maxPrice: 2_000_000 }, [101, 102, 102, 201]);
+      expect(saved.meta.total).toBe(1);
+      expect(saved.data.map(room => room.id)).toEqual([102]);
+    }
+    expect((await service.list({ roomType: 'TWO_BEDROOM' })).data.map(room => room.id)).toEqual([201]);
+  });
 
   it('PUB-07/ROOM-05: service combines device ids, keyword and public eligibility before both sorts and pagination', async () => {
     const service = app.get(PublicRoomsService);
@@ -326,7 +341,7 @@ describe('CP-1 (BE-P2-29) · /public/rooms, /public/featured-rooms HTTP contract
     const res = await request(app.getHttpServer()).get('/api/v1/public/rooms?buildingId=10&limit=1').expect(200);
     expect(Object.keys(res.body.data[0]).sort()).toEqual([
       'areaM2', 'buildingAmenities', 'buildingCode', 'buildingId', 'buildingName', 'code', 'district', 'floor',
-      'hasBalcony', 'hasWindow', 'id', 'imageUrl', 'maxOccupants', 'petsAllowed', 'price', 'roomType', 'ward',
+      'hasBalcony', 'hasWindow', 'id', 'imageUrl', 'maxOccupants', 'petsAllowed', 'price', 'roomType', 'roomTypes', 'ward',
     ]);
   });
 
@@ -365,6 +380,8 @@ describe('CP-1 (BE-P2-29) · /public/rooms, /public/featured-rooms HTTP contract
 
   it.each([
     ['roomType=STUDIO', [101]],
+    ['roomType=HOUSING', [102, 101]],
+    ['roomType=APARTMENT', [201]],
     ['roomType=TWO_BEDROOM', [201]],
     ['window=true', [101]],
     ['pets=true', [101]],
@@ -414,7 +431,7 @@ describe('CP-1 (BE-P2-29) · /public/rooms, /public/featured-rooms HTTP contract
     expect(res.body.data.amenities.map((a: any) => a.code)).toEqual([
       'ELEVATOR', 'PARKING', 'SECURITY', 'CAMERA', 'SHARED_WASHER', 'DRYING_AREA', 'FINGERPRINT_LOCK', 'FREE_HOURS',
     ]);
-    expect(res.body.data.roomTypes.map((a: any) => a.code)).toEqual(['STUDIO', 'LOFT', 'ONE_BEDROOM', 'TWO_BEDROOM']);
+    expect(res.body.data.roomTypes.map((a: any) => a.code)).toEqual(['STUDIO', 'HOUSING', 'APARTMENT', 'LOFT']);
     expect(Object.keys(res.body.data.roomTypes[0]).sort()).toEqual(['code', 'label', 'labelEn']);
     expect(roomFindMany).not.toHaveBeenCalled();
     expect(roomCount).not.toHaveBeenCalled();

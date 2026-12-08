@@ -19,13 +19,15 @@ export const AMENITIES: readonly CatalogItem[] = [
 
 export const ROOM_TYPES: readonly CatalogItem[] = [
   { code: 'STUDIO', label: 'Studio', labelEn: 'Studio' },
+  { code: 'HOUSING', label: 'Nhà ở', labelEn: 'Housing' },
+  { code: 'APARTMENT', label: 'Căn hộ', labelEn: 'Apartment' },
   { code: 'LOFT', label: 'Có gác xép', labelEn: 'With a loft' },
-  { code: 'ONE_BEDROOM', label: '1 phòng ngủ', labelEn: 'One bedroom' },
-  { code: 'TWO_BEDROOM', label: '2 phòng ngủ', labelEn: 'Two bedrooms' },
 ];
 
 export const AMENITY_CODES: readonly string[] = AMENITIES.map((item) => item.code);
 export const ROOM_TYPE_CODES: readonly string[] = ROOM_TYPES.map((item) => item.code);
+
+export const ROOM_FILTER_CODES = [...ROOM_TYPE_CODES, 'ONE_BEDROOM', 'TWO_BEDROOM'];
 
 export const isAmenityCode = (value: unknown): value is string => typeof value === 'string' && AMENITY_CODES.includes(value);
 export const isRoomTypeCode = (value: unknown): value is string => typeof value === 'string' && ROOM_TYPE_CODES.includes(value);

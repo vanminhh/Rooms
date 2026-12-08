@@ -41,7 +41,7 @@ describe('BLD-08: amenity list', () => {
 
 describe('ROOM-10: room type list', () => {
   it('ROOM-10: the 4 codes and Vietnamese labels equal the spec, in the spec order', () => {
-    const fromSpec = pairsIn(line('ROOM-10')).filter((p) => ['STUDIO', 'LOFT', 'ONE_BEDROOM', 'TWO_BEDROOM'].includes(p.code));
+    const fromSpec = [...line('ROOM-10').matchAll(/(Studio|Nhà ở|Căn hộ|Có gác xép) \(`([A-Z_]+)`\)/g)].map(([, label, code]) => ({ code, label }));
     expect(fromSpec).toHaveLength(4);
     expect(ROOM_TYPES.map(({ code, label }) => ({ code, label }))).toEqual(fromSpec);
   });

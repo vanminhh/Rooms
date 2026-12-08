@@ -46,11 +46,20 @@ describe('BE-P2-17 · RoomsService CRUD and scope', () => {
   it('ROOM-01, ROOM-02, G-01: creates a room with price null and never writes price', async () => {
     const { db, service } = harness();
     const result = await service.create(boss, {
-      buildingId: 10, code: '101', floor: 1, areaM2: 24.5, furniture: [],
+      buildingId: 10, code: '101', floor: 1, areaM2: 24.5, furniture: [], roomTypes: ['STUDIO', 'HOUSING'],
     } as any);
 
     expect(result).toMatchObject({ id: 102, buildingId: 10, code: '101', floor: 1, areaM2: 24.5, price: null, furniture: [], status: 'Trống' });
     expect((db.room.create as any).mock.calls[0][0].data).not.toHaveProperty('price');
+    expect(result.roomTypes).toEqual(['STUDIO', 'HOUSING']);
+  });
+
+  it('ROOM-10: create preserves an explicit bedroom count alongside the labels', async () => {
+    const { service } = harness();
+    const result = await service.create(boss, {
+      buildingId: 10, code: '203', floor: 2, areaM2: 35, roomTypes: ['APARTMENT'], roomType: 'TWO_BEDROOM',
+    });
+    expect(result).toMatchObject({ roomType: 'TWO_BEDROOM', roomTypes: ['APARTMENT'] });
   });
 
   it('SCOPE-02, API-04: Manager cannot create in a building outside their scope', async () => {
