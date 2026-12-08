@@ -868,3 +868,4 @@ Moved white surface tokens from administration to the screen-only staff layout. 
 ## 08/12/2026 — Active radius label (UI-22)
 
 - The catalog radius summary pulses red three times when the origin or radius changes, then stays red. Reduced-motion users see the static red label.
+- UI-21: Home vacancies now advance every four seconds. The carousel test checks the interval and wraparound. All 28 homepage tests and focused lint passed.

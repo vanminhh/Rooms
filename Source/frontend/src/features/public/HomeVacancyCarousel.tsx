@@ -38,7 +38,7 @@ export function HomeVacancyCarousel({ children, previewOpen }: { children: React
     if (pages < 2 || reducedMotion || paused || hovered || focused || previewOpen || !inView) return
     const timer = window.setInterval(() => {
       if (!document.hidden) setPage(p => (Math.min(p, pages - 1) + 1) % pages)
-    }, 7000)
+    }, 4000)
     return () => window.clearInterval(timer)
   }, [pages, reducedMotion, paused, hovered, focused, previewOpen, inView])
 
