@@ -104,6 +104,16 @@ describe('TEAM-04 team Socket.IO gateway in process', () => {
     }
   });
 
+  it('TEAM-04/07: a BOT message has mine false for Boss and every manager', async () => {
+    const boss = await connect(await tokenFor(BOSS));
+    const manager = await connect(await tokenFor(MANAGER));
+    const botMessage: TeamMessageView = { ...message, kind: 'BOT', senderName: null, body: 'Lịch hẹn mới' };
+
+    events.publish({ type: 'message', threadId: GROUP, senderId: null, message: botMessage });
+    expect(await poll(boss.sid)).toEqual([emitted('message', botMessage)]);
+    expect(await poll(manager.sid)).toEqual([emitted('message', botMessage)]);
+  });
+
   it('TEAM-04: the default namespace refuses a valid staff token', async () => {
     expect((await connect(await tokenFor(BOSS), '/')).packets).toContain('44{"message":"UNAUTHENTICATED"}');
   });

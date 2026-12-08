@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
+import { TeamBotService } from './team-bot.service.js';
 import { TeamChatController } from './team-chat.controller.js';
 import { TeamChatEvents } from './team-chat.events.js';
 import { TeamChatGateway } from './team-chat.gateway.js';
@@ -9,7 +10,7 @@ import { TeamChatService } from './team-chat.service.js';
 @Module({
   imports: [AuthModule],
   controllers: [TeamChatController],
-  providers: [TeamChatService, TeamChatEvents, TeamChatGateway],
-  exports: [TeamChatService],
+  providers: [TeamChatService, TeamChatEvents, TeamChatGateway, TeamBotService],
+  exports: [TeamChatService, TeamBotService],
 })
 export class TeamChatModule {}

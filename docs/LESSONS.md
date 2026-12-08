@@ -6,6 +6,8 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Tests and expected values
 
+- Type-check constructor fixtures when injecting a class with private fields. Method-only bot doubles passed Vitest but needed an explicit erased cast to pass TypeScript [BE-TEAM-05, 08/12/2026].
+
 - Check both room-detail fact lists when testing several room attributes. The summary displays the first two and the remaining values appear under the description [ROOM-10, 08/12/2026].
 
 - Test create and update with both old and new fields during a data transition. A combined room-label payload initially discarded the explicit bedroom count [ROOM-10, 08/12/2026].

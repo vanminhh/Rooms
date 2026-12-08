@@ -1,18 +1,25 @@
+import { Logger } from '@nestjs/common';
 import { ViewingsService } from './viewings.service.js';
 import { BuildingContactService } from '../buildings/building-contact.service.js';
+import type { Mail } from '../mailer/mailer.service.js';
 import { SettingsService } from '../settings/settings.service.js';
+import type { TeamBotService } from '../team-chat/team-bot.service.js';
 import { viewingPrisma, BOSS, MANAGER, GUEST, HOUR, NOW } from '../../../test/fixtures/viewing-prisma.js';
 
 export function setup() {
   const db = viewingPrisma();
   const settings = new SettingsService(db.prisma);
-  const send = vi.fn(async () => { expect(db.inTransaction).toBe(false); });
-  const service = new ViewingsService(db.prisma, new BuildingContactService(settings), settings, { send });
-  return { db, service, send };
+  const send = vi.fn(async (_mail: Mail) => { expect(db.inTransaction).toBe(false); });
+  const postStates: Array<{ inTransaction: boolean; lastCall: string | undefined }> = [];
+  const postToGroup = vi.fn(async (_body: string) => {
+    postStates.push({ inTransaction: db.inTransaction, lastCall: db.calls.at(-1) });
+  });
+  const service = new ViewingsService(db.prisma, new BuildingContactService(settings), settings, { send }, { postToGroup } as unknown as TeamBotService);
+  return { db, service, send, postToGroup, postStates };
 }
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(NOW); });
-afterEach(() => vi.useRealTimers());
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe('BE-P3-11 VIEW-06: mark deposit cancellation called', () => {
   it('SCOPE-02: a manager must have the building both at authentication and under the mapping lock', async () => {
@@ -149,5 +156,118 @@ describe('BE-EX-20 manual creation', () => {
     for (const phone of ['0911111111', '0922222222', '0933333333']) db.add({ guestPhone: phone });
     await service.create(BOSS, { ...dto, roomId: 102 });
     await expect(service.create(BOSS, { ...dto, guestPhone: '0944444444' })).rejects.toMatchObject({ status: 409 });
+  });
+});
+
+describe('BE-TEAM-05 viewing posts', () => {
+  it('TEAM-07/VIEW-19: book posts one complete Vietnamese message after commit and the unchanged email', async () => {
+    const { db, service, send, postToGroup, postStates } = setup();
+    const result = await service.book(GUEST, { roomId: 101, visitAt: HOUR, note: 'Gọi trước khi tới' });
+
+    expect(postToGroup).toHaveBeenCalledExactlyOnceWith([
+      'Lịch hẹn mới',
+      'Khách: Nguyễn Văn A · 0900000004',
+      'Phòng P101 · Tòa A',
+      'Giờ hẹn: 16/11/2026, 10:00 (Asia/Ho_Chi_Minh)',
+      'Ghi chú: Gọi trước khi tới',
+      'Phụ trách: @Manager A',
+      `Xem: /ql/lich-hen?id=${result.id}`,
+    ].join('\n'));
+    expect(db.prisma.viewing.create.mock.calls[0][0].include.room.select.building.select.manager.select.fullName).toBe(true);
+    expect(postStates).toEqual([{ inTransaction: false, lastCall: 'commit' }]);
+    expect(send).toHaveBeenCalledOnce();
+    expect(send.mock.calls[0][0].to).toBe('manager@example.test');
+  });
+
+  it('TEAM-07: a slow VIEW-19 mail does not hold back the group post', async () => {
+    const { service, send, postToGroup } = setup();
+    let releaseMail: (() => void) | undefined;
+    send.mockImplementationOnce(() => new Promise<void>(resolve => { releaseMail = resolve; }));
+    const booking = service.book(GUEST, { roomId: 101, visitAt: HOUR });
+
+    try {
+      await vi.waitFor(() => {
+        expect(send).toHaveBeenCalledOnce();
+        expect(postToGroup).toHaveBeenCalledOnce();
+      });
+    } finally {
+      releaseMail?.();
+      await booking;
+    }
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  it('TEAM-07/VIEW-03: create posts one manual viewing after commit and omits an absent note', async () => {
+    const { db, service, send, postToGroup, postStates } = setup();
+    const result = await service.create(MANAGER, { roomId: 101, guestName: 'Trần Văn B', guestPhone: '0911111111', visitAt: HOUR });
+
+    expect(postToGroup).toHaveBeenCalledExactlyOnceWith([
+      'Lịch hẹn mới',
+      'Khách: Trần Văn B · 0911111111',
+      'Phòng P101 · Tòa A',
+      'Giờ hẹn: 16/11/2026, 10:00 (Asia/Ho_Chi_Minh)',
+      'Phụ trách: @Manager A',
+      `Xem: /ql/lich-hen?id=${result.id}`,
+    ].join('\n'));
+    expect(db.rows).toHaveLength(1);
+    expect(postStates).toEqual([{ inTransaction: false, lastCall: 'commit' }]);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('TEAM-07/SCOPE-04/VIEW-19: an active manager without email is mentioned while email falls back to Boss', async () => {
+    const { db, service, send, postToGroup } = setup();
+    db.users[1].email = null;
+    await service.book(GUEST, { roomId: 101, visitAt: HOUR });
+
+    expect(postToGroup).toHaveBeenCalledOnce();
+    expect(postToGroup.mock.calls[0][0]).toContain('Phụ trách: @Manager A');
+    expect(send).toHaveBeenCalledOnce();
+    expect(send.mock.calls[0][0].to).toBe('boss@example.test');
+  });
+
+  it.each(['missing', 'inactive'])('TEAM-07/SCOPE-04: mentions the active Boss when the manager is %s', async state => {
+    const { db, service, postToGroup } = setup();
+    if (state === 'missing') db.buildings[0].managerId = null as any;
+    else db.users[1].isActive = false;
+    await service.book(GUEST, { roomId: 101, visitAt: HOUR });
+
+    expect(postToGroup).toHaveBeenCalledOnce();
+    expect(postToGroup.mock.calls[0][0]).toContain('Phụ trách: @Boss');
+    expect(postToGroup.mock.calls[0][0]).not.toContain('@Manager A');
+    expect(db.prisma.user.findFirst).toHaveBeenCalledWith({ where: { role: 'BOSS', isActive: true }, select: { fullName: true } });
+  });
+
+  it.each(['book', 'create'] as const)('TEAM-07/TEAM-17/VIEW-19: a failing post retains %s and logs no personal content', async action => {
+    const { db, service, send, postToGroup } = setup();
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+    postToGroup.mockRejectedValueOnce(new Error('Nguyễn Văn A 0900000004 Gọi trước khi tới'));
+
+    const result = action === 'book'
+      ? await service.book(GUEST, { roomId: 101, visitAt: HOUR, note: 'Gọi trước khi tới' })
+      : await service.create(MANAGER, { roomId: 101, guestName: 'Nguyễn Văn A', guestPhone: '0900000004', visitAt: HOUR, note: 'Gọi trước khi tới' });
+
+    expect(result).toMatchObject({ id: 1, status: 'NEW', roomId: 101 });
+    expect(db.rows).toHaveLength(1);
+    expect(db.rows[0]).toMatchObject({ id: result.id, guestPhone: '0900000004', note: 'Gọi trước khi tới' });
+    expect(postToGroup).toHaveBeenCalledOnce();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(`TEAM-07: team post failed for viewing ${result.id}; booking retained`);
+    const logs = JSON.stringify(warn.mock.calls);
+    for (const value of ['Nguyễn Văn A', '0900000004', 'Gọi trước khi tới']) expect(logs).not.toContain(value);
+    expect(send).toHaveBeenCalledTimes(action === 'book' ? 1 : 0);
+    if (action === 'book') {
+      const mail = send.mock.calls[0][0];
+      expect(mail.to).toBe('manager@example.test');
+      for (const value of ['Nguyễn Văn A', '0900000004', 'guest@example.test', 'P101', 'Tòa A', 'Gọi trước khi tới']) expect(mail.text).toContain(value);
+    }
+  });
+
+  it('TEAM-07: a failed booking write emits neither a group post nor a VIEW-19 email', async () => {
+    const { db, service, send, postToGroup } = setup();
+    db.prisma.viewing.create.mockRejectedValueOnce(new Error('write failed'));
+
+    await expect(service.book(GUEST, { roomId: 101, visitAt: HOUR })).rejects.toThrow('write failed');
+    expect(db.rows).toHaveLength(0);
+    expect(postToGroup).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
   });
 });

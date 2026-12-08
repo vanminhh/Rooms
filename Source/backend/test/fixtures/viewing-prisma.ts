@@ -3,6 +3,7 @@ import type { AuthUser } from '../../src/common/guards/auth.decorators.js';
 import { ViewingsService } from '../../src/modules/viewings/viewings.service.js';
 import { BuildingContactService } from '../../src/modules/buildings/building-contact.service.js';
 import { SettingsService } from '../../src/modules/settings/settings.service.js';
+import type { TeamBotService } from '../../src/modules/team-chat/team-bot.service.js';
 
 export const BOSS: AuthUser = { id: 1, role: 'BOSS', buildingIds: null, mustChangePassword: false };
 export const MANAGER: AuthUser = { id: 2, role: 'MANAGER', buildingIds: [10, 20], mustChangePassword: false };
@@ -14,7 +15,7 @@ export function setupViewings() {
   const db = viewingPrisma();
   const settings = new SettingsService(db.prisma);
   const send = vi.fn(async (_mail: { to: string; subject: string; text: string }) => {});
-  const service = new ViewingsService(db.prisma, new BuildingContactService(settings), settings, { send });
+  const service = new ViewingsService(db.prisma, new BuildingContactService(settings), settings, { send }, { postToGroup: vi.fn(async (_body: string) => {}) } as unknown as TeamBotService);
   return { db, service, send };
 }
 

@@ -15,6 +15,7 @@ import { MailerService } from '../mailer/mailer.service.js';
 import { emailTemplate } from '../mailer/email-templates.js';
 import { sendWithRetry } from '../mailer/send-mail.js';
 import { SettingsService } from '../settings/settings.service.js';
+import { TeamBotService } from '../team-chat/team-bot.service.js';
 import type { BookViewingDto, ConfirmViewingDto, CreateViewingDto, UpdateViewingDto, ViewingsQueryDto, ViewingTimesQueryDto } from './dto/viewings.dto.js';
 import { canBookViewing, viewingOverlapIds } from './viewing-capacity.js';
 import { assertViewingScope, lockViewingOccupancy, reserveViewingHour, responsibleId, viewingBossId, viewingHolds, viewingRoom, VIEWING_ROOM_INCLUDE } from './viewing-reservations.js';
@@ -35,7 +36,7 @@ export const VIEWING_INCLUDE = {
   user: { select: { email: true, locale: true, fullName: true, phone: true } },
   room: { select: { code: true, buildingId: true, isActive: true, underMaintenance: true,
     building: { select: { name: true, address: true, isActive: true, manager: {
-      select: { id: true, isActive: true, email: true, contactPhone: true, zaloUrl: true, facebookUrl: true },
+      select: { id: true, isActive: true, fullName: true, email: true, contactPhone: true, zaloUrl: true, facebookUrl: true },
     } } },
   } },
 } satisfies Prisma.ViewingInclude;
@@ -70,7 +71,8 @@ export class ViewingsService {
   private readonly logger = new Logger(ViewingsService.name);
 
   constructor(private readonly prisma: PrismaService, private readonly contacts: BuildingContactService,
-    private readonly settings: SettingsService, private readonly mailer: MailerService) {}
+    private readonly settings: SettingsService, private readonly mailer: MailerService,
+    private readonly teamBot: TeamBotService) {}
 
   async book(actor: AuthUser, dto: BookViewingDto): Promise<OwnViewingView> {
     checkVisitAt(dto.visitAt);
@@ -96,7 +98,8 @@ export class ViewingsService {
         guestPhone: account.phone, visitAt, visitDate: null, timeSlot: null, note: dto.note,
         source: 'WEB', status: 'NEW', createdAt }, include: VIEWING_INCLUDE });
     }, TX_OPTIONS);
-    await this.notifyNew(row);
+    // VIEW-19 mail and TEAM-07 post run side by side; a slow mail retry must not delay the group post.
+    await Promise.all([this.notifyNew(row), this.postViewingToTeam(row)]);
     return this.ownView(row);
   }
 
@@ -112,6 +115,7 @@ export class ViewingsService {
         guestPhone: dto.guestPhone, visitAt: checkVisitAt(dto.visitAt), visitDate: null, timeSlot: null,
         note: dto.note, source: 'MANUAL', status: 'NEW', handledById: actor.id }, include: VIEWING_INCLUDE });
     }, TX_OPTIONS);
+    await this.postViewingToTeam(row);
     return toView(row);
   }
 
@@ -323,6 +327,24 @@ export class ViewingsService {
       ? ({ MORNING: 'Morning (08:00–11:00)', AFTERNOON: 'Afternoon (14:00–17:00)', EVENING: 'Evening (18:00–20:00)' }[row.timeSlot] ?? '')
       : TIME_SLOT_LABELS[row.timeSlot as TimeSlot]) : '';
     return `${date}${legacy ? ` ${legacy}` : ''} (Asia/Ho_Chi_Minh)`;
+  }
+
+  private async postViewingToTeam(row: ViewingRecord): Promise<void> {
+    try {
+      const manager = row.room.building.manager;
+      const responsible = manager?.isActive ? manager
+        : await this.prisma.user.findFirst({ where: { role: 'BOSS', isActive: true }, select: { fullName: true } });
+      if (!responsible) throw new Error('No responsible staff');
+      await this.teamBot.postToGroup([
+        'Lịch hẹn mới',
+        `Khách: ${row.guestName} · ${row.guestPhone}`,
+        `Phòng ${row.room.code} · ${row.room.building.name}`,
+        `Giờ hẹn: ${this.timeText(row, 'vi')}`,
+        ...(row.note ? [`Ghi chú: ${row.note}`] : []),
+        `Phụ trách: @${responsible.fullName}`,
+        `Xem: /ql/lich-hen?id=${row.id}`,
+      ].join('\n'));
+    } catch { this.logger.warn(`TEAM-07: team post failed for viewing ${row.id}; booking retained`); }
   }
 
   private async notifyNew(row: ViewingRecord): Promise<void> {

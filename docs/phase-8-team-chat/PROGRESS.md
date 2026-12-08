@@ -111,3 +111,56 @@
   - the socket push arrives about 1.8 s after the POST returns, because every delivery rereads the token and membership.
   - The first run waited only 3 s and reported 3 false FAILs.
 - Rows written to the dev DB: 2 GROUP messages starting with "[CP-3 test]", 1 BOT_DM thread for the manager, and the Boss's read mark.
+
+## 08/12/2026 · CP-4 viewing post (BE-TEAM-05, TEAM-07) · ready for owner verification
+
+- Scope: the viewing post only. BE-TEAM-06, BE-TEAM-07 and BE-TEAM-08 remain pending.
+- Implementation:
+  - `TeamBotService.postToGroup(body)` resolves the GROUP and inserts one BOT message in one transaction, with `senderId: null` and no image. It publishes one message event only after commit, through the existing message projection.
+  - After the viewing transaction, `ViewingsService.book()` runs `notifyNew()` and `postViewingToTeam()` concurrently with `Promise.all`; `create()` posts after its viewing transaction. Both include the full guest phone, room, building, Hanoi date/hour, optional note, responsible person's name and `/ql/lich-hen?id=<id>`.
+  - The active manager is mentioned even without an email. With no active manager, the name comes from the active Boss (SCOPE-04). The whole lookup, formatting and post are in one try/catch: a failure logs only the requirement and viewing id and preserves the viewing.
+  - `notifyNew()` is unchanged (VIEW-19). No viewing content goes to Claude.
+  - `TeamChatModule` provides and exports the bot; `ViewingsModule` imports the team module. `VIEWING_INCLUDE` now selects the manager's `fullName`.
+  - `TeamChatEvent.senderId` already allowed null in CP-3, so its source needed no edit. A new gateway case verifies `mine: false` for both Boss and manager on a BOT event.
+  - The helper placement and the text labels follow the owner's BE-TEAM-05 instructions: `ViewingsService.postViewingToTeam()` builds the text and delegates persistence to `TeamBotService`, replacing plan section 4's `TeamChatService.postViewing()` sketch.
+- Changed files:
+  - `Source/backend/src/modules/team-chat/team-bot.service.ts` (new).
+  - `Source/backend/src/modules/team-chat/team-bot.service.spec.ts` (new).
+  - `Source/backend/src/modules/team-chat/team-chat.module.ts`.
+  - `Source/backend/src/modules/team-chat/team-chat.gateway.spec.ts`.
+  - `Source/backend/src/modules/viewings/viewings.module.ts`.
+  - `Source/backend/src/modules/viewings/viewings.service.ts`.
+  - `Source/backend/src/modules/viewings/viewings.service.spec.ts`.
+  - `Source/backend/test/fixtures/viewing-prisma.ts`.
+  - `Source/backend/src/modules/team-chat/feature_team-chat.md`.
+  - `docs/LESSONS.md`.
+  - This `PROGRESS.md`.
+- Verification (all commands from `Source/backend` unless stated otherwise):
+  - Related regression: `npm run test -- --config node_modules/.cache/rooms-vitest-p32/vitest.virtual.config.mjs team-bot team-chat viewings prisma.service.spec --maxWorkers=2` → **15 files passed, 236 tests passed**.
+  - New cases: 8 viewing cases, 4 bot service cases and 1 gateway case. They cover exact text, optional note, active-manager versus Boss routing, VIEW-19 delivery, retained bookings and private logs on failure, no event on write/commit failure, and BOT delivery with `mine: false`.
+  - Full backend: `npm run test -- --config node_modules/.cache/rooms-vitest-p32/vitest.virtual.config.mjs --maxWorkers=2 --reporter=dot --reporter=json --outputFile=node_modules/.cache/rooms-team-05-full.json` → **175 files passed, 1 failed; 3431 tests passed, 1 failed (3432 total)**. Duration: **341.52 s**. The JSON report confirms all 236 related tests pass in this full run too.
+  - The only failure is `contracts.service.spec.ts:211`, "CON-02: null price is distinguished from room ineligibility": the old exact `where` expectation omits the existing sample-room `NOT` clause. This is the same failure recorded at CP-3, and both the contract implementation and test are unchanged from HEAD.
+  - The initial native-transport scoped run reported **165 passed, 45 failed**; all 45 HTTP cases stopped at `connect EACCES 127.0.0.1` before reaching Nest. The cached virtual HTTP transport was then used for scoped and full regression. It keeps Supertest, the HTTP parsers, Nest, validation and service code active; TCP transport is simulated. These are offline checks, not a live dev DB walk.
+  - `npm run lint` → **4 warnings, 0 errors**, exit 0. The warnings remain in `dashboard.service.spec.ts` and `pricing.list.spec.ts`.
+  - `node ./node_modules/typescript/bin/tsc --noEmit --incremental false -p tsconfig.build.json` → exit 0, no diagnostics; `dist` is not rebuilt.
+  - Scoped TypeScript including both new/changed service specs, the gateway spec and the viewing fixture → exit 0, no diagnostics. The first scoped check exposed TS2352 on method-only bot doubles; their explicit test-only casts were corrected and a lesson was recorded.
+  - `git diff --check` (repo root) → exit 0, no whitespace errors.
+- Manual verification for the owner:
+  1. Sign in as a guest and book a free viewing hour; verify the saved result and the VIEW-19 email.
+  2. Sign in as staff and add a manual viewing at another free hour.
+  3. Get the GROUP id from `GET /api/v1/staff/team/threads`, then read `GET /api/v1/staff/team/threads/<groupId>/messages`: each new viewing should have exactly one BOT post with the correct full phone, responsible person and viewing link.
+  4. With Boss and manager sessions on `/team`, both should receive each BOT message with `mine: false`. Allow at least 10 seconds for the remote DB's delivery checks, as in CP-3.
+  5. For a building that already has no active manager, verify the mention names the Boss.
+- Assumptions: no new business assumptions; the confirmed A-47 covers manual viewing posts.
+- No schema, migration, dependency or dev DB change in this checkpoint. Manual verification remains for the owner.
+- Suggested commit: `feat(team): post new viewings to group (CP-4, BE-TEAM-05, TEAM-07)`.
+
+### Concurrent mail and group post follow-up (08/12/2026) · awaiting owner checks
+
+- `viewings.service.ts`: `book()` starts VIEW-19 mail and the TEAM-07 group post together after commit, so a slow mail retry does not delay the group post. Both helpers retain their own error handling.
+- `viewings.service.spec.ts`: removed the assertion requiring mail before the group post. Added the owner's slow-mail regression case, checking that both the pending mail and the group post have started before releasing the mail. A `finally` releases the mail and awaits the booking even if an assertion fails.
+- Only Date is faked in this file; the added case uses `vi.waitFor` as proposed. Its runtime behavior has not been verified in this follow-up.
+- Per the owner's division of work, test, lint and TypeScript reruns are left to the owner before review. The 236/236 and 3431/3432 results above describe the version before this follow-up.
+- BE-TEAM-05 is marked in progress until those checks complete. No new assumptions.
+- Manual check: delay VIEW-19 mail and verify the committed viewing's group post appears while the mail is still pending; the added test exercises this sequence.
+- Suggested commit remains `feat(team): post new viewings to group (CP-4, BE-TEAM-05, TEAM-07)`.
