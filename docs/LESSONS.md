@@ -6,6 +6,8 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Tests and expected values
 
+- Check both room-detail fact lists when testing several room attributes. The summary displays the first two and the remaining values appear under the description [ROOM-10, 08/12/2026].
+
 - Test create and update with both old and new fields during a data transition. A combined room-label payload initially discarded the explicit bedroom count [ROOM-10, 08/12/2026].
 
 - Insert PostgreSQL dollar-quoted blocks literally when editing the DB checker. JavaScript replacement strings interpreted SQL dollar delimiters and broke the checker [ROOM-10, 08/12/2026].

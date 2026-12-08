@@ -3,6 +3,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { JwtModule } from '@nestjs/jwt';
 import request from 'supertest';
+import { inProcessHttp } from '../../../test/fixtures/in-process-http.js';
 import { configureApp } from '../../app.setup.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { MustChangePasswordGuard } from '../../common/guards/must-change-password.guard.js';
@@ -58,6 +59,14 @@ describe('ACC-01..ACC-03 accounts HTTP', () => {
   const get = (path: string) => request(app.getHttpServer()).get('/api/v1/accounts' + path);
   const patch = async (body: unknown, role: 'BOSS' | 'MANAGER' = 'BOSS') =>
     request(app.getHttpServer()).patch('/api/v1/accounts/37').set('Authorization', await bearer(role === 'BOSS' ? 1 : 2, role)).send(body as object);
+
+  it('ACC-04 / BLD-04: rejects an invalid public contact phone on its own field', async () => {
+    const response = await inProcessHttp(app, 'PATCH', '/api/v1/accounts/37', { contactPhone: 'invalid' }, {
+      Authorization: await bearer(1, 'BOSS'),
+    });
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({ error: { code: 'VALIDATION_FAILED', fields: { contactPhone: expect.any(String) } } });
+  });
 
   it('ACC-01: no token -> 401; a manager and a tenant -> 403 FORBIDDEN, the list is never read', async () => {
     expect((await get('')).status).toBe(401);

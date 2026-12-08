@@ -25,4 +25,15 @@
 - Through `@bot`, "done" applies at once with "Hoàn tác", while a change or a stop is a card that the sender confirms. The "Việc" page keeps its buttons, and each change made there is posted to the group by the bot (TEAM-09, TEAM-10, TEAM-13).
 - Updated: `22-team-chat.md` (TEAM-01..18), D-55, A-44/A-46/A-48/A-49, `02-database.md` (`team_messages` image columns, payload on BOT messages), `01-architecture.md` (image purge job), `30-frontend.md`, both task files (BE-TEAM-12 for images).
 
-- Next: the planner writes `plans/TEAM/PLAN.md`; its open questions go to the owner in one batch.
+- Owner committed CP-1 (`be77d49`).
+
+## 08/12/2026 · Plan (PLAN-TEAM) · ready for owner verification
+
+- The planner wrote `plans/TEAM/PLAN.md`, with checkpoints CP-2..CP-7, the exact schema and migration `20261208000000_team_chat_tasks`, 11 DB-checker scenarios and 12 technical assumptions (§7). No new dependency, no new error code.
+- Owner answers (08/12/2026):
+  - Q1: the image purge runs at 03:50.
+  - Q2: open tasks of a deactivated, locked or deleted manager stay; the Boss sees them labelled "(tài khoản đã khóa)".
+  - Q3: the "Việc" badge counts tasks that are overdue plus those due today and not done.
+- These answers are written into TEAM-03 (image reference, plan A2), TEAM-13, TEAM-14 and TEAM-18 and into the cron table.
+- Docs only: no code, no lint or test run.
+- Next: CP-2, the schema, migration, constraints, checker and seed. The migration is applied only after the owner says OK.

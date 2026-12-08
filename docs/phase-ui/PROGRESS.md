@@ -894,3 +894,12 @@ Moved white surface tokens from administration to the screen-only staff layout. 
 ## 08/12/2026 — Manager public contact phone (ACC-04 / BLD-04)
 
 - Boss can edit the public phone directly in the manager account drawer. Assigned buildings and their rooms read the manager contact through BLD-04, with the default contact on clear or deactivation.
+- Verification: account UI 26/26, account update and building-contact services 36/36, malformed public phone HTTP check 1/1 using the in-process transport. Both apps build and lint completes (four backend warnings). Full frontend: 1143 passed, 130 failed. Full backend: 2016 passed, 1164 failed, 217 skipped; socket-based HTTP suites include loopback EACCES failures. Review: DUYỆT.
+
+### ROOM-10 / PUB-06 · CP-3 · 08/12/2026
+
+- The staff room form uses the UI kit checklist and saves every selected label. An untouched edit omits roomTypes, and deselecting the last label sends an empty array. On success the public cache is invalidated.
+- Homepage, building, search and detail cards show the room labels in the selected language. The main and fixed filters take the four options from the API. A shared legacy bedroom-count link keeps its original query and displays a translated selection.
+- Frontend lint and production build passed. The 106 focused tests for editing, public search, home and room details passed. The 20-test filter and form suite passed again after the bilingual label check was added.
+- Manual verification after deployment: assign Housing + Loft to one eligible room, reopen its form, then find it under each label separately with the same building and price filters. Switch language and inspect the labels on its detail page.
+- The full frontend suite exited 1. Its output includes PublicContactPage fixture import errors, loading timeouts and a TenantContractsPage title assertion. The focused room detail, editing and filter suites passed on the final changes.
