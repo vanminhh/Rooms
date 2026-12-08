@@ -243,3 +243,79 @@ Chỉ xác nhận bản sửa các finding trước đó; không rà lại toàn
 - `feature_team-chat.md`: BE-TEAM-05 is complete, as the owner confirmed review and commit `096cb48`; removed its stale rerun note.
 - `tasks.dto.ts`: malformed/non-string due dates now report `Hạn không hợp lệ`. HTTP cases for format errors have their own expected message; service checks for invalid calendar days/past dates retain the existing wording and rules.
 - Checks in this follow-up: `git diff --check` only. Test, lint and TypeScript reruns remain with the owner; no new pass result is claimed. No new business assumptions; no commit made.
+
+## 08/12/2026 · CP-4 tasks REST part B (BE-TEAM-08, TEAM-13, TEAM-17, A-48) · owner checks pending
+
+- Starting point: part A is committed as `d0cab53`; git was clean before this task.
+- Changed files:
+  - `Source/backend/src/modules/team-chat/dto/tasks.dto.ts`: UpdateTaskDto allows a trimmed optional title and nullable building/deadline fields; assignee and repeat remain immutable through the whitelist.
+  - `Source/backend/src/modules/team-chat/tasks.service.ts`: update, stop, done and undone; shared `lockVisibleTask` and `postLine`; create now uses `postLine` too. The internal assignee projection includes role for building-scope checks on update; TaskView is unchanged.
+  - `Source/backend/src/modules/team-chat/tasks.controller.ts`: PATCH `:id`, POST `:id/done`, `:id/undone`, `:id/stop`, all returning 200 for success. No DELETE route.
+  - `Source/backend/src/modules/team-chat/tasks.http.spec.ts`: task/ completion read-write delegates, task FOR UPDATE traces, duplicate P2002 simulation and rollback snapshots of both tasks and completions, with the real service/guards/pipes/filters.
+  - `Source/backend/src/modules/team-chat/feature_team-chat.md`: BE-TEAM-08 remains in progress pending the owner's checks.
+  - `docs/spec/22-team-chat.md`: records the three assumptions explicitly supplied for this part.
+  - `docs/LESSONS.md`: records that account removal without buildings bypasses the mapping lock and requires an actor user-row lock.
+  - This `PROGRESS.md`.
+- Every mutation takes the existing shared responsibility-mapping lock first, then the actor's user row FOR SHARE, rereads membership, and locks the task FOR UPDATE. Mapping protects building scope; the actor row also synchronizes with account removal that does not take the mapping lock. Both locks are held until commit. The Hanoi date is computed after acquiring the task row lock and reused for the write and final projection.
+- Visibility and rights: Boss, assignee and creator may resolve a task id; nobody else learns its existence. The creator/Boss can edit or stop; the assignee/Boss can mark done or undone. Stopped tasks reject further mutations with CONFLICT_STATE.
+- DAILY creates a completion for today's Hanoi date and maps duplicate P2002 to CONFLICT_STATE; undo deletes only today's completion. Expired DAILY tasks cannot be completed. NONE conditionally sets doneAt once, and undo requires doneAt on or after today's Hanoi midnight. A zero-row write is a conflict.
+- A PAGE mutation posts exactly one line after commit with the specified verb. A BOT-origin done/undone posts no page line. The HTTP caller cannot choose the internal origin. Bot failures preserve the mutation and warn with only the task id; no audit row is written.
+- Tests written cover: action permissions and concealed ids; authentication and membership rechecks, including account removal committed while waiting for the actor lock; repeated done/undo; both task kinds across the Hanoi year boundary; a task-lock wait crossing midnight; editable/clearable patch fields; invalid/immutable/empty patches; stopped tasks and no DELETE; zero-row conflicts; exact post-commit verbs; BOT-origin suppression; private logs on bot/DB failure; no audit delegate. The fake asserts SQL and predicates but does not simulate real PostgreSQL row-lock scheduling.
+- **[ASSUMPTION]s applied from the owner's instructions:** empty PATCH returns the title field error; inaccessible/nonexistent mutation ids return NOT_FOUND; an already-completed NONE task can still have its deadline edited. These remain explicitly labelled in the spec.
+- Verification: `git diff --check` passes. Test, lint and TypeScript checks have **not been run** in this checkpoint, following the agreed division of work. The owner runs `npm run test`, `npm run lint` and type checks before final review; no previous count is relabelled as a part B run.
+- Manual check: with Boss and manager sessions, mark done/undo/done, edit then clear a deadline/building, stop a task and verify further writes conflict. Confirm exactly one group line per successful page action. Check a previous-day undo is refused and an unrelated manager receives 404.
+- No schema, migration, dependency or dev DB change. Only today's DAILY completion is removed on undo, as explicitly instructed; task rows/history are retained.
+- Suggested commit: `feat(team): add task edit, completion, undo and stop (BE-TEAM-08 part B, TEAM-13, TEAM-17, A-48)`.
+
+### Independent read-only review for part B
+
+The original report below was issued before the actor-lock correction. The addendum confirms the finding was fixed. Final recommendation: **DUYỆT qua rà tĩnh**; runtime checks remain with the owner.
+
+#### Original report (before actor-lock correction)
+
+KẾT LUẬN: **CHẶN**
+
+Phạm vi: thay đổi chưa commit BE-TEAM-08 phần B · 7 file · +556/-12 dòng tại thời điểm review.
+
+##### Lỗi chặn
+
+1. **[P1] Mutation vẫn có thể ghi sau khi manager đã bị xóa tài khoản.**
+   `Source/backend/src/modules/team-chat/tasks.service.ts:173` kiểm tra thành viên trước khi đợi khóa task ở `:174`; cùng thứ tự này xuất hiện tại `:118`, `:158`, `:199`. Khóa mapping dùng chung không bảo vệ được mọi nhánh xóa tài khoản: `Source/backend/src/modules/auth/accounts.service.ts:283` gọi `lockedAccount()` và `eraseAccount()` mà không lấy khóa mapping; `Source/backend/src/modules/auth/account-erasure.ts:36` đặt `isActive = false`.
+
+   Tình huống hợp lệ: manager không có tòa/hợp đồng nhưng còn task vượt qua `assertTeamMember`, rồi chờ task `FOR UPDATE`. Boss xóa manager và commit; request cũ lấy được task lock, tiếp tục sửa/dừng/xong/hoàn tác và trả 200. Vi phạm **TEAM-01**: tài khoản bị xóa phải mất quyền ngay.
+
+   **Hướng sửa:** đồng bộ việc xóa tài khoản với mutation, chẳng hạn khóa user của actor `FOR SHARE` trước khi kiểm tra thành viên và trước task lock, hoặc cho nhánh `remove()` lấy mapping lock độc quyền trước user lock; bổ sung regression cho thứ tự giao dịch trên.
+
+##### Nên sửa
+
+Không có finding riêng khác.
+
+##### Ghi chú
+
+- Cả bốn thao tác đều gọi helper khóa task `FOR UPDATE`; kiểm tra quyền creator/Boss và assignee/Boss đúng theo yêu cầu.
+- DTO PATCH chỉ cho phép `title`, `buildingId`, `dueDate`; phân biệt bỏ qua và `null`; assignee/repeat bị whitelist từ chối.
+- DAILY undone giới hạn `taskId + today`; NONE undone dùng `doneAt >= hanoiMidnight(today)`; 0 dòng và duplicate P2002 trả `CONFLICT_STATE`.
+- Ngày Hà Nội được tính sau khi đợi task lock. PAGE đăng dòng sau commit; BOT done/undone không đăng dòng PAGE. Lỗi đăng nhóm được giữ khỏi response và log chỉ chứa task ID; không thấy ghi audit.
+- Ba `[ASSUMPTION]` được giao trong yêu cầu đã được triển khai.
+- Fake HTTP không mô phỏng khóa PostgreSQL thực; case kiểm tra thành viên ở `Source/backend/src/modules/team-chat/tasks.http.spec.ts:585` không bao phủ việc tài khoản bị xóa trong lúc chờ task lock.
+- Không sửa file, không đọc `PLAN.md`, không chạy test, lint, build hay type check theo phân công.
+
+##### Đã kiểm
+
+- Toàn bộ diff DTO, controller, service, HTTP fake/tests, feature file và hai tài liệu thay đổi.
+- Dependency: `team-membership.ts`, `team-bot.service.ts`, `team-chat.module.ts`, DTO tham số, helper ngày và mapping lock, Prisma service/schema/constraints, guards, cấu hình validation và exception filter.
+- Đối chiếu các nhánh đổi trạng thái/xóa tài khoản và đổi manager/tòa trong auth/buildings.
+- Spec: `README.md`, `00-overview.md`, phần API của `01-architecture.md`, `22-team-chat.md`, trọng tâm TEAM-01, TEAM-12, TEAM-13, TEAM-17 và A-48.
+
+#### Addendum after actor-lock correction
+
+KẾT LUẬN SAU SỬA: **DUYỆT — finding P1 đã được khắc phục.**
+
+Phạm vi: chỉ xác nhận bản sửa P1; không review lại toàn bộ thay đổi.
+
+- `Source/backend/src/modules/team-chat/tasks.service.ts:118`, `:159`, `:175`, `:202`: cả update, stop, done và undone đều khóa user của actor `FOR SHARE`, sau mapping lock và trước `assertTeamMember` cùng task lock. Khóa nằm trong transaction nên giữ đến commit/rollback. Nhánh xóa tài khoản phải đợi mutation kết thúc; nếu xóa đã commit trước khi lấy được user lock, lần đọc lại membership sẽ từ chối.
+- `Source/backend/src/modules/team-chat/tasks.http.spec.ts:596`: bốn case tương ứng mô phỏng tài khoản bị xóa khi chờ actor lock, kiểm tra 404 `NOT_FOUND`, rollback, không đọc/ghi task hoặc completion và không đăng nhóm.
+- `Source/backend/src/modules/team-chat/tasks.http.spec.ts:516`: kiểm tra thứ tự mapping → user lock → membership → task lock → update → commit; `:517` và `:519` kiểm tra chính xác SQL hai row lock. Trace update được cập nhật tại `:718`.
+- `docs/LESSONS.md:67` và `docs/phase-8-team-chat/PROGRESS.md:259`: đã ghi đúng nguyên nhân và cách bảo vệ bổ sung.
+
+Không còn lỗi chặn từ finding P1. Đây là xác nhận qua đọc mã và assertions; tôi không chạy test, lint, build hay type check.

@@ -64,6 +64,8 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Backend rules that reviewers had to catch
 
+- Lock the task actor's user row before the membership recheck and task row. Account removal for a manager without buildings does not take the responsibility-mapping lock [BE-TEAM-08 part B, 08/12/2026].
+
 - Reuse the responsibility-mapping lock before user row locks for building-scoped task creation. An unlocked building read allowed reassignment to race the task insert [BE-TEAM-08, 08/12/2026].
 
 - Keep socket delivery ordered across awaited access checks and serialize room changes per connection. Parallel sends reordered read marks and delayed joins could undo a leave [BE-CHAT-58, 02/12/2026].

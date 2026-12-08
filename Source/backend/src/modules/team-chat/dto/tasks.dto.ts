@@ -47,3 +47,23 @@ export class TasksQuery {
   @IsIn(TASK_GROUPS, { message: 'Nhóm việc không hợp lệ' })
   view?: TaskGroup;
 }
+
+export class UpdateTaskDto {
+  @ValidateIf((_dto, value) => value !== undefined)
+  @Transform(({ value }: { value: unknown }) => typeof value === 'string' ? value.trim() : value)
+  @IsString({ message: TITLE_MESSAGE })
+  @Length(1, 200, { message: TITLE_MESSAGE })
+  @NotContains(String.fromCharCode(0), { message: TITLE_MESSAGE })
+  title?: string;
+
+  @ValidateIf((_dto, value) => value !== undefined && value !== null)
+  @IsInt({ message: ID_MESSAGE })
+  @Min(1, { message: ID_MESSAGE })
+  @Max(MAX_ID, { message: ID_MESSAGE })
+  buildingId?: number | null;
+
+  @ValidateIf((_dto, value) => value !== undefined && value !== null)
+  @IsString({ message: 'Hạn không hợp lệ' })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Hạn không hợp lệ' })
+  dueDate?: string | null;
+}

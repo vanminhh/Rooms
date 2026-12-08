@@ -1,20 +1,21 @@
-import { BadRequestException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { formatDateOnly, hanoiMidnight, parseDateOnly, todayHanoi } from '../../common/date/today.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { lockViewingMapping } from '../../common/viewings/viewing-lock.js';
-import type { CreateTaskDto, TaskGroup, TasksQuery } from './dto/tasks.dto.js';
+import type { CreateTaskDto, TaskGroup, TasksQuery, UpdateTaskDto } from './dto/tasks.dto.js';
 import { TeamBotService } from './team-bot.service.js';
 import { assertTeamMember, TEAM_MEMBER_WHERE, type TeamMember } from './team-membership.js';
 
 const taskInclude = (today: Date) => ({
-  assignee: { select: { fullName: true, isActive: true } },
+  assignee: { select: { fullName: true, isActive: true, role: true } },
   building: { select: { code: true } },
   completions: { where: { onDate: today } },
 }) satisfies Prisma.TaskInclude;
 type TaskRecord = Prisma.TaskGetPayload<{ include: ReturnType<typeof taskInclude> }>;
+export type TaskOrigin = 'PAGE' | 'BOT';
 
 export interface TaskView {
   id: number;
@@ -89,9 +90,7 @@ export class TasksService {
       });
       return { task, member, today };
     });
-    // TEAM-13/17, A-48: one post after commit, no task content in logs or audit rows.
-    try { await this.bot.postToGroup(`${member.fullName} đã giao: ${task.title}`); }
-    catch { this.logger.warn(`TEAM-13: group line failed for task ${task.id}`); }
+    await this.postLine(member, 'giao', task.title, task.id);
     return { task: taskView(task, member, today) };
   }
 
@@ -111,5 +110,113 @@ export class TasksService {
       const tasks = rows.map(row => taskView(row, member, today));
       return { tasks: query.view === undefined ? tasks : tasks.filter(task => task.group === query.view) };
     }, { isolationLevel: 'RepeatableRead' });
+  }
+
+  async update(actor: AuthUser, id: number, dto: UpdateTaskDto): Promise<{ task: TaskView }> {
+    const { task, member, today } = await this.prisma.$transaction(async tx => {
+      const { member, task: current, today } = await this.lockVisibleTask(tx, actor, id);
+      if (member.role !== 'BOSS' && current.createdById !== member.id) throw new ForbiddenException(ErrorCode.FORBIDDEN);
+
+      const data: Prisma.TaskUncheckedUpdateManyInput = {};
+      if (dto.title !== undefined) data.title = dto.title;
+      if (dto.dueDate !== undefined) {
+        const dueDate = dto.dueDate === null ? null : parseDateOnly(dto.dueDate);
+        if (dto.dueDate !== null && (dueDate === null || dueDate < today)) {
+          throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { dueDate: 'Hạn phải từ hôm nay trở đi' } });
+        }
+        data.dueDate = dueDate;
+      }
+      if (dto.buildingId !== undefined) {
+        if (dto.buildingId !== null) {
+          const building = await tx.building.findFirst({
+            where: { id: dto.buildingId, isActive: true }, select: { managerId: true },
+          });
+          if (!building || (current.assignee.role === 'MANAGER' && building.managerId !== current.assigneeId)) {
+            throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { buildingId: 'Tòa không hợp lệ cho người nhận việc' } });
+          }
+        }
+        data.buildingId = dto.buildingId;
+      }
+      if (Object.keys(data).length === 0) {
+        throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { title: 'Không có thay đổi nào' } });
+      }
+      const changed = await tx.task.updateMany({ where: { id, isActive: true }, data });
+      if (changed.count === 0) throw new ConflictException(ErrorCode.CONFLICT_STATE);
+      const task = (await tx.task.findUnique({ where: { id }, include: taskInclude(today) }))!;
+      return { task, member, today };
+    });
+    await this.postLine(member, 'sửa', task.title, task.id);
+    return { task: taskView(task, member, today) };
+  }
+
+  async stop(actor: AuthUser, id: number): Promise<{ task: TaskView }> {
+    const { task, member, today } = await this.prisma.$transaction(async tx => {
+      const { member, task: current, today } = await this.lockVisibleTask(tx, actor, id);
+      if (member.role !== 'BOSS' && current.createdById !== member.id) throw new ForbiddenException(ErrorCode.FORBIDDEN);
+      const changed = await tx.task.updateMany({ where: { id, isActive: true }, data: { isActive: false } });
+      if (changed.count === 0) throw new ConflictException(ErrorCode.CONFLICT_STATE);
+      const task = (await tx.task.findUnique({ where: { id }, include: taskInclude(today) }))!;
+      return { task, member, today };
+    });
+    await this.postLine(member, 'dừng', task.title, task.id);
+    return { task: taskView(task, member, today) };
+  }
+
+  async markDone(actor: AuthUser, id: number, origin: TaskOrigin = 'PAGE'): Promise<{ task: TaskView }> {
+    const { task, member, today } = await this.prisma.$transaction(async tx => {
+      const { member, task: current, today } = await this.lockVisibleTask(tx, actor, id);
+      if (member.role !== 'BOSS' && current.assigneeId !== member.id) throw new ForbiddenException(ErrorCode.FORBIDDEN);
+      if (current.repeat === 'DAILY') {
+        if (current.dueDate !== null && current.dueDate < today) throw new ConflictException(ErrorCode.CONFLICT_STATE);
+        try { await tx.taskCompletion.create({ data: { taskId: id, onDate: today } }); }
+        catch (error) {
+          if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002') {
+            throw new ConflictException(ErrorCode.CONFLICT_STATE);
+          }
+          throw error;
+        }
+      } else {
+        const changed = await tx.task.updateMany({ where: { id, doneAt: null, isActive: true }, data: { doneAt: new Date() } });
+        if (changed.count === 0) throw new ConflictException(ErrorCode.CONFLICT_STATE);
+      }
+      const task = (await tx.task.findUnique({ where: { id }, include: taskInclude(today) }))!;
+      return { task, member, today };
+    });
+    if (origin === 'PAGE') await this.postLine(member, 'xong', task.title, task.id);
+    return { task: taskView(task, member, today) };
+  }
+
+  async markUndone(actor: AuthUser, id: number, origin: TaskOrigin = 'PAGE'): Promise<{ task: TaskView }> {
+    const { task, member, today } = await this.prisma.$transaction(async tx => {
+      const { member, task: current, today } = await this.lockVisibleTask(tx, actor, id);
+      if (member.role !== 'BOSS' && current.assigneeId !== member.id) throw new ForbiddenException(ErrorCode.FORBIDDEN);
+      const changed = current.repeat === 'DAILY'
+        ? await tx.taskCompletion.deleteMany({ where: { taskId: id, onDate: today } })
+        : await tx.task.updateMany({ where: { id, doneAt: { gte: hanoiMidnight(today) } }, data: { doneAt: null } });
+      if (changed.count === 0) throw new ConflictException(ErrorCode.CONFLICT_STATE);
+      const task = (await tx.task.findUnique({ where: { id }, include: taskInclude(today) }))!;
+      return { task, member, today };
+    });
+    if (origin === 'PAGE') await this.postLine(member, 'hoàn tác', task.title, task.id);
+    return { task: taskView(task, member, today) };
+  }
+
+  // TEAM-01/13: mapping lock → actor row → membership → task row, in that order for every change.
+  private async lockVisibleTask(tx: Prisma.TransactionClient, actor: AuthUser, id: number) {
+    await lockViewingMapping(tx);
+    await tx.$queryRaw`SELECT id FROM users WHERE id = ${actor.id} FOR SHARE`;
+    const member = await assertTeamMember(tx, actor.id);
+    await tx.$queryRaw`SELECT id FROM tasks WHERE id = ${id} FOR UPDATE`;
+    const today = todayHanoi();
+    const task = await tx.task.findUnique({ where: { id }, include: taskInclude(today) });
+    if (!task || (member.role !== 'BOSS' && task.assigneeId !== member.id && task.createdById !== member.id)) throw new NotFoundException();
+    if (!task.isActive) throw new ConflictException(ErrorCode.CONFLICT_STATE);
+    return { member, task, today };
+  }
+
+  private async postLine(member: TeamMember, verb: 'giao' | 'sửa' | 'dừng' | 'xong' | 'hoàn tác', title: string, taskId: number): Promise<void> {
+    // TEAM-13/17, A-48: one post after commit, no task content in logs or audit rows.
+    try { await this.bot.postToGroup(`${member.fullName} đã ${verb}: ${title}`); }
+    catch { this.logger.warn(`TEAM-13: group line failed for task ${taskId}`); }
   }
 }

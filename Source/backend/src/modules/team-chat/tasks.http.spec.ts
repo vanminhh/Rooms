@@ -6,6 +6,7 @@ import type { Prisma, Role, Task, TaskCompletion } from '@prisma/client';
 import type { MockInstance } from 'vitest';
 import { inProcessHttp } from '../../../test/fixtures/in-process-http.js';
 import { configureApp } from '../../app.setup.js';
+import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { MustChangePasswordGuard } from '../../common/guards/must-change-password.guard.js';
 import { RolesGuard } from '../../common/guards/roles.guard.js';
@@ -15,7 +16,7 @@ import { TokenService } from '../auth/token.service.js';
 import { TeamBotService } from './team-bot.service.js';
 import { TeamChatGateway } from './team-chat.gateway.js';
 import { TeamChatModule } from './team-chat.module.js';
-import type { TaskView } from './tasks.service.js';
+import { TasksService, type TaskView } from './tasks.service.js';
 
 const ROOT = '/api/v1/staff/tasks';
 const BOSS = 1;
@@ -70,7 +71,7 @@ function project(row: Task, include: TaskInclude) {
   const assignee = users.get(row.assigneeId)!;
   const building = buildings.find(b => b.id === row.buildingId);
   return {
-    ...row, assignee: { fullName: assignee.fullName, isActive: assignee.isActive },
+    ...row, assignee: { fullName: assignee.fullName, isActive: assignee.isActive, role: assignee.role },
     building: building ? { code: building.code } : null,
     completions: completions.filter(c => c.taskId === row.id && matches(c, include.completions.where)),
   };
@@ -89,6 +90,10 @@ function lockTaskScope(sql: TemplateStringsArray, id?: number) {
     return [];
   }
   if (id === undefined) throw new Error('Missing assignee lock id');
+  if (sql.join('').includes('FROM tasks')) {
+    calls.push(`task:${id}`);
+    return tasks.some(task => task.id === id) ? [{ id }] : [];
+  }
   calls.push(`lock:${id}`);
   return users.has(id) ? [{ id }] : [];
 }
@@ -123,10 +128,44 @@ const db = {
       expect(inTransaction).toBe(true);
       return tasks.filter(row => matches(row, where)).map(row => project(row, include));
     }),
+    findUnique: vi.fn(({ where, include }: { where: { id: number }; include: TaskInclude }) => {
+      expect(inTransaction).toBe(true);
+      const task = tasks.find(row => row.id === where.id);
+      return task ? project(task, include) : null;
+    }),
+    updateMany: vi.fn(async ({ where, data }: { where: Predicate; data: Prisma.TaskUncheckedUpdateManyInput }) => {
+      expect(inTransaction).toBe(true);
+      const found = tasks.filter(row => matches(row, where));
+      const defined = Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined));
+      for (const row of found) Object.assign(row, defined, { updatedAt: new Date() });
+      calls.push('update');
+      return { count: found.length };
+    }),
+  },
+  taskCompletion: {
+    create: vi.fn(async ({ data }: { data: Prisma.TaskCompletionUncheckedCreateInput }) => {
+      expect(inTransaction).toBe(true);
+      const onDate = new Date(data.onDate instanceof Date ? data.onDate.getTime() : data.onDate);
+      if (completions.some(row => row.taskId === data.taskId && row.onDate.getTime() === onDate.getTime())) {
+        throw Object.assign(new Error('Duplicate daily completion'), { code: 'P2002' });
+      }
+      const row = { taskId: data.taskId, onDate, createdAt: new Date() };
+      completions.push(row);
+      calls.push('completion:create');
+      return row;
+    }),
+    deleteMany: vi.fn(async ({ where }: { where: Predicate }) => {
+      expect(inTransaction).toBe(true);
+      const before = completions.length;
+      completions = completions.filter(row => !matches(row, where));
+      calls.push('completion:delete');
+      return { count: before - completions.length };
+    }),
   },
   $queryRaw: vi.fn(lockTaskScope),
   $transaction: vi.fn(async (work: (tx: unknown) => Promise<unknown>) => {
     const before = structuredClone(tasks);
+    const beforeCompletions = structuredClone(completions);
     calls.push('begin');
     inTransaction = true;
     try {
@@ -135,6 +174,7 @@ const db = {
       return result;
     } catch (error) {
       tasks = before;
+      completions = beforeCompletions;
       calls.push('rollback');
       throw error;
     } finally {
@@ -144,7 +184,7 @@ const db = {
   // A-48: deliberately no auditLog delegate. An unexpected audit write fails the HTTP request.
 };
 
-describe('BE-TEAM-08 part A task routes over HTTP', () => {
+describe('BE-TEAM-08 task routes over HTTP', () => {
   let app: INestApplication;
   let tokens: TokenService;
   let warnSpy: MockInstance<Logger['warn']>;
@@ -213,6 +253,10 @@ describe('BE-TEAM-08 part A task routes over HTTP', () => {
   };
   const payload = (overrides: Record<string, unknown> = {}) => ({ assigneeId: MANAGER, title: 'Liên hệ khách', repeat: 'NONE', ...overrides });
   const create = (id: number, overrides: Record<string, unknown> = {}) => call(id, 'POST', '', payload(overrides));
+  type Action = 'update' | 'done' | 'undone' | 'stop';
+  const mutate = (actor: number | null, action: Action, id = 1, body?: unknown) => action === 'update'
+    ? call(actor, 'PATCH', `/${id}`, body ?? { title: 'Việc đã sửa' })
+    : call(actor, 'POST', `/${id}/${action}`, body);
 
   it.each([[BOSS, MANAGER], [BOSS, BOSS], [MANAGER, MANAGER]])('TEAM-11/TEAM-13/A-48: actor %i assigns to %i, commits then posts exactly once without audit', async (actor, assigneeId) => {
     const response = await create(actor!, { assigneeId, title: '  Liên hệ khách  ', buildingId: 10 });
@@ -458,5 +502,342 @@ describe('BE-TEAM-08 part A task routes over HTTP', () => {
     expect(errorSpy).toHaveBeenCalledExactlyOnceWith('Team request failed');
     expect(tasks).toHaveLength(0);
     expect(postToGroup).not.toHaveBeenCalled();
+  });
+
+  describe('part B task mutations', () => {
+    it.each([MANAGER, BOSS])('TEAM-13: the assignee or Boss (%i) can mark a task done', async actor => {
+      seed();
+      const response = await mutate(actor, 'done');
+      expect(response.status).toBe(200);
+      expect(response.headers['cache-control']).toBe('no-store');
+      expect(response.body.data!.task).toMatchObject({ id: 1, doneToday: true, doneAt: NOW.toISOString() });
+      expect(postToGroup).toHaveBeenCalledExactlyOnceWith(`${users.get(actor)!.fullName} đã xong: Liên hệ khách`);
+      expect(postStates).toEqual([{ inTransaction: false, lastCall: 'commit' }]);
+      expect(calls).toEqual(['begin', 'mapping', `lock:${actor}`, `member:${actor}`, 'task:1', 'update', 'commit']);
+      expect(db.$queryRaw.mock.calls[1][0].join('?')).toBe('SELECT id FROM users WHERE id = ? FOR SHARE');
+      expect(db.$queryRaw.mock.calls[1][1]).toBe(actor);
+      expect(db.$queryRaw.mock.calls[2][0].join('?')).toBe('SELECT id FROM tasks WHERE id = ? FOR UPDATE');
+      expect(db.$queryRaw.mock.calls[2][1]).toBe(1);
+      expect(db).not.toHaveProperty('auditLog');
+    });
+
+    it.each([MANAGER, BOSS])('TEAM-13: the assignee or Boss (%i) can undo today\'s completion', async actor => {
+      seed({ doneAt: NOW });
+      const response = await mutate(actor, 'undone');
+      expect(response.status).toBe(200);
+      expect(response.body.data!.task).toMatchObject({ doneToday: false, doneAt: null });
+      expect(postToGroup).toHaveBeenCalledExactlyOnceWith(`${users.get(actor)!.fullName} đã hoàn tác: Liên hệ khách`);
+      expect(postStates).toEqual([{ inTransaction: false, lastCall: 'commit' }]);
+    });
+
+    it.each(['done', 'undone'] as const)('TEAM-13: a creator who is not the assignee cannot %s', async action => {
+      seed({ createdById: OTHER_MANAGER, doneAt: action === 'undone' ? NOW : null });
+      const response = await mutate(OTHER_MANAGER, action);
+      expect(response.status).toBe(403);
+      expect(response.body.error!.code).toBe('FORBIDDEN');
+      expect(db.task.updateMany).not.toHaveBeenCalled();
+      expect(postToGroup).not.toHaveBeenCalled();
+    });
+
+    it.each(['update', 'stop'] as const)('TEAM-13: the creator can %s a task assigned to somebody else', async action => {
+      seed({ createdById: OTHER_MANAGER });
+      const response = await mutate(OTHER_MANAGER, action);
+      expect(response.status).toBe(200);
+      const title = action === 'update' ? 'Việc đã sửa' : 'Liên hệ khách';
+      const verb = action === 'update' ? 'sửa' : 'dừng';
+      expect(postToGroup).toHaveBeenCalledExactlyOnceWith(`Quản lý Đống Đa đã ${verb}: ${title}`);
+      expect(postStates).toEqual([{ inTransaction: false, lastCall: 'commit' }]);
+    });
+
+    it.each(['update', 'stop'] as const)('TEAM-13: an assignee who is not the creator cannot %s', async action => {
+      seed({ createdById: OTHER_MANAGER });
+      const response = await mutate(MANAGER, action);
+      expect(response.status).toBe(403);
+      expect(response.body.error!.code).toBe('FORBIDDEN');
+      expect(db.task.updateMany).not.toHaveBeenCalled();
+      expect(postToGroup).not.toHaveBeenCalled();
+    });
+
+    it.each(['update', 'done', 'undone', 'stop'] as const)('TEAM-13: unrelated and missing task ids are NOT_FOUND for %s', async action => {
+      seed({ doneAt: action === 'undone' ? NOW : null });
+      const unrelated = await mutate(OTHER_MANAGER, action);
+      const missing = await mutate(BOSS, action, 999);
+      expect(unrelated.status).toBe(404);
+      expect(unrelated.body.error!.code).toBe('NOT_FOUND');
+      expect(missing.status).toBe(404);
+      expect(missing.body.error!.code).toBe('NOT_FOUND');
+      expect(db.task.updateMany).not.toHaveBeenCalled();
+      expect(db.taskCompletion.create).not.toHaveBeenCalled();
+      expect(db.taskCompletion.deleteMany).not.toHaveBeenCalled();
+      expect(postToGroup).not.toHaveBeenCalled();
+    });
+
+    it.each(['update', 'done', 'undone', 'stop'] as const)('TEAM-01: %s requires authentication and excludes tenant/guest accounts', async action => {
+      seed();
+      expect((await mutate(null, action)).status).toBe(401);
+      for (const actor of [TENANT, GUEST]) {
+        const response = await mutate(actor, action);
+        expect(response.status).toBe(404);
+        expect(response.body.error!.code).toBe('NOT_FOUND');
+      }
+      expect(db.task.findUnique).not.toHaveBeenCalled();
+      expect(postToGroup).not.toHaveBeenCalled();
+    });
+
+    it.each(['update', 'done', 'undone', 'stop'] as const)('TEAM-01: %s rechecks membership inside its transaction', async action => {
+      seed();
+      db.user.findFirst.mockImplementationOnce(() => null);
+      const response = await mutate(MANAGER, action);
+      expect(response.status).toBe(404);
+      expect(db.task.findUnique).not.toHaveBeenCalled();
+      expect(postToGroup).not.toHaveBeenCalled();
+    });
+
+    it.each(['update', 'done', 'undone', 'stop'] as const)('TEAM-01: %s locks the actor before membership and rejects deletion committed while waiting', async action => {
+      seed({ createdById: MANAGER, doneAt: action === 'undone' ? NOW : null });
+      db.$queryRaw.mockImplementation((sql, id) => {
+        const result = lockTaskScope(sql, id);
+        if (sql.join('').includes('FROM users') && id === MANAGER) users.get(id)!.isActive = false;
+        return result;
+      });
+      const response = await mutate(MANAGER, action);
+      expect(response.status).toBe(404);
+      expect(response.body.error!.code).toBe('NOT_FOUND');
+      expect(calls).toEqual(['begin', 'mapping', `lock:${MANAGER}`, `member:${MANAGER}`, 'rollback']);
+      expect(db.$queryRaw.mock.calls[1][0].join('?')).toBe('SELECT id FROM users WHERE id = ? FOR SHARE');
+      expect(db.task.findUnique).not.toHaveBeenCalled();
+      expect(db.task.updateMany).not.toHaveBeenCalled();
+      expect(db.taskCompletion.create).not.toHaveBeenCalled();
+      expect(db.taskCompletion.deleteMany).not.toHaveBeenCalled();
+      expect(postToGroup).not.toHaveBeenCalled();
+    });
+
+    it('TEAM-13: a DAILY task can be completed only once per Hanoi day', async () => {
+      seed({ repeat: 'DAILY' });
+      const first = await mutate(MANAGER, 'done');
+      expect(first.status).toBe(200);
+      expect(first.body.data!.task).toMatchObject({ doneToday: true, doneAt: null });
+      expect(completions).toEqual([{ taskId: 1, onDate: TODAY, createdAt: NOW }]);
+      const second = await mutate(MANAGER, 'done');
+      expect(second.status).toBe(409);
+      expect(second.body.error!.code).toBe('CONFLICT_STATE');
+      expect(completions).toHaveLength(1);
+      expect(postToGroup).toHaveBeenCalledOnce();
+      expect(db.task.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('TEAM-13: a DAILY completion can be undone today, then completed again', async () => {
+      seed({ repeat: 'DAILY' });
+      expect((await mutate(MANAGER, 'done')).status).toBe(200);
+      const undone = await mutate(MANAGER, 'undone');
+      expect(undone.status).toBe(200);
+      expect(undone.body.data!.task!.doneToday).toBe(false);
+      expect(completions).toHaveLength(0);
+      const duplicateUndo = await mutate(MANAGER, 'undone');
+      expect(duplicateUndo.status).toBe(409);
+      expect(duplicateUndo.body.error!.code).toBe('CONFLICT_STATE');
+      expect((await mutate(MANAGER, 'done')).status).toBe(200);
+      expect(completions).toHaveLength(1);
+      expect(postToGroup.mock.calls.map(([body]) => body)).toEqual([
+        'Quản lý Cầu Giấy đã xong: Liên hệ khách',
+        'Quản lý Cầu Giấy đã hoàn tác: Liên hệ khách',
+        'Quản lý Cầu Giấy đã xong: Liên hệ khách',
+      ]);
+    });
+
+    it('TEAM-13/G-02: after Hanoi midnight a DAILY undo leaves yesterday\'s completion untouched', async () => {
+      seed({ repeat: 'DAILY' });
+      expect((await mutate(BOSS, 'done')).status).toBe(200);
+      vi.setSystemTime(new Date('2026-12-31T17:00:00Z'));
+      const response = await mutate(BOSS, 'undone');
+      expect(response.status).toBe(409);
+      expect(response.body.error!.code).toBe('CONFLICT_STATE');
+      expect(completions).toEqual([{ taskId: 1, onDate: TODAY, createdAt: NOW }]);
+      expect(postToGroup).toHaveBeenCalledOnce();
+    });
+
+    it('TEAM-13: an expired DAILY task cannot be completed', async () => {
+      seed({ repeat: 'DAILY', dueDate: new Date('2026-12-30') });
+      const response = await mutate(BOSS, 'done');
+      expect(response.status).toBe(409);
+      expect(response.body.error!.code).toBe('CONFLICT_STATE');
+      expect(db.taskCompletion.create).not.toHaveBeenCalled();
+      expect(postToGroup).not.toHaveBeenCalled();
+    });
+
+    it('TEAM-13/G-02: a task-lock wait across New Year uses the Hanoi date after the wait', async () => {
+      seed({ repeat: 'DAILY' });
+      db.$queryRaw.mockImplementation((sql, id) => {
+        const result = lockTaskScope(sql, id);
+        if (sql.join('').includes('FROM tasks')) vi.setSystemTime(new Date('2026-12-31T17:00:00Z'));
+        return result;
+      });
+      const response = await mutate(BOSS, 'done');
+      expect(response.status).toBe(200);
+      expect(response.body.data!.task!.doneToday).toBe(true);
+      expect(completions[0].onDate).toEqual(new Date('2027-01-01T00:00:00Z'));
+      expect(db.task.findUnique.mock.calls[0][0].include.completions.where.onDate).toEqual(new Date('2027-01-01T00:00:00Z'));
+    });
+
+    it('TEAM-13: NONE allows done, undo, then done again but refuses duplicate transitions', async () => {
+      seed();
+      expect((await mutate(BOSS, 'done')).status).toBe(200);
+      const duplicateDone = await mutate(BOSS, 'done');
+      expect(duplicateDone.status).toBe(409);
+      expect(duplicateDone.body.error!.code).toBe('CONFLICT_STATE');
+      expect((await mutate(BOSS, 'undone')).status).toBe(200);
+      expect(tasks[0].doneAt).toBeNull();
+      expect((await mutate(BOSS, 'undone')).status).toBe(409);
+      const doneAgain = await mutate(BOSS, 'done');
+      expect(doneAgain.status).toBe(200);
+      expect(doneAgain.body.data!.task).toMatchObject({ doneAt: NOW.toISOString(), doneToday: true });
+      expect(postToGroup.mock.calls.map(([body]) => body)).toEqual([
+        'Boss đã xong: Liên hệ khách', 'Boss đã hoàn tác: Liên hệ khách', 'Boss đã xong: Liên hệ khách',
+      ]);
+    });
+
+    it('TEAM-13/G-02: a NONE task completed on the previous Hanoi day cannot be undone', async () => {
+      seed();
+      expect((await mutate(BOSS, 'done')).status).toBe(200);
+      vi.setSystemTime(new Date('2026-12-31T17:00:00Z'));
+      const response = await mutate(BOSS, 'undone');
+      expect(response.status).toBe(409);
+      expect(response.body.error!.code).toBe('CONFLICT_STATE');
+      expect(tasks[0].doneAt).toEqual(NOW);
+      expect(postToGroup).toHaveBeenCalledOnce();
+    });
+
+    it('TEAM-13: updates title, dueDate and the recipient\'s building, preserving task ownership', async () => {
+      seed({ createdById: OTHER_MANAGER });
+      const response = await mutate(OTHER_MANAGER, 'update', 1, { title: '  Sửa vòi nước  ', dueDate: '2027-01-01', buildingId: 10 });
+      expect(response.status).toBe(200);
+      expect(response.body.data!.task).toMatchObject({ title: 'Sửa vòi nước', dueDate: '2027-01-01', buildingId: 10, buildingCode: 'CG01', group: 'upcoming' });
+      expect(tasks[0]).toMatchObject({ assigneeId: MANAGER, createdById: OTHER_MANAGER, dueDate: new Date('2027-01-01'), buildingId: 10 });
+      expect(postToGroup).toHaveBeenCalledExactlyOnceWith('Quản lý Đống Đa đã sửa: Sửa vòi nước');
+      expect(postStates).toEqual([{ inTransaction: false, lastCall: 'commit' }]);
+      expect(calls).toEqual(['begin', 'mapping', `lock:${OTHER_MANAGER}`, `member:${OTHER_MANAGER}`, 'task:1', 'update', 'commit']);
+      expect(db.$queryRaw.mock.calls[0][0].join('')).toContain('pg_advisory_xact_lock_shared');
+    });
+
+    it('TEAM-13: explicit null clears building and deadline, while omitted fields stay unchanged', async () => {
+      seed({ buildingId: 10, dueDate: TODAY });
+      const response = await mutate(BOSS, 'update', 1, { buildingId: null, dueDate: null });
+      expect(response.status).toBe(200);
+      expect(response.body.data!.task).toMatchObject({ title: 'Liên hệ khách', buildingId: null, buildingCode: null, dueDate: null, group: 'today' });
+      expect(tasks[0].assigneeId).toBe(MANAGER);
+    });
+
+    it('TEAM-13: a completed NONE task may still have its due date edited', async () => {
+      seed({ doneAt: NOW, buildingId: 10 });
+      const response = await mutate(BOSS, 'update', 1, { dueDate: '2027-01-01' });
+      expect(response.status).toBe(200);
+      expect(response.body.data!.task).toMatchObject({ dueDate: '2027-01-01', doneAt: NOW.toISOString(), doneToday: true, group: 'today', buildingId: 10 });
+    });
+
+    it.each([
+      [{ dueDate: '2026-12-30' }, 'dueDate'], [{ dueDate: '2026-02-30' }, 'dueDate'],
+      [{ dueDate: '2026-12-31T00:00:00Z' }, 'dueDate'], [{ buildingId: 20 }, 'buildingId'],
+      [{ buildingId: 30 }, 'buildingId'], [{ buildingId: 999 }, 'buildingId'],
+      [{ assigneeId: OTHER_MANAGER }, 'assigneeId'], [{ repeat: 'DAILY' }, 'repeat'],
+      [{ title: '' }, 'title'], [{ title: '  ' }, 'title'], [{ title: null }, 'title'],
+      [{ title: 'a'.repeat(201) }, 'title'], [{ title: `a${String.fromCharCode(0)}b` }, 'title'],
+      [{ buildingId: 0 }, 'buildingId'],
+    ] as const)('TEAM-12/TEAM-13: invalid or immutable patch fields fail validation %#', async (body, field) => {
+      seed();
+      const response = await mutate(BOSS, 'update', 1, body);
+      expect(response.status).toBe(400);
+      expect(response.body.error!.code).toBe('VALIDATION_FAILED');
+      expect(response.body.error!.fields![field]).toEqual(expect.any(String));
+      expect(db.task.updateMany).not.toHaveBeenCalled();
+      expect(postToGroup).not.toHaveBeenCalled();
+    });
+
+    it('TEAM-13: an empty PATCH is rejected with the specified field error', async () => {
+      seed();
+      const response = await mutate(BOSS, 'update', 1, {});
+      expect(response.status).toBe(400);
+      expect(response.body.error).toMatchObject({ code: 'VALIDATION_FAILED', fields: { title: 'Không có thay đổi nào' } });
+      expect(db.task.updateMany).not.toHaveBeenCalled();
+      expect(postToGroup).not.toHaveBeenCalled();
+    });
+
+    it.each(['update', 'stop', 'done', 'undone'] as const)('TEAM-13: stopping preserves history and blocks a subsequent %s', async action => {
+      seed({ doneAt: action === 'undone' ? NOW : null });
+      const stopped = await mutate(BOSS, 'stop');
+      expect(stopped.status).toBe(200);
+      expect(stopped.body.data!.task!.isActive).toBe(false);
+      expect(tasks).toHaveLength(1);
+      expect(tasks[0].isActive).toBe(false);
+      const response = await mutate(BOSS, action);
+      expect(response.status).toBe(409);
+      expect(response.body.error!.code).toBe('CONFLICT_STATE');
+      expect(postToGroup).toHaveBeenCalledExactlyOnceWith('Boss đã dừng: Liên hệ khách');
+    });
+
+    it('TEAM-13: stopping somebody else\'s task does not reveal it to an unrelated manager', async () => {
+      seed({ isActive: false });
+      const response = await mutate(OTHER_MANAGER, 'stop');
+      expect(response.status).toBe(404);
+      expect(response.body.error!.code).toBe('NOT_FOUND');
+    });
+
+    it('TEAM-13: no DELETE route exists', async () => {
+      seed();
+      expect((await call(BOSS, 'DELETE', '/1')).status).toBe(404);
+      expect(tasks).toHaveLength(1);
+    });
+
+    it.each(['update', 'stop', 'done', 'undone'] as const)('TEAM-13: a conditional %s with zero affected rows returns CONFLICT_STATE', async action => {
+      seed({ doneAt: action === 'undone' ? NOW : null });
+      db.task.updateMany.mockResolvedValueOnce({ count: 0 });
+      const response = await mutate(BOSS, action);
+      expect(response.status).toBe(409);
+      expect(response.body.error!.code).toBe('CONFLICT_STATE');
+      expect(postToGroup).not.toHaveBeenCalled();
+    });
+
+    it.each(['NONE', 'DAILY'] as const)('TEAM-13: direct BOT-origin done/undo of %s emits no page line', async repeat => {
+      seed({ repeat });
+      const actor: AuthUser = { id: BOSS, role: 'BOSS', buildingIds: null, mustChangePassword: false };
+      const service = app.get(TasksService);
+      expect((await service.markDone(actor, 1, 'BOT')).task.doneToday).toBe(true);
+      expect((await service.markUndone(actor, 1, 'BOT')).task.doneToday).toBe(false);
+      expect(postToGroup).not.toHaveBeenCalled();
+      expect(db).not.toHaveProperty('auditLog');
+    });
+
+    it('TEAM-13: an HTTP caller cannot select BOT origin to suppress the page line', async () => {
+      seed();
+      const response = await mutate(BOSS, 'done', 1, { origin: 'BOT' });
+      expect(response.status).toBe(200);
+      expect(postToGroup).toHaveBeenCalledExactlyOnceWith('Boss đã xong: Liên hệ khách');
+    });
+
+    it.each(['update', 'stop', 'done', 'undone'] as const)('TEAM-13/TEAM-17/A-48: a failed %s group line retains the mutation and logs only its id', async action => {
+      const title = 'Tên việc riêng tư sau cập nhật';
+      seed({ title, doneAt: action === 'undone' ? NOW : null });
+      postToGroup.mockRejectedValueOnce(new Error(title));
+      const response = await mutate(BOSS, action, 1, { title });
+      expect(response.status).toBe(200);
+      expect(response.body.data!.task!.title).toBe(title);
+      expect(tasks).toHaveLength(1);
+      const verbs = { update: 'sửa', stop: 'dừng', done: 'xong', undone: 'hoàn tác' };
+      expect(postToGroup).toHaveBeenCalledExactlyOnceWith(`Boss đã ${verbs[action]}: ${title}`);
+      expect(warnSpy).toHaveBeenCalledExactlyOnceWith('TEAM-13: group line failed for task 1');
+      expect(logged.join('\n')).not.toContain(title);
+      expect(db).not.toHaveProperty('auditLog');
+    });
+
+    it('TEAM-13/TEAM-17: a non-unique completion database error is not changed into a duplicate conflict', async () => {
+      const title = 'Tên việc trong lỗi lưu completion';
+      seed({ title, repeat: 'DAILY' });
+      db.taskCompletion.create.mockRejectedValueOnce(Object.assign(new Error(title), { code: 'P2003' }));
+      const response = await mutate(BOSS, 'done');
+      expect(response.status).toBe(500);
+      expect(response.body.error!.code).toBe('INTERNAL_ERROR');
+      expect(completions).toHaveLength(0);
+      expect(logged.join('\n')).not.toContain(title);
+      expect(postToGroup).not.toHaveBeenCalled();
+    });
   });
 });
