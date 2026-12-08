@@ -48,6 +48,7 @@ export function NearbyPicker({ active, onApply }: {
       onClick={() => setRadius(km)}>{km} km</button>)}</div>
     {origin && <div className="nearby-ranking"><strong>{t('near.ranking')}</strong><ol>{rankedBuildings(origin.point).map(b =>
       <li key={b.code}>{b.name} · {b.km.toLocaleString(lang, { maximumFractionDigits: 1 })} km</li>)}</ol></div>}
+    <small><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></small>
     <div className="nearby-actions"><button type="button" onClick={() => onApply()}>{t('near.reset')}</button>
       <button type="button" disabled={!origin || status === 'waiting'} onClick={() => origin && onApply({ ...origin, radius })}>{t('near.apply')}</button></div>
   </div>

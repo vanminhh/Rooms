@@ -64,38 +64,34 @@ test('UI-21/KIT-15: categories close on Escape and only search opens room sugges
   } finally { await app.stop() }
 })
 
-test('UI-21/PUB-07: district and keyword submissions open the catalog, and suggestions use both filters', async () => {
+test('UI-21/PUB-07: landmark and radius replace the district menu and survive keyword submission', async () => {
   const app = await boot()
   const originalScroll = window.scrollTo
   window.scrollTo = () => {}
+  const button = label => find(headerOf(app), node => node.tagName === 'BUTTON' && node.textContent === label)[0]
   try {
-    const hanoi = find(headerOf(app), node => node.tagName === 'BUTTON' && node.textContent === 'Hà Nội')[0]
-    dispatch(app.container, hanoi, 'click')
-    const districtHref = '/phong?' + new URLSearchParams({ district: 'Hoàng Mai' })
-    await until(() => !find(headerOf(app), node => hasClass(node, 'public-discovery-locations'))[0].hasAttribute('hidden'), 'districts opened')
-    dispatch(app.container, linkByHref(headerOf(app), districtHref), 'click')
-    await until(() => app.router.state.location.pathname === '/phong', 'catalog opened')
-    assert.equal(queryOf(app.router.state.location.search).get('district'), 'Hoàng Mai')
-    await until(() => find(headerOf(app), node => hasClass(node, 'public-discovery-location-toggle'))[0].textContent === 'Hoàng Mai', 'district displayed')
-
-    const input = byName(headerOf(app), 'q')
-    fill(app.container, input, '  tòa Hoàng Mai  ')
-    await until(() => app.calls.some(call => queryOf(call.url).get('q') === 'tòa Hoàng Mai'), 'keyword suggestion')
-    const request = app.calls.find(call => queryOf(call.url).get('q') === 'tòa Hoàng Mai')
-    assert.equal(queryOf(request.url).get('district'), 'Hoàng Mai')
-    assert.equal(queryOf(request.url).get('limit'), '4')
-
-    const form = find(headerOf(app), node => node.getAttribute('role') === 'search')[0]
-    dispatch(app.container, form, 'submit')
-    await until(() => queryOf(app.router.state.location.search).get('q') === 'tòa Hoàng Mai', 'catalog keyword')
-    assert.equal(queryOf(app.router.state.location.search).get('district'), 'Hoàng Mai')
-    await until(() => byName(headerOf(app), 'q').value === 'tòa Hoàng Mai', 'catalog keyword displayed')
-    assert.equal(heading(headerOf(app), 'Kết quả tìm kiếm'), undefined)
-    dispatch(app.container, linkByHref(headerOf(app), '/phong?saved=1'), 'click')
-    await until(() => app.router.state.location.search === '?saved=1', 'saved rooms')
+    dispatch(app.container, button('Tất cả'), 'click')
+    await until(() => button('Dùng vị trí hiện tại'), 'nearby picker')
+    const select = find(headerOf(app), node => node.tagName === 'SELECT')[0]
+    select.value = 'W218625367'
+    dispatch(app.container, select, 'change')
+    dispatch(app.container, button('5 km'), 'click')
+    await until(() => button('5 km').getAttribute('aria-pressed') === 'true', 'radius selected')
+    dispatch(app.container, button('Áp dụng'), 'click')
+    await until(() => queryOf(app.router.state.location.search).get('radius') === '5', 'radius applied')
+    assert.equal(queryOf(app.router.state.location.search).get('near'), 'W218625367')
+    await until(() => find(headerOf(app), node => hasClass(node, 'public-discovery-location-toggle'))[0]?.textContent === '5 km', 'catalog header mounted')
+    fill(app.container, byName(headerOf(app), 'q'), 'studio')
+    dispatch(app.container, find(headerOf(app), node => node.getAttribute('role') === 'search')[0], 'submit')
+    await until(() => queryOf(app.router.state.location.search).get('q') === 'studio', 'keyword applied')
+    assert.equal(queryOf(app.router.state.location.search).get('radius'), '5')
+    await until(() => byName(headerOf(app), 'q').value === 'studio', 'keyword rendered')
+    dispatch(app.container, button('5 km'), 'click')
+    await until(() => button('Đặt lại'), 'reset available')
+    dispatch(app.container, button('Đặt lại'), 'click')
+    await until(() => !queryOf(app.router.state.location.search).has('near'), 'nearby reset')
   } finally { window.scrollTo = originalScroll; await app.stop() }
 })
-
 test('NOTI-01/NOTI-11/LOC-01: the English header shows real unread notifications for an eligible account', async () => {
   const app = await boot('/timphong', { user: { id: 9, role: 'TENANT' }, locale: 'en' })
   try {
@@ -120,4 +116,30 @@ test('UI-21/PUB-07: an unavailable suggestions request leaves the main search an
     assert.ok(linkByHref(header, '/phong?sort=newest'))
     assert.ok(control(header, 'Tìm phòng'))
   } finally { await app.stop() }
+})
+
+test('UI-21: GPS denial keeps landmarks usable and a successful retry keeps coordinates out of the URL', async () => {
+  const point = { latitude: 20.9741, longitude: 105.7762 }
+  let denied = true
+  Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
+    getCurrentPosition(ok, error) { if (denied) error(); else ok({ coords: point }) },
+  } })
+  const app = await boot()
+  const button = label => find(headerOf(app), n => n.tagName === 'BUTTON' && n.textContent === label)[0]
+  try {
+    dispatch(app.container, button('Tất cả'), 'click')
+    await until(() => button('Dùng vị trí hiện tại'), 'picker')
+    dispatch(app.container, button('Dùng vị trí hiện tại'), 'click')
+    await until(() => find(headerOf(app), n => n.getAttribute('role') === 'status').length, 'denial message')
+    assert.ok(find(headerOf(app), n => n.tagName === 'SELECT')[0])
+    denied = false
+    dispatch(app.container, button('Dùng vị trí hiện tại'), 'click')
+    await until(() => button('Dùng vị trí hiện tại').getAttribute('aria-pressed') === 'true', 'GPS selected')
+    const ranked = find(headerOf(app), n => n.tagName === 'OL')[0]
+    assert.match(ranked.textContent, /^Hà Đông/)
+    dispatch(app.container, button('Áp dụng'), 'click')
+    await until(() => queryOf(app.router.state.location.search).get('near') === 'gps', 'GPS filter applied')
+    assert.deepEqual(app.router.state.location.state.nearbyPoint, point)
+    assert.doesNotMatch(app.router.state.location.search, /20\.9741|105\.7762/)
+  } finally { delete navigator.geolocation; await app.stop() }
 })

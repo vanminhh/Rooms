@@ -176,7 +176,23 @@
 .public-discovery-panel[hidden] { display: none; }
 .public-discovery-panel ul { margin: 0; padding: 0; list-style: none; }
 .public-discovery-categories { inset-inline-start: var(--discovery-gutter); width: var(--discovery-categories); }
-.public-discovery-locations { inset-inline-start: 0; min-width: 195px; }
+.public-discovery-locations { inset-inline-start: 0; width: min(390px, calc(100vw - 32px)); padding: 16px; }
+.nearby-picker, .nearby-picker label { display: grid; gap: 8px; }
+.nearby-picker { gap: 12px; }
+.nearby-picker :is(input, select, button) { min-width: 0; color: inherit; font: inherit; }
+.nearby-picker input[type="search"], .nearby-picker select, .nearby-picker button {
+  padding: 7px 10px; border: 1px solid var(--discovery-border); border-radius: 8px; background: var(--rooms-paper);
+}
+.nearby-picker select { width: 100%; }
+.nearby-picker option { padding: 5px 0; }
+.nearby-picker input[type="range"] { width: 100%; accent-color: var(--rooms-text); }
+.nearby-picker button { min-height: 40px; cursor: pointer; }
+.nearby-picker button[aria-pressed="true"], .nearby-actions button:last-child { background: var(--rooms-text); color: var(--rooms-paper); }
+.nearby-picker button:disabled { opacity: .5; cursor: default; }
+.nearby-presets, .nearby-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.nearby-presets button, .nearby-actions button { flex: 1; white-space: nowrap; }
+.nearby-ranking ol { margin: 6px 0 0; padding-inline-start: 1.5em; }
+.nearby-actions { position: sticky; bottom: -16px; padding-block: 8px; background: var(--rooms-paper); }
 .public-discovery-search { position: relative; min-width: 0; }
 .public-discovery-suggestions { inset-inline: 0; width: auto; }
 .public-discovery-panel-heading {

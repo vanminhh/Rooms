@@ -601,3 +601,18 @@ test('PUB-01: choosing largest area applies the order to the URL and room reques
     await until(() => app.path().includes('sort=-area') && queryOf(lastRoomsCall(app.calls).url).get('sort') === '-area', 'area requested')
   } finally { await app.stop() }
 })
+
+test('UI-22/PUB-01: Bach Mai radius excludes distant buildings and ranks rooms across API pages', async () => {
+  const buildings = ['HD01', 'HM01', 'DD01']
+  const app = await mountRooms('/phong?near=W218625367&radius=3', [locationsRule(), {
+    prefix: '/public/rooms', handler: call => {
+      const page = Number(queryOf(call.url).get('page'))
+      return ok([room({ id: page, code: buildings[page - 1], buildingCode: buildings[page - 1] })], { page, limit: 1, total: 3 })
+    },
+  }])
+  try {
+    const resultLinks = () => find(app.container, n => n.tagName === 'A' && /^\/phong\/\d+$/.test(n.getAttribute('href') ?? ''))
+    await until(() => resultLinks().length > 0, 'results across all pages')
+    assert.deepEqual([...new Set(resultLinks().map(a => a.getAttribute('href')))], ['/phong/3', '/phong/2'])
+  } finally { await app.stop() }
+})

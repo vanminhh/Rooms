@@ -11,6 +11,7 @@ import { ListState } from './ListState'
 import { useSavedRooms } from './saved-rooms'
 import { RoomPreviewDialog } from './RoomPreviewDialog'
 import { allPages } from '../../shared/api'
+import { rankedBuildings } from './nearby-search'
 import { publicBuildingLocations } from './building-locations'
 import { HomeVacancyCarousel } from './HomeVacancyCarousel'
 import './home-vacant-rooms.css'
@@ -84,20 +85,7 @@ export function HomeVacantRooms({ origin }: { origin?: GeolocationCoordinates })
     queryKey: ['public', 'home-vacancies', district, lang],
     queryFn: () => allPages(page => listPublicRooms({ page, limit: 100, district: district || undefined })),
   })
-  const distances = new Map<string, number>()
-  if (origin) {
-    const radians = Math.PI / 180
-    for (const building of publicBuildingLocations) {
-      const center = /!2d([\d.-]+)!3d([\d.-]+)/.exec(building.src)
-      if (!center) continue
-      const latitude = Number(center[2]) * radians
-      const from = origin.latitude * radians
-      const deltaLon = (Number(center[1]) - origin.longitude) * radians
-      const a = Math.sin((latitude - from) / 2) ** 2 +
-        Math.cos(from) * Math.cos(latitude) * Math.sin(deltaLon / 2) ** 2
-      distances.set(building.code, 12742 * Math.asin(Math.sqrt(Math.min(1, a))))
-    }
-  }
+  const distances = new Map<string, number>(origin ? rankedBuildings(origin).map(b => [b.code, b.km]) : [])
   const vacancies = rooms.data ?? []
   const byPrice = [...vacancies].sort((a, b) => a.price - b.price || a.id - b.id)
   const firstPerBuilding = !district && !origin ? publicBuildingLocations.flatMap(building =>

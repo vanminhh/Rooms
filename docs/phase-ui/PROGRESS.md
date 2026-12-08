@@ -855,3 +855,8 @@ Moved white surface tokens from administration to the screen-only staff layout. 
 - UI-30 / AUTH-11 / AUTH-16: General login, staff login and registration now share the tenant login layout. Desktop uses the same centered two-column frame; at 740px and below the form is shown on its own. TypeScript, focused lint and all 75 focused authentication tests passed.
 - UI-21: widened the category menu for the language and currency label and kept currency codes on one line. Frontend lint, production build and all four discovery header tests passed.
 - UI-21 / CHAT-01 (08/12/2026): The 3D picker uses building codes and district names consistently. Floating chat opens above the sticky header and uses white conversation surfaces in both floating and expanded views. CSS layer checks, TypeScript, focused lint and 85 related tests passed.
+- CHAT-01: Reduced the floating chat panel to 368 x 480 px maximum and the launcher to 52 px (48 px on phones). The panel reserves the discovery header clearance on shorter screens. Frontend lint, production build and 66 focused chat tests passed.
+
+## 08/12/2026 — Landmark radius search (UI-21 / UI-22 / PUB-01)
+
+- The public header accepts 31 fixed Hanoi landmarks or device location. It ranks five buildings by straight-line distance and applies the selected radius across the full filtered room catalogue before pagination.

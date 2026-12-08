@@ -136,6 +136,7 @@ export function PublicRoomsPage() {
       </div>
       <RoomFilters locations={locations.data ?? []} catalog={catalog.data} values={values} onChange={apply} onReset={reset} />
       {near && <p>{t('near.active', { km: near.radius, name: landmarks.find(item => item.id === near.id)?.name ?? t('near.gpsLabel') })}</p>}
+      {!near && params.get('near') === 'gps' && <p role="status">{t('near.restoreGps')}</p>}
       {hasBuilding && <div className="public-building-filter">
         <span className="public-building-filter-status" aria-live="polite">
           {building.isPending && <span role="status">{t('rooms.building.loading')}</span>}
