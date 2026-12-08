@@ -176,13 +176,13 @@ body:has(.public-lightbox) { overflow: hidden; }
 /* UI-24: rental summary and viewing controls share one inset column. */
 .rooms-theme[data-rooms-ui] .public-room-composition .public-booking-card {
   --booking-green: #163c35;
-  --booking-line: #dedac9;
+  --booking-line: var(--ui-border, var(--rooms-line));
   --booking-heading: "Taviraj", Georgia, serif;
   padding: clamp(16px, 1.7vw, 28px);
   border: 1px solid var(--booking-line);
   border-top: 6px solid var(--booking-green);
   border-radius: 12px;
-  background: #fbf8ee;
+  background: #fff;
 }
 .rooms-theme .public-room-composition .public-booking-price { padding: 0; gap: 6px; }
 .rooms-theme .public-room-composition .public-booking-price .rooms-eyebrow,
@@ -194,7 +194,7 @@ body:has(.public-lightbox) { overflow: hidden; }
 }
 .rooms-theme .public-room-composition .public-booking-price dl {
   grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin-top: 10px;
-  border: 1px solid var(--booking-line); border-radius: 8px; background: #faf6e9;
+  border: 1px solid var(--booking-line); border-radius: 8px; background: var(--rooms-paper);
 }
 .rooms-theme .public-room-composition .public-booking-price dl > div { background: transparent; padding: 12px 14px; }
 .public-room-composition .public-booking-price dl > div + div { border-inline-start: 1px solid var(--booking-line); }
@@ -215,7 +215,7 @@ body:has(.public-lightbox) { overflow: hidden; }
 }
 .public-room-composition .viewing-calendar-picker[open] .viewing-calendar-heading { margin-top: 12px; }
 .rooms-theme .public-room-composition .public-date-shortcuts button:not([aria-pressed="true"]) {
-  border: 1px solid var(--booking-line); background: #faf6e9;
+  border: 1px solid var(--booking-line); background: var(--rooms-paper);
 }
 .rooms-theme .public-room-composition .public-date-shortcuts button { border-radius: 8px; }
 .public-room-composition .viewing-hours > p {
@@ -234,7 +234,7 @@ body:has(.public-lightbox) { overflow: hidden; }
 .public-room-composition .public-contact h3 { margin-inline-end: auto; }
 .rooms-theme .public-room-composition .public-contact a {
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-inline: 14px;
-  border: 1px solid var(--booking-line); border-radius: 8px; background: #faf6e9;
+  border: 1px solid var(--booking-line); border-radius: 8px; background: var(--rooms-paper);
 }
 
 @media (hover: hover) and (pointer: fine) {

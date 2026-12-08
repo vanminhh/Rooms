@@ -870,3 +870,4 @@ Moved white surface tokens from administration to the screen-only staff layout. 
 - The catalog radius summary pulses red three times when the origin or radius changes, then stays red. Reduced-motion users see the static red label.
 - UI-21: Home vacancies now advance every four seconds. The carousel test checks the interval and wraparound. All 28 homepage tests and focused lint passed.
 - CHAT-08 / LOC-01: Updated the general chatbot budget suggestion to under four million in Vietnamese and English. All 35 widget tests passed, including the outgoing message check. Focused lint passed.
+- UI-23 / UI-24: The room detail booking card now uses a white surface with paper-colored lease terms, date shortcuts and contact links. Frontend lint, production build and 11 related tests passed.
