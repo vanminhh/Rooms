@@ -1109,7 +1109,7 @@ export const vi = {
   "chat.expand": "Phóng to",
   "chat.shrink": "Thu nhỏ",
   "chat.suggest.label": "Câu hỏi gợi ý",
-  "chat.suggest.cheap": "Phòng dưới 3 triệu?",
+  "chat.suggest.cheap": "Phòng dưới 4 triệu?",
   "chat.suggest.areas": "Khu vực nào còn phòng?",
   "chat.suggest.pets": "Phòng cho nuôi thú cưng?",
   "chat.suggest.booking": "Đặt lịch xem phòng thế nào?",

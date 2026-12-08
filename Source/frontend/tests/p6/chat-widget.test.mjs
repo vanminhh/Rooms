@@ -279,11 +279,11 @@ test('CHAT-08: outside a room page the four general suggestions show; tapping on
   try {
     dispatch(app.container, toggle(app), 'click')
     await until(() => input(app), 'open')
-    assert.deepEqual(suggestionButtons(app), ['Phòng dưới 3 triệu?', 'Khu vực nào còn phòng?', 'Phòng cho nuôi thú cưng?', 'Đặt lịch xem phòng thế nào?'])
-    const pets = find(app.container, n => n.tagName === 'BUTTON' && n.textContent === 'Phòng cho nuôi thú cưng?')[0]
-    dispatch(app.container, pets, 'click')
+    assert.deepEqual(suggestionButtons(app), ['Phòng dưới 4 triệu?', 'Khu vực nào còn phòng?', 'Phòng cho nuôi thú cưng?', 'Đặt lịch xem phòng thế nào?'])
+    const budget = find(app.container, n => n.tagName === 'BUTTON' && n.textContent === 'Phòng dưới 4 triệu?')[0]
+    dispatch(app.container, budget, 'click')
     await until(() => logText(app).includes('3.000.000 đ'), 'reply shown')
-    assert.deepEqual(JSON.parse(chatCalls(app.calls)[0].body), { messages: [{ role: 'user', content: 'Phòng cho nuôi thú cưng?' }], page: '/phong' })
+    assert.deepEqual(JSON.parse(chatCalls(app.calls)[0].body), { messages: [{ role: 'user', content: 'Phòng dưới 4 triệu?' }], page: '/phong' })
     assert.deepEqual(suggestionButtons(app), [])
   } finally { await app.stop() }
 })
@@ -503,14 +503,14 @@ test('CHAT-12: stopping a suggestion restores it immediately and ignores a late 
   try {
     dispatch(app.container, toggle(app), 'click')
     await until(() => input(app), 'open')
-    dispatch(app.container, find(app.container, el => el.tagName === 'BUTTON' && el.textContent === 'Phòng dưới 3 triệu?')[0], 'click')
+    dispatch(app.container, find(app.container, el => el.tagName === 'BUTTON' && el.textContent === 'Phòng dưới 4 triệu?')[0], 'click')
     await until(() => byLabel(app, 'Dừng trả lời'), 'stop')
     dispatch(app.container, byLabel(app, 'Dừng trả lời'), 'click')
-    await until(() => input(app).value === 'Phòng dưới 3 triệu?', 'suggestion back in the box')
+    await until(() => input(app).value === 'Phòng dưới 4 triệu?', 'suggestion back in the box')
     assert.equal(alertText(app), '')
     finishRequest()
     await new Promise(resolve => setTimeout(resolve, 20))
-    assert.equal(input(app).value, 'Phòng dưới 3 triệu?')
+    assert.equal(input(app).value, 'Phòng dưới 4 triệu?')
     assert.ok(!logText(app).includes('3.000.000'))
   } finally { globalThis.fetch = real; await app.stop() }
 })

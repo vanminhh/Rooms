@@ -1111,7 +1111,7 @@ export const en: Record<keyof typeof vi, string> = {
   "chat.expand": "Expand",
   "chat.shrink": "Shrink",
   "chat.suggest.label": "Suggested questions",
-  "chat.suggest.cheap": "Rooms under 3 million?",
+  "chat.suggest.cheap": "Rooms under 4 million?",
   "chat.suggest.areas": "Which areas have rooms available?",
   "chat.suggest.pets": "Rooms that allow pets?",
   "chat.suggest.booking": "How do I book a viewing?",
