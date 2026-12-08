@@ -493,3 +493,11 @@ Không có đề xuất bổ sung cần xử lý trước checkpoint này.
 - Manual verification: remove a connected manager, verify GROUP disappears and no new group message/card is delivered, while Việc and their private bot history remain available. Re-add them and verify older group messages reappear. Compare member lists as Boss and manager, then try adding/removing the same person twice.
 - No new business assumptions, schema/migration/dependency/.env/live DB change, real Anthropic request, commit or push. The accepted concurrent-send limit remains: a send authorized just before removal may commit; each subsequent socket delivery rechecks current membership.
 - Suggested commit: `feat(team): manage group membership and gate group access (BE-TEAM-14, TEAM-01/19, A-52)`.
+- Claude review run of stage B (commit `692d672`, 08/12/2026): `npx vitest run src/modules/team-chat src/modules/viewings prisma/seed.spec.ts` 575/575; `npm run lint` 0 errors, 4 warnings in older spec files; `npm run build` passes; `tsc --noEmit -p tsconfig.json` unchanged at 71 errors, all in spec/e2e/seed files (team one: the older `team-chat.http.spec.ts` fixture line, now 185). Review finding: `mark_task_done` rechecks GROUP membership after `markDone` commits; a removal in between returns "out of scope" with the task already done and no notice. Fix pending: keep only the pre-check.
+
+### Owner review correction (BE-TEAM-14, TEAM-09/19, 08/12/2026)
+
+- Removed the GROUP membership recheck after markDone commits. The pre-check remains; an authorized completion now returns done=true and attempts its group notice even if the reporter leaves GROUP meanwhile. Notification failures still retain the completion and return groupPosted=false.
+- team-bot-tools.spec.ts: removed the final membership transaction from the expected completion trace. team-assistant.service.spec.ts: the concurrent-removal regression now requires a successful tool result, exactly one task_done notice and no extra model line.
+- LESSONS records the authorization-after-commit mistake. The owner's existing progress/review edits are preserved.
+- Verification for this correction (Claude run, 08/12/2026): `npx vitest run src/modules/team-chat` 325/325; `npm run lint` 0 errors, 4 older warnings; `npm run build` passes. No schema or DB change.

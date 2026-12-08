@@ -194,7 +194,6 @@ export function teamBotTools(db: PrismaService, member: TeamMember, deps: TeamBo
         // TEAM-19: the provider can call a tool after GROUP removal; PAGE task access remains independent.
         await db.$transaction(async tx => { await assertGroupMember(tx, await assertTeamMember(tx, member.id)); });
         const { task, onDate } = await deps.tasks.markDone(member, dto.taskId, 'BOT');
-        await db.$transaction(async tx => { await assertGroupMember(tx, await assertTeamMember(tx, member.id)); });
         const payload: TaskDonePayload = { type: 'task_done', taskId: task.id, title: task.title,
           reportedById: member.id, assigneeId: task.assigneeId, assigneeName: task.assigneeName, onDate: onDate ?? null };
         let groupPosted = false;

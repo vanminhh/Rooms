@@ -257,7 +257,7 @@ describe('BE-TEAM-06 part A TeamAssistantService with the real ChatbotService', 
     expect(logged.join('\n')).not.toContain(COMMAND);
   });
 
-  it('TEAM-19: removal during completion keeps the committed task but suppresses both replies', async () => {
+  it('TEAM-19: removal during completion keeps the committed task and posts one done notice', async () => {
     const { assistant, toolRunner, post } = fixture();
     const current = task();
     const update = db.task.updateMany.getMockImplementation()!;
@@ -267,13 +267,19 @@ describe('BE-TEAM-06 part A TeamAssistantService with the real ChatbotService', 
       return result;
     });
     toolRunner.mockImplementationOnce(async ({ tools }) => {
-      expect(await tools.find(tool => tool.name === 'mark_task_done')!.run({ taskId: current.id }))
-        .toBe('Không có dữ liệu trong phạm vi của người gửi.');
+      const result = await tools.find(tool => tool.name === 'mark_task_done')!.run({ taskId: current.id });
+      expect(JSON.parse(result as string)).toEqual({ taskId: current.id, done: true, groupPosted: true });
       return response();
     });
     await assistant.answer(MANAGER, command().id);
     expect(current.doneAt).toEqual(NOW);
-    expect(post).not.toHaveBeenCalled(); expect(botReplies()).toHaveLength(0);
+    expect(toolRunner).toHaveBeenCalledOnce();
+    expect(post).toHaveBeenCalledExactlyOnceWith('Đã xong: Sửa vòi P302 (@Quản lý Cầu Giấy)', {
+      type: 'task_done', taskId: current.id, title: 'Sửa vòi P302', reportedById: MANAGER,
+      assigneeId: MANAGER, assigneeName: 'Quản lý Cầu Giấy', onDate: null,
+    });
+    expect(botReplies()).toHaveLength(1);
+    expect(botReplies()[0].body).toBe('Đã xong: Sửa vòi P302 (@Quản lý Cầu Giấy)');
   });
 
   it('TEAM-01: a sender locked before processing never reaches Claude and produces no reply', async () => {

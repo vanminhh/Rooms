@@ -316,7 +316,7 @@ describe('BE-TEAM-06 part B immediate completion', () => {
       payload: { type: 'task_done', taskId: current.id, title: TITLE, reportedById: sender,
         assigneeId: MANAGER, assigneeName: 'Quản lý Cầu Giấy', onDate: null } });
     expect(f.trace).toEqual(['begin', 'member', 'commit',
-      'begin', 'mapping', `user:${sender}`, 'member', `task:${current.id}`, 'task:update', 'commit', 'begin', 'member', 'commit',
+      'begin', 'mapping', `user:${sender}`, 'member', `task:${current.id}`, 'task:update', 'commit',
       'begin', 'message:create', 'commit', 'publish']);
     expect(await f.run('mark_task_done', { taskId: current.id })).toBe(CONFLICT); expect(f.messages()).toHaveLength(1);
   });
