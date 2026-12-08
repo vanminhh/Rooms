@@ -57,3 +57,13 @@
   - `seed.spec.ts` 40/40; `src/common/errors` 63/63.
 - **Not applied to any database.** `prisma generate` is not run yet; it runs at the start of CP-3.
 - Next: with the owner's OK, run `prisma migrate deploy` on the dev DB, then CP-3.
+
+### Dev DB (08/12/2026, owner OK)
+
+- `prisma migrate status` listed 2 pending migrations: `20261208000000_room_type_labels` (owner commit 38b8f56, another task) and `20261208010000_team_chat_tasks`. The owner chose to apply both.
+- `prisma migrate deploy` applied both; status is now "Database schema is up to date!".
+- Read-only check:
+  - All 5 tables exist, with the 6 CHECKs and both partial indexes.
+  - `team_threads` holds exactly 1 GROUP row with `user_id` null.
+  - `team_messages` and `tasks` have 0 rows.
+  - `rooms.room_types` is filled on all 65 rooms that have a `room_type`.
