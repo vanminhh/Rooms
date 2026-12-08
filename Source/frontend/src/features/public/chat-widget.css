@@ -3,6 +3,8 @@
 .entry-chat-host .chat-widget { pointer-events: auto; }
 @media print { .app-chat, .entry-chat-host { display: none; } }
 .chat-widget {
+  --rooms-paper: #fff;
+  --rooms-sand: #fafafa;
   --chat-toggle-size: 52px;
   --chat-avatar-size: 40px;
   --chat-top-size: 44px;
@@ -27,6 +29,8 @@
   bottom: calc(var(--chat-bottom) + var(--chat-top-size) + var(--chat-action-gap));
 }
 .chat-widget:has(.chat-widget-panel) { bottom: var(--chat-panel-bottom); }
+/* Keep the open chat and its close button above the sticky site header. */
+.app-chat .chat-widget:has(.chat-widget-panel) { z-index: 40; }
 
 .chat-widget-toggle {
   position: relative;

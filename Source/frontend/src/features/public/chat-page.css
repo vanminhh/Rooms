@@ -22,7 +22,7 @@
 .support-intro h1 { margin: .42rem 0; font-size: var(--rooms-type-page); line-height: 1.12; }
 .support-intro p { margin: 0; color: var(--rooms-muted); line-height: 1.55; }
 .support-sidebar, .support-chat .chat-widget-panel {
-  border: 1px solid var(--rooms-line); background: #fffaf1; box-sizing: border-box;
+  border: 1px solid var(--rooms-line); background: var(--rooms-paper); box-sizing: border-box;
 }
 .support-sidebar {
   min-width: 0; display: flex; flex-direction: column; gap: 16px;
@@ -62,7 +62,7 @@
 .support-chat .chat-widget-msg--assistant { background: white; border: 1px solid var(--rooms-line); }
 .support-chat .chat-widget-msg--user { background: #e2ebdf; color: var(--rooms-ink); }
 .support-chat .chat-widget-suggest { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; margin-top: auto; padding-top: 16px; }
-.support-chat .chat-widget-form { padding: 10px 16px 14px; background: #fffaf1; margin-top: auto; }
+.support-chat .chat-widget-form { padding: 10px 16px 14px; background: var(--rooms-paper); margin-top: auto; }
 .support-chat .chat-widget-pill { background: #fff; border-color: var(--rooms-line); border-radius: 12px; }
 .support-chat .manager-chat-contact, .support-chat .manager-chat-retention, .support-chat .chat-widget-note { margin: 6px 20px; }
 .support-chat .manager-chat-status { margin: 0 20px; }

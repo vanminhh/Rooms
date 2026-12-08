@@ -503,7 +503,8 @@ test('UI-21: Hà Đông opens the three illustrative cutaways without publishing
   try {
     const model = find(app.container, node => node.getAttribute('id') === 'mo-hinh-3d')[0]
     const picker = find(model, node => node.tagName === 'SELECT')[0]
-    picker.value = find(picker, node => node.tagName === 'OPTION' && node.textContent === 'HD01 · Nhà Hà Đông')[0].value
+    assert.ok(find(picker, node => node.tagName === 'OPTION' && node.textContent === 'TX01 · Thanh Xuân').length)
+    picker.value = find(picker, node => node.tagName === 'OPTION' && node.textContent === 'HD01 · Hà Đông')[0].value
     dispatch(app.container, picker, 'change')
     await until(() => buttonByText(model, 'Phòng 101'), 'Hà Đông rooms')
     assert.match(model.textContent, /Mô hình minh họa/)
