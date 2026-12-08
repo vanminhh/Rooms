@@ -1,0 +1,415 @@
+import type Anthropic from '@anthropic-ai/sdk';
+import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool.js';
+import type { BetaMessage, BetaMessageParam, BetaTextBlockParam } from '@anthropic-ai/sdk/resources/beta/messages/messages.js';
+import { type INestApplication, Logger } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { JwtModule } from '@nestjs/jwt';
+import { Test } from '@nestjs/testing';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { inProcessHttp } from '../../../test/fixtures/in-process-http.js';
+import { configureApp } from '../../app.setup.js';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
+import { MustChangePasswordGuard } from '../../common/guards/must-change-password.guard.js';
+import { RolesGuard } from '../../common/guards/roles.guard.js';
+import { PrismaModule } from '../../common/prisma/prisma.module.js';
+import { PrismaService } from '../../common/prisma/prisma.service.js';
+import { TokenService } from '../auth/token.service.js';
+import { BuildingContactService } from '../buildings/building-contact.service.js';
+import { PublicBuildingsService } from '../buildings/public-buildings.service.js';
+import { ANTHROPIC_CLIENT } from '../chatbot/anthropic.provider.js';
+import { ChatbotService } from '../chatbot/chatbot.service.js';
+import { ManagerChatGateway } from '../chatbot/manager-chat.gateway.js';
+import { PublicRoomsService } from '../rooms/public-rooms.service.js';
+import { SettingsService } from '../settings/settings.service.js';
+import { SendTeamMessageDto } from './dto/team-chat.dto.js';
+import { TeamAssistantService } from './team-assistant.service.js';
+import { TeamBotService } from './team-bot.service.js';
+import { TEAM_BOT_BUSY, TEAM_BOT_CAPABILITY, teamBotSystem } from './team-bot-prompt.js';
+import { teamBotTools } from './team-bot-tools.js';
+import { TeamChatEvents } from './team-chat.events.js';
+import { TeamChatGateway } from './team-chat.gateway.js';
+import { TeamChatModule } from './team-chat.module.js';
+import { TeamChatService } from './team-chat.service.js';
+import type { TeamMember } from './team-membership.js';
+
+const BOSS = 1;
+const MANAGER = 2;
+const OTHER_MANAGER = 3;
+const GROUP = 100;
+const NOW = new Date('2026-12-08T02:00:00.000Z');
+const COMMAND = '@bot tìm việc sửa vòi P302';
+const OLD_PRIVATE_TEXT = 'Lịch hẹn mới: Khách riêng tư 0901234567, /ql/lich-hen?id=999';
+const REPLY = 'Bạn muốn tìm việc sửa vòi ở tòa nào?';
+
+interface UserRow extends TeamMember { isActive: boolean; passwordHash: string; mustChangePassword: boolean; phone: string; email: string }
+interface BuildingRow { id: number; code: string; name: string; district: string; managerId: number | null; isActive: boolean }
+interface MessageRow {
+  id: number; threadId: number; senderId: number | null; kind: 'TEXT' | 'BOT'; body: string | null;
+  imageAssetId: string | null; imageDeletedAt: Date | null; payload: null; proposalState: null; createdAt: Date;
+}
+interface TaskRow { id: number; title: string; assigneeId: number; buildingId: number | null; repeat: 'NONE' | 'DAILY'; dueDate: Date | null; doneAt: Date | null; isActive: boolean }
+interface RunnerParams { messages: BetaMessageParam[]; system: BetaTextBlockParam[]; tools: BetaRunnableTool[]; max_iterations: number }
+
+let users: Map<number, UserRow>;
+let buildings: BuildingRow[];
+let messages: MessageRow[];
+let tasks: TaskRow[];
+const logged: string[] = [];
+const apps: INestApplication[] = [];
+
+// Prisma is the persistence edge. No business service, prompt, tool or event bus is mocked.
+function matches(row: unknown, predicate: unknown): boolean {
+  if (predicate === undefined) return true;
+  if (predicate instanceof Date) return row instanceof Date && row.getTime() === predicate.getTime();
+  if (predicate === null || typeof predicate !== 'object') return row === predicate;
+  const filter = predicate as Record<string, unknown>;
+  if (typeof filter.contains === 'string') return typeof row === 'string' && row.toLocaleLowerCase('vi').includes(filter.contains.toLocaleLowerCase('vi'));
+  return Object.entries(filter).every(([key, value]) => {
+    if (key === 'OR') return (value as unknown[]).some(rule => matches(row, rule));
+    if (key === 'in') return (value as unknown[]).includes(row);
+    if (key === 'gte') return row instanceof Date && value instanceof Date && row >= value;
+    return matches((row as Record<string, unknown> | null)?.[key], value);
+  });
+}
+const buildingView = (row: BuildingRow) => ({ ...row, manager: users.get(row.managerId ?? -1) ?? null });
+const messageView = (row: MessageRow) => ({
+  ...row, sender: row.senderId === null ? null : { fullName: users.get(row.senderId)!.fullName },
+  thread: { kind: row.threadId === GROUP ? 'GROUP' : 'BOT_DM' },
+});
+const db = {
+  user: {
+    findUnique: vi.fn(({ where }: { where: { id: number } }) => users.get(where.id) ?? null),
+    findFirst: vi.fn(({ where }: { where: unknown }) => [...users.values()].find(user => matches(user, where)) ?? null),
+    findMany: vi.fn(({ where, take }: { where: unknown; take?: number }) => [...users.values()].filter(user => matches(user, where)).slice(0, take)),
+  },
+  building: { findMany: vi.fn(({ where }: { where: unknown }) => buildings.map(buildingView).filter(row => matches(row, where))) },
+  task: { findMany: vi.fn(({ where, take }: { where: unknown; take?: number }) => tasks.map(row => ({
+    ...row, assignee: users.get(row.assigneeId)!, building: buildings.find(b => b.id === row.buildingId) ?? null,
+  })).filter(row => matches(row, where)).slice(0, take)) },
+  teamThread: { findFirst: vi.fn(() => ({ id: GROUP })) },
+  teamMessage: {
+    findUnique: vi.fn(({ where }: { where: { id: number } }) => {
+      const row = messages.find(message => message.id === where.id);
+      return row ? messageView(row) : null;
+    }),
+    create: vi.fn(async ({ data }: { data: Partial<MessageRow> }) => {
+      if (data.body && (data.body.includes(String.fromCharCode(0)) || Array.from(data.body).length > 2000)) throw new Error('Invalid team message body');
+      const row: MessageRow = {
+        id: messages.length + 1, threadId: GROUP, senderId: null, kind: 'BOT', body: null,
+        imageAssetId: null, imageDeletedAt: null, payload: null, proposalState: null, createdAt: new Date(), ...data,
+      };
+      messages.push(row);
+      return messageView(row);
+    }),
+  },
+  $transaction: vi.fn(async (run: (tx: unknown) => unknown) => run(db)),
+};
+const prisma = db as unknown as PrismaService;
+const response = (reply = REPLY) => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: reply }] }) as unknown as BetaMessage;
+
+function fixture(nullClient = false) {
+  const toolRunner = vi.fn(async (_params: RunnerParams, _options: { signal: AbortSignal }) => response());
+  const client = nullClient ? null : { beta: { messages: { toolRunner } } } as unknown as Anthropic;
+  const contacts = new BuildingContactService(new SettingsService(prisma));
+  const chat = new ChatbotService(client, new PublicRoomsService(prisma, contacts), new PublicBuildingsService(prisma, contacts));
+  const events = new TeamChatEvents();
+  const bot = new TeamBotService(prisma, events);
+  const post = vi.spyOn(bot, 'postToGroup');
+  const assistant = new TeamAssistantService(prisma, chat, bot);
+  const team = new TeamChatService(prisma, events, assistant);
+  return { client, toolRunner, assistant, team, bot, post, events };
+}
+
+function command(overrides: Partial<MessageRow> = {}): MessageRow {
+  const row: MessageRow = {
+    id: messages.length + 1, threadId: GROUP, senderId: MANAGER, kind: 'TEXT', body: COMMAND,
+    imageAssetId: null, imageDeletedAt: null, payload: null, proposalState: null, createdAt: new Date(), ...overrides,
+  };
+  messages.push(row);
+  return row;
+}
+const botReplies = () => messages.filter(row => row.kind === 'BOT' && row.body !== OLD_PRIVATE_TEXT);
+const member = (id = BOSS): TeamMember => {
+  const user = users.get(id)!;
+  return { id: user.id, fullName: user.fullName, role: user.role };
+};
+function task(overrides: Partial<TaskRow> = {}): TaskRow {
+  const row: TaskRow = { id: tasks.length + 1, title: 'Sửa vòi P302', assigneeId: MANAGER, buildingId: 10, repeat: 'NONE', dueDate: null, doneAt: null, isActive: true, ...overrides };
+  tasks.push(row);
+  return row;
+}
+async function lookup(name: string, text: string, sender = BOSS) {
+  const tool = teamBotTools(prisma, member(sender)).find(candidate => candidate.name === name)!;
+  const result = await tool.run({ text });
+  if (typeof result !== 'string') throw new Error('Expected a text tool result');
+  return JSON.parse(result) as Array<Record<string, unknown>>;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOW);
+  vi.stubEnv('JWT_SECRET', 'test-only-team-assistant-jwt-secret-0123456789');
+  vi.stubEnv('CLOUDINARY_URL', 'cloudinary://test-key:test-secret@rooms-test');
+  users = new Map(([
+    [BOSS, 'BOSS', 'Boss', true], [MANAGER, 'MANAGER', 'Quản lý Cầu Giấy', true],
+    [OTHER_MANAGER, 'MANAGER', 'Quản lý Đống Đa', true], [4, 'TENANT', 'Khách thuê', true], [5, 'MANAGER', 'Quản lý đã khóa', false],
+  ] as const).map(([id, role, fullName, isActive]) => [id, { id, role, fullName, isActive, mustChangePassword: false,
+    passwordHash: `assistant-hash-${id}`, phone: '0900000000', email: 'private@example.test',
+  }]));
+  buildings = [
+    { id: 10, code: 'CG01', name: 'Nhà Cầu Giấy', district: 'Cầu Giấy', managerId: MANAGER, isActive: true },
+    { id: 20, code: 'DD01', name: 'Nhà Đống Đa', district: 'Đống Đa', managerId: OTHER_MANAGER, isActive: true },
+    { id: 30, code: 'HM01', name: 'Nhà Hoàng Mai', district: 'Hoàng Mai', managerId: null, isActive: true },
+    { id: 40, code: 'KT01', name: 'Nhà không quản lý', district: 'Long Biên', managerId: 5, isActive: true },
+    { id: 50, code: 'CG02', name: 'Nhà đã khóa', district: 'Cầu Giấy', managerId: MANAGER, isActive: false },
+  ];
+  messages = [];
+  tasks = [];
+  command({ kind: 'BOT', senderId: null, body: OLD_PRIVATE_TEXT });
+  logged.length = 0;
+  for (const level of ['log', 'warn', 'error', 'debug', 'verbose'] as const) {
+    vi.spyOn(Logger.prototype, level).mockImplementation((...args: unknown[]) => { logged.push(JSON.stringify(args)); });
+    vi.spyOn(Logger, level).mockImplementation((...args: unknown[]) => { logged.push(JSON.stringify(args)); });
+  }
+  vi.stubGlobal('fetch', vi.fn());
+});
+afterEach(async () => {
+  await Promise.all(apps.splice(0).map(app => app.close()));
+  vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs();
+});
+
+describe('BE-TEAM-06 part A TeamAssistantService with the real ChatbotService', () => {
+  it('TEAM-08/TEAM-17: sends exactly one current command, date and role, with no group history or viewing data', async () => {
+    const { assistant, toolRunner, post } = fixture();
+    const row = command();
+    await assistant.answer(MANAGER, row.id);
+    expect(toolRunner).toHaveBeenCalledOnce();
+    expect(toolRunner.mock.calls[0][0].messages).toEqual([{ role: 'user', content: COMMAND }]);
+    expect(toolRunner.mock.calls[0][0].system).toEqual(teamBotSystem('08/12/2026', 'MANAGER'));
+    expect(JSON.stringify(toolRunner.mock.calls[0][0])).not.toContain(OLD_PRIVATE_TEXT);
+    expect(toolRunner.mock.calls[0][0].tools.map(tool => tool.name)).toEqual(['find_assignee', 'find_task']);
+    expect(post).toHaveBeenCalledExactlyOnceWith(REPLY);
+    expect(logged.join('\n')).not.toContain(COMMAND);
+  });
+
+  it('TEAM-08: passes the six-call limit and a 25-second model timeout', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    const { assistant, toolRunner } = fixture();
+    await assistant.answer(MANAGER, command().id);
+    expect(toolRunner.mock.calls[0][0].max_iterations).toBe(6);
+    expect(timeout).toHaveBeenCalledWith(25_000);
+    expect(toolRunner.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('TEAM-08: a missing Anthropic client posts the exact busy message and retains the human command', async () => {
+    const { assistant, toolRunner, post } = fixture(true);
+    const row = command();
+    await expect(assistant.answer(MANAGER, row.id)).resolves.toBeUndefined();
+    expect(toolRunner).not.toHaveBeenCalled();
+    expect(post).toHaveBeenCalledExactlyOnceWith(TEAM_BOT_BUSY);
+    expect(messages.find(message => message.id === row.id)!.body).toBe(COMMAND);
+  });
+
+  it('TEAM-08/TEAM-17: provider errors post the busy message without logging command or provider text', async () => {
+    const { assistant, toolRunner, post } = fixture();
+    toolRunner.mockRejectedValueOnce(new Error(`provider failure containing ${COMMAND}`));
+    await expect(assistant.answer(MANAGER, command().id)).resolves.toBeUndefined();
+    expect(post).toHaveBeenCalledExactlyOnceWith(TEAM_BOT_BUSY);
+    expect(logged.join('\n')).not.toContain(COMMAND);
+    expect(logged.join('\n')).not.toContain('provider failure containing');
+  });
+
+  it.each([
+    ['over 2000 characters', 'a'.repeat(2001)],
+    ['a NUL character', `Không hợp lệ${String.fromCharCode(0)}${COMMAND}`],
+  ])('TEAM-08/TEAM-17: a provider reply with %s posts a storable busy notice', async (_kind, reply) => {
+    const { assistant, toolRunner, post } = fixture();
+    const row = command();
+    toolRunner.mockResolvedValueOnce(response(reply));
+    await assistant.answer(MANAGER, row.id);
+    expect(post).toHaveBeenCalledExactlyOnceWith(TEAM_BOT_BUSY);
+    expect(botReplies().map(message => message.body)).toEqual([TEAM_BOT_BUSY]);
+    expect(messages.find(message => message.id === row.id)!.body).toBe(COMMAND);
+    expect(logged.join('\n')).not.toContain(COMMAND);
+  });
+
+  it('TEAM-01: a sender locked before processing never reaches Claude and produces no reply', async () => {
+    const { assistant, toolRunner, post } = fixture();
+    const row = command(); users.get(MANAGER)!.isActive = false;
+    await assistant.answer(MANAGER, row.id);
+    expect(toolRunner).not.toHaveBeenCalled(); expect(post).not.toHaveBeenCalled();
+  });
+
+  it('TEAM-01: losing membership while the provider is working prevents the group reply', async () => {
+    const { assistant, toolRunner, post } = fixture();
+    toolRunner.mockImplementationOnce(async () => { users.get(MANAGER)!.isActive = false; return response(); });
+    await assistant.answer(MANAGER, command().id);
+    expect(toolRunner).toHaveBeenCalledOnce(); expect(post).not.toHaveBeenCalled();
+  });
+
+  it.each(['foreign sender', 'bot message', 'private thread', 'ordinary text', 'missing message'])('TEAM-08: ignores %s rather than forwarding other messages', async kind => {
+    const { assistant, toolRunner } = fixture();
+    const row = command();
+    if (kind === 'foreign sender') row.senderId = BOSS;
+    if (kind === 'bot message') row.kind = 'BOT';
+    if (kind === 'private thread') row.threadId = 200;
+    if (kind === 'ordinary text') row.body = 'Xin chào';
+    const before = botReplies().length;
+    await assistant.answer(MANAGER, kind === 'missing message' ? 999 : row.id);
+    expect(toolRunner).not.toHaveBeenCalled(); expect(botReplies()).toHaveLength(before);
+  });
+
+  it('TEAM-08: a live image is sent as base64 before the command, with a five-second download limit', async () => {
+    const { assistant, toolRunner } = fixture();
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    const fetcher = vi.mocked(fetch).mockResolvedValue(new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/png' } }));
+    await assistant.answer(MANAGER, command({ imageAssetId: 'team-asset-1' }).id);
+    expect(toolRunner.mock.calls[0][0].messages).toEqual([{ role: 'user', content: [
+      { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AQID' } },
+      { type: 'text', text: COMMAND },
+    ] }]);
+    expect(timeout).toHaveBeenCalledWith(5_000);
+    expect(fetcher.mock.calls[0][0]).toContain('https://api.cloudinary.com/');
+  });
+
+  it.each(['download error', 'too large', 'wrong content type', 'expired image'])('TEAM-08: %s falls back to the command text alone', async kind => {
+    const { assistant, toolRunner } = fixture();
+    const fetcher = vi.mocked(fetch);
+    if (kind === 'download error') fetcher.mockRejectedValueOnce(new Error(COMMAND));
+    else if (kind === 'too large') fetcher.mockResolvedValueOnce(new Response(new Uint8Array(5 * 1024 * 1024 + 1), { headers: { 'content-type': 'image/jpeg' } }));
+    else fetcher.mockResolvedValueOnce(new Response('not an image', { headers: { 'content-type': 'application/pdf' } }));
+    await assistant.answer(MANAGER, command({ imageAssetId: 'team-asset-1', imageDeletedAt: kind === 'expired image' ? NOW : null }).id);
+    expect(toolRunner.mock.calls[0][0].messages).toEqual([{ role: 'user', content: COMMAND }]);
+    if (kind === 'expired image') expect(fetcher).not.toHaveBeenCalled();
+    expect(logged.join('\n')).not.toContain(COMMAND);
+  });
+
+  it('TEAM-01: losing membership during image download prevents the model call', async () => {
+    const { assistant, toolRunner, post } = fixture();
+    vi.mocked(fetch).mockImplementationOnce(async () => {
+      users.get(MANAGER)!.isActive = false;
+      return new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/webp' } });
+    });
+    await assistant.answer(MANAGER, command({ imageAssetId: 'team-asset-1' }).id);
+    expect(toolRunner).not.toHaveBeenCalled(); expect(post).not.toHaveBeenCalled();
+  });
+
+  it('TEAM-08/TEAM-17: unexpected reply-storage errors are absorbed without logging the command', async () => {
+    const { assistant } = fixture();
+    const row = command();
+    db.teamMessage.create.mockImplementationOnce(() => { throw new Error(COMMAND); });
+    await expect(assistant.answer(MANAGER, row.id)).resolves.toBeUndefined();
+    expect(logged.join('\n')).not.toContain(COMMAND);
+  });
+
+  it.each(['@BOT tìm việc', '  @bot tìm việc', '@bot', '@bot: tìm việc', '@botx', '@bot_1', '@bot123', '@botế', 'xin chào @bot'])('TEAM-08: send detects the command boundary for %s', async body => {
+    const { team, assistant } = fixture();
+    const later = vi.spyOn(assistant, 'answerLater');
+    const dto = plainToInstance(SendTeamMessageDto, { body });
+    expect(await validate(dto)).toHaveLength(0);
+    const sent = await team.send({ id: MANAGER, role: 'MANAGER', buildingIds: [10], mustChangePassword: false }, dto);
+    const recognized = ['@BOT tìm việc', '  @bot tìm việc', '@bot', '@bot: tìm việc'].includes(body);
+    if (recognized) {
+      expect(later).toHaveBeenCalledExactlyOnceWith(MANAGER, sent.message.id);
+      await vi.waitFor(() => expect(botReplies()).toHaveLength(1));
+    } else expect(later).not.toHaveBeenCalled();
+  });
+
+  it('TEAM-08: prompt scopes general image questions and describes only supported task behavior', () => {
+    const text = teamBotSystem('08/12/2026', 'MANAGER').map(block => block.text).join('\n');
+    expect(text).toContain(TEAM_BOT_CAPABILITY);
+    for (const rule of ['Sửa vòi P302', 'không tự bịa id', 'Nhiều kết quả', 'không có kết quả', 'chính mình', 'tiếng Việt']) expect(text).toContain(rule);
+  });
+});
+
+describe('TEAM-09 team lookup tools', () => {
+  it.each(['Quản lý Cầu Giấy', 'CG01', 'Nhà Cầu Giấy', 'Cầu Giấy'])('TEAM-09: finds the responsible member by %s and exposes only the allowed fields', async text => {
+    const result = await lookup('find_assignee', text);
+    expect(result).toEqual([{ userId: MANAGER, name: 'Quản lý Cầu Giấy', role: 'MANAGER', buildings: [{ id: 10, code: 'CG01', name: 'Nhà Cầu Giấy', district: 'Cầu Giấy' }] }]);
+    expect(JSON.stringify(result)).not.toContain('phone'); expect(JSON.stringify(result)).not.toContain('email');
+    expect(JSON.stringify(result)).not.toContain('private@example.test');
+  });
+
+  it.each(['HM01', 'KT01'])('TEAM-09/SCOPE-04: a building without an active manager resolves to Boss (%s)', async text => {
+    const result = await lookup('find_assignee', text);
+    expect(result).toEqual([{ userId: BOSS, name: 'Boss', role: 'BOSS', buildings: [
+      { id: 30, code: 'HM01', name: 'Nhà Hoàng Mai', district: 'Hoàng Mai' },
+      { id: 40, code: 'KT01', name: 'Nhà không quản lý', district: 'Long Biên' },
+    ] }]);
+  });
+
+  it('TEAM-09: deduplicates name/building matches and caps candidates at ten', async () => {
+    for (let id = 10; id < 25; id++) users.set(id, { ...users.get(MANAGER)!, id, fullName: `Quản lý ${id}` });
+    const result = await lookup('find_assignee', 'Quản lý');
+    expect(result).toHaveLength(10);
+    expect(new Set(result.map(candidate => candidate.userId)).size).toBe(10);
+  });
+
+  it('TEAM-09: manager task lookup is own-only; Boss sees all open tasks, excluding stopped, done and expired rows', async () => {
+    task(); task({ assigneeId: OTHER_MANAGER, buildingId: 20 }); task({ isActive: false });
+    task({ doneAt: NOW }); task({ repeat: 'DAILY', dueDate: new Date('2026-12-07') });
+    task({ repeat: 'DAILY', dueDate: new Date('2026-12-08') });
+    const own = await lookup('find_task', '', MANAGER);
+    expect(own.map(row => row.id)).toEqual([1, 6]);
+    expect(own[0]).toEqual({ id: 1, title: 'Sửa vòi P302', assigneeName: 'Quản lý Cầu Giấy', buildingCode: 'CG01', repeat: 'NONE', dueDate: null });
+    expect((await lookup('find_task', '', BOSS)).map(row => row.id)).toEqual([1, 2, 6]);
+  });
+
+  it('TEAM-09: filters task titles case-insensitively and limits output to twenty', async () => {
+    task({ title: 'Khác' });
+    for (let id = 2; id <= 26; id++) task({ title: `Sửa vòi ${id}` });
+    expect(await lookup('find_task', 'KHÁC')).toHaveLength(1);
+    expect(await lookup('find_task', 'sửa VÒI')).toHaveLength(20);
+  });
+
+  it('TEAM-01/TEAM-17: read tools recheck membership and log database errors by name only', async () => {
+    const tools = teamBotTools(prisma, member(MANAGER));
+    users.get(MANAGER)!.isActive = false;
+    expect(await tools[1].run({ text: COMMAND })).toBe('Không có dữ liệu trong phạm vi của người gửi.');
+    expect(db.task.findMany).not.toHaveBeenCalled();
+    users.get(MANAGER)!.isActive = true;
+    db.task.findMany.mockImplementationOnce(() => { throw new Error(COMMAND); });
+    expect(await tools[1].run({ text: COMMAND })).toBe('Không tìm được dữ liệu việc. Vui lòng thử lại hoặc xem trang Việc.');
+    expect(logged.join('\n')).toContain('Error'); expect(logged.join('\n')).not.toContain(COMMAND);
+  });
+});
+
+async function http(client: Anthropic | null) {
+  const moduleRef = await Test.createTestingModule({
+    imports: [JwtModule.register({}), PrismaModule, TeamChatModule],
+    providers: [TokenService, { provide: APP_GUARD, useClass: JwtAuthGuard },
+      { provide: APP_GUARD, useClass: MustChangePasswordGuard }, { provide: APP_GUARD, useClass: RolesGuard }],
+  }).overrideProvider(PrismaService).useValue(db).overrideProvider(ANTHROPIC_CLIENT).useValue(client)
+    .overrideProvider(TeamChatGateway).useValue({}).overrideProvider(ManagerChatGateway).useValue({}).compile();
+  const app = moduleRef.createNestApplication(); apps.push(app); configureApp(app); await app.init();
+  const token = await moduleRef.get(TokenService).signAccessToken(users.get(MANAGER)!);
+  const send = () => inProcessHttp(app, 'POST', '/api/v1/staff/team/messages', { body: COMMAND }, { Authorization: `Bearer ${token}` });
+  return { app, send };
+}
+
+describe('TEAM-08 actual send route', () => {
+  it.each(['missing client', 'provider error'])('TEAM-08: %s keeps the human message and returns 201 with an eventual busy line', async kind => {
+    const { client, toolRunner } = fixture(kind === 'missing client');
+    if (kind === 'provider error') toolRunner.mockRejectedValueOnce(new Error(COMMAND));
+    const { send } = await http(client);
+    expect((await send()).status).toBe(201);
+    await vi.waitFor(() => expect(botReplies().map(row => row.body)).toEqual([TEAM_BOT_BUSY]));
+    expect(messages.filter(row => row.kind === 'TEXT').map(row => row.body)).toEqual([COMMAND]);
+    expect(logged.join('\n')).not.toContain(COMMAND);
+  });
+
+  it('TEAM-08: the send route returns 201 while the provider answer is still pending', async () => {
+    const { client, toolRunner } = fixture();
+    let release: ((message: BetaMessage) => void) | undefined;
+    toolRunner.mockImplementationOnce(() => new Promise<BetaMessage>(resolve => { release = resolve; }));
+    const { send } = await http(client);
+    try {
+      expect((await send()).status).toBe(201);
+      await vi.waitFor(() => expect(toolRunner).toHaveBeenCalledOnce());
+      expect(botReplies()).toHaveLength(0);
+    } finally { release?.(response()); }
+    await vi.waitFor(() => expect(botReplies()).toHaveLength(1));
+  });
+});

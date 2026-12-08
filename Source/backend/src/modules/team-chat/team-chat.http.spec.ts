@@ -11,6 +11,7 @@ import { RolesGuard } from '../../common/guards/roles.guard.js';
 import { PrismaModule } from '../../common/prisma/prisma.module.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { TokenService } from '../auth/token.service.js';
+import { ANTHROPIC_CLIENT } from '../chatbot/anthropic.provider.js';
 import { TeamChatEvents, type TeamChatEvent } from './team-chat.events.js';
 import { TeamChatGateway } from './team-chat.gateway.js';
 import { TeamChatModule } from './team-chat.module.js';
@@ -134,6 +135,7 @@ describe('TEAM routes over HTTP', () => {
       ],
     })
       .overrideProvider(PrismaService).useValue(db)
+      .overrideProvider(ANTHROPIC_CLIENT).useValue(null)
       .overrideProvider(TeamChatGateway).useValue({})
       .compile();
     app = moduleRef.createNestApplication();

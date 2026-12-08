@@ -29,5 +29,6 @@ import { TenantManagerChatController } from './tenant-manager-chat.controller.js
     ChatbotService, StaffChatService, TenantChatService, ManagerChatService, ManagerChatNotices,
     ManagerChatEvents, ManagerChatGateway, anthropicProvider,
   ],
+  exports: [ChatbotService],
 })
 export class ChatbotModule {}

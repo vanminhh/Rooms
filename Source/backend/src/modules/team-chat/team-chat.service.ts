@@ -1,34 +1,24 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
 import { isUniqueOn } from '../../common/errors/db-errors.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { signChatPhoto, signedContractAssetUrl, verifyChatPhoto } from '../files/files.service.js';
 import { type SendTeamMessageDto, TEAM_HISTORY_LIMIT, type TeamHistoryQuery } from './dto/team-chat.dto.js';
-import { TeamChatEvents, type TeamMessageView } from './team-chat.events.js';
+import { TeamChatEvents } from './team-chat.events.js';
+import { TeamAssistantService } from './team-assistant.service.js';
+import { BOT_COMMAND } from './team-bot-prompt.js';
+import { TEAM_MESSAGE_SELECT, teamMessageView } from './team-message-view.js';
 import { assertTeamMember, assertThreadAccess, botThreadId, groupThreadId } from './team-membership.js';
 
-export const TEAM_MESSAGE_SELECT = {
-  id: true, threadId: true, kind: true, senderId: true, body: true, imageAssetId: true, imageDeletedAt: true,
-  payload: true, proposalState: true, createdAt: true, sender: { select: { fullName: true } },
-} satisfies Prisma.TeamMessageSelect;
-type MessageRow = Prisma.TeamMessageGetPayload<{ select: typeof TEAM_MESSAGE_SELECT }>;
-
-export function teamMessageView(row: MessageRow, viewerId: number): TeamMessageView {
-  return {
-    id: row.id, threadId: row.threadId, kind: row.kind, mine: row.senderId === viewerId,
-    senderName: row.sender?.fullName ?? null, body: row.body,
-    hasImage: row.imageAssetId !== null && row.imageDeletedAt === null, imageExpired: row.imageDeletedAt !== null,
-    payload: row.payload, proposalState: row.proposalState, createdAt: row.createdAt.toISOString(),
-  };
-}
+export { TEAM_MESSAGE_SELECT, teamMessageView } from './team-message-view.js';
 
 const THREAD_TITLE = { GROUP: 'Nhóm Rooms', BOT_DM: 'Bot nhắc việc' } as const;
 
 @Injectable()
 export class TeamChatService {
-  constructor(private readonly db: PrismaService, private readonly events: TeamChatEvents) {}
+  constructor(private readonly db: PrismaService, private readonly events: TeamChatEvents,
+    private readonly assistant: TeamAssistantService) {}
 
   // TEAM-14/15: the GROUP for every member, plus the manager's own bot thread.
   threads(actor: AuthUser) {
@@ -89,6 +79,7 @@ export class TeamChatService {
       return teamMessageView(row, actor.id);
     });
     this.events.publish({ type: 'message', threadId, message, senderId: actor.id });
+    if (BOT_COMMAND.test(message.body ?? '')) this.assistant.answerLater(actor.id, message.id);
     return { message };
   }
 

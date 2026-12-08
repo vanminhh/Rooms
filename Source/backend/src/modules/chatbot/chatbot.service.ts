@@ -1,4 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
+import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool.js';
 import type { BetaMessage } from '@anthropic-ai/sdk/resources/beta/messages/messages.js';
 import { Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { formatDateVn, todayHanoi } from '../../common/date/today.js';
@@ -67,7 +68,7 @@ export class ChatbotService {
   // Shared by the public bot and the staff assistant (CHAT-20): one model call loop, timeout, stop and error mapping.
   async ask(params: {
     system: BetaTextBlockParam[];
-    tools: (ReturnType<typeof chatTools>[number] | ReturnType<typeof pageGuideTool>)[];
+    tools: BetaRunnableTool[];
     messages: BetaMessageParam[];
     maxIterations: number;
     timeoutMs: number;

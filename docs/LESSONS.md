@@ -286,3 +286,6 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Check both the initial Details button and any nested Edit button when matching the room drawer interaction (UI-13, ACC-02).
 - Wait for the remounted catalog header after applying a geographic filter before typing the next keyword in a router test (UI-21, 08/12/2026).
 - Against the remote dev DB a socket push lands ~2 s after the REST call returns; wait ≥ 10 s for socket events in a live walk, or it reports false failures (TEAM-04, 08/12/2026).
+- Validate model replies against the destination column before storing them; a token budget does not enforce the team message's 2000-character/NUL boundary (TEAM-08, 08/12/2026).
+- Prisma write doubles must return Promises, including rejected writes, when the caller chains `.catch()`; a synchronous vi.fn breaks the production contract (TEAM-08, 08/12/2026).
+- When an ignored-message fixture is itself a BOT row, compare bot reply counts before and after processing instead of expecting an absolute zero (TEAM-08, 08/12/2026).

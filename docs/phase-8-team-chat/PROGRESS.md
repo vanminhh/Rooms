@@ -319,3 +319,84 @@ Phạm vi: chỉ xác nhận bản sửa P1; không review lại toàn bộ thay
 - `docs/LESSONS.md:67` và `docs/phase-8-team-chat/PROGRESS.md:259`: đã ghi đúng nguyên nhân và cách bảo vệ bổ sung.
 
 Không còn lỗi chặn từ finding P1. Đây là xác nhận qua đọc mã và assertions; tôi không chạy test, lint, build hay type check.
+
+## 08/12/2026 · CP-4 team assistant part A (BE-TEAM-06, TEAM-01, TEAM-08, TEAM-09, TEAM-17) · owner checks pending
+
+- Starting point: task REST part B is committed as `0e0c31d`; git was clean before this task.
+- Changed files:
+  - `Source/backend/src/modules/chatbot/chatbot.module.ts`: exports the existing ChatbotService.
+  - `Source/backend/src/modules/chatbot/chatbot.service.ts`: widens only the shared ask() tools type to the SDK's BetaRunnableTool; the model loop, timeouts and error mapping are unchanged.
+  - `Source/backend/src/modules/team-chat/team-bot-prompt.ts`: Vietnamese task-only instructions, Hanoi date and sender role, command boundary, exact capability and unavailable replies.
+  - `Source/backend/src/modules/team-chat/team-bot-tools.ts`: read-only find_assignee/find_task, active membership checks, minimal result projections, candidate deduplication and limits, active-manager/Boss fallback, and private error logging.
+  - `Source/backend/src/modules/team-chat/team-assistant.service.ts`: asynchronous reply orchestration, a single current user message, optional bounded private-image download, six model iterations/25 seconds, unavailable response, membership rechecks and absorbed failures.
+  - `Source/backend/src/modules/team-chat/team-chat.service.ts`: invokes answerLater after the human message commits and its event is published, only for a command at the start of the trimmed body.
+  - `Source/backend/src/modules/team-chat/team-message-view.ts` and `team-bot.service.ts`: move the existing message projection unchanged into a shared file. This avoids a runtime import cycle between TeamChatService, TeamAssistantService and TeamBotService; the former exports remain available.
+  - `Source/backend/src/modules/team-chat/team-chat.module.ts`: imports ChatbotModule and registers TeamAssistantService.
+  - `Source/backend/src/modules/team-chat/team-chat.http.spec.ts`: overrides ANTHROPIC_CLIENT with null in the existing full-module tests.
+  - `Source/backend/src/modules/team-chat/team-assistant.service.spec.ts`: real ChatbotService, assistant, lookup tools, bot persistence, team send flow and HTTP routes, with only the persistence/Anthropic/fetch edges faked.
+  - `docs/spec/22-team-chat.md`: records the building id in the allowed candidate projection, explicitly supplied by the owner in this part's instructions.
+  - `docs/LESSONS.md`: records the model token budget versus the stored message character/NUL boundary found during review.
+  - `Source/backend/src/modules/team-chat/feature_team-chat.md` and this progress file.
+- Claude receives exactly one current command and its optional image, plus the system date/role and allowed tool results. No group history, viewing post, contact phone or email is loaded into the request. The assistant also verifies message ownership, TEXT kind and GROUP thread before forwarding it.
+- Images use the existing signed private URL and a five-second fetch signal. Only JPEG, PNG and WebP are accepted; both declared length and streamed byte count enforce 5 MB. Missing/deleted/failed/oversized images fall back to command text without logging asset ids. Membership is rechecked after image I/O, by each lookup tool, and before posting a reply.
+- Lookup tools return at most 10 unique assignees or 20 open tasks. Boss task lookup covers all assignees; a manager's lookup uses their current identity and role and returns only their assigned tasks. Tools do not change tasks or write audit rows.
+- Review correction: model output containing NUL or more than the DB's 2000 characters is treated as an invalid provider reply and replaced with the existing unavailable sentence. The test persistence edge rejects both invalid shapes, and regression cases require one stored busy reply with the human command retained; the shared ChatbotService logic is unchanged.
+- Tests written cover: the exact one-message Claude input and absence of history/viewing data; command case/trim/boundary recognition through send(); model limits; missing client/provider failure and retained 201 message; a pending model call that does not hold the route; revoked membership before/during processing; valid image base64 and failure/expiry/size fallbacks; assignee name/building/district matching and Boss fallback; minimal private projections; task scopes/statuses/limits; and logs without command contents.
+- Verification so far: `git diff --check` exits 0 with no output. Tests, lint, build and TypeScript checks have **not been run**, following the agreed division of work; the owner runs `npm run test`, `npm run lint` and type checks before final review. No earlier test count is claimed as a result of this checkpoint.
+- Manual check after the owner configures a fresh key: send `@BOT tìm việc`, `@bot` and an image with a task request in the group; the human message should return immediately and one reply should follow. `xin chào @bot` and `@botx` should not trigger the assistant. General image questions should receive the capability sentence. Missing key/provider failure should produce the exact busy sentence while retaining the human message.
+- Part A exposes only lookup tools. Proposals, task mutations and confirmation/undo cards remain for the later BE-TEAM-06/07 steps. No new business assumptions were introduced.
+- No schema, migration, dependency, database or .env changes; no live Anthropic request. The credential pasted in chat was not saved or used; the owner must revoke it and configure its replacement privately.
+- Suggested commit: `feat(team): add team assistant and lookup tools (BE-TEAM-06 part A, TEAM-08, TEAM-09, TEAM-17)`.
+
+### Independent read-only review for part A
+
+Full report issued after the invalid-reply correction; runtime checks remain with the owner.
+
+KẾT LUẬN: **DUYỆT**
+
+Phạm vi: thay đổi chưa commit của **BE-TEAM-06 phần A** · **15 file** · **+694/-23 dòng**, gồm 5 file mới.
+
+#### Lỗi chặn
+
+Không còn lỗi chặn sau bản sửa trong lượt review.
+
+Finding đã xử lý: phản hồi Claude vượt giới hạn `VARCHAR(2000)` hoặc chứa NUL từng làm mất câu trả lời vì lỗi ghi DB bị hấp thụ. `Source/backend/src/modules/team-chat/team-assistant.service.ts:51` hiện thay hai dạng phản hồi này bằng đúng `TEAM_BOT_BUSY`. Fake persistence tại `team-assistant.service.spec.ts:97` từ chối dữ liệu không hợp lệ; regression tại `team-assistant.service.spec.ts:224` yêu cầu lưu đúng một câu báo bận và giữ nguyên tin người gửi.
+
+#### Nên sửa
+
+Không có đề xuất bổ sung cần xử lý trước checkpoint này.
+
+#### Ghi chú
+
+- `team-chat.service.ts:80` kích hoạt assistant sau khi lưu tin; `answerLater()` tại `team-assistant.service.ts:21` không giữ REST chờ Claude. Bộ test HTTP có trường hợp provider còn pending và route vẫn trả 201.
+- Assistant chỉ đọc một tin TEXT thuộc GROUP, kiểm tra đúng người gửi và đúng tiền tố lệnh (`team-assistant.service.ts:27`). Request Claude chứa lệnh hiện tại, ảnh hợp lệ nếu có, ngày Hà Nội và vai trò; không tải lịch sử hoặc lịch hẹn.
+- Prompt tiếng Việt giới hạn phạm vi task, yêu cầu hỏi lại khi không xác định được kết quả, và không nhận đã ghi khi chưa có tool ghi (`team-bot-prompt.ts:7`).
+- Hai tool chỉ đọc; kiểm tra lại membership trong transaction, giới hạn kết quả và chiếu các trường được phép (`team-bot-tools.ts:39`, `team-bot-tools.ts:89`). `buildings[].id` khớp chỉ dẫn trực tiếp của chủ và đã được ghi vào TEAM-09.
+- Ảnh kiểm tra MIME, kích thước khai báo và kích thước stream, với tín hiệu timeout 5 giây (`team-assistant.service.ts:59`). Giới hạn model truyền qua shared `ChatbotService.ask()` là 6 lượt/25 giây.
+- Phần A chưa có proposal hay thao tác ghi task, đúng phạm vi được giao.
+- Tôi **không chạy test, lint, build hoặc typecheck**, không đọc `.env`, không dùng key/API thật và không đọc `PLAN.md`. Kết luận dựa trên review mã và assertions; kết quả runtime còn do chủ dự án kiểm tra.
+
+#### Đã kiểm
+
+**Toàn bộ file thay đổi:**
+
+- `Source/backend/src/modules/chatbot/chatbot.module.ts:1`, `chatbot.service.ts:1`.
+- `Source/backend/src/modules/team-chat/team-assistant.service.ts:1`, `team-assistant.service.spec.ts:1`, `team-bot-prompt.ts:1`, `team-bot-tools.ts:1`, `team-message-view.ts:1`.
+- `Source/backend/src/modules/team-chat/team-bot.service.ts:1`, `team-chat.service.ts:1`, `team-chat.module.ts:1`, `team-chat.http.spec.ts:1`, `feature_team-chat.md:1`.
+- `docs/spec/22-team-chat.md:30`, phần bổ sung `docs/LESSONS.md:289` và `docs/phase-8-team-chat/PROGRESS.md:323`.
+
+**Callers và dependencies:** DTO/controller team chat, membership, events, bot persistence và test cũ; shared Claude provider/service; staff limits; module graph liên quan; helper ký/xác minh ảnh; helper ngày Hà Nội; schema và constraints của tin nhắn/task.
+
+**Spec và quy tắc:** hướng dẫn dự án, cấu hình reviewer, backend instructions, spec README/overview; TEAM-01, TEAM-08, TEAM-09, TEAM-11, TEAM-17 và các quy tắc task/ảnh liên quan; CHAT-21, CHAT-54, CHAT-62, VIEW-19.
+
+Đây là khuyến nghị review; **chủ dự án quyết định cuối cùng**.
+
+### Owner rerun corrections before commit (BE-TEAM-06 part A, TEAM-08, 08/12/2026)
+
+- The owner reported 12 failures from the synchronous teamMessage.create double, one incorrect BOT-count expectation, and two no-misused-spread warnings. These are owner-reported results, not a local rerun.
+- `team-assistant.service.spec.ts`: teamMessage.create is now async, so its normal return and thrown validation errors follow Prisma's Promise contract. The ignored-message cases capture the existing BOT count before answer() and require it to remain unchanged, including when the fixture itself is a BOT message.
+- `team-assistant.service.ts` and its spec: use Array.from(text).length instead of spreading strings. Both still count Unicode code points for the PostgreSQL VARCHAR(2000) boundary.
+- `docs/LESSONS.md`: records the Promise-contract and existing-BOT fixture mistakes that required this retry.
+- Verification: `git diff --check` passes. Tests, lint and type checks remain for the owner's rerun; the earlier static review is not a runtime pass. No new business assumptions or commit.
+- Verify with the assistant spec/related test suite, then `npm run lint` and the agreed noEmit type check. The ignored-message case must add no reply, and send() must consume the fake create Promise without a `.catch is not a function` failure.
+- Suggested commit: `fix(team): correct assistant test doubles and Unicode count (BE-TEAM-06, TEAM-08)`.

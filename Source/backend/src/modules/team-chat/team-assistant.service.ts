@@ -1,0 +1,85 @@
+import type { BetaImageBlockParam, BetaMessageParam } from '@anthropic-ai/sdk/resources/beta/messages/messages.js';
+import { Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { formatDateVn, todayHanoi } from '../../common/date/today.js';
+import { PrismaService } from '../../common/prisma/prisma.service.js';
+import { ChatbotService } from '../chatbot/chatbot.service.js';
+import { STAFF_CHAT_MAX_ITERATIONS, STAFF_CHAT_TIMEOUT_MS } from '../chatbot/staff-chat.service.js';
+import { signedContractAssetUrl } from '../files/files.service.js';
+import { TeamBotService } from './team-bot.service.js';
+import { BOT_COMMAND, TEAM_BOT_BUSY, teamBotSystem } from './team-bot-prompt.js';
+import { teamBotTools } from './team-bot-tools.js';
+import { assertTeamMember } from './team-membership.js';
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+@Injectable()
+export class TeamAssistantService {
+  private readonly logger = new Logger(TeamAssistantService.name);
+
+  constructor(private readonly db: PrismaService, private readonly chat: ChatbotService, private readonly bot: TeamBotService) {}
+
+  answerLater(senderId: number, messageId: number): void {
+    void this.answer(senderId, messageId).catch(() => this.logger.warn('TEAM-08: bot reply failed'));
+  }
+
+  async answer(senderId: number, messageId: number): Promise<void> {
+    try {
+      const { member, message } = await this.db.$transaction(async tx => ({
+        member: await assertTeamMember(tx, senderId),
+        message: await tx.teamMessage.findUnique({ where: { id: messageId }, select: {
+          body: true, imageAssetId: true, imageDeletedAt: true, senderId: true, kind: true, thread: { select: { kind: true } },
+        } }),
+      }));
+      const body = message?.body;
+      if (!message || message.senderId !== senderId || message.kind !== 'TEXT' || message.thread.kind !== 'GROUP' || !body || !BOT_COMMAND.test(body)) return;
+      if (member.role !== 'BOSS' && member.role !== 'MANAGER') return;
+      const image = message.imageAssetId !== null && message.imageDeletedAt === null ? await this.image(message.imageAssetId) : undefined;
+      // TEAM-01: image I/O can outlive a deactivation; recheck before any model request.
+      await this.db.$transaction(tx => assertTeamMember(tx, senderId));
+      const messages: BetaMessageParam[] = [{ role: 'user', content: image ? [image, { type: 'text', text: body }] : body }];
+      let reply: string;
+      try {
+        ({ reply } = await this.chat.ask({
+          system: teamBotSystem(formatDateVn(todayHanoi()), member.role), tools: teamBotTools(this.db, member), messages,
+          maxIterations: STAFF_CHAT_MAX_ITERATIONS, timeoutMs: STAFF_CHAT_TIMEOUT_MS,
+        }));
+      } catch (error) {
+        if (!(error instanceof ServiceUnavailableException)) throw error;
+        reply = TEAM_BOT_BUSY;
+      }
+      // TEAM-08: an invalid provider reply must still produce a storable unavailable notice.
+      if (reply.includes(String.fromCharCode(0)) || Array.from(reply).length > 2000) reply = TEAM_BOT_BUSY;
+      await this.db.$transaction(tx => assertTeamMember(tx, senderId));
+      await this.bot.postToGroup(reply);
+    } catch (error) {
+      if (!(error instanceof NotFoundException)) this.logger.warn('TEAM-08: bot reply failed');
+    }
+  }
+
+  private async image(assetId: string): Promise<BetaImageBlockParam | undefined> {
+    try {
+      const response = await fetch(signedContractAssetUrl(assetId).url, { signal: AbortSignal.timeout(5_000) });
+      const mediaType = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+      if (!response.ok || (mediaType !== 'image/jpeg' && mediaType !== 'image/png' && mediaType !== 'image/webp') ||
+          Number(response.headers.get('content-length')) > MAX_IMAGE_BYTES) {
+        await response.body?.cancel();
+        return;
+      }
+      if (!response.body) return;
+      const reader = response.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let size = 0;
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          size += value.byteLength;
+          if (size > MAX_IMAGE_BYTES) { await reader.cancel(); return; }
+          chunks.push(value);
+        }
+      } finally { reader.releaseLock(); }
+      if (size === 0) return;
+      return { type: 'image', source: { type: 'base64', media_type: mediaType, data: Buffer.concat(chunks, size).toString('base64') } };
+    } catch { return; }
+  }
+}

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { TeamChatEvents } from './team-chat.events.js';
-import { TEAM_MESSAGE_SELECT, teamMessageView } from './team-chat.service.js';
+import { TEAM_MESSAGE_SELECT, teamMessageView } from './team-message-view.js';
 import { groupThreadId } from './team-membership.js';
 
 @Injectable()
