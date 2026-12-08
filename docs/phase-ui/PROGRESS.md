@@ -864,3 +864,7 @@ Moved white surface tokens from administration to the screen-only staff layout. 
   Full frontend suite exited 1, including FE-P3-01/LOC-01/UI-12 (TenantContractsPage:vi). Local visual verification was blocked by browser access.
 - UI-21: Removed the pause/resume button from resident stories. The strip still auto-scrolls and pauses on hover.
 - UI-21: The home vacancy carousel uses clickable page dots, an elongated active indicator and a round pause/play control. All 28 homepage tests, frontend lint and production build passed.
+
+## 08/12/2026 — Active radius label (UI-22)
+
+- The catalog radius summary pulses red three times when the origin or radius changes, then stays red. Reduced-motion users see the static red label.

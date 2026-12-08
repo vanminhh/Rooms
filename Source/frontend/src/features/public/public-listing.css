@@ -12,6 +12,16 @@
   max-inline-size: var(--public-content-width);
   margin-inline: auto;
 }
+.room-catalog .catalog-radius-status {
+  color: #b52f21;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .catalog-radius-status { animation: catalog-radius-pulse 1.2s ease-in-out 3; }
+}
+@keyframes catalog-radius-pulse {
+  50% { opacity: .55; }
+}
 .rooms-theme .layout-main > .room-catalog {
   display: grid;
   gap: var(--rooms-group-space);
