@@ -250,7 +250,10 @@
   box-shadow: none;
 }
 
-html:has(.public-discovery-header) { scroll-padding-block-start: 96px; }
+html:has(.public-discovery-header) {
+  --public-header-clearance: 96px;
+  scroll-padding-block-start: var(--public-header-clearance);
+}
 @media (max-width: 1023px) {
   .public-discovery-header .public-discovery-control { padding-inline: 9px; }
   .public-discovery-header .rooms-account-menu-toggle { padding-inline: 9px; }
@@ -285,7 +288,7 @@ html:has(.public-discovery-header) { scroll-padding-block-start: 96px; }
     width: auto;
   }
   .public-discovery-header .public-discovery-option { min-height: 44px; }
-  html:has(.public-discovery-header) { scroll-padding-block-start: 132px; }
+  html:has(.public-discovery-header) { --public-header-clearance: 132px; }
 }
 @media (max-width: 430px) {
   .public-discovery-header .public-discovery-book span { display: none; }

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
+import { allPages } from '../../shared/api'
+import { landmarks, rankedBuildings, readNearby } from '../../features/public/nearby-search'
 import { FilterChip, RoomsButton } from '../../components'
 import { getPublicBuilding, getPublicFilters, listPublicLocations, listPublicRooms, listSavedRooms, publicQueryKeys } from '../../features/public/api'
 import { ListState } from '../../features/public/ListState'
@@ -27,6 +29,8 @@ function pageOf(params: URLSearchParams): number {
 export function PublicRoomsPage() {
   const { lang, t } = useI18n()
   const [params, setParams] = useSearchParams()
+  const { state } = useLocation()
+  const near = readNearby(params, state?.nearbyPoint)
   const { prices, areas } = useSearchPresets()
   const saved = useSavedRooms()
   const savedOnly = params.get('saved') === '1'
@@ -59,15 +63,24 @@ export function PublicRoomsPage() {
   const page = pageOf(params)
   const valid = validFilters(values)
   const ready = valid && (catalog.data !== undefined || catalog.isError || !needsCatalog(values))
-  const query = { ...filtersToQuery(values), page, limit: PAGE_SIZE }
+  const query = { ...filtersToQuery(values), page: near ? 1 : page, limit: near ? 100 : PAGE_SIZE }
 
   const locations = useQuery({ queryKey: [...publicQueryKeys.locations, lang], queryFn: listPublicLocations })
   const rooms = useQuery({
-    queryKey: savedOnly ? ['public', 'saved-rooms', saved.ids, query, lang] : [...publicQueryKeys.rooms(query), lang],
-    queryFn: () => {
-      if (!savedOnly) return listPublicRooms(query)
-      if (saved.ids.length) return listSavedRooms(query, saved.ids)
-      return { data: [], meta: { page, limit: PAGE_SIZE, total: 0 } }
+    queryKey: [...(savedOnly ? ['public', 'saved-rooms', saved.ids, query] : publicQueryKeys.rooms(query)), lang, near ? 'all-pages' : 'page'],
+    queryFn: async () => {
+      if (savedOnly && !saved.ids.length) return { data: [], meta: { page, limit: PAGE_SIZE, total: 0 } }
+      const load = (page: number) => savedOnly ? listSavedRooms({ ...query, page }, saved.ids) : listPublicRooms({ ...query, page })
+      if (!near) return load(page)
+      const data = await allPages(load)
+      return { data, meta: { page: 1, limit: query.limit, total: data.length } }
+    },
+    select: result => {
+      if (!near) return result
+      const distances = new Map<string, number>(rankedBuildings(near.point).filter(b => b.km <= near.radius).map(b => [b.code, b.km]))
+      const matches = result.data.filter(room => distances.has(room.buildingCode))
+        .sort((a, b) => distances.get(a.buildingCode)! - distances.get(b.buildingCode)!)
+      return { data: matches.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), meta: { page, limit: PAGE_SIZE, total: matches.length } }
     },
     enabled: ready,
   })
@@ -81,10 +94,11 @@ export function PublicRoomsPage() {
   // A new filter set starts again at page 1, because the page is not carried over.
   const setFilters = (next: URLSearchParams, showSaved = savedOnly) => {
     if (showSaved) next.set('saved', '1')
-    setParams(next)
+    if (near) { next.set('near', near.id); next.set('radius', String(near.radius)) }
+    setParams(next, { state })
   }
   const apply = (next: PublicFilters) => setFilters(filtersToParams(next))
-  const reset = () => setFilters(new URLSearchParams())
+  const reset = () => setParams(savedOnly ? { saved: '1' } : {})
   const selectDistrict = (district: string) => {
     apply({ ...values, district, ward: '' })
     titleRef.current?.focus()
@@ -104,8 +118,8 @@ export function PublicRoomsPage() {
     const next = new URLSearchParams(params)
     if (totalPages === 1) next.delete('page')
     else next.set('page', String(totalPages))
-    setParams(next, { replace: true })
-  }, [page, params, ready, rooms.isSuccess, savedOnly, setParams, totalPages])
+    setParams(next, { replace: true, state })
+  }, [page, params, ready, rooms.isSuccess, savedOnly, setParams, state, totalPages])
 
   return <div className="room-catalog room-search-catalog">
     <section ref={intro} className="public-listing-intro" aria-labelledby="public-listing-title">
@@ -121,6 +135,7 @@ export function PublicRoomsPage() {
         </RoomsButton>
       </div>
       <RoomFilters locations={locations.data ?? []} catalog={catalog.data} values={values} onChange={apply} onReset={reset} />
+      {near && <p>{t('near.active', { km: near.radius, name: landmarks.find(item => item.id === near.id)?.name ?? t('near.gpsLabel') })}</p>}
       {hasBuilding && <div className="public-building-filter">
         <span className="public-building-filter-status" aria-live="polite">
           {building.isPending && <span role="status">{t('rooms.building.loading')}</span>}

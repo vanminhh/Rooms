@@ -10,7 +10,8 @@
   --chat-top-size: 44px;
   --chat-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
   --chat-panel-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  --chat-action-gap: 48px;
+  --chat-action-gap: 16px;
+  --chat-panel-gap: 8px;
   position: fixed;
   right: 16px;
   bottom: var(--chat-bottom);
@@ -18,14 +19,13 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 12px;
+  gap: var(--chat-panel-gap);
   max-width: calc(100vw - 32px);
 }
-.app-chat .chat-widget { --chat-toggle-size: 64px; --chat-avatar-size: 50px; --chat-top-size: 54px; }
 
 .chat-widget:has(.chat-back-top) { gap: var(--chat-action-gap); }
 /* Keep the launcher level when the scroll arrow appears below it. */
-.app-chat .chat-widget:has([aria-expanded="false"]):not(:has(.chat-back-top)) {
+.app-chat .chat-widget:has(.chat-widget-toggle > [aria-expanded="false"]):not(:has(.chat-back-top)) {
   bottom: calc(var(--chat-bottom) + var(--chat-top-size) + var(--chat-action-gap));
 }
 .chat-widget:has(.chat-widget-panel) { bottom: var(--chat-panel-bottom); }
@@ -78,7 +78,7 @@
   border-radius: 50%;
 }
 @media (max-width: 680px) {
-  .app-chat .chat-widget { --chat-toggle-size: 56px; --chat-avatar-size: 44px; --chat-top-size: 48px; }
+  .chat-widget { --chat-toggle-size: 48px; --chat-avatar-size: 36px; }
   body:has(.public-booking-jump:not([hidden])) .chat-widget {
     --chat-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
     --chat-panel-bottom: var(--chat-bottom);
@@ -101,11 +101,14 @@
 
 .chat-widget:not(.support-chat) .chat-widget-panel {
   box-sizing: border-box;
-  width: min(460px, calc(100vw - 32px));
-  height: min(640px, calc(100dvh - var(--chat-panel-bottom) - var(--chat-toggle-size) - 28px - env(safe-area-inset-top, 0px)));
+  width: min(368px, calc(100vw - 32px));
+  height: min(480px, calc(100dvh - var(--chat-panel-bottom) - var(--chat-toggle-size) - var(--chat-panel-gap) - var(--public-header-clearance, 96px) - env(safe-area-inset-top, 0px)));
   overflow-y: auto;
 }
-.chat-widget:not(.support-chat) .chat-widget-body { flex: 1; }
+.chat-widget:not(.support-chat) .chat-widget-body {
+  flex: 1;
+  min-height: 6rem;
+}
 
 .chat-widget-panel {
   display: flex;

@@ -8,6 +8,9 @@ import { useI18n } from '../../shared/i18n'
 import { NotificationBell } from '../notifications/NotificationBell'
 import { listPublicRooms, publicQueryKeys } from './api'
 import { publicBuildingLocations } from './building-locations'
+import { NearbyPicker } from './NearbyPicker'
+import { readNearby } from './nearby-search'
+import type { NearbySearch } from './nearby-search'
 import { DisplayPreferences } from './DisplayPreferences'
 import { usePublicMoney } from './display-currency'
 import { ROOM_KEYWORD_LIMIT } from './room-filters'
@@ -54,10 +57,11 @@ function catalogHref(keyword: string, district: string, newest = false) {
 export function PublicDiscoveryHeader({ account }: { account: ReactNode }) {
   const { t } = useI18n()
   const { user, status } = useAuth()
-  const { pathname, search, hash } = useLocation()
+  const { pathname, search, hash, state } = useLocation()
   const navigate = useNavigate()
   const params = new URLSearchParams(pathname === '/phong' || pathname === '/phong/' ? search : '')
   const district = publicBuildingLocations.find(location => location.name === params.get('district'))?.name ?? ''
+  const active = readNearby(params, state?.nearbyPoint)
   const [input, setInput] = useState(() => (params.get('q') ?? '').trim().slice(0, ROOM_KEYWORD_LIMIT))
   const [panel, setPanel] = useState<Panel | null>(null)
   const keyword = input.trim()
@@ -93,8 +97,24 @@ export function PublicDiscoveryHeader({ account }: { account: ReactNode }) {
   function searchRooms(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     closePanel()
-    void navigate(catalogHref(keyword, district))
+    if (active) {
+      params.delete('page')
+      if (keyword) params.set('q', keyword)
+      else params.delete('q')
+      void navigate({ pathname: '/phong', search: params.toString() }, { state })
+    } else void navigate(catalogHref(keyword, district))
     window.scrollTo(0, 0)
+  }
+
+  function applyNearby(value?: NearbySearch) {
+    for (const key of ['near', 'radius', 'district', 'ward', 'buildingId', 'page']) params.delete(key)
+    if (value) { params.set('near', value.id); params.set('radius', String(value.radius)) }
+    if (keyword) params.set('q', keyword)
+    else params.delete('q')
+    closePanel()
+    void navigate({ pathname: '/phong', search: params.toString() }, {
+      state: value?.id === 'gps' ? { nearbyPoint: value.point } : null,
+    })
   }
 
   const categoryLinks = [
@@ -105,7 +125,7 @@ export function PublicDiscoveryHeader({ account }: { account: ReactNode }) {
     { label: t('nav.contact'), href: '/lien-he', icon: 'contact' },
   ] satisfies { label: string; href: string; icon: IconName }[]
   const currentSection = pathname === '/phong' || pathname.startsWith('/phong/') ? '/phong' : pathname.replace(/\/$/, '') + hash
-  const showSuggestions = panel === 'search'
+  const showSuggestions = panel === 'search' && !active
   const hasInbox = status === 'ready' && user && !user.mustChangePassword && user.role !== 'GUEST'
 
   return <header ref={header} className="public-discovery-header" onKeyDown={closeOnEscape} onBlur={event => {
@@ -138,16 +158,10 @@ export function PublicDiscoveryHeader({ account }: { account: ReactNode }) {
         <button ref={locationButton} type="button" className="public-discovery-control public-discovery-location-toggle"
           aria-expanded={panel === 'locations'} aria-controls={locationsId}
           onClick={() => setPanel(panel === 'locations' ? null : 'locations')}>
-          <HeaderIcon name="pin" /><span>{district || t('home.header.hanoi')}</span><HeaderIcon name="chevron" />
+          <HeaderIcon name="pin" /><span>{active ? `${active.radius} km` : t('home.header.allHanoi')}</span><HeaderIcon name="chevron" />
         </button>
         <div id={locationsId} className="public-discovery-panel public-discovery-locations" hidden={panel !== 'locations'}>
-          <nav aria-label={t('rooms.district.quickLabel')}>
-            <p className="public-discovery-panel-heading">{t('home.header.hanoi')}</p>
-            <ul>{['', ...publicBuildingLocations.map(location => location.name)].map(name => <li key={name}>
-              <a className="public-discovery-option" href={catalogHref(keyword, name)} onClick={closePanel}
-                aria-current={district === name ? 'true' : undefined}>{name || t('home.header.allHanoi')}</a>
-            </li>)}</ul>
-          </nav>
+          {panel === 'locations' && <NearbyPicker active={active} onApply={applyNearby} />}
         </div>
       </div>
       <form className="public-discovery-search" role="search" aria-label={t('nav.findRoom')} onSubmit={searchRooms}>
