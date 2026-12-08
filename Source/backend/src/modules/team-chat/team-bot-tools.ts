@@ -1,12 +1,23 @@
 import { betaTool } from '@anthropic-ai/sdk/helpers/beta/json-schema';
-import { ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
+import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool.js';
+import { BadRequestException, ConflictException, ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 import { formatDateOnly, todayHanoi } from '../../common/date/today.js';
+import { validationExceptionFactory } from '../../common/errors/validation.js';
 import type { PrismaService } from '../../common/prisma/prisma.service.js';
+import { CreateTaskDto } from './dto/tasks.dto.js';
+import { ProposeTaskChangeDto, TeamTaskIdDto } from './dto/team-task-tools.dto.js';
+import type { TasksService } from './tasks.service.js';
+import type { TeamBotService } from './team-bot.service.js';
 import { assertTeamMember, TEAM_MEMBER_WHERE, type TeamMember } from './team-membership.js';
+import { type TaskChanges, type TaskDonePayload, type TaskProposalPayload, taskDoneText, taskProposalText } from './team-text.js';
 
 const logger = new Logger('TeamBotTools');
 const LOOKUP_FAILED = 'Không tìm được dữ liệu việc. Vui lòng thử lại hoặc xem trang Việc.';
 const OUT_OF_SCOPE = 'Không có dữ liệu trong phạm vi của người gửi.';
+const INVALID_TASK = 'Dữ liệu việc không hợp lệ. Vui lòng kiểm tra lại hoặc làm ở trang Việc.';
+const CONFLICT_TASK = 'Việc đã thay đổi trạng thái. Vui lòng tìm lại việc trước khi thao tác.';
 const buildingSelect = { id: true, code: true, name: true, district: true } as const;
 const memberSelect = { id: true, fullName: true, role: true } as const;
 const textSchema = {
@@ -17,6 +28,8 @@ async function guarded(run: () => Promise<unknown>): Promise<string> {
   try { return JSON.stringify(await run()); }
   catch (error) {
     if (error instanceof ForbiddenException || error instanceof NotFoundException) return OUT_OF_SCOPE;
+    if (error instanceof BadRequestException) return INVALID_TASK;
+    if (error instanceof ConflictException) return CONFLICT_TASK;
     logger.warn(`team tool failed: ${error instanceof Error ? error.name : 'unknown'}`);
     return LOOKUP_FAILED;
   }
@@ -31,7 +44,21 @@ function lookupText(value: unknown): string {
 type Building = { id: number; code: string; name: string; district: string };
 type Candidate = { userId: number; name: string; role: TeamMember['role']; buildings: Building[] };
 
-export function teamBotTools(db: PrismaService, member: TeamMember) {
+export interface TeamBotToolDeps { tasks: TasksService; bot: TeamBotService; onPosted?: () => void }
+
+async function taskDto<T extends object>(kind: new () => T, input: unknown): Promise<T> {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new BadRequestException();
+  const dto = plainToInstance(kind, input);
+  const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
+  if (errors.length > 0) throw validationExceptionFactory(errors);
+  return dto;
+}
+
+const idSchema = { type: 'integer', minimum: 1, maximum: 2_147_483_647 } as const;
+const titleSchema = { type: 'string', minLength: 1, maxLength: 200 } as const;
+const dueDateSchema = { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' } as const;
+
+export function teamBotTools(db: PrismaService, member: TeamMember, deps: TeamBotToolDeps): BetaRunnableTool[] {
   return [
     betaTool({
       name: 'find_assignee', description: 'Tìm thành viên đang hoạt động theo tên, mã tòa, tên tòa hoặc quận. Chỉ trả id, tên, vai trò và các tòa phụ trách; nhiều kết quả thì hỏi lại.',
@@ -102,6 +129,75 @@ export function teamBotTools(db: PrismaService, member: TeamMember) {
           return tasks.map(task => ({ id: task.id, title: task.title, assigneeName: task.assignee.fullName,
             buildingCode: task.building?.code ?? null, repeat: task.repeat, dueDate: task.dueDate === null ? null : formatDateOnly(task.dueDate) }));
         }, { isolationLevel: 'RepeatableRead' });
+      }),
+    }),
+    betaTool({
+      name: 'propose_task', description: 'Đề xuất giao việc cho một người đã tìm được bằng find_assignee. Chỉ tạo thẻ chờ người gửi xác nhận, chưa tạo việc. Quản lý chỉ tự giao cho chính mình.',
+      inputSchema: { type: 'object', properties: {
+        assigneeId: idSchema, buildingId: idSchema, title: titleSchema, repeat: { type: 'string', enum: ['NONE', 'DAILY'] }, dueDate: dueDateSchema,
+      }, required: ['assigneeId', 'title', 'repeat'], additionalProperties: false },
+      run: input => guarded(async () => {
+        const dto = await taskDto(CreateTaskDto, input);
+        const row = await db.$transaction(async tx => {
+          const checked = await deps.tasks.checkCreate(tx, member, dto);
+          const payload: TaskProposalPayload = { type: 'proposal', action: 'CREATE', senderId: checked.member.id,
+            assigneeId: checked.assignee.id, assigneeName: checked.assignee.fullName, title: dto.title, repeat: dto.repeat,
+            buildingId: dto.buildingId ?? null, buildingCode: checked.building?.code ?? null,
+            dueDate: checked.dueDate === null ? null : formatDateOnly(checked.dueDate) };
+          return deps.bot.postProposal(tx, taskProposalText(payload), payload);
+        });
+        deps.bot.publishMessage(row);
+        deps.onPosted?.();
+        return { proposalId: row.id, status: 'PENDING', message: 'Đã tạo thẻ đề xuất, cần người gửi xác nhận trước khi giao việc.' };
+      }),
+    }),
+    betaTool({
+      name: 'propose_task_change', description: 'Đề xuất sửa hoặc dừng một việc đã tìm được bằng find_task; người tạo hoặc Boss mới được làm. Chỉ tạo thẻ chờ xác nhận. Khi stop=true không gửi thêm trường sửa. Không đổi người nhận hay kiểu lặp lại.',
+      inputSchema: { type: 'object', properties: {
+        taskId: idSchema, title: titleSchema, buildingId: { anyOf: [idSchema, { type: 'null' }] },
+        dueDate: { anyOf: [dueDateSchema, { type: 'null' }] }, stop: { type: 'boolean' },
+      }, required: ['taskId'], additionalProperties: false },
+      run: input => guarded(async () => {
+        const dto = await taskDto(ProposeTaskChangeDto, input);
+        const changes: TaskChanges = {
+          ...(dto.title === undefined ? {} : { title: dto.title }),
+          ...(dto.buildingId === undefined ? {} : { buildingId: dto.buildingId }),
+          ...(dto.dueDate === undefined ? {} : { dueDate: dto.dueDate }),
+        };
+        if (dto.stop && Object.keys(changes).length > 0) throw new BadRequestException();
+        const row = await db.$transaction(async tx => {
+          const checked = await deps.tasks.checkChange(tx, member, dto.taskId, changes, dto.stop === true);
+          const current = checked.task;
+          const dueDate = current.dueDate === null ? null : formatDateOnly(current.dueDate);
+          const payload: TaskProposalPayload = { type: 'proposal', action: 'CHANGE', senderId: checked.member.id,
+            taskId: current.id, assigneeId: current.assigneeId, assigneeName: current.assignee.fullName,
+            title: changes.title ?? current.title, repeat: current.repeat,
+            buildingId: changes.buildingId === undefined ? current.buildingId : changes.buildingId, buildingCode: checked.buildingCode,
+            dueDate: changes.dueDate === undefined ? dueDate : changes.dueDate,
+            changes, ...(dto.stop ? { stop: true } : {}),
+            before: { title: current.title, buildingId: current.buildingId, buildingCode: current.building?.code ?? null, dueDate } };
+          return deps.bot.postProposal(tx, taskProposalText(payload), payload);
+        });
+        deps.bot.publishMessage(row);
+        deps.onPosted?.();
+        return { proposalId: row.id, status: 'PENDING', message: 'Đã tạo thẻ đề xuất, cần người gửi xác nhận trước khi thay đổi việc.' };
+      }),
+    }),
+    betaTool({
+      name: 'mark_task_done', description: 'Báo xong ngay một việc đã tìm được bằng find_task. Chỉ người nhận hoặc Boss được báo xong. Việc hằng ngày tích cho hôm nay theo giờ Hà Nội; thông báo có nút Hoàn tác.',
+      inputSchema: { type: 'object', properties: { taskId: idSchema }, required: ['taskId'], additionalProperties: false },
+      run: input => guarded(async () => {
+        const dto = await taskDto(TeamTaskIdDto, input);
+        const { task, onDate } = await deps.tasks.markDone(member, dto.taskId, 'BOT');
+        const payload: TaskDonePayload = { type: 'task_done', taskId: task.id, title: task.title,
+          reportedById: member.id, assigneeId: task.assigneeId, assigneeName: task.assigneeName, onDate: onDate ?? null };
+        let groupPosted = false;
+        try {
+          await deps.bot.postToGroup(taskDoneText(task.title, task.assigneeName), payload);
+          groupPosted = true;
+          deps.onPosted?.();
+        } catch { logger.warn(`TEAM-09: done notice failed for task ${task.id}`); }
+        return { taskId: task.id, done: true, groupPosted };
       }),
     }),
   ];

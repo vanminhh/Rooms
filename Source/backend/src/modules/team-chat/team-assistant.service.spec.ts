@@ -5,6 +5,7 @@ import { type INestApplication, Logger } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
+import type { Prisma } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { inProcessHttp } from '../../../test/fixtures/in-process-http.js';
@@ -23,6 +24,7 @@ import { ManagerChatGateway } from '../chatbot/manager-chat.gateway.js';
 import { PublicRoomsService } from '../rooms/public-rooms.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { SendTeamMessageDto } from './dto/team-chat.dto.js';
+import { TasksService } from './tasks.service.js';
 import { TeamAssistantService } from './team-assistant.service.js';
 import { TeamBotService } from './team-bot.service.js';
 import { TEAM_BOT_BUSY, TEAM_BOT_CAPABILITY, teamBotSystem } from './team-bot-prompt.js';
@@ -45,10 +47,11 @@ const REPLY = 'Bạn muốn tìm việc sửa vòi ở tòa nào?';
 interface UserRow extends TeamMember { isActive: boolean; passwordHash: string; mustChangePassword: boolean; phone: string; email: string }
 interface BuildingRow { id: number; code: string; name: string; district: string; managerId: number | null; isActive: boolean }
 interface MessageRow {
-  id: number; threadId: number; senderId: number | null; kind: 'TEXT' | 'BOT'; body: string | null;
-  imageAssetId: string | null; imageDeletedAt: Date | null; payload: null; proposalState: null; createdAt: Date;
+  id: number; threadId: number; senderId: number | null; kind: 'TEXT' | 'BOT' | 'TASK_PROPOSAL'; body: string | null;
+  imageAssetId: string | null; imageDeletedAt: Date | null; payload: Prisma.JsonValue;
+  proposalState: 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED' | null; createdAt: Date;
 }
-interface TaskRow { id: number; title: string; assigneeId: number; buildingId: number | null; repeat: 'NONE' | 'DAILY'; dueDate: Date | null; doneAt: Date | null; isActive: boolean }
+interface TaskRow { id: number; title: string; assigneeId: number; createdById: number; buildingId: number | null; repeat: 'NONE' | 'DAILY'; dueDate: Date | null; doneAt: Date | null; isActive: boolean }
 interface RunnerParams { messages: BetaMessageParam[]; system: BetaTextBlockParam[]; tools: BetaRunnableTool[]; max_iterations: number }
 
 let users: Map<number, UserRow>;
@@ -77,6 +80,9 @@ const messageView = (row: MessageRow) => ({
   ...row, sender: row.senderId === null ? null : { fullName: users.get(row.senderId)!.fullName },
   thread: { kind: row.threadId === GROUP ? 'GROUP' : 'BOT_DM' },
 });
+const taskRecord = (row: TaskRow) => ({
+  ...row, assignee: users.get(row.assigneeId)!, building: buildings.find(building => building.id === row.buildingId) ?? null, completions: [],
+});
 const db = {
   user: {
     findUnique: vi.fn(({ where }: { where: { id: number } }) => users.get(where.id) ?? null),
@@ -84,9 +90,18 @@ const db = {
     findMany: vi.fn(({ where, take }: { where: unknown; take?: number }) => [...users.values()].filter(user => matches(user, where)).slice(0, take)),
   },
   building: { findMany: vi.fn(({ where }: { where: unknown }) => buildings.map(buildingView).filter(row => matches(row, where))) },
-  task: { findMany: vi.fn(({ where, take }: { where: unknown; take?: number }) => tasks.map(row => ({
-    ...row, assignee: users.get(row.assigneeId)!, building: buildings.find(b => b.id === row.buildingId) ?? null,
-  })).filter(row => matches(row, where)).slice(0, take)) },
+  task: {
+    findMany: vi.fn(({ where, take }: { where: unknown; take?: number }) => tasks.map(taskRecord).filter(row => matches(row, where)).slice(0, take)),
+    findUnique: vi.fn(async ({ where }: { where: { id: number } }) => {
+      const row = tasks.find(task => task.id === where.id);
+      return row ? taskRecord(row) : null;
+    }),
+    updateMany: vi.fn(async ({ where, data }: { where: unknown; data: Partial<TaskRow> }) => {
+      const found = tasks.filter(row => matches(row, where));
+      for (const row of found) Object.assign(row, data);
+      return { count: found.length };
+    }),
+  },
   teamThread: { findFirst: vi.fn(() => ({ id: GROUP })) },
   teamMessage: {
     findUnique: vi.fn(({ where }: { where: { id: number } }) => {
@@ -103,6 +118,7 @@ const db = {
       return messageView(row);
     }),
   },
+  $queryRaw: vi.fn(async () => []),
   $transaction: vi.fn(async (run: (tx: unknown) => unknown) => run(db)),
 };
 const prisma = db as unknown as PrismaService;
@@ -116,9 +132,10 @@ function fixture(nullClient = false) {
   const events = new TeamChatEvents();
   const bot = new TeamBotService(prisma, events);
   const post = vi.spyOn(bot, 'postToGroup');
-  const assistant = new TeamAssistantService(prisma, chat, bot);
+  const taskService = new TasksService(prisma, bot);
+  const assistant = new TeamAssistantService(prisma, chat, bot, taskService);
   const team = new TeamChatService(prisma, events, assistant);
-  return { client, toolRunner, assistant, team, bot, post, events };
+  return { client, toolRunner, assistant, team, bot, post, events, taskService };
 }
 
 function command(overrides: Partial<MessageRow> = {}): MessageRow {
@@ -135,12 +152,13 @@ const member = (id = BOSS): TeamMember => {
   return { id: user.id, fullName: user.fullName, role: user.role };
 };
 function task(overrides: Partial<TaskRow> = {}): TaskRow {
-  const row: TaskRow = { id: tasks.length + 1, title: 'Sửa vòi P302', assigneeId: MANAGER, buildingId: 10, repeat: 'NONE', dueDate: null, doneAt: null, isActive: true, ...overrides };
+  const row: TaskRow = { id: tasks.length + 1, title: 'Sửa vòi P302', assigneeId: MANAGER, createdById: BOSS, buildingId: 10, repeat: 'NONE', dueDate: null, doneAt: null, isActive: true, ...overrides };
   tasks.push(row);
   return row;
 }
 async function lookup(name: string, text: string, sender = BOSS) {
-  const tool = teamBotTools(prisma, member(sender)).find(candidate => candidate.name === name)!;
+  const { bot, taskService } = fixture();
+  const tool = teamBotTools(prisma, member(sender), { tasks: taskService, bot }).find(candidate => candidate.name === name)!;
   const result = await tool.run({ text });
   if (typeof result !== 'string') throw new Error('Expected a text tool result');
   return JSON.parse(result) as Array<Record<string, unknown>>;
@@ -189,7 +207,7 @@ describe('BE-TEAM-06 part A TeamAssistantService with the real ChatbotService', 
     expect(toolRunner.mock.calls[0][0].messages).toEqual([{ role: 'user', content: COMMAND }]);
     expect(toolRunner.mock.calls[0][0].system).toEqual(teamBotSystem('08/12/2026', 'MANAGER'));
     expect(JSON.stringify(toolRunner.mock.calls[0][0])).not.toContain(OLD_PRIVATE_TEXT);
-    expect(toolRunner.mock.calls[0][0].tools.map(tool => tool.name)).toEqual(['find_assignee', 'find_task']);
+    expect(toolRunner.mock.calls[0][0].tools.map(tool => tool.name)).toEqual(['find_assignee', 'find_task', 'propose_task', 'propose_task_change', 'mark_task_done']);
     expect(post).toHaveBeenCalledExactlyOnceWith(REPLY);
     expect(logged.join('\n')).not.toContain(COMMAND);
   });
@@ -324,6 +342,61 @@ describe('BE-TEAM-06 part A TeamAssistantService with the real ChatbotService', 
   });
 });
 
+describe('TEAM-09 assistant replies after a write tool', () => {
+  it('TEAM-09: a posted card is the reply, no extra model line', async () => {
+    const { assistant, toolRunner, post, events } = fixture();
+    const publish = vi.spyOn(events, 'publish');
+    const source = command({ body: '@bot giao việc sửa vòi P302 cho tôi' });
+    const before = messages.length;
+    toolRunner.mockImplementationOnce(async ({ tools }) => {
+      const propose = tools.find(tool => tool.name === 'propose_task')!;
+      const result = await propose.run({ assigneeId: MANAGER, title: 'Sửa vòi P302', repeat: 'NONE' });
+      expect(JSON.parse(result as string)).toMatchObject({ status: 'PENDING' });
+      return response('Đây là dòng trả lời thừa sau thẻ.');
+    });
+
+    await assistant.answer(MANAGER, source.id);
+
+    expect(toolRunner).toHaveBeenCalledOnce();
+    const replies = messages.slice(before);
+    expect(replies).toHaveLength(1);
+    expect(replies[0]).toMatchObject({ kind: 'TASK_PROPOSAL', senderId: null, proposalState: 'PENDING',
+      payload: { type: 'proposal', action: 'CREATE', senderId: MANAGER, assigneeId: MANAGER } });
+    expect(botReplies()).toHaveLength(0);
+    expect(post).not.toHaveBeenCalled(); expect(publish).toHaveBeenCalledOnce();
+    expect(tasks).toHaveLength(0);
+  });
+
+  it('TEAM-09: done but group post failed → the model reply is posted', async () => {
+    const { assistant, toolRunner, post, events } = fixture();
+    const publish = vi.spyOn(events, 'publish');
+    const current = task();
+    const body = '@bot báo xong việc sửa vòi P302';
+    const source = command({ body });
+    const before = messages.length;
+    const modelReply = 'Việc đã được đánh dấu xong.';
+    db.teamMessage.create.mockRejectedValueOnce(new Error(body));
+    toolRunner.mockImplementationOnce(async ({ tools }) => {
+      const markDone = tools.find(tool => tool.name === 'mark_task_done')!;
+      const result = await markDone.run({ taskId: current.id });
+      expect(JSON.parse(result as string)).toEqual({ taskId: current.id, done: true, groupPosted: false });
+      return response(modelReply);
+    });
+
+    await assistant.answer(MANAGER, source.id);
+
+    expect(toolRunner).toHaveBeenCalledOnce();
+    expect(current.doneAt).toEqual(NOW);
+    const replies = messages.slice(before);
+    expect(replies).toHaveLength(1);
+    expect(replies[0]).toMatchObject({ kind: 'BOT', senderId: null, body: modelReply, payload: null });
+    expect(botReplies().map(row => row.body)).toEqual([modelReply]);
+    expect(post).toHaveBeenCalledTimes(2); expect(post).toHaveBeenNthCalledWith(2, modelReply);
+    expect(publish).toHaveBeenCalledOnce();
+    expect(logged.join('\n')).not.toContain(body);
+  });
+});
+
 describe('TEAM-09 team lookup tools', () => {
   it.each(['Quản lý Cầu Giấy', 'CG01', 'Nhà Cầu Giấy', 'Cầu Giấy'])('TEAM-09: finds the responsible member by %s and exposes only the allowed fields', async text => {
     const result = await lookup('find_assignee', text);
@@ -365,7 +438,8 @@ describe('TEAM-09 team lookup tools', () => {
   });
 
   it('TEAM-01/TEAM-17: read tools recheck membership and log database errors by name only', async () => {
-    const tools = teamBotTools(prisma, member(MANAGER));
+    const { bot, taskService } = fixture();
+    const tools = teamBotTools(prisma, member(MANAGER), { tasks: taskService, bot });
     users.get(MANAGER)!.isActive = false;
     expect(await tools[1].run({ text: COMMAND })).toBe('Không có dữ liệu trong phạm vi của người gửi.');
     expect(db.task.findMany).not.toHaveBeenCalled();

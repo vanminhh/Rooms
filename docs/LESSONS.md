@@ -289,3 +289,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Validate model replies against the destination column before storing them; a token budget does not enforce the team message's 2000-character/NUL boundary (TEAM-08, 08/12/2026).
 - Prisma write doubles must return Promises, including rejected writes, when the caller chains `.catch()`; a synchronous vi.fn breaks the production contract (TEAM-08, 08/12/2026).
 - When an ignored-message fixture is itself a BOT row, compare bot reply counts before and after processing instead of expecting an absolute zero (TEAM-08, 08/12/2026).
+- Undo notices need both reporter and assignee ids: the Boss can complete someone else's task, so the assignee's name does not identify who reported it (TEAM-10, 08/12/2026).

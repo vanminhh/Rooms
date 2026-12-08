@@ -1,22 +1,36 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { TeamChatEvents } from './team-chat.events.js';
-import { TEAM_MESSAGE_SELECT, teamMessageView } from './team-message-view.js';
+import { TEAM_MESSAGE_SELECT, type TeamMessageRow, teamMessageView } from './team-message-view.js';
 import { groupThreadId } from './team-membership.js';
 
 @Injectable()
 export class TeamBotService {
   constructor(private readonly prisma: PrismaService, private readonly events: TeamChatEvents) {}
 
-  async postToGroup(body: string): Promise<void> {
+  async postToGroup(body: string, payload?: Prisma.InputJsonObject): Promise<void> {
     const row = await this.prisma.$transaction(async tx => {
       const threadId = await groupThreadId(tx);
       return tx.teamMessage.create({
-        data: { threadId, kind: 'BOT', senderId: null, body },
+        data: { threadId, kind: 'BOT', senderId: null, body, ...(payload === undefined ? {} : { payload }) },
         select: TEAM_MESSAGE_SELECT,
       });
     });
-    // TEAM-04/07: publish only once the bot message is committed.
+    this.publishMessage(row);
+  }
+
+  // TEAM-09/10: the caller validates and writes the proposal in its transaction, then publishes after commit.
+  async postProposal(tx: Prisma.TransactionClient, body: string, payload: Prisma.InputJsonObject): Promise<TeamMessageRow> {
+    const threadId = await groupThreadId(tx);
+    return tx.teamMessage.create({
+      data: { threadId, kind: 'TASK_PROPOSAL', senderId: null, body, payload, proposalState: 'PENDING' },
+      select: TEAM_MESSAGE_SELECT,
+    });
+  }
+
+  // TEAM-04/07/09: never call this until the message transaction commits.
+  publishMessage(row: TeamMessageRow): void {
     this.events.publish({ type: 'message', threadId: row.threadId, message: teamMessageView(row, 0), senderId: null });
   }
 }

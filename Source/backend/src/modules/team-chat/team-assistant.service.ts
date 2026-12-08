@@ -5,6 +5,7 @@ import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { ChatbotService } from '../chatbot/chatbot.service.js';
 import { STAFF_CHAT_MAX_ITERATIONS, STAFF_CHAT_TIMEOUT_MS } from '../chatbot/staff-chat.service.js';
 import { signedContractAssetUrl } from '../files/files.service.js';
+import { TasksService } from './tasks.service.js';
 import { TeamBotService } from './team-bot.service.js';
 import { BOT_COMMAND, TEAM_BOT_BUSY, teamBotSystem } from './team-bot-prompt.js';
 import { teamBotTools } from './team-bot-tools.js';
@@ -16,7 +17,8 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export class TeamAssistantService {
   private readonly logger = new Logger(TeamAssistantService.name);
 
-  constructor(private readonly db: PrismaService, private readonly chat: ChatbotService, private readonly bot: TeamBotService) {}
+  constructor(private readonly db: PrismaService, private readonly chat: ChatbotService, private readonly bot: TeamBotService,
+    private readonly tasks: TasksService) {}
 
   answerLater(senderId: number, messageId: number): void {
     void this.answer(senderId, messageId).catch(() => this.logger.warn('TEAM-08: bot reply failed'));
@@ -38,15 +40,19 @@ export class TeamAssistantService {
       await this.db.$transaction(tx => assertTeamMember(tx, senderId));
       const messages: BetaMessageParam[] = [{ role: 'user', content: image ? [image, { type: 'text', text: body }] : body }];
       let reply: string;
+      let toolReplied = false;
       try {
         ({ reply } = await this.chat.ask({
-          system: teamBotSystem(formatDateVn(todayHanoi()), member.role), tools: teamBotTools(this.db, member), messages,
+          system: teamBotSystem(formatDateVn(todayHanoi()), member.role),
+          tools: teamBotTools(this.db, member, { tasks: this.tasks, bot: this.bot, onPosted: () => { toolReplied = true; } }), messages,
           maxIterations: STAFF_CHAT_MAX_ITERATIONS, timeoutMs: STAFF_CHAT_TIMEOUT_MS,
         }));
       } catch (error) {
         if (!(error instanceof ServiceUnavailableException)) throw error;
         reply = TEAM_BOT_BUSY;
       }
+      // TEAM-09/13: the committed card/done notice is the reply; never append a duplicate model line.
+      if (toolReplied) return;
       // TEAM-08: an invalid provider reply must still produce a storable unavailable notice.
       if (reply.includes(String.fromCharCode(0)) || Array.from(reply).length > 2000) reply = TEAM_BOT_BUSY;
       await this.db.$transaction(tx => assertTeamMember(tx, senderId));

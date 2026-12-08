@@ -16,6 +16,8 @@ const taskInclude = (today: Date) => ({
 }) satisfies Prisma.TaskInclude;
 type TaskRecord = Prisma.TaskGetPayload<{ include: ReturnType<typeof taskInclude> }>;
 export type TaskOrigin = 'PAGE' | 'BOT';
+type TaskActor = Pick<AuthUser, 'id'>;
+type TaskPermission = 'EDIT' | 'DONE';
 
 export interface TaskView {
   id: number;
@@ -57,37 +59,10 @@ export class TasksService {
 
   constructor(private readonly prisma: PrismaService, private readonly bot: TeamBotService) {}
 
-  async create(actor: AuthUser, dto: CreateTaskDto): Promise<{ task: TaskView }> {
+  async create(actor: TaskActor, dto: CreateTaskDto): Promise<{ task: TaskView }> {
     const { task, member, today } = await this.prisma.$transaction(async tx => {
-      // TEAM-12: mapping writers lock exclusively before building/user rows; keep the same order.
-      await lockViewingMapping(tx);
-      const member = await assertTeamMember(tx, actor.id);
-      if (member.role === 'MANAGER' && dto.assigneeId !== member.id) throw new ForbiddenException(ErrorCode.FORBIDDEN);
-
-      await tx.$queryRaw`SELECT id FROM users WHERE id = ${dto.assigneeId} FOR SHARE`;
-      const assignee = await tx.user.findFirst({
-        where: { id: dto.assigneeId, ...TEAM_MEMBER_WHERE }, select: { id: true, role: true },
-      });
-      if (!assignee) throw new ForbiddenException(ErrorCode.FORBIDDEN);
-
-      const today = todayHanoi();
-      const dueDate = dto.dueDate === undefined ? null : parseDateOnly(dto.dueDate);
-      if (dto.dueDate !== undefined && (dueDate === null || dueDate < today)) {
-        throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { dueDate: 'Hạn phải từ hôm nay trở đi' } });
-      }
-      if (dto.buildingId !== undefined) {
-        const building = await tx.building.findFirst({
-          where: { id: dto.buildingId, isActive: true }, select: { managerId: true },
-        });
-        if (!building || (assignee.role === 'MANAGER' && building.managerId !== assignee.id)) {
-          throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { buildingId: 'Tòa không hợp lệ cho người nhận việc' } });
-        }
-      }
-      const task = await tx.task.create({
-        data: { assigneeId: dto.assigneeId, buildingId: dto.buildingId, title: dto.title,
-          repeat: dto.repeat, dueDate, createdById: member.id },
-        include: taskInclude(today),
-      });
+      const { member, today, data } = await this.checkCreate(tx, actor, dto);
+      const task = await tx.task.create({ data, include: taskInclude(today) });
       return { task, member, today };
     });
     await this.postLine(member, 'giao', task.title, task.id);
@@ -112,34 +87,9 @@ export class TasksService {
     }, { isolationLevel: 'RepeatableRead' });
   }
 
-  async update(actor: AuthUser, id: number, dto: UpdateTaskDto): Promise<{ task: TaskView }> {
+  async update(actor: TaskActor, id: number, dto: UpdateTaskDto): Promise<{ task: TaskView }> {
     const { task, member, today } = await this.prisma.$transaction(async tx => {
-      const { member, task: current, today } = await this.lockVisibleTask(tx, actor, id);
-      if (member.role !== 'BOSS' && current.createdById !== member.id) throw new ForbiddenException(ErrorCode.FORBIDDEN);
-
-      const data: Prisma.TaskUncheckedUpdateManyInput = {};
-      if (dto.title !== undefined) data.title = dto.title;
-      if (dto.dueDate !== undefined) {
-        const dueDate = dto.dueDate === null ? null : parseDateOnly(dto.dueDate);
-        if (dto.dueDate !== null && (dueDate === null || dueDate < today)) {
-          throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { dueDate: 'Hạn phải từ hôm nay trở đi' } });
-        }
-        data.dueDate = dueDate;
-      }
-      if (dto.buildingId !== undefined) {
-        if (dto.buildingId !== null) {
-          const building = await tx.building.findFirst({
-            where: { id: dto.buildingId, isActive: true }, select: { managerId: true },
-          });
-          if (!building || (current.assignee.role === 'MANAGER' && building.managerId !== current.assigneeId)) {
-            throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { buildingId: 'Tòa không hợp lệ cho người nhận việc' } });
-          }
-        }
-        data.buildingId = dto.buildingId;
-      }
-      if (Object.keys(data).length === 0) {
-        throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { title: 'Không có thay đổi nào' } });
-      }
+      const { member, today, data } = await this.checkChange(tx, actor, id, dto);
       const changed = await tx.task.updateMany({ where: { id, isActive: true }, data });
       if (changed.count === 0) throw new ConflictException(ErrorCode.CONFLICT_STATE);
       const task = (await tx.task.findUnique({ where: { id }, include: taskInclude(today) }))!;
@@ -149,11 +99,10 @@ export class TasksService {
     return { task: taskView(task, member, today) };
   }
 
-  async stop(actor: AuthUser, id: number): Promise<{ task: TaskView }> {
+  async stop(actor: TaskActor, id: number): Promise<{ task: TaskView }> {
     const { task, member, today } = await this.prisma.$transaction(async tx => {
-      const { member, task: current, today } = await this.lockVisibleTask(tx, actor, id);
-      if (member.role !== 'BOSS' && current.createdById !== member.id) throw new ForbiddenException(ErrorCode.FORBIDDEN);
-      const changed = await tx.task.updateMany({ where: { id, isActive: true }, data: { isActive: false } });
+      const { member, today, data } = await this.checkChange(tx, actor, id, {}, true);
+      const changed = await tx.task.updateMany({ where: { id, isActive: true }, data });
       if (changed.count === 0) throw new ConflictException(ErrorCode.CONFLICT_STATE);
       const task = (await tx.task.findUnique({ where: { id }, include: taskInclude(today) }))!;
       return { task, member, today };
@@ -162,10 +111,9 @@ export class TasksService {
     return { task: taskView(task, member, today) };
   }
 
-  async markDone(actor: AuthUser, id: number, origin: TaskOrigin = 'PAGE'): Promise<{ task: TaskView }> {
+  async markDone(actor: TaskActor, id: number, origin: TaskOrigin = 'PAGE'): Promise<{ task: TaskView; onDate?: string | null }> {
     const { task, member, today } = await this.prisma.$transaction(async tx => {
-      const { member, task: current, today } = await this.lockVisibleTask(tx, actor, id);
-      if (member.role !== 'BOSS' && current.assigneeId !== member.id) throw new ForbiddenException(ErrorCode.FORBIDDEN);
+      const { member, task: current, today } = await this.lockVisibleTaskFor(tx, actor, id, 'DONE');
       if (current.repeat === 'DAILY') {
         if (current.dueDate !== null && current.dueDate < today) throw new ConflictException(ErrorCode.CONFLICT_STATE);
         try { await tx.taskCompletion.create({ data: { taskId: id, onDate: today } }); }
@@ -183,13 +131,12 @@ export class TasksService {
       return { task, member, today };
     });
     if (origin === 'PAGE') await this.postLine(member, 'xong', task.title, task.id);
-    return { task: taskView(task, member, today) };
+    return { task: taskView(task, member, today), ...(origin === 'BOT' ? { onDate: task.repeat === 'DAILY' ? formatDateOnly(today) : null } : {}) };
   }
 
-  async markUndone(actor: AuthUser, id: number, origin: TaskOrigin = 'PAGE'): Promise<{ task: TaskView }> {
+  async markUndone(actor: TaskActor, id: number, origin: TaskOrigin = 'PAGE'): Promise<{ task: TaskView }> {
     const { task, member, today } = await this.prisma.$transaction(async tx => {
-      const { member, task: current, today } = await this.lockVisibleTask(tx, actor, id);
-      if (member.role !== 'BOSS' && current.assigneeId !== member.id) throw new ForbiddenException(ErrorCode.FORBIDDEN);
+      const { member, task: current, today } = await this.lockVisibleTaskFor(tx, actor, id, 'DONE');
       const changed = current.repeat === 'DAILY'
         ? await tx.taskCompletion.deleteMany({ where: { taskId: id, onDate: today } })
         : await tx.task.updateMany({ where: { id, doneAt: { gte: hanoiMidnight(today) } }, data: { doneAt: null } });
@@ -201,8 +148,64 @@ export class TasksService {
     return { task: taskView(task, member, today) };
   }
 
+  // TEAM-09/11/12: REST creation and bot proposals validate under the same mapping/assignee locks.
+  async checkCreate(tx: Prisma.TransactionClient, actor: TaskActor, dto: CreateTaskDto) {
+    await lockViewingMapping(tx);
+    const member = await assertTeamMember(tx, actor.id);
+    if (member.role === 'MANAGER' && dto.assigneeId !== member.id) throw new ForbiddenException(ErrorCode.FORBIDDEN);
+    await tx.$queryRaw`SELECT id FROM users WHERE id = ${dto.assigneeId} FOR SHARE`;
+    const assignee = await tx.user.findFirst({
+      where: { id: dto.assigneeId, ...TEAM_MEMBER_WHERE }, select: { id: true, role: true, fullName: true },
+    });
+    if (!assignee) throw new ForbiddenException(ErrorCode.FORBIDDEN);
+    const today = todayHanoi();
+    const dueDate = dto.dueDate === undefined ? null : parseDateOnly(dto.dueDate);
+    if (dto.dueDate !== undefined && (dueDate === null || dueDate < today)) {
+      throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { dueDate: 'Hạn phải từ hôm nay trở đi' } });
+    }
+    const building = dto.buildingId === undefined ? null : await tx.building.findFirst({
+      where: { id: dto.buildingId, isActive: true }, select: { managerId: true, code: true },
+    });
+    if (dto.buildingId !== undefined && (!building || (assignee.role === 'MANAGER' && building.managerId !== assignee.id))) {
+      throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { buildingId: 'Tòa không hợp lệ cho người nhận việc' } });
+    }
+    const data: Prisma.TaskUncheckedCreateInput = { assigneeId: dto.assigneeId, buildingId: dto.buildingId,
+      title: dto.title, repeat: dto.repeat, dueDate, createdById: member.id };
+    return { member, assignee, building, today, dueDate, data };
+  }
+
+  // TEAM-09/13: a proposal checks the same patch/stop as REST, but never applies it.
+  async checkChange(tx: Prisma.TransactionClient, actor: TaskActor, id: number, dto: UpdateTaskDto, stop = false) {
+    const { member, task: current, today } = await this.lockVisibleTaskFor(tx, actor, id, 'EDIT');
+    const data: Prisma.TaskUncheckedUpdateManyInput = {};
+    if (stop) return { member, task: current, today, data: { isActive: false }, buildingCode: current.building?.code ?? null };
+    if (dto.title !== undefined) data.title = dto.title;
+    if (dto.dueDate !== undefined) {
+      const dueDate = dto.dueDate === null ? null : parseDateOnly(dto.dueDate);
+      if (dto.dueDate !== null && (dueDate === null || dueDate < today)) {
+        throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { dueDate: 'Hạn phải từ hôm nay trở đi' } });
+      }
+      data.dueDate = dueDate;
+    }
+    let buildingCode = current.building?.code ?? null;
+    if (dto.buildingId !== undefined) {
+      const building = dto.buildingId === null ? null : await tx.building.findFirst({
+        where: { id: dto.buildingId, isActive: true }, select: { managerId: true, code: true },
+      });
+      if (dto.buildingId !== null && (!building || (current.assignee.role === 'MANAGER' && building.managerId !== current.assigneeId))) {
+        throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { buildingId: 'Tòa không hợp lệ cho người nhận việc' } });
+      }
+      data.buildingId = dto.buildingId;
+      buildingCode = building?.code ?? null;
+    }
+    if (Object.keys(data).length === 0) {
+      throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { title: 'Không có thay đổi nào' } });
+    }
+    return { member, task: current, today, data, buildingCode };
+  }
+
   // TEAM-01/13: mapping lock → actor row → membership → task row, in that order for every change.
-  private async lockVisibleTask(tx: Prisma.TransactionClient, actor: AuthUser, id: number) {
+  async lockVisibleTaskFor(tx: Prisma.TransactionClient, actor: TaskActor, id: number, permission: TaskPermission) {
     await lockViewingMapping(tx);
     await tx.$queryRaw`SELECT id FROM users WHERE id = ${actor.id} FOR SHARE`;
     const member = await assertTeamMember(tx, actor.id);
@@ -211,6 +214,8 @@ export class TasksService {
     const task = await tx.task.findUnique({ where: { id }, include: taskInclude(today) });
     if (!task || (member.role !== 'BOSS' && task.assigneeId !== member.id && task.createdById !== member.id)) throw new NotFoundException();
     if (!task.isActive) throw new ConflictException(ErrorCode.CONFLICT_STATE);
+    const permitted = member.role === 'BOSS' || (permission === 'EDIT' ? task.createdById === member.id : task.assigneeId === member.id);
+    if (!permitted) throw new ForbiddenException(ErrorCode.FORBIDDEN);
     return { member, task, today };
   }
 

@@ -1,15 +1,17 @@
+import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../common/prisma/prisma.service.js';
 import { TeamBotService } from './team-bot.service.js';
 import { TeamChatEvents } from './team-chat.events.js';
 import { TEAM_MESSAGE_SELECT } from './team-chat.service.js';
+import type { TeamMessageRow } from './team-message-view.js';
 
 const GROUP = 7;
 const BODY = 'Lịch hẹn mới\nKhách: Nguyễn Văn A · 0900000004';
 const CREATED_AT = new Date('2026-12-08T03:00:00.000Z');
 
 function setup() {
-  const row = {
-    id: 11, threadId: GROUP, kind: 'BOT' as const, senderId: null, body: BODY,
+  const row: TeamMessageRow = {
+    id: 11, threadId: GROUP, kind: 'BOT', senderId: null, body: BODY,
     imageAssetId: null, imageDeletedAt: null, payload: null, proposalState: null, createdAt: CREATED_AT, sender: null,
   };
   const calls: string[] = [];
@@ -32,7 +34,7 @@ function setup() {
   const publish = vi.spyOn(events, 'publish');
   const subscription = events.changes.subscribe(() => calls.push('publish'));
   const service = new TeamBotService(prisma as unknown as PrismaService, events);
-  return { service, prisma, tx, publish, calls, subscription };
+  return { service, prisma, tx, publish, calls, subscription, row };
 }
 
 describe('BE-TEAM-05 TeamBotService', () => {
@@ -87,5 +89,32 @@ describe('BE-TEAM-05 TeamBotService', () => {
 
     expect(tx.teamMessage.create).toHaveBeenCalledOnce();
     expect(publish).not.toHaveBeenCalled();
+  });
+
+  it('TEAM-02/04/09: a BOT notice keeps its optional undo payload and publishes after commit', async () => {
+    const { service, tx, row, publish, calls, subscription } = setup();
+    const payload = { type: 'task_done', taskId: 1, onDate: '2026-12-31' };
+    tx.teamMessage.create.mockImplementationOnce(async () => { calls.push('insert'); return { ...row, payload }; });
+    await service.postToGroup(BODY, payload);
+    subscription.unsubscribe();
+    expect(tx.teamMessage.create).toHaveBeenCalledExactlyOnceWith({
+      data: { threadId: GROUP, kind: 'BOT', senderId: null, body: BODY, payload }, select: TEAM_MESSAGE_SELECT,
+    });
+    expect(publish.mock.calls[0][0]).toMatchObject({ message: { payload } });
+    expect(calls).toEqual(['begin', 'insert', 'commit', 'publish']);
+  });
+
+  it('TEAM-02/04/09/10: postProposal uses the passed transaction and does not publish before its caller commits', async () => {
+    const { service, prisma, tx, publish, subscription, row } = setup();
+    const payload = { type: 'proposal', action: 'CREATE', senderId: 2, title: 'Việc' };
+    tx.teamMessage.create.mockResolvedValueOnce({ ...row, kind: 'TASK_PROPOSAL', body: 'Đề xuất', payload, proposalState: 'PENDING' });
+    const message = await service.postProposal(tx as unknown as Prisma.TransactionClient, 'Đề xuất', payload);
+    expect(prisma.$transaction).not.toHaveBeenCalled(); expect(publish).not.toHaveBeenCalled();
+    expect(tx.teamMessage.create).toHaveBeenCalledExactlyOnceWith({
+      data: { threadId: GROUP, kind: 'TASK_PROPOSAL', senderId: null, body: 'Đề xuất', payload, proposalState: 'PENDING' }, select: TEAM_MESSAGE_SELECT,
+    });
+    service.publishMessage(message);
+    subscription.unsubscribe();
+    expect(publish).toHaveBeenCalledOnce();
   });
 });
