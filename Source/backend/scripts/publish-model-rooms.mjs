@@ -2,6 +2,7 @@
 // From Source/backend: node --env-file=.env scripts/publish-model-rooms.mjs
 // Repeatable: create missing slots, fill missing details, and retain existing approved prices and photos.
 import { readFile } from 'node:fs/promises';
+import { sampleRoomLabels } from '../prisma/sample-room-labels.ts';
 import { PrismaClient } from '@prisma/client';
 import { modelBuildings } from '../../frontend/src/features/public/model-catalog.ts';
 import { todayHanoi } from '../src/common/date/today.ts';
@@ -94,7 +95,7 @@ async function publishBuilding(spec, bossId) {
           furniture: Array.isArray(existing.furniture) && existing.furniture.length ? existing.furniture : details.furniture,
         } });
       } else {
-        room = await tx.room.create({ data: { buildingId: building.id, code: slot.code, ...details } });
+        room = await tx.room.create({ data: { buildingId: building.id, code: slot.code, ...details, roomTypes: sampleRoomLabels(details.roomType, slot.code) } });
         created++;
       }
       if (room.price === null) {

@@ -29,6 +29,13 @@ enum RoomType {
   TWO_BEDROOM
 }
 
+enum RoomTypeLabel {
+  STUDIO
+  HOUSING
+  APARTMENT
+  LOFT
+}
+
 enum WaterMode {
   PER_M3
   PER_PERSON
@@ -337,6 +344,7 @@ model Room {
   description      String?
   internalNote     String?  @map("internal_note")
   roomType         RoomType? @map("room_type") // null = chưa nhập (ROOM-10)
+  roomTypes        RoomTypeLabel[] @default([]) @map("room_types")
   hasBalcony       Boolean?  @map("has_balcony") // null = chưa nhập, khác false
   hasWindow        Boolean?  @map("has_window")
   petsAllowed      Boolean?  @map("pets_allowed")

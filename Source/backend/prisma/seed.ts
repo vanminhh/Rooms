@@ -12,6 +12,7 @@
 
 import { PrismaClient } from '@prisma/client';
 import argon2 from 'argon2';
+import { sampleRoomLabels } from './sample-room-labels.ts';
 import { DEFAULT_CONTRACT_TEMPLATE } from '../src/modules/contracts/contract-template.ts';
 
 export interface DevAccount {
@@ -177,6 +178,7 @@ export async function seed(prisma: PrismaClient): Promise<void> {
         update: { roomType: r.roomType, hasBalcony: r.hasBalcony, hasWindow: r.hasWindow, petsAllowed: r.petsAllowed },
         create: {
           buildingId: building.id, code: r.code, floor: r.floor, areaM2: r.areaM2, price: r.price, maxOccupants: r.maxOccupants,
+          roomTypes: sampleRoomLabels(r.roomType, r.code),
           roomType: r.roomType, hasBalcony: r.hasBalcony, hasWindow: r.hasWindow, petsAllowed: r.petsAllowed,
         },
       });

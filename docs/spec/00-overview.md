@@ -192,7 +192,7 @@ Decisions D-35..D-37: owner 16/11/2026, before Phase 3 (`docs/phase-3-contracts/
 - **Q-07** Closed by the owner (12/11/2026): no SMS or Zalo code is used, so no SMS provider is needed (D-25).
 - **Q-08** [OPEN] The background video of the entry screen (D-24): the owner provides the file. Until then the still image is used.
 - **Q-09** Answered by the owner (12/11/2026): "Cho nuôi thú cưng" is set per room (ROOM-10).
-- **Q-10** Answered by the owner (12/11/2026): room types are "Studio", "Có gác xép", "1 phòng ngủ", "2 phòng ngủ" (ROOM-10).
+- **Q-10** Updated by the owner on 08/12/2026. Rooms can carry several of the four labels Studio, Nhà ở, Căn hộ and Có gác xép (ROOM-10, PUB-06).
 - **Q-11** Answered by the owner (12/11/2026): building amenities are "Thang máy", "Chỗ để xe", "Bảo vệ", "Camera", "Máy giặt chung", "Sân phơi", "Khóa vân tay", "Giờ giấc tự do" (BLD-08).
 - **Q-12** Answered by the owner (12/11/2026, revised the same day): viewings start on the hour from 8:00 to 19:00 every day, so the last one ends at 20:00; managers do not enter days off (VIEW-08, D-29).
 - **Q-13** Answered 24/11/2026 (D-45): yes. Original question: confirm D-33 and A-17: is the repair of an incident the only thing reviewed, with the values of A-17?

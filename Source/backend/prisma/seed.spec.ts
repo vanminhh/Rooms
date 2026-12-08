@@ -123,6 +123,7 @@ const MODELS: Record<string, Model> = {
       furniture: [],
       description: null,
       roomType: null,
+      roomTypes: [],
       hasBalcony: null,
       hasWindow: null,
       petsAllowed: null,
@@ -692,6 +693,14 @@ describe('BE-LOGIN-06: seed (in-memory Prisma)', { timeout: 120_000 }, () => {
         const r = db.t.room.find((x) => x.buildingId === b.id && x.code === code)!;
         return [r.roomType, r.hasBalcony, r.hasWindow, r.petsAllowed];
       };
+      const labels = (building: string, code: string) => {
+        const buildingId = db.t.building.find((b) => b.code === building)!.id;
+        return db.t.room.find((r) => r.buildingId === buildingId && r.code === code)!.roomTypes;
+      };
+      expect(labels('CG01', '203')).toEqual(['STUDIO', 'HOUSING']);
+      expect(labels('DD01', '101')).toEqual(['HOUSING', 'LOFT']);
+      expect(labels('CG01', '204')).toEqual(['APARTMENT']);
+      expect(labels('CG01', '301')).toEqual([]);
       expect(attrs('CG01', '203')).toEqual(['STUDIO', true, true, false]);
       expect(attrs('CG01', '204')).toEqual(['ONE_BEDROOM', false, true, true]);
       expect(attrs('CG01', '301')).toEqual([null, null, null, null]); // fully empty on purpose
@@ -714,10 +723,12 @@ describe('BE-LOGIN-06: seed (in-memory Prisma)', { timeout: 120_000 }, () => {
       const before = counts(local);
       const b = local.t.building.find((x) => x.code === 'CG01')!;
       const r = local.t.room.find((x) => x.buildingId === b.id && x.code === '203')!;
+      r.roomTypes = ['APARTMENT', 'LOFT'];
       r.roomType = 'LOFT';
       r.hasBalcony = null;
       b.amenities = ['wifi cũ'];
       await seed(local.client());
+      expect(r.roomTypes).toEqual(['APARTMENT', 'LOFT']);
       expect([r.roomType, r.hasBalcony]).toEqual(['STUDIO', true]);
       expect(b.amenities).toEqual(['ELEVATOR', 'PARKING', 'CAMERA']);
       expect(counts(local)).toEqual(before);

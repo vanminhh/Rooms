@@ -871,3 +871,12 @@ Moved white surface tokens from administration to the screen-only staff layout. 
 - UI-21: Home vacancies now advance every four seconds. The carousel test checks the interval and wraparound. All 28 homepage tests and focused lint passed.
 - CHAT-08 / LOC-01: Updated the general chatbot budget suggestion to under four million in Vietnamese and English. All 35 widget tests passed, including the outgoing message check. Focused lint passed.
 - UI-23 / UI-24: The room detail booking card now uses a white surface with paper-colored lease terms, date shortcuts and contact links. Frontend lint, production build and 11 related tests passed.
+
+### ROOM-10 / PUB-06 · CP-1 · 08/12/2026
+
+- Added the room label array and a transactional backfill. Historical bedroom counts remain available. Updated seed, model inventory, schema checks and specs. Deployment awaits CP-2 writers and owner approval.
+- Verified Prisma validation and generation, backend build, 168/168 embedded DB scenarios, the migration on 7/7 representative rows and 40/40 seed tests. Backend lint completed with four warnings in other modules.
+- Model publisher projection for newly created sample rooms (Studio / Housing / Apartment / Loft): DD01 12/6/6/0 across 12 rooms, HM01 20/11/10/1 across 21, CG01 20/10/10/0 across 20. These counts include every model slot and precede public availability checks. Live totals and HD01/TX01 vacancy totals have not been measured.
+
+**Reviewer decision: DUYỆT CP-1.** Reviewed the schema, migration, sample-label helper, two room generators, seed tests, constraint checker and ROOM-10/PUB-06/UI-22 specs. The checker syntax finding was fixed. The legacy room service still writes a single type during create/update. Coordinate the migration and CP-2 rollout so old writes cannot leave stale or missing labels. Historical bedroom counts are preserved and only former LOFT rooms receive the loft label.
+- Full backend run: 2,053 passed and 1,331 failed. HTTP tests reported EACCES on localhost. This was not a green run; the updated seed suite passed separately after fixing its fixture.
