@@ -343,6 +343,8 @@ cases.push(
   ['TEAM-10', 'A card creates at most one task', `${TEAM_MSG} (950,'TASK_PROPOSAL',NULL,'x',NULL,'{}','CONFIRMED'); ${TASK} (960,'a',2,NULL,1,'NONE',NULL,now()),(961,'b',2,NULL,1,'NONE',NULL,now()); UPDATE tasks SET source_message_id=(SELECT id FROM team_messages LIMIT 1)`, 'tasks_source_message_id_key'],
   ['TEAM-13', 'A building with a task cannot be deleted', `${TASK} (960,'a',1,3,1,'NONE',NULL,now()); DELETE FROM buildings WHERE id=3`, 'tasks_building_id_fkey'],
   ['TEAM-13', 'A user with a task cannot be deleted', `${TASK} (960,'a',3,NULL,1,'NONE',NULL,now()); DELETE FROM users WHERE id=3`, 'tasks_assignee_id_fkey'],
+  ['TEAM-19', 'One membership row per manager', `INSERT INTO team_group_members (user_id, updated_by_id, updated_at) VALUES (2,1,now()),(2,1,now())`, 'team_group_members_pkey'],
+  ['TEAM-19', 'A member with a group row cannot be deleted', `INSERT INTO team_group_members (user_id, updated_by_id, updated_at) VALUES (3,1,now()); DELETE FROM users WHERE id=3`, 'team_group_members_user_id_fkey'],
 );
 
 let failed = 0;

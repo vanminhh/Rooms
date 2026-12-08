@@ -145,6 +145,15 @@ export async function seed(prisma: PrismaClient): Promise<void> {
   }
   const boss = userId.boss;
 
+  // TEAM-19: bootstrap seeded managers; reruns preserve memberships the Boss has disabled.
+  for (const account of DEV_ACCOUNTS.filter(a => a.role === 'MANAGER' && a.isActive)) {
+    const managerId = userId[account.key];
+    await prisma.teamGroupMember.upsert({
+      where: { userId: managerId }, update: {},
+      create: { userId: managerId, isActive: true, updatedById: boss },
+    });
+  }
+
   const settings = {
     default_contact: { phone: BOSS_CONTACT.contactPhone, zaloUrl: BOSS_CONTACT.zaloUrl, facebookUrl: BOSS_CONTACT.facebookUrl },
     bank_account: { bankBin: '970436', bankName: 'Vietcombank', accountNo: '0000000000', accountName: 'TRO THONG MINH' },

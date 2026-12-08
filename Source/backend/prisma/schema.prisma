@@ -277,6 +277,8 @@ model User {
   chatConversations   ChatConversation[]   @relation("ChatTenant")
   chatMessagesSent    ChatMessage[]        @relation("ChatSender")
   teamBotThreads      TeamThread[]         @relation("TeamThreadUser")
+  teamGroupMembership     TeamGroupMember?  @relation("TeamGroupMemberUser")
+  teamGroupMembersChanged TeamGroupMember[] @relation("TeamGroupMemberUpdatedBy")
   teamMessagesSent    TeamMessage[]        @relation("TeamSender")
   teamReadMarks       TeamReadMark[]
   tasksAssigned       Task[]               @relation("TaskAssignee")
@@ -907,6 +909,19 @@ model ChatMessage {
 
   @@index([conversationId, id])
   @@map("chat_messages")
+}
+
+// TEAM-19: managers the Boss added to the group; the Boss is implicit. No hard delete.
+model TeamGroupMember {
+  userId      Int      @id @map("user_id")
+  isActive    Boolean  @default(true) @map("is_active")
+  updatedById Int      @map("updated_by_id")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user      User @relation("TeamGroupMemberUser", fields: [userId], references: [id], onDelete: Restrict)
+  updatedBy User @relation("TeamGroupMemberUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+
+  @@map("team_group_members")
 }
 
 // TEAM-01..18 (D-55): internal group of Boss + managers, bot threads and tasks. Rows are never deleted (A-45, G-05).

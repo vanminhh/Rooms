@@ -291,3 +291,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - When an ignored-message fixture is itself a BOT row, compare bot reply counts before and after processing instead of expecting an absolute zero (TEAM-08, 08/12/2026).
 - Undo notices need both reporter and assignee ids: the Boss can complete someone else's task, so the assignee's name does not identify who reported it (TEAM-10, 08/12/2026).
 - Confirmation notices use the applied title or the locked task's current title; a proposal snapshot can be stale when an unrelated field is confirmed later (TEAM-10/13, 08/12/2026).
+- For offline Prisma diffs, use a verified project-cache schema snapshot and stop on PowerShell write errors; app-container temp paths may be unavailable to the CLI (TEAM-19, 08/12/2026).

@@ -79,6 +79,15 @@ const MODELS: Record<string, Model> = {
       );
     },
   },
+  teamGroupMember: {
+    required: ['userId', 'updatedById'],
+    defaults: { isActive: true },
+    unique: [['userId']],
+    check: (r, db) => {
+      fk(db, 'user', { id: r.userId });
+      fk(db, 'user', { id: r.updatedById });
+    },
+  },
   setting: {
     required: ['key', 'value'],
     defaults: { updatedById: null },
@@ -359,7 +368,7 @@ const MODELS: Record<string, Model> = {
   },
 };
 
-const NO_AUTO_ID = new Set(['setting', 'contractService']);
+const NO_AUTO_ID = new Set(['setting', 'contractService', 'teamGroupMember']);
 
 interface Call {
   model: string;
@@ -496,6 +505,7 @@ class FakeDb {
 
 const EXPECTED_COUNTS = {
   user: 6,
+  teamGroupMember: 2,
   setting: 3,
   building: 3,
   room: 7,
@@ -559,6 +569,24 @@ describe('BE-LOGIN-06: seed (in-memory Prisma)', { timeout: 120_000 }, () => {
     expect(afterSecond).toEqual(EXPECTED_COUNTS);
     // nothing else changed either: same ids, same values (only the password hashes are re-salted)
     expect(snapSecond).toBe(snapFirst);
+  });
+
+  it('TEAM-19: seeded managers have one active group row each, authored by Boss; Boss stays implicit', () => {
+    expect(db.t.teamGroupMember).toEqual([
+      { userId: user('0900000002').id, isActive: true, updatedById: bossId() },
+      { userId: user('0900000003').id, isActive: true, updatedById: bossId() },
+    ]);
+    expect(db.t.teamGroupMember.some(row => row.userId === bossId())).toBe(false);
+  });
+
+  it('TEAM-19: a seed rerun preserves a membership disabled by Boss', async () => {
+    const local = new FakeDb();
+    await seed(local.client());
+    const removed = local.t.teamGroupMember[0];
+    removed.isActive = false;
+    await seed(local.client());
+    expect(local.t.teamGroupMember).toHaveLength(2);
+    expect(local.t.teamGroupMember.find(row => row.userId === removed.userId)?.isActive).toBe(false);
   });
 
   it('BE-LOGIN-06: harness can fail, a non-idempotent seed (contract upsert replaced by create) throws on run 2', async () => {
