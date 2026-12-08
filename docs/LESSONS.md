@@ -279,3 +279,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Capture the original account with the form draft so a background refetch cannot change the expected email of an open verification edit (ACC-17).
 - Check both the initial Details button and any nested Edit button when matching the room drawer interaction (UI-13, ACC-02).
 - Wait for the remounted catalog header after applying a geographic filter before typing the next keyword in a router test (UI-21, 08/12/2026).
+- Against the remote dev DB a socket push lands ~2 s after the REST call returns; wait ≥ 10 s for socket events in a live walk, or it reports false failures (TEAM-04, 08/12/2026).

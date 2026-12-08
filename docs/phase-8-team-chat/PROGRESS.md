@@ -90,3 +90,24 @@
   - Lint: 0 errors. The 4 warnings are in older spec files, not in this change.
   - `tsc --noEmit -p tsconfig.build.json`: clean.
   - Full unit suite: 3418/3419. The 1 failure is `contracts.service.spec.ts` "CON-02: null price…". It is pre-existing and unrelated to this change: the room `where` gained the sample-room `NOT` clause in commit 3c0a6ae (07/12), and the spec's exact `where` was not updated.
+
+### Manual walk on the dev DB (08/12/2026)
+
+- Ran `npm run start:dev` with the owner's Boss and manager dev accounts, then a script calling the real API and the `/team` socket (`socket.io-client`).
+- Result: **24/24**:
+  - threads: Boss sees GROUP only; the manager also sees BOT_DM;
+  - both sockets receive the message, with `mine` set correctly for each;
+  - unread +1 for the Boss and not for the sender;
+  - history;
+  - the read mark is pushed only to the Boss;
+  - 5 invalid bodies are refused with 400;
+  - no token gives 401; the Boss gets 404 on the manager's BOT_DM;
+  - photo-sign returns `team/1`;
+  - the image of a text message gives 404.
+- The guest case was not run because there was no guest account; the HTTP spec covers it.
+- A token-less socket is refused (`UNAUTHENTICATED`).
+- Latency against the remote dev DB:
+  - POST takes about 3.3 s;
+  - the socket push arrives about 1.8 s after the POST returns, because every delivery rereads the token and membership.
+  - The first run waited only 3 s and reported 3 false FAILs.
+- Rows written to the dev DB: 2 GROUP messages starting with "[CP-3 test]", 1 BOT_DM thread for the manager, and the Boss's read mark.
