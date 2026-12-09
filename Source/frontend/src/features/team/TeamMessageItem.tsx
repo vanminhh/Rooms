@@ -64,7 +64,7 @@ function Proposal({ message, userId, boss, scope }: ItemProps) {
   </div>
 }
 
-interface ItemProps { message: TeamMessage; scope: string; userId: number; boss: boolean; day: number; doneTasks?: ReadonlySet<number> }
+interface ItemProps { message: TeamMessage; scope: string; userId: number; boss: boolean; day: number; doneTasks?: ReadonlySet<number>; botName?: string | null }
 
 function PersonalMentions({ message, userId }: Pick<ItemProps, 'message' | 'userId'>) {
   const body = message.body ?? ''
@@ -91,7 +91,7 @@ export function TeamMessageItem(props: ItemProps) {
   const taskId = p?.type === 'task_done' ? p.taskId : undefined
   const date = p?.onDate ?? (stamp && hanoiDate(Date.parse(message.createdAt)))
   const canUndo = !!taskId && doneTasks?.has(taskId) && (p?.reportedById === userId || boss) && date === hanoiDate(day)
-  const author = message.kind !== 'TEXT' ? 'Bot Rooms' : message.mine ? 'Bạn' : message.senderName
+  const author = message.kind !== 'TEXT' ? props.botName ?? 'Bot Rooms' : message.mine ? 'Bạn' : message.senderName
   let content: ReactNode
   if (message.kind === 'TASK_PROPOSAL') content = <Proposal {...props} />
   else if (message.kind === 'BOT') content = <BotText text={message.body ?? ''} />

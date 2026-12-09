@@ -9,7 +9,7 @@ import { sendDm, sendGroup, teamKeys, uploadGroupPhoto, type Thread } from './te
 import { GroupMentionField } from './GroupMentionField'
 import { mentionsForSend, type TeamDraft } from './team-mentions'
 
-export function TeamComposer({ scope, thread }: { scope: string; thread: Thread }) {
+export function TeamComposer({ scope, thread, userId, botName }: { scope: string; thread: Thread; userId: number; botName?: string | null }) {
   const client = useQueryClient()
   const [draft, setDraft] = useState<TeamDraft>({ text: '', mentions: [] })
   const [photo, setPhoto] = useState<{ file: File; asset?: RoomImageAsset } | null>(null)
@@ -63,7 +63,7 @@ export function TeamComposer({ scope, thread }: { scope: string; thread: Thread 
       send.mutate(lifetime.current.signal)
     }
   }
-  return <form onSubmit={submit} className="team-compose" aria-label={group ? 'Gửi tin vào nhóm' : 'Hỏi Bot nhắc việc'}>
+  return <form onSubmit={submit} className="team-compose" aria-label={group ? 'Gửi tin vào nhóm' : 'Hỏi ' + thread.title}>
     <FormError>{invalid || photoError || (send.error instanceof ApiError && send.error.fields?.mentions) || send.error?.message}</FormError>
     {photo && <div className="team-attachment"><span>{photo.file.name}</span>
       <RoomsButton variant="outline" disabled={send.isPending} onClick={() => setPhoto(null)}>Bỏ ảnh</RoomsButton></div>}
@@ -80,7 +80,7 @@ export function TeamComposer({ scope, thread }: { scope: string; thread: Thread 
         <RoomsButton variant="outline" aria-label="Đính kèm ảnh" title="Đính kèm ảnh" disabled={send.isPending}
           onClick={() => chooser.current?.click()}><StaffIcon name="photo" /></RoomsButton>
       </>}
-      {group ? <GroupMentionField scope={scope} draft={draft} onChange={setDraft} disabled={send.isPending} />
+      {group ? <GroupMentionField scope={scope} userId={userId} botName={botName} draft={draft} onChange={setDraft} disabled={send.isPending} />
         : <textarea className="rooms-field-input" name="teamMessage" rows={1} aria-label="Câu hỏi riêng"
           placeholder="Hỏi bot về công việc hoặc tòa nhà…" value={draft.text} disabled={send.isPending}
           onChange={event => setDraft({ text: event.target.value, mentions: [] })} />}

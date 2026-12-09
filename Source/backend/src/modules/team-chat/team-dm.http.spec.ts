@@ -212,6 +212,79 @@ describe('BE-TEAM-13 part B BOT_DM', () => {
   }
   const send = (body: unknown = { body: QUESTION }, actor = MANAGER, threadId = DM) => call(actor, 'POST', `/threads/${threadId}/messages`, body);
   const finished = () => vi.waitFor(() => expect(botReplies()).toHaveLength(1));
+  const rename = (name: string | null, actor = MANAGER, threadId = DM) => call(actor, 'PATCH', '/threads/' + threadId + '/bot-name', { name });
+
+  it('TEAM-20/22: a personal tab shares the saved nickname, survives reload, and resets without erasing other notes', async () => {
+    await send({ body: 'Ghi nhớ tên bạn là Rio' });
+    await send({ body: 'Ghi nhớ nội dung riêng tư' });
+    const tab = async (actor = MANAGER) => (await call(actor, 'GET', '/threads')).body.data?.threads?.find(t => t.kind === 'BOT_DM');
+    expect(await tab()).toMatchObject({ title: 'Rio', botName: 'Rio' });
+    expect(await tab(BOSS)).toMatchObject({ title: 'Bot nhắc việc' });
+    const before = messages.length;
+    expect((await rename('  Mây   Nhỏ ')).body.data).toEqual({ title: 'Mây Nhỏ', botName: 'Mây Nhỏ' });
+    expect(await tab()).toMatchObject({ title: 'Mây Nhỏ', botName: 'Mây Nhỏ' });
+    expect(JSON.stringify(await tab())).not.toContain('nội dung riêng tư');
+    expect(threads.find(t => t.id === DM)?.botMemory).toEqual({ '1': 'Tên của bot: Mây Nhỏ', '2': 'nội dung riêng tư' });
+    expect(messages).toHaveLength(before);
+    groupMembers.delete(MANAGER);
+    expect((await rename(null)).status).toBe(200);
+    expect(await tab()).toMatchObject({ title: 'Bot nhắc việc' });
+    expect(threads.find(t => t.id === DM)?.botMemory).toEqual({ '2': 'nội dung riêng tư' });
+  });
+
+  it('TEAM-15/22: only a private thread owner can rename it and invalid handles never change it', async () => {
+    expect((await rename('Rio', OTHER)).status).toBe(404);
+    expect((await rename('Rio', BOSS)).status).toBe(404);
+    expect((await rename('Rio', MANAGER, GROUP)).status).toBe(404);
+    expect((await rename('Rio', TENANT)).status).toBe(404);
+    for (const name of ['', '  ', '@Rio', 'a\nb', 'a'.repeat(41), 'a'.repeat(39) + '☀️', 12, undefined]) {
+      const result = await call(MANAGER, 'PATCH', '/threads/' + DM + '/bot-name', { name });
+      expect(result.status).toBe(400); expect(result.body.error?.code).toBe('VALIDATION_FAILED');
+    }
+    expect(db.teamThread.update).not.toHaveBeenCalled();
+    const atLimit = 'a'.repeat(38) + '☀️';
+    expect((await rename(atLimit)).status).toBe(200);
+    expect((await call(MANAGER, 'GET', '/threads')).body.data?.threads?.find(t => t.kind === 'BOT_DM')?.title).toBe(atLimit);
+  });
+
+  it('TEAM-20/22: naming the bot for the first time preserves the private conversation', async () => {
+    await send({ body: 'Nhắc lại việc hôm nay' });
+    await finished();
+    await rename('Rio');
+    await send({ body: 'Còn ngày mai?' });
+    await vi.waitFor(() => expect(botReplies()).toHaveLength(2));
+    expect(toolRunner.mock.calls.at(-1)![0].messages.slice(0, 2)).toEqual([
+      { role: 'user', content: 'Nhắc lại việc hôm nay' }, { role: 'assistant', content: REPLY },
+    ]);
+  });
+
+  it('TEAM-08/22: a group alias belongs to its sender and a queued call still works after a rename', async () => {
+    await send({ body: 'Ghi nhớ chi tiết riêng tư của quản lý' });
+    await rename('Trợ lý Rio');
+    const dispatch = vi.spyOn(assistant, 'answerLater').mockImplementation(() => {});
+    try {
+      const groupSend = (body: string, actor = MANAGER) => call(actor, 'POST', '/messages', { body });
+      for (const body of ['xin chào @Trợ lý Rio', '@Trợ lý Rio2', '@Trợ lý Rio_ơi']) await groupSend(body);
+      await groupSend('@Trợ lý Rio chào nhóm', OTHER);
+      expect(dispatch).not.toHaveBeenCalled();
+      const first = await groupSend('@TRỢ LÝ RIO chào cả nhóm');
+      const id = first.body.data!.message!.id;
+      expect(first.body.data!.message!.payload).toEqual({ type: 'bot_command', botCommand: true });
+      expect(dispatch).toHaveBeenCalledExactlyOnceWith(MANAGER, id);
+      await rename('Mây');
+      await assistant.answer(MANAGER, id);
+      expect(botReplies(GROUP)).toHaveLength(1);
+      await groupSend('@Trợ lý Rio giờ sao'); expect(dispatch).toHaveBeenCalledOnce();
+      const next = await groupSend('@Mây, chào bạn');
+      await assistant.answer(MANAGER, next.body.data!.message!.id);
+      expect(toolRunner.mock.calls.at(-1)![0].messages).toEqual([
+        { role: 'user', content: '@TRỢ LÝ RIO chào cả nhóm' }, { role: 'assistant', content: REPLY },
+        { role: 'user', content: '@Mây, chào bạn' },
+      ]);
+      expect(JSON.stringify(toolRunner.mock.calls)).not.toContain('chi tiết riêng tư');
+      await groupSend('@bot'); expect(dispatch).toHaveBeenCalledTimes(3);
+    } finally { dispatch.mockRestore(); }
+  });
 
   it('TEAM-20: an explicit save commits one receipt, and the owner recalls Rio weeks later', async () => {
     const saved = await send({ body: 'Lưu vào memory giúp tui, từ giờ bạn tên Rio nhé' });

@@ -5,7 +5,7 @@ import type { RoomImageAsset } from '../rooms/api'
 
 export type ThreadKind = 'GROUP' | 'BOT_DM'
 export type TaskGroup = 'today' | 'overdue' | 'upcoming'
-export interface Thread { id: number; kind: ThreadKind; title: string; unread: number; lastMessageAt: string | null }
+export interface Thread { id: number; kind: ThreadKind; title: string; botName?: string | null; unread: number; lastMessageAt: string | null }
 export interface TeamPerson { userId: number; fullName: string; role: 'BOSS' | 'MANAGER' }
 export interface Roster { members: TeamPerson[]; candidates?: TeamPerson[] }
 export type ProposalState = 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED'
@@ -53,6 +53,9 @@ export const teamKeys = {
 
 export function getThreads(signal?: AbortSignal) {
   return apiRequest<{ threads: Thread[] }>(`${team}/threads`, { signal })
+}
+export function renameTeamBot(threadId: number, name: string | null) {
+  return apiRequest<{ botName: string | null; title: string }>(`${team}/threads/${threadId}/bot-name`, { method: 'PATCH', body: { name } })
 }
 export function getHistory(threadId: number, beforeId?: number, signal?: AbortSignal) {
   const path = `${team}/threads/${threadId}/messages`

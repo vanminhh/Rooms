@@ -188,7 +188,8 @@ export const PAGE_GUIDES: readonly PageGuide[] = [
   ] },
   { path: '/ql/nhom', area: 'staff', title: 'Nhóm', steps: [
     'Tab "Nhóm Rooms" là nhóm chat chung của Boss và các quản lý được Boss thêm vào. Mỗi tin kèm được một ảnh; ảnh tự hết hạn sau 90 ngày, tin nhắn vẫn còn.',
-    'Gõ @ trong tin nhắn nhóm rồi chọn thành viên muốn nhắc. Bạn có thể tìm tên có dấu hoặc không dấu. Người được chọn sẽ thấy tên mình in đậm trong tin nhắn.',
+    'Gõ @ trong tin nhắn nhóm rồi chạm hoặc chọn tên của một thành viên khác. Bạn có thể tìm tên có dấu hoặc không dấu. Người được chọn sẽ thấy tên mình in đậm trong tin nhắn.',
+    'Bấm nút “Đổi tên bot” cạnh tab “Bot nhắc việc” để đặt tên riêng. Nếu đặt tên Rio, bạn có thể gõ @Rio ở đầu tin trong nhóm để gọi bot. Để trống tên rồi bấm “Lưu tên” để quay về tên mặc định.',
     'Khi có lịch hẹn xem phòng mới, bot tự đăng lên nhóm: tên và số điện thoại đầy đủ của khách, phòng, tòa, giờ hẹn, ghi chú nếu có, người phụ trách và link mở lịch hẹn.',
     'Gõ "@bot" ở đầu tin để nhờ bot giao, sửa hoặc dừng việc, báo xong việc, hỏi cách dùng trang, nhắn chung cho nhóm hoặc tóm tắt tin trong nhóm. Ví dụ: "@bot giao anh Huy sửa vòi P302 hạn thứ 6".',
     'Giao, sửa hoặc dừng việc qua bot sẽ hiện một thẻ; chỉ người gửi lệnh thấy "Xác nhận" và "Hủy", thẻ hết hạn sau 24 giờ. Báo xong việc thì bot ghi nhận ngay; bấm nhầm thì dùng "Hoàn tác" trong cùng ngày theo giờ Hà Nội.',

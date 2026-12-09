@@ -17,6 +17,7 @@ UI from the kit only (`src/components/`); Vietnamese only (LOC-01, staff app). R
 | [x] | FE-TEAM-09 | Align internal chat, task groups and assignment dialog with the staff inbox (TEAM-14, KIT-16) | 1300/1300, lint and build passed. Edge checked at 1280 and 360 px. |
 | [~] | QA-TEAM-02 | Browser walk at desktop and 360 px with two sessions | owner walk |
 | [x] | FE-TEAM-10 | Group member and bot suggestions while typing @ (TEAM-21) | Select by pointer or keyboard. Only the tagged account sees its mention in bold on live delivery and in history. |
+| [x] | FE-TEAM-11 | Touch selection and personal bot nickname (TEAM-21/22) | Tap another member or the named bot and rename the private tab. |
 
 ## Issues log
 

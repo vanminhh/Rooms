@@ -26,6 +26,8 @@
   & .team-switch { display: flex; flex-wrap: wrap; gap: 8px; }
   & .team-switch button { min-height: 36px; padding: 6px 14px; border-radius: 99px; font-size: var(--rooms-type-control); }
   & .team-switch button[aria-pressed=true] { color: white; background: var(--rooms-ink); }
+  & .team-switch button { max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+  & .team-switch .team-rename-bot { min-width: 44px; min-height: 44px; padding: 6px; }
   & .team-surface > .team-switch { padding: 14px clamp(12px, 2vw, 24px); border-bottom: 1px solid var(--rooms-line); }
   & .team-surface:has(.team-thread) { display: flex; flex-direction: column; height: clamp(380px, calc(100dvh - var(--staff-bar, 64px) - 145px), 860px); }
   & .team-thread { display: flex; flex: 1; flex-direction: column; min-height: 0; }
@@ -48,7 +50,8 @@
     border: 1px solid var(--rooms-line); border-radius: var(--rooms-radius-input); background: var(--rooms-paper); }
   & .team-mention-menu ul { margin: 0; padding: 0; list-style: none; }
   & .team-mention-menu [role=option] { display: flex; gap: 8px; align-items: center; justify-content: space-between;
-    min-height: 44px; padding: 8px 12px; cursor: pointer; overflow-wrap: anywhere; }
+    width: 100%; min-height: 44px; padding: 8px 12px; border: 0; text-align: start;
+    font: inherit; color: inherit; background: transparent; cursor: pointer; overflow-wrap: anywhere; touch-action: pan-y; }
   & .team-mention-menu :is([aria-selected=true],[role=option]:hover) { color: white; background: var(--rooms-ink); }
   & .team-mention-menu small, & .team-mention-menu p { color: var(--rooms-muted); font-size: var(--rooms-type-caption); }
   & .team-mention-menu small { flex-shrink: 0; }

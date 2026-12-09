@@ -1,11 +1,20 @@
 import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsInt, IsObject, IsOptional, IsString, Length, Max, Min, NotContains, ValidateIf, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsInt, IsObject, IsOptional, IsString, Length, Matches, Max, Min, NotContains, ValidateIf, ValidateNested } from 'class-validator';
 import { ManagerChatPhotoDto } from '../../chatbot/dto/manager-chat.dto.js';
+import { BOT_NAME_TEXT, normalizeBotName } from '../team-dm-memory.js';
 
 const MAX_ID = 2_147_483_647;
 const ID_MESSAGE = 'Mã không hợp lệ';
 const BODY_MESSAGE = 'Tin nhắn phải có từ 1 đến 2000 ký tự và không chứa ký tự NUL';
 export const TEAM_HISTORY_LIMIT = 50;
+
+export class RenameTeamBotDto {
+  @ValidateIf((_dto, value) => value !== null)
+  @Transform(({ value }: { value: unknown }) => typeof value === 'string' ? normalizeBotName(value) : value)
+  @IsString({ message: 'Tên bot không hợp lệ' })
+  @Matches(BOT_NAME_TEXT, { message: 'Chọn tên từ 1 đến 40 ký tự, không chứa @, xuống dòng hoặc ký tự điều khiển' })
+  name!: string | null;
+}
 
 class TeamMentionDto {
   @IsInt({ message: ID_MESSAGE })

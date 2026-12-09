@@ -38,6 +38,7 @@ Reuse: the socket gateway pattern in `chatbot/manager-chat.gateway.ts` + `manage
 | [x] | BE-TEAM-15 | Explicit long-term memory in the owner's private bot thread (TEAM-20) | Owner-only save, recall, list, edit and forget verified. Migration `20261209000000_team_dm_memory` replayed in embedded PostgreSQL. The owner applies it during deployment. |
 | [ ] | QA-TEAM-01 | Manual walk with Boss + manager sessions and the real key | owner walk |
 | [x] | BE-TEAM-16 | Resolve selected GROUP mentions against active membership (TEAM-21) | Persist verified account spans and return them in history and socket events. |
+| [x] | BE-TEAM-17 | Personal bot nickname and self-mention rule (TEAM-21/22) | Own DM preference, sender-specific group commands and validated recipients. |
 
 ## Issues log
 

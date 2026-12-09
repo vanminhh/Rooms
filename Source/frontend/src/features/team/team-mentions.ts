@@ -7,14 +7,16 @@ const wordBefore = /[\p{L}\p{M}\p{N}_@]$/u
 const wordAfter = /^[\p{L}\p{M}\p{N}_]/u
 export const foldName = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('đ', 'd').trim()
 
-export function mentionQuery(draft: TeamDraft, caret: number): MentionQuery | null {
+export function mentionQuery(draft: TeamDraft, caret: number, botName?: string | null): MentionQuery | null {
   const before = draft.text.slice(0, caret)
   const start = before.lastIndexOf('@')
   if (start === -1 || wordBefore.test(before.slice(0, start)) || draft.mentions.some(m => m.start === start)) return null
   const text = before.slice(start + 1)
-  if (!/^(?:[\p{L}\p{M}\p{N}_'’-]+(?: [\p{L}\p{M}\p{N}_'’-]*)*)?$/u.test(text)) return null
+  const allowsBot = !before.slice(0, start).trim()
+  if (!(allowsBot && botName && foldName(botName).startsWith(foldName(text))) &&
+      !/^(?:[\p{L}\p{M}\p{N}_'’-]+(?: [\p{L}\p{M}\p{N}_'’-]*)*)?$/u.test(text)) return null
   const rest = /^[\p{L}\p{M}\p{N}_'’-]*/u.exec(draft.text.slice(caret))![0]
-  return { start, end: caret + rest.length, text, allowsBot: !before.slice(0, start).trim() }
+  return { start, end: caret + rest.length, text, allowsBot }
 }
 
 interface TextRange { start: number; end: number }

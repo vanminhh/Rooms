@@ -22,6 +22,8 @@ const REFERENT = /^(?:(?:cái |điều |chuyện |tin |thông tin |nội dung |c
 const EMPTY = 'Bộ nhớ riêng của bạn đang trống.';
 const SPECIFY = 'Bạn muốn mình lưu điều gì? Hãy viết “Lưu vào memory” kèm nội dung cần nhớ.';
 const NAME = 'Tên của bot';
+export const BOT_NAME_TEXT = /^[^@\p{Cc}\p{Cf}\p{Zl}\p{Zp}]{1,40}$/u;
+export const normalizeBotName = (name: string) => name.normalize('NFC').trim().replace(/ +/gu, ' ');
 const ADDRESS = 'Cách xưng hô';
 const STYLE = 'Cách trả lời';
 
@@ -69,6 +71,16 @@ function noteFrom(text: string): { label?: string; note: string } {
 
 type Notes = Record<string, string>;
 
+// TEAM-22: only the existing named preference is a public handle when its owner calls it in GROUP.
+export function dmBotName(memory: Prisma.JsonValue | undefined): string | null {
+  if (!memory || typeof memory !== 'object' || Array.isArray(memory)) return null;
+  const prefix = NAME + ': ';
+  const entry = Object.values(memory).find((value): value is string => typeof value === 'string' && value.startsWith(prefix));
+  if (!entry) return null;
+  const name = normalizeBotName(entry.slice(prefix.length));
+  return BOT_NAME_TEXT.test(name) ? name : null;
+}
+
 function listNotes(notes: Notes): string {
   const lines = Object.entries(notes).map(([number, note]) => number + '. ' + note);
   return lines.length ? 'Mình đang nhớ:\n' + lines.join('\n') : EMPTY;
@@ -98,6 +110,24 @@ export async function lockDmMemory(tx: Prisma.TransactionClient, threadId: numbe
     WHERE id = ${threadId} AND user_id = ${owner} AND kind = 'BOT_DM' FOR NO KEY UPDATE`;
   if (!state) throw new NotFoundException();
   return state;
+}
+
+export async function setDmBotName(tx: Prisma.TransactionClient, threadId: number, owner: number, name: string | null) {
+  const state = await lockDmMemory(tx, threadId, owner);
+  const notes = { ...state.botMemory };
+  const slot = Object.keys(notes).find(id => notes[id].startsWith(NAME + ': '));
+  const note = name === null ? null : NAME + ': ' + name;
+  if (note === (slot ? notes[slot] : null)) return;
+  if (note === null) delete notes[slot!];
+  else notes[slot ?? state.nextMemoryId] = note;
+  // As with a memory edit, replacing or forgetting a name starts new context. First-time naming keeps the conversation.
+  const last = slot ? await tx.teamMessage.findFirst({
+    where: { threadId, kind: 'TEXT', senderId: owner }, orderBy: { id: 'desc' }, select: { id: true },
+  }) : null;
+  await tx.teamThread.update({ where: { id: threadId }, data: {
+    botMemory: notes, nextMemoryId: state.nextMemoryId + (slot ? 0 : 1),
+    ...(slot && { memoryAfterId: Math.max(state.memoryAfterId, last?.id ?? 0) }),
+  } });
 }
 
 function findNote(notes: Notes, text: string): string | undefined {

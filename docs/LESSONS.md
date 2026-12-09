@@ -303,3 +303,5 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Use a button selector for filter chips in frontend DOM tests. The byName helper only matches input, select and textarea [CHAT-61, 09/12/2026].
 - When matching a staff page to the inbox, compare computed heading line height in the built app. Shared typography selectors can override a feature rule even when both use the same font size [FE-TEAM-09, KIT-16, 09/12/2026].
 - Define shared color values in the kit palette. KIT-01 checks layout stylesheets for literal colors [FE-TEAM-09, 09/12/2026].
+- For a screenshot color correction, match the circled bubble and date marker directly. The staff inbox uses distinct colors for its own outgoing messages and for the messages circled here [FE-TEAM-09].
+- For a mobile mention picker, focus the composer, tap a suggestion and scroll the list in touch emulation. Check which account is sent and where the keyboard focus ends up [TEAM-21, 09/12/2026].

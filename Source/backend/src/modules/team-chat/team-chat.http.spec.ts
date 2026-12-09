@@ -31,7 +31,7 @@ const OTHER_BOT_DM = 101;
 const ASSET = 'team-asset-1';
 
 interface UserRow { id: number; role: Role; isActive: boolean; mustChangePassword: boolean; passwordHash: string; fullName: string }
-interface ThreadRow { id: number; kind: 'GROUP' | 'BOT_DM'; userId: number | null }
+interface ThreadRow { id: number; kind: 'GROUP' | 'BOT_DM'; userId: number | null; botMemory?: Record<string, string> }
 interface MessageRow {
   id: number; threadId: number; kind: 'TEXT' | 'BOT' | 'TASK_PROPOSAL'; senderId: number | null; body: string | null;
   imageAssetId: string | null; imageDeletedAt: Date | null; payload: unknown; proposalState: null; createdAt: Date;
@@ -238,6 +238,14 @@ describe('TEAM routes over HTTP', () => {
     expect(messages).toHaveLength(0); expect(published).toHaveLength(0);
   });
 
+  it('TEAM-21: managers and the Boss can only tag other accounts', async () => {
+    for (const sender of [BOSS, MANAGER]) {
+      const result = await send(sender, { body: '@' + users.get(sender)!.fullName, mentions: [{ userId: sender, start: 0 }] });
+      expect(result.status).toBe(400); expect(result.body.error?.code).toBe('VALIDATION_FAILED');
+    }
+    expect(messages).toHaveLength(0); expect(published).toHaveLength(0);
+  });
+
   it('TEAM-08/21: mentioning a person named Bot Rooms does not dispatch the assistant; selecting @bot still does', async () => {
     users.get(MANAGER)!.fullName = 'Bot Rooms';
     const answer = vi.spyOn(app.get(TeamAssistantService), 'answerLater').mockImplementation(() => {});
@@ -245,6 +253,19 @@ describe('TEAM routes over HTTP', () => {
       expect((await send(BOSS, { body: '@Bot Rooms ơi', mentions: [{ userId: MANAGER, start: 0 }] })).status).toBe(201);
       expect(answer).not.toHaveBeenCalled();
       expect((await send(BOSS, { body: '@bot hỏi @Bot Rooms', mentions: [{ userId: MANAGER, start: 9 }] })).status).toBe(201);
+      expect(answer).toHaveBeenCalledOnce();
+    } finally { answer.mockRestore(); }
+  });
+
+  it('TEAM-21/22: a person and a personal bot can share a name, including in the same message', async () => {
+    threads.push({ id: 115, kind: 'BOT_DM', userId: BOSS, botMemory: { '1': 'Tên của bot: Rio' } });
+    users.get(MANAGER)!.fullName = 'Rio';
+    const answer = vi.spyOn(app.get(TeamAssistantService), 'answerLater').mockImplementation(() => {});
+    try {
+      const human = await send(BOSS, { body: '@Rio ơi', mentions: [{ userId: MANAGER, start: 0 }] });
+      expect(human.status).toBe(201); expect(answer).not.toHaveBeenCalled();
+      const both = await send(BOSS, { body: '@Rio hỏi @Rio', mentions: [{ userId: MANAGER, start: 9 }] });
+      expect(both.body.data.message.payload).toEqual({ type: 'mentions', botCommand: true, mentions: [{ userId: MANAGER, start: 9, end: 13 }] });
       expect(answer).toHaveBeenCalledOnce();
     } finally { answer.mockRestore(); }
   });

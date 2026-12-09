@@ -1,6 +1,6 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import { CurrentUser, Roles, type AuthUser } from '../../common/guards/auth.decorators.js';
-import { SendTeamDmDto, SendTeamMessageDto, TeamHistoryQuery, TeamIdParams } from './dto/team-chat.dto.js';
+import { RenameTeamBotDto, SendTeamDmDto, SendTeamMessageDto, TeamHistoryQuery, TeamIdParams } from './dto/team-chat.dto.js';
 import { TeamChatService } from './team-chat.service.js';
 import { TeamProposalsService } from './team-proposals.service.js';
 import { TeamMembersService } from './team-members.service.js';
@@ -37,6 +37,11 @@ export class TeamChatController {
   @Get('threads/:id/messages')
   history(@CurrentUser() user: AuthUser, @Param() params: TeamIdParams, @Query() query: TeamHistoryQuery) {
     return this.team.history(user, params.id, query);
+  }
+
+  @Patch('threads/:id/bot-name')
+  renameBot(@CurrentUser() user: AuthUser, @Param() params: TeamIdParams, @Body() dto: RenameTeamBotDto) {
+    return this.team.renameBot(user, params.id, dto.name);
   }
 
   @Post('messages')

@@ -8,8 +8,8 @@ import { tasksQuery, TEAM_REFRESH_MS, type TeamConnection } from './use-team-wor
 import { TeamComposer } from './TeamComposer'
 import { TeamMessageItem } from './TeamMessageItem'
 
-export function TeamThread({ thread, threadsUpdatedAt, scope, userId, boss, connection }: {
-  thread: Thread; threadsUpdatedAt: number; scope: string; userId: number; boss: boolean; connection: TeamConnection
+export function TeamThread({ thread, threadsUpdatedAt, scope, userId, boss, connection, botName }: {
+  thread: Thread; threadsUpdatedAt: number; scope: string; userId: number; boss: boolean; connection: TeamConnection; botName?: string | null
 }) {
   const client = useQueryClient()
   const history = useInfiniteQuery({
@@ -96,12 +96,12 @@ export function TeamThread({ thread, threadsUpdatedAt, scope, userId, boss, conn
         const firstOfDay = i === 0 || staffChatStamp(messages[i - 1].createdAt, day)?.day !== stamp?.day
         return <Fragment key={message.id}>
           {firstOfDay && <li className="team-day">{stamp?.heading}</li>}
-          <TeamMessageItem {...{ message, scope, userId, boss, day, doneTasks }} />
+          <TeamMessageItem {...{ message, scope, userId, boss, day, doneTasks }} botName={thread.kind === 'BOT_DM' ? botName : undefined} />
         </Fragment>
       })}</ol>
       <FormError>{history.error?.message || readError?.message}</FormError>
       {history.isError && <RoomsButton variant="outline" onClick={() => void history.refetch()}>Tải lại tin nhắn</RoomsButton>}
     </div>
-    {history.data && <TeamComposer scope={scope} thread={thread} />}
+    {history.data && <TeamComposer {...{ scope, thread, userId, botName }} />}
   </section>
 }

@@ -97,8 +97,9 @@ test('TEAM-21: @ suggests only group members and the bot, supports Vietnamese se
   fill(app.container, field, 'ten@vidu.vn')
   assert.equal(callsTo(app, team + '/members').length, 0)
   fill(app.container, field, '@')
-  await until(() => options().length === 4, 'bot and three group members')
-  assert.ok(options()[0].textContent.includes('@bot')); assert.ok(!options().some(el => el.textContent.includes(candidate.fullName)))
+  await until(() => options().length === 3, 'bot and both other group members')
+  assert.ok(options()[0].textContent.includes('@bot'))
+  assert.ok(!options().some(el => [boss.fullName, candidate.fullName].some(name => el.textContent.includes(name))))
   dispatch(app.container, field, 'keydown', { key: 'Escape' })
   await until(() => !options().length, 'escape closes')
   fill(app.container, field, '  🌿 @duc h')
@@ -175,7 +176,7 @@ test('TEAM-21: edits preserve the selected account, offsets after emoji and text
 })
 
 test('TEAM-21: pasting identical plain text over a selected name drops the account on send', async t => {
-  const app = await boot(t, { rules: [
+  const app = await boot(t, { user: boss, rules: [
     { prefix: team + '/messages', method: 'POST', handler: () => ok({ message: msg(5, '@Huy Lâm') }) },
   ] })
   await until(() => input(app), 'composer')
@@ -193,6 +194,66 @@ test('TEAM-21: pasting identical plain text over a selected name drops the accou
   submit(app, field)
   await until(() => callsTo(app, team + '/messages', 'POST').length, 'sent plain text')
   assert.deepEqual(data(callsTo(app, team + '/messages', 'POST')[0]), { body: '@Huy Lâm' })
+})
+
+test('TEAM-21: a touch tap survives textarea blur, a swipe does not select and the sender is absent', async t => {
+  const app = await boot(t, { rules: [
+    { prefix: team + '/messages', method: 'POST', handler: () => ok({ message: msg(44, '@Chủ An') }) },
+  ] })
+  await until(() => input(app), 'group composer')
+  const field = input(app)
+  fill(app.container, field, '@')
+  const choices = () => find(app.container, node => node.getAttribute('role') === 'option')
+  const person = () => choices().find(el => el.textContent.includes(boss.fullName))
+  await until(person, 'other member and bot')
+  assert.equal(choices().some(el => el.textContent.includes(manager.fullName)), false)
+  const touch = { pointerType: 'touch', isPrimary: true, pointerId: 3, button: 0, clientX: 90, clientY: 44 }
+  dispatch(app.container, person(), 'pointerdown', touch)
+  dispatch(app.container, person(), 'pointermove', { ...touch, clientY: 13 })
+  dispatch(app.container, person(), 'pointercancel', touch)
+  dispatch(app.container, person(), 'click', { detail: 1 })
+  assert.equal(field.value, '@')
+  dispatch(app.container, person(), 'pointerdown', touch)
+  dispatch(app.container, field, 'focusout', { relatedTarget: null })
+  assert.ok(person())
+  dispatch(app.container, person(), 'pointerup', touch)
+  await until(() => field.value === '@Chủ An ', 'one touch inserts the selected recipient')
+  submit(app, field)
+  await until(() => callsTo(app, team + '/messages', 'POST').length, 'send')
+  assert.deepEqual(data(callsTo(app, team + '/messages', 'POST')[0]), { body: '@Chủ An', mentions: [{ userId: boss.id, start: 0 }] })
+})
+
+test('TEAM-22: renaming the private tab updates its author and the group bot option, and clearing restores the default', async t => {
+  const app = await boot(t, { histories: { 20: [msg(41, 'Chào bạn', { kind: 'BOT', senderName: null, threadId: 20 })] }, rules: [
+    { prefix: team + '/threads/20/bot-name', method: 'PATCH', handler: c => {
+      const { name } = data(c)
+      const updated = { botName: name, title: name ?? 'Bot nhắc việc' }
+      Object.assign(app.live.threads.find(th => th.id === 20), updated)
+      return ok(updated)
+    } },
+    { prefix: team + '/messages', method: 'POST', handler: () => ok({ message: msg(42, '@Mây Nhỏ') }) },
+  ] })
+  await until(() => aria(app, 'Đổi tên bot'), 'edit next to private tab')
+  click(app, aria(app, 'Đổi tên bot'))
+  const nameInput = () => byName(app.container, 'botName')
+  await until(nameInput, 'name editor')
+  fill(app.container, nameInput(), 'Mây Nhỏ'); submit(app, nameInput())
+  await until(() => button(app, 'Mây Nhỏ'), 'renamed tab')
+  const field = input(app)
+  fill(app.container, field, '@may n')
+  const namedOption = () => find(app.container, el => el.getAttribute('role') === 'option' && el.textContent.includes('@Mây Nhỏ'))[0]
+  await until(namedOption, 'custom bot candidate')
+  click(app, namedOption())
+  await until(() => field.value === '@Mây Nhỏ ', 'visible handle inserted')
+  submit(app, field)
+  await until(() => callsTo(app, team + '/messages', 'POST').length, 'sent alias')
+  assert.deepEqual(data(callsTo(app, team + '/messages', 'POST')[0]), { body: '@Mây Nhỏ' })
+  click(app, button(app, 'Mây Nhỏ'))
+  await until(() => find(app.container, el => el.tagName === 'STRONG' && el.textContent === 'Mây Nhỏ').length, 'private bot author')
+  click(app, aria(app, 'Đổi tên bot')); await until(nameInput, 'reopen')
+  assert.equal(nameInput().value, 'Mây Nhỏ')
+  fill(app.container, nameInput(), ''); submit(app, nameInput())
+  await until(() => button(app, 'Bot nhắc việc'), 'default tab')
 })
 
 test('TEAM-03/04/05/07/18: group history, cursor, read mark, photo expiry, scoped viewing link and socket updates', async t => {

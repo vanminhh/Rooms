@@ -8,11 +8,11 @@ import { type SendTeamDmDto, type SendTeamMessageDto, TEAM_HISTORY_LIMIT, type T
 import { TeamChatEvents } from './team-chat.events.js';
 import { TeamAssistantService } from './team-assistant.service.js';
 import { TeamBotService } from './team-bot.service.js';
-import { applyMemoryCommand, lockDmMemory, memoryReplyParts, parseMemoryCommand } from './team-dm-memory.js';
+import { applyMemoryCommand, dmBotName, lockDmMemory, memoryReplyParts, parseMemoryCommand, setDmBotName } from './team-dm-memory.js';
 import { TEAM_MESSAGE_SELECT, type TeamMessageRow, teamMessageView } from './team-message-view.js';
 import { assertTeamMember, assertThreadAccess, botThreadId, groupThreadFor, groupThreadId, isGroupMember } from './team-membership.js';
 import { PROPOSAL_TTL_MS } from './team-proposals.service.js';
-import { groupMentionPayload, isGroupBotCommand } from './team-mentions.js';
+import { groupMessagePayload, isGroupBotCommand } from './team-mentions.js';
 
 export { TEAM_MESSAGE_SELECT, teamMessageView } from './team-message-view.js';
 
@@ -31,7 +31,8 @@ export class TeamChatService {
       ids.push(await botThreadId(tx, member.id));
       const threads = [];
       for (const id of ids) {
-        const thread = await tx.teamThread.findUniqueOrThrow({ where: { id }, select: { kind: true } });
+        const thread = await tx.teamThread.findUniqueOrThrow({ where: { id }, select: { kind: true, botMemory: true } });
+        const botName = thread.kind === 'BOT_DM' ? dmBotName(thread.botMemory) : null;
         const mark = await tx.teamReadMark.findUnique({ where: { threadId_userId: { threadId: id, userId: member.id } } });
         const last = await tx.teamMessage.findFirst({ where: { threadId: id }, orderBy: { id: 'desc' }, select: { createdAt: true } });
         // TEAM-05: unread = after my mark, not written by me (bot messages count).
@@ -41,9 +42,18 @@ export class TeamChatService {
             OR: [{ senderId: null }, { senderId: { not: member.id } }],
           },
         });
-        threads.push({ id, kind: thread.kind, title: THREAD_TITLE[thread.kind], unread, lastMessageAt: last?.createdAt.toISOString() ?? null });
+        threads.push({ id, kind: thread.kind, title: botName ?? THREAD_TITLE[thread.kind], ...(botName && { botName }),
+          unread, lastMessageAt: last?.createdAt.toISOString() ?? null });
       }
       return { threads };
+    });
+  }
+
+  renameBot(actor: AuthUser, threadId: number, name: string | null) {
+    return this.db.$transaction(async tx => {
+      const member = await assertTeamMember(tx, actor.id);
+      await setDmBotName(tx, threadId, member.id, name);
+      return { botName: name, title: name ?? THREAD_TITLE.BOT_DM };
     });
   }
 
@@ -77,7 +87,7 @@ export class TeamChatService {
     const imageAssetId = dto.image ? await verifyChatPhoto(threadId, actor.id, dto.image, process.env, 'team') : undefined;
     const message = await this.db.$transaction(async tx => {
       await groupThreadFor(tx, actor.id);
-      const payload = await groupMentionPayload(tx, dto);
+      const payload = await groupMessagePayload(tx, dto, actor.id);
       const row = await tx.teamMessage.create({
         data: { threadId, kind: 'TEXT', senderId: actor.id, body: dto.body ?? null, imageAssetId, ...(payload && { payload }) },
         select: TEAM_MESSAGE_SELECT,

@@ -663,3 +663,16 @@ Không có đề xuất bổ sung cần xử lý trước checkpoint này.
 
 - Hai trang dùng chung màu xanh đậm #153d36 và màu viền trung tính với Tin nhắn. Áp dụng cho chữ, icon, nút, bộ lọc, bong bóng tin nhắn, gợi ý @, trạng thái hoàn thành và hộp thoại.
 - Edge kiểm tra bản build ở 1280 và 360 px với tài khoản mẫu. Các phần tử hiển thị trong hai trang, hộp Thành viên và Giao việc không còn màu sage #9caf88. Bộ lọc đang chọn, tin đã gửi và nút Giao việc có nền rgb(21, 61, 54). Lint và build đạt. Lượt test toàn bộ đạt 1306/1307 trước khi chuyển khai báo màu vào UI kit. File chứa ca KIT-01 sau chỉnh sửa đạt 24/24.
+- FE-TEAM-09 (09/12): Theo vùng khoanh ở Tin nhắn, cả tin gửi và tin nhận trong Nội bộ dùng nền #F0EDE2, chữ #153D36, mốc ngày #F0EDDF. Đo màu trên Edge với Boss 1280 px và Quản lý 360 px đạt. Lint, build và 47/47 test liên quan đạt.
+
+## 09/12/2026 · BE-TEAM-17 và FE-TEAM-11 · Chọn tên bằng cảm ứng và đổi tên bot
+
+- Gợi ý trong Nhóm Rooms loại tài khoản đang soạn tin. Backend kiểm tra lại cả người gửi và người được chọn. Điện thoại chèn tên khi nhấc ngón tay sau một lần chạm và cho phép vuốt để xem danh sách dài.
+- Nút bút chì cạnh tab riêng mở hộp “Đổi tên bot”. Tên lưu trong mục “Tên của bot” của chính tài khoản. Tab riêng, tên người trả lời trong khung riêng và gợi ý ở đầu tin nhóm cùng dùng tên này. Để trống rồi lưu sẽ khôi phục tên mặc định. Khi gửi, backend ghi nhận lệnh gọi bot theo biệt danh lúc đó để lần đổi tên sau vẫn giữ đúng lịch sử.
+- Rà soát độc lập đạt **DUYỆT** sau hai điều chỉnh. Đặt tên lần đầu giữ mạch trao đổi riêng. API dùng cùng quy tắc đếm tối đa 40 ký tự Unicode ở lúc lưu và đọc, kể cả dấu biến thể emoji. Kiểm thử xác nhận chỉ chủ khung đổi được tên, người có cùng tên bot vẫn được tag theo ID, và các ghi chú riêng khác chỉ dùng trong khung riêng.
+- Edge chạy bản build với API mẫu, màn hình 390 px và sự kiện cảm ứng. Đã chạm đổi tên thành Rio, tải lại trang, cuộn danh sách, chạm một thành viên rồi gửi. Khi bot và quản lý cùng tên Rio, cả hai lựa chọn đều đến đúng đối tượng. Tài khoản thứ hai có tên bot và danh sách gợi ý riêng.
+- Toàn bộ **1.309/1.309** test giao diện đạt, gồm **30/30** test Nhóm và Việc. Bộ Team Chat và hướng dẫn trang của backend đạt **460/460**. Frontend qua lint, TypeScript và Vite build. Backend build thành công, lint có 0 lỗi và 4 cảnh báo cũ ở phần định giá và tổng quan.
+- Kiểm tra TypeScript mở rộng của backend, gồm cả test và seed, vẫn báo 71 lỗi đã ghi ở CP-6. Trong các file vừa sửa chỉ có lỗi cũ ở fixture JWT của `team-chat.http.spec.ts`.
+
+### 09/12/2026 — Public inquiry intake
+- Recorded the owner’s routing and task handoff in `plans/public-inquiries/PLAN.md`. Schema and migration file approval pending. Both public forms currently open an email draft.
