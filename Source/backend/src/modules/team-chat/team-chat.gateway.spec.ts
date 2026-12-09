@@ -14,6 +14,7 @@ import { assertTeamMember, assertThreadAccess } from './team-membership.js';
 // TEAM-04 over a real Socket.IO server, in process (no loopback port), with real access helpers and a fake DB.
 const CONNECTION_PATH = '/socket.io/?EIO=4&transport=polling';
 const GROUP = 1;
+const PRIVATE = 2;
 const UNKNOWN_THREAD = 99;
 const BOSS = 1;
 const MANAGER = 2;
@@ -45,6 +46,7 @@ describe('TEAM-04 team Socket.IO gateway in process', () => {
       where.isActive && groupMembers.has(where.userId) ? { userId: where.userId, isActive: true } : null },
     teamThread: { findUnique: async ({ where }: { where: { id: number } }) => {
       if (where.id === GROUP) return { id: GROUP, kind: 'GROUP', userId: null };
+      if (where.id === PRIVATE) return { id: PRIVATE, kind: 'STAFF_DM', userId: null, participantLowId: MANAGER, participantHighId: OTHER_MANAGER };
       if (where.id === UNKNOWN_THREAD) return { id: UNKNOWN_THREAD, kind: 'UNKNOWN', userId: null };
       return null;
     } },
@@ -185,6 +187,33 @@ describe('TEAM-04 team Socket.IO gateway in process', () => {
     expect(await poll(other.sid)).toEqual([emitted('read', { threadId: GROUP })]);
     events.publish({ type: 'message', threadId: GROUP, senderId: BOSS, message });
     expect(await poll(manager.sid)).toEqual([emitted('message', message)]);
+  });
+
+  it('TEAM-04/19/23: a private message reaches both managers, including outside GROUP, and only the reader gets the mark', async () => {
+    const boss = await connect(await tokenFor(BOSS));
+    const sender = await connect(await tokenFor(MANAGER));
+    const recipient = await connect(await tokenFor(OTHER_MANAGER));
+    groupMembers.delete(OTHER_MANAGER);
+    const privateMessage: TeamMessageView = {
+      ...message, threadId: PRIVATE, senderId: MANAGER, senderName: 'Staff 2', body: 'Trao đổi riêng',
+      hasImage: true, images: [{ position: 1, expired: false }, { position: 2, expired: false }],
+    };
+    events.publish({ type: 'message', threadId: PRIVATE, senderId: MANAGER, message: privateMessage });
+    events.publish({ type: 'read', threadId: PRIVATE, userId: OTHER_MANAGER });
+    events.publish({ type: 'read', threadId: GROUP, userId: BOSS }); // marker after the two private events
+    expect(await poll(boss.sid)).toEqual([emitted('read', { threadId: GROUP })]);
+    expect(await poll(sender.sid)).toEqual([emitted('message', { ...privateMessage, mine: true })]);
+    expect(await poll(recipient.sid)).toEqual([emitted('message', privateMessage), emitted('read', { threadId: PRIVATE })]);
+  });
+
+  it('TEAM-01/04/23: a locked recipient disconnects before a private push', async () => {
+    const recipient = await connect(await tokenFor(OTHER_MANAGER));
+    users.get(OTHER_MANAGER)!.isActive = false;
+    const pending = poll(recipient.sid);
+    events.publish({ type: 'message', threadId: PRIVATE, senderId: MANAGER, message: {
+      ...message, threadId: PRIVATE, senderId: MANAGER,
+    } });
+    expect(await pending).toEqual(['41/team,']);
   });
 
   it('TEAM-04/10: proposal state is pushed with mine false and never reaches a member who lost access', async () => {

@@ -7,11 +7,17 @@ export const TEAM_MESSAGE_SELECT = {
 } satisfies Prisma.TeamMessageSelect;
 export type TeamMessageRow = Prisma.TeamMessageGetPayload<{ select: typeof TEAM_MESSAGE_SELECT }>;
 
-export function teamMessageView(row: TeamMessageRow, viewerId: number): TeamMessageView {
+export const DIRECT_MESSAGE_SELECT = {
+  ...TEAM_MESSAGE_SELECT,
+  photos: { orderBy: { position: 'asc' }, select: { position: true, deletedAt: true } },
+} satisfies Prisma.TeamMessageSelect;
+
+export function teamMessageView(row: TeamMessageRow & { photos?: { position: number; deletedAt: Date | null }[] }, viewerId: number): TeamMessageView {
   return {
     id: row.id, threadId: row.threadId, kind: row.kind, mine: row.senderId === viewerId,
     senderId: row.senderId, senderName: row.sender?.fullName ?? null, body: row.body,
     hasImage: row.imageAssetId !== null && row.imageDeletedAt === null, imageExpired: row.imageDeletedAt !== null,
+    ...(row.photos && { images: row.photos.map(photo => ({ position: photo.position, expired: photo.deletedAt !== null })) }),
     payload: row.payload, proposalState: row.proposalState, createdAt: row.createdAt.toISOString(),
   };
 }

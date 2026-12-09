@@ -27,6 +27,18 @@ export class TeamMembersService {
     });
   }
 
+  // TEAM-23: direct contacts are available to active staff independently of TEAM-19 group membership.
+  contacts(actor: AuthUser) {
+    return this.db.$transaction(async tx => {
+      const member = await assertTeamMember(tx, actor.id);
+      const peers = await tx.user.findMany({
+        where: { ...TEAM_MEMBER_WHERE, id: { not: member.id } }, orderBy: { id: 'asc' },
+        select: { id: true, fullName: true, role: true },
+      });
+      return { contacts: peers.map(peer => ({ userId: peer.id, fullName: peer.fullName, role: peer.role })) };
+    });
+  }
+
   async add(actor: AuthUser, userId: number) {
     const name = await this.db.$transaction(async tx => {
       const member = await assertTeamMember(tx, actor.id);

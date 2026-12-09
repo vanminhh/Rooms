@@ -1,11 +1,68 @@
 # Phase 8 · Nhóm nội bộ, bot giao việc và nhắc việc – progress
 
+## 09/12/2026 · TEAM-23 · Nhắn riêng nội bộ và gửi nhiều ảnh
+
+- Boss và quản lý mở hội thoại từ tên người gửi, tên được gắn thẻ hoặc danh sách **Thành viên**. API giữ một hội thoại cho mỗi cặp. Nhân sự đang hoạt động đã rời nhóm vẫn có danh bạ để mở chat. Danh sách và thao tác quản lý Nhóm Rooms vẫn dùng quyền TEAM-19.
+- Khi tin riêng đầu tiên đến, trang tự thêm tab kèm chấm đỏ mà vẫn giữ tab hiện tại và bản nháp. Mốc đọc tiến theo ID tin đã xem. Một tin chứa tối đa 5 ảnh, mỗi ảnh tối đa 5 MB. Tin giữ thứ tự ảnh và được tính một lần vào số chưa đọc. Hệ thống giữ các ảnh đã tải thành công khi người dùng thử lại sau lỗi tải ảnh.
+- Backend có kiểm tra quyền theo cặp cho danh sách, lịch sử, gửi, đọc, ký ảnh và socket. Khi một tài khoản bị khóa, người còn hoạt động vẫn xem được lịch sử của cặp theo giả định đã ghi trong kế hoạch. Tin riêng không đi qua bot. Job TEAM-18 dọn từng ảnh và thử lại ảnh lỗi trong lần chạy sau.
+- Các ca liên quan đạt **75/75 backend** và **48/48 frontend**. Lint các tệp liên quan ở cả hai phía và kiểm tra kiểu backend đạt. PostgreSQL nhúng áp dụng 27 migration và chạy được SQL của các thao tác mở cặp, liệt kê và đánh dấu đã đọc. Chưa có kiểm tra tranh chấp trên hai kết nối PostgreSQL độc lập. Môi trường tự động chặn lượt build frontend và bộ kiểm thử toàn repo do kết nối telemetry ngoài bị phát hiện.
+- Đã sửa phần chính ở `team-chat.service.ts`, `staff-direct.ts`, `team-membership.ts`, `team-members.service.ts`, `team-photo-purge.job.ts`, `TeamGroupPage.tsx`, `TeamMembersDialog.tsx`, `TeamThread.tsx`, `TeamComposer.tsx` và `TeamMessageItem.tsx`. Chặng này không sửa SQL đã chuẩn bị. Commit đề xuất `TEAM-23 BE-TEAM-18 FE-TEAM-12 enable private staff chat with up to five photos`.
+- Nghiệm thu QA-TEAM-03 còn chờ bản triển khai. Kiểm tra bằng hai phiên quản lý hoặc Boss và quản lý ở **Nội bộ → Thành viên**, chọn tên, gửi một tin kèm 5 ảnh và đọc ở phiên nhận. Phiên nhận cần thấy tab cùng chấm đỏ trước khi mở. Phiên thứ ba không được thấy hội thoại hoặc ảnh.
+
+<details>
+<summary>Rà soát độc lập sau khi sửa · DUYỆT</summary>
+
+- Lần đầu chặn ở `TeamGroupPage.tsx` và `team-members.service.ts`. Quản lý đã rời nhóm không còn điểm chọn tên để bắt đầu hội thoại riêng. Bản cuối mở **Thành viên** từ cả tab bot và tab riêng, dùng `GET /staff/team/contacts` để lấy ID, tên và vai trò của nhân sự đang hoạt động. Người ngoài nhóm không nhận được danh sách thành viên Nhóm Rooms tại `GET /staff/team/members`.
+- Đã đối chiếu quyền HTTP và socket, mốc đọc theo ID, thứ tự ghi ảnh trong giao dịch, phát sự kiện sau commit và dọn ảnh riêng lẻ. Đặc tả API đã được cập nhật. Ca kiểm thử danh bạ bao quát cả hai phía trong và ngoài nhóm.
+- Người rà soát chỉ kiểm tra mã và test. Không còn phát hiện chặn. Kết quả chạy tự động do phiên triển khai ghi riêng ở trên.
+
+</details>
+
+## 09/12/2026 · TEAM-23 · Schema hội thoại riêng và tối đa năm ảnh
+
+- Chủ dự án duyệt tạo migration trong repo và thử trên PostgreSQL nhúng. Boss và quản lý còn hoạt động có quyền nhắn riêng sau khi rời Nhóm Rooms. Một tin có thể gửi chữ, từ một tới năm ảnh hoặc cả hai. Mỗi ảnh dùng giới hạn 5 MB và thời hạn lưu 90 ngày của TEAM-18.
+- Migration `20261209020000_staff_direct_messages` lưu cặp tài khoản duy nhất, mốc đã đọc thuộc đúng hội thoại và thứ tự ảnh trong cùng một tin. Nó đưa cả ảnh cũ đã hết hạn vào bảng ảnh. Trường ảnh đầu tiên vẫn nhận được các lần ghi và đánh dấu hết hạn từ phiên bản hiện hành.
+- Prisma validate, generate và build backend đều đạt. `node prisma/check-constraints.mjs . prisma` đạt **240/240**. `node prisma/check-staff-direct-migration.mjs` chạy lại 26 migration trước đó, kiểm tra dữ liệu cũ và so cấu trúc sau nâng cấp với schema tạo mới. Ca gửi sáu ảnh hủy toàn bộ tin. Ca gửi năm ảnh ghi một tin chưa đọc, đọc đến tin đó thì số chưa đọc còn 0. Hai giao dịch trên cùng kết nối PostgreSQL nhúng dùng lại một ảnh cho hai tin, chỉ một tin được lưu.
+- Hai ID của hội thoại riêng được bảo vệ từ lúc tạo. PostgreSQL từ chối đổi người nhận, đổi loại hội thoại, chuyển tin sang hội thoại khác và ghi vào DM với người gửi ngoài cặp. Các ca hồi quy kiểm tra cả tin chỉ có chữ và tin kèm ảnh.
+- Backend Nội bộ và job dọn ảnh đạt **483/483**. Bộ test backend toàn phần đạt **3932/3933**. Ca đỏ là CON-02 về giá phòng trong `contracts.service.spec.ts`, đã ghi nhận ở checkpoint trước. Lint backend có 0 lỗi và 4 cảnh báo cũ.
+- Các bài kiểm thử giao diện Nội bộ dùng API và socket giả lập đạt **42/42**, gồm tab của tin đầu tiên và chấm đỏ. Chặng tiếp theo nối API, kiểm tra quyền qua HTTP/socket và hỗ trợ gửi, xem, dọn nhiều ảnh. SQL đang chờ duyệt trước khi triển khai lên DB thật.
+
+SQL cần duyệt nằm trong [migration.sql](../../Source/backend/prisma/migrations/20261209020000_staff_direct_messages/migration.sql). Có thể kiểm tra lại từ `Source/backend` bằng `node prisma/check-staff-direct-migration.mjs`. Commit đề xuất `BE-TEAM-18 TEAM-23 store private staff pairs and up to five photos per message`.
+
+<details>
+<summary>Rà soát độc lập lần đầu · CHẶN</summary>
+
+Phạm vi tại thời điểm rà là 17 file chưa commit, +441/-24 dòng, gồm hai file mới. Reviewer loại `PLAN.md` khỏi phạm vi. Số dòng bên dưới tính theo phiên bản trước khi sửa.
+
+1. **Lỗi chặn.** Ở `Source/backend/prisma/migrations/20261209020000_staff_direct_messages/migration.sql:16`, CHECK chỉ xét hình dạng hiện tại của thread. Có thể cập nhật một DM có năm ảnh thành BOT_DM của người thứ ba, hoặc thay một ID của cặp. Trigger ảnh tại dòng 80 chỉ chạy khi ghi bảng ảnh. Lúc đó bốn ảnh phụ có thể thuộc BOT_DM, trái `docs/spec/02-database.md:47`. Theo `Source/backend/src/modules/team-chat/team-membership.ts:56`, chủ BOT_DM có thể đọc lịch sử đó. Reviewer yêu cầu khóa loại và danh tính cặp ở cả migration và `Source/backend/prisma/constraints.sql:220`, thêm ca đổi loại và đổi người sau khi có tin.
+2. **Nên sửa.** Tại `Source/backend/prisma/check-staff-direct-migration.mjs:94`, hai lần gửi dùng chung instance PGlite tạo ở dòng 40. Ca này kiểm tra được asset trùng bị từ chối và giao dịch thua được rollback. Thông báo dòng 105 cần nói rõ muốn thử tranh chấp giữa hai phiên PostgreSQL phải có hai kết nối độc lập.
+3. **Ghi chú.** Migration giữ timestamp của mốc đọc cũ. Cả ảnh còn hiệu lực và ảnh đã hết hạn được đưa vào vị trí đầu tiên. Đây là rà tĩnh. Triển khai DB và kiểm chứng HTTP/socket thuộc checkpoint sau.
+4. **Đã kiểm.** Hai file SQL, `schema.prisma`, hai script kiểm tra, migration tạo bảng chat, `team-chat.service.ts`, `team-membership.ts`, giao diện danh sách thành viên và kiểm thử frontend. Đã đối chiếu với DB-03, TEAM-02/05/18/19/23 và đặc tả `/ql/nhom`.
+
+</details>
+
+<details>
+<summary>Rà soát lại · DUYỆT schema TEAM-23</summary>
+
+Phạm vi tại thời điểm rà là 17 file chưa commit, +526/-24 dòng, gồm hai file mới và loại `PLAN.md`. Reviewer duyệt schema và khả năng tương thích dữ liệu.
+
+1. **Lỗi chặn.** Không còn lỗi chặn. Trigger từ chối thay người trong cặp, đổi STAFF_DM thành loại khác hoặc biến hội thoại cũ thành STAFF_DM. Trigger tin nhắn chặn cả việc chuyển một tin chỉ có chữ sang hội thoại khác. Reviewer đối chiếu tại `prisma/migrations/20261209020000_staff_direct_messages/migration.sql:52`, dòng 61, `prisma/constraints.sql:250` và dòng 260 trong backend.
+2. **Nên sửa.** Không có đề nghị bổ sung cho checkpoint schema.
+3. **Ghi chú.** `prisma/check-staff-direct-migration.mjs:95` và dòng 106 đã mô tả đúng phạm vi kiểm tra trùng asset. Hai giao dịch dùng một kết nối PGlite. Kiểm tra trên hai kết nối PostgreSQL độc lập vẫn nằm ngoài kết quả này.
+4. **Đã kiểm.** Schema Prisma, migration và `constraints.sql` khớp DB-03, TEAM-02/05/18/23 (`docs/spec/02-database.md:45`, `docs/spec/22-team-chat.md:35`). Các ca đổi người, đổi loại, từ chối người gửi ngoài cặp và chuyển tin chỉ có chữ nằm ở `prisma/check-constraints.mjs:363` và dòng 383. Tại `prisma/check-staff-direct-migration.mjs:57`, dòng 68, 76 và 116, reviewer đối chiếu các phép kiểm tra lịch sử, ảnh cũ, cách ghi ảnh của phiên bản cũ, rollback khi gửi sáu ảnh và cấu trúc sau nâng cấp.
+
+Reviewer chỉ đọc mã. Kết quả thực thi phía trên do phiên triển khai chạy trên PostgreSQL nhúng.
+
+</details>
+
 ## 09/12/2026 · TEAM-23 · Tab trò chuyện giữa hai nhân sự
 
 - Đã nối giao diện với hợp đồng API dự kiến. Bấm tên người gửi hoặc một thẻ `@` có ID mở tab đúng tài khoản. Tin đầu tiên từ người khác thêm tab có chấm đỏ, đồng thời giữ bản nháp và hội thoại đang xem. Mốc đọc của tab riêng là ID tin cuối đã hiển thị khi người dùng ở cuối khung.
 - Phần kiểm tra giao diện dùng API và socket giả lập. Phiên bản API hiện hành chưa công bố hỗ trợ mở tab riêng. Backend đã trả thêm ID người gửi và từ chối loại hội thoại lạ khi phân quyền. Việc lưu cặp tài khoản, gửi tin thật và kiểm tra hai phiên còn chờ phần schema cùng quyết định về quyền và ảnh.
 - Rà soát phần chuẩn bị đã duyệt sau khi bổ sung tình huống API cũ, tin đến trong lúc soạn và tin đến khi đang đọc lịch sử. Phạm vi kiểm tra quyền giữa hai tài khoản sẽ được nghiệm thu ở checkpoint backend.
 - Kiểm thử `tests/team` của frontend đạt 39/39, bộ hồi quy frontend chạy với hai worker kết thúc mã 0. Kiểm thử `src/modules/team-chat` của backend đạt 480/480. Build và kiểm tra kiểu của hai ứng dụng đều đạt. Lint frontend đạt và lint backend ghi 4 cảnh báo đã có ở các bộ kiểm thử dashboard và giá phòng.
+- Danh sách **Thành viên** cũng mở được tab riêng khi API hỗ trợ. Boss và quản lý chạm tên hoặc ảnh đại diện của người khác ngay cả khi người đó chưa từng viết trong nhóm. Chọn lại cùng người mở tab đã có. Đã kiểm tra cả ba chiều Boss → quản lý, quản lý → Boss và quản lý → quản lý bằng API giả lập. Giao diện Nội bộ đạt 42/42 test, toàn frontend đạt 1322/1322. Lint và build frontend đều đạt.
+- Phần giao diện thay đổi ở `TeamMembersDialog.tsx`, `TeamGroupPage.tsx` và `team.css`. Kiểm thử nằm trong `team-pages.test.mjs`. Sau khi backend hỗ trợ, mở **Thành viên** bằng tài khoản Boss, chọn tên quản lý và gửi một tin. Kiểm tra tab mới cùng chấm đỏ ở phiên quản lý. Commit đề xuất `FE-TEAM-12 TEAM-23 open staff chats from the member list`.
 
 ## 09/12/2026 · INQ-03 · Trạng thái tài khoản trong tin nhóm
 

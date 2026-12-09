@@ -36,7 +36,7 @@ interface ThreadRow { id: number; kind: 'GROUP' | 'BOT_DM'; userId: number | nul
 interface MemberView { userId: number; fullName: string; role: Role }
 interface Envelope {
   data?: {
-    ok?: boolean; members?: MemberView[]; candidates?: MemberView[];
+    ok?: boolean; members?: MemberView[]; candidates?: MemberView[]; contacts?: MemberView[];
     threads?: Array<{ id: number; kind: string }>;
     messages?: Array<{ id: number; body: string | null }>;
     tasks?: Array<{ id: number; assigneeId: number }>;
@@ -299,6 +299,23 @@ describe('BE-TEAM-14 group members over HTTP', () => {
     expect(db.$executeRaw).not.toHaveBeenCalled();
     expect(db.teamGroupMember.updateMany).not.toHaveBeenCalled();
     expect(groupLines()).toHaveLength(0);
+  });
+
+  it('TEAM-19/23: active staff can find private contacts from either side of GROUP without getting group membership data', async () => {
+    const outside = await call(OTHER, 'GET', '/contacts');
+    expect(outside.status).toBe(200);
+    expect(outside.headers['cache-control']).toBe('no-store');
+    expect(outside.body.data).toEqual({ contacts: [
+      { userId: BOSS, fullName: 'Boss', role: 'BOSS' },
+      { userId: MANAGER, fullName: 'Quản lý Cầu Giấy', role: 'MANAGER' },
+      { userId: NEW_MANAGER, fullName: 'Quản lý mới', role: 'MANAGER' },
+    ] });
+    error(await call(OTHER, 'GET', '/members'), 404, 'NOT_FOUND');
+    const inside = await call(MANAGER, 'GET', '/contacts');
+    expect(inside.body.data?.contacts).toContainEqual({ userId: OTHER, fullName: 'Quản lý Đống Đa', role: 'MANAGER' });
+    error(await call(TENANT, 'GET', '/contacts'), 404, 'NOT_FOUND');
+    error(await call(GUEST, 'GET', '/contacts'), 404, 'NOT_FOUND');
+    error(await call(LOCKED, 'GET', '/contacts'), 401, 'UNAUTHENTICATED');
   });
 
   it.each([TENANT, LOCKED, BOSS, 999])('TEAM-19: adding ineligible user %i is VALIDATION_FAILED', async target => {

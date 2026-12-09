@@ -11,6 +11,7 @@ export interface TeamMessageView {
   body: string | null;
   hasImage: boolean;
   imageExpired: boolean;
+  images?: { position: number; expired: boolean }[];
   payload: unknown;
   proposalState: 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED' | null;
   createdAt: string;

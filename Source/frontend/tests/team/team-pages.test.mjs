@@ -76,6 +76,7 @@ async function boot(t, { path = '/ql/nhom', user = manager, threads = [group, dm
     ]),
     { prefix: team + '/threads', method: 'GET', handler: () => ok({ threads: live.threads, directMessaging: true }) },
     { prefix: team + '/members', method: 'GET', handler: () => ok({ members: people, ...(user.role === 'BOSS' && { candidates: [candidate] }) }) },
+    { prefix: team + '/contacts', method: 'GET', handler: () => ok({ contacts: [...people, candidate].filter(p => p.userId !== user.id) }) },
     { prefix: '/staff/tasks', method: 'GET', handler: c => {
       const q = new URL(c.url, 'http://rooms.local').searchParams
       return ok({ tasks: live.tasks.filter(r => (!q.has('view') || q.get('view') === r.group) && (!q.has('assigneeId') || Number(q.get('assigneeId')) === r.assigneeId)) })
@@ -97,13 +98,13 @@ async function boot(t, { path = '/ql/nhom', user = manager, threads = [group, dm
 }
 
 const directWith = (id, peer) => ({ id, kind: 'STAFF_DM', title: peer.fullName,
-  peer: { userId: peer.id, fullName: peer.fullName }, canSend: true, unread: 0, lastMessageAt: null })
+  peer: { userId: peer.id, fullName: peer.fullName }, canSend: true, unread: 0, lastMessageId: null, lastMessageAt: null })
 
 test('TEAM-23: group stays selected with its draft when the first incoming conversation sorts ahead of it', async t => {
   const app = await boot(t)
   await until(() => input(app), 'group composer')
   fill(app.container, input(app), 'Mình đang soạn')
-  const incoming = { ...directWith(33, boss), unread: 1, lastMessageAt: now }
+  const incoming = { ...directWith(33, boss), unread: 1, lastMessageId: 45, lastMessageAt: now }
   app.live.threads.unshift(incoming)
   app.edge.emit('message', msg(45, 'Mới', { threadId: incoming.id, senderId: boss.id }))
   await until(() => aria(app, boss.fullName + ', 1 tin chưa đọc'), 'unopened DM')
@@ -111,7 +112,7 @@ test('TEAM-23: group stays selected with its draft when the first incoming conve
   assert.equal(input(app).value, 'Mình đang soạn')
 })
 
-test('TEAM-23: a server without direct messaging keeps the sender name and a verified mention as plain labels', async t => {
+test('TEAM-23: a server without direct messaging keeps the sender, mention and roster names as plain labels', async t => {
   const message = msg(29, '@Lan ơi', { senderId: boss.id, senderName: boss.fullName,
     payload: { type: 'mentions', mentions: [{ userId: 7, start: 0, end: 4 }] } })
   const app = await boot(t, { histories: { 10: [message] }, rules: [
@@ -120,10 +121,13 @@ test('TEAM-23: a server without direct messaging keeps the sender name and a ver
   await until(() => text(app).includes(message.body), 'chat available on the previous API')
   assert.equal(aria(app, 'Nhắn với ' + boss.fullName), undefined)
   assert.equal(aria(app, 'Nhắn với Lan'), undefined)
+  click(app, button(app, 'Thành viên'))
+  await until(() => text(app).includes('Trong nhóm (2)'), 'roster on the previous API')
+  assert.equal(aria(app, 'Nhắn với ' + boss.fullName), undefined)
 })
 
 test('TEAM-23: an incoming first DM adds its own unread dot without switching tabs; reading clears just that tab', async t => {
-  const first = { ...directWith(30, boss), unread: 1, lastMessageAt: now }
+  const first = { ...directWith(30, boss), unread: 1, lastMessageId: 64, lastMessageAt: now }
   const other = { ...directWith(31, { id: 7, fullName: 'Lan' }), unread: 2, lastMessageAt: now }
   const received = msg(64, 'Tin riêng đầu tiên', { threadId: 30, senderId: boss.id, senderName: boss.fullName })
   const app = await boot(t, { threads: [group, dm, other], rules: [
@@ -154,7 +158,7 @@ test('TEAM-23: an incoming first DM adds its own unread dot without switching ta
 })
 
 test('TEAM-23: a reader scrolling through older DMs keeps the dot until the latest message is visible', async t => {
-  const thread = { ...directWith(30, boss), lastMessageAt: now }
+  const thread = { ...directWith(30, boss), lastMessageId: 64, lastMessageAt: now }
   const first = msg(64, 'Tin trước', { threadId: 30, senderId: boss.id, senderName: boss.fullName })
   const app = await boot(t, { threads: [group, dm, thread], histories: { 30: [first] } })
   await until(() => button(app, boss.fullName), 'existing DM tab')
@@ -162,9 +166,9 @@ test('TEAM-23: a reader scrolling through older DMs keeps the dot until the late
   await until(() => text(app).includes(first.body), 'direct history')
   const log = find(app.container, el => el.getAttribute('class') === 'team-scroll')[0]
   Object.assign(log, { scrollTop: 50, scrollHeight: 900, clientHeight: 200 }); dispatch(log, log, 'scroll')
-  const fresh = { ...first, id: 65, body: 'Tin riêng vừa đến', createdAt: new Date(Date.parse(now) + 1000).toISOString() }
+  const fresh = { ...first, id: 65, body: 'Tin riêng vừa đến' }
   app.live.histories[30].unshift(fresh)
-  Object.assign(app.live.threads.find(t => t.id === 30), { unread: 1, lastMessageAt: fresh.createdAt })
+  Object.assign(app.live.threads.find(t => t.id === 30), { unread: 1, lastMessageId: fresh.id, lastMessageAt: fresh.createdAt })
   app.edge.emit('message', fresh)
   await until(() => text(app).includes(fresh.body) && aria(app, boss.fullName + ', 1 tin chưa đọc'), 'unread while reading old messages')
   assert.equal(callsTo(app, team + '/threads/30/read', 'POST').length, 0)
@@ -172,6 +176,170 @@ test('TEAM-23: a reader scrolling through older DMs keeps the dot until the late
   await until(() => callsTo(app, team + '/threads/30/read', 'POST').length, 'read through the visible message')
   assert.deepEqual(data(callsTo(app, team + '/threads/30/read', 'POST')[0]), { throughMessageId: fresh.id })
 })
+
+test('TEAM-05/23: polling a newer direct message ID refreshes history even with the same timestamp', async t => {
+  const thread = { ...directWith(30, boss), lastMessageId: 64, lastMessageAt: now }
+  const first = msg(64, 'Tin cũ', { threadId: 30, senderId: boss.id, senderName: boss.fullName })
+  const latest = { ...first, id: 65, body: 'Tin mới chưa đến qua socket' }
+  const app = await boot(t, { threads: [group, dm, thread], histories: { 30: [first] } })
+  await until(() => button(app, boss.fullName), 'direct conversation')
+  click(app, button(app, boss.fullName))
+  await until(() => text(app).includes(first.body), 'earlier direct message')
+  app.live.histories[30].unshift(latest)
+  Object.assign(app.live.threads.find(row => row.id === 30), { lastMessageId: latest.id, unread: 1 })
+  // Invalidate only the list so history reconciliation must do the work.
+  app.edge.emit('read', { threadId: 30 })
+  await until(() => callsTo(app, team + '/threads/30/read', 'POST').length, 'read the newly fetched message')
+  assert.deepEqual(data(callsTo(app, team + '/threads/30/read', 'POST')[0]), { throughMessageId: latest.id })
+  assert.ok(text(app).includes(latest.body))
+})
+
+function stubDirectPhotoResize(t, decoded) {
+  const originalBitmap = globalThis.createImageBitmap
+  globalThis.createImageBitmap = async file => {
+    decoded.push(file.name)
+    return { width: 1200, height: 2400, close() {} }
+  }
+  t.after(() => {
+    if (originalBitmap) globalThis.createImageBitmap = originalBitmap
+    else delete globalThis.createImageBitmap
+  })
+  const create = document.createElement.bind(document)
+  t.mock.method(document, 'createElement', node => node === 'canvas' ? {
+    getContext: () => ({ drawImage() {} }),
+    toBlob(callback, type) { callback(new Blob(['a resized image'], { type })) },
+  } : create(node))
+}
+
+const directUpload = 'https://photos.example.test/upload'
+const testPhotoSignature = n => ({ type: 'authenticated', overwrite: false, backup: false, publicId: 'private-' + n,
+  folderParameter: 'folder', folder: 'team/30', allowedFormats: 'jpg,png,webp', tags: 'team', timestamp: 42,
+  apiKey: 'fixture', signature: 'fixture', uploadUrl: directUpload })
+const imageFile = n => new File(['image'], `anh-${n}.jpg`, { type: 'image/jpeg' })
+const photoChooser = app => find(app.container, el => el.tagName === 'INPUT' && el.type === 'file')[0]
+
+test('TEAM-18/23: up to five photos keep their selection order; a failed upload keeps the draft and retries only the rest', async t => {
+  let signed = 0
+  const uploaded = []
+  const decoded = []
+  const path = team + '/threads/30/messages'
+  const app = await boot(t, { threads: [group, dm, directWith(30, boss)], rules: [
+    { prefix: team + '/threads/30/photo-sign', method: 'POST', handler: () => ok(testPhotoSignature(++signed)) },
+    { prefix: path, method: 'POST', handler: () => ok({ message: msg(90, 'Hình kiểm tra', { threadId: 30, mine: true }) }) },
+  ] })
+  stubDirectPhotoResize(t, decoded)
+  const appFetch = globalThis.fetch
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (url !== directUpload) return appFetch(url, init)
+    assert.equal(init.credentials, 'omit')
+    const publicId = init.body.get('public_id')
+    uploaded.push(publicId)
+    if (publicId === 'private-3') return Response.json({}, { status: 503 })
+    return Response.json({ asset_id: publicId, public_id: publicId, version: 1, format: 'jpg' })
+  })
+  await until(() => button(app, boss.fullName), 'direct tab')
+  click(app, button(app, boss.fullName))
+  await until(() => aria(app, 'Tin nhắn riêng') && photoChooser(app), 'direct photo chooser')
+  const picker = photoChooser(app)
+  assert.ok(picker.multiple || picker.hasAttribute('multiple'))
+  picker.files = [1, 2, 3, 4, 5, 6].map(imageFile)
+  dispatch(app.container, picker, 'change')
+  await until(() => alerts(app.container).some(error => error.includes('tối đa 5 ảnh')), 'reject the sixth photo')
+  assert.equal(signed, 0)
+  assert.equal(aria(app, 'Bỏ ảnh anh-1.jpg'), undefined)
+  picker.files = [1, 2, 3, 4, 5].map(imageFile)
+  dispatch(app.container, picker, 'change')
+  await until(() => text(app).includes('5/5 ảnh'), 'five photos selected')
+  click(app, aria(app, 'Bỏ ảnh anh-2.jpg'))
+  await until(() => text(app).includes('4/5 ảnh'), 'one removed')
+  picker.files = [imageFile(6)]
+  dispatch(app.container, picker, 'change')
+  fill(app.container, input(app), '  Hình kiểm tra  ')
+  await until(() => text(app).includes('5/5 ảnh') && !isDisabled(button(app, 'Gửi')), 'draft ready')
+  submit(app, input(app))
+  await until(() => alerts(app.container).some(error => error.includes('anh-4.jpg')), 'failed third photo names the source file')
+  assert.equal(callsTo(app, path, 'POST').length, 0)
+  assert.equal(input(app).value, '  Hình kiểm tra  ')
+  assert.ok(text(app).includes('5/5 ảnh'))
+  submit(app, input(app))
+  await until(() => callsTo(app, path, 'POST').length, 'send all five as one message')
+  assert.deepEqual(decoded, ['anh-1.jpg', 'anh-3.jpg', 'anh-4.jpg', 'anh-4.jpg', 'anh-5.jpg', 'anh-6.jpg'])
+  assert.deepEqual(uploaded, [1, 2, 3, 4, 5, 6].map(n => 'private-' + n))
+  assert.deepEqual(data(callsTo(app, path, 'POST')[0]), { body: 'Hình kiểm tra',
+    images: [1, 2, 4, 5, 6].map(n => ({ assetId: 'private-' + n, publicId: 'private-' + n, version: 1, format: 'jpg' })) })
+  await until(() => input(app).value === '' && !text(app).includes('5/5 ảnh'), 'clear the successful draft')
+})
+
+test('TEAM-18/23: history displays each photo separately and does not request an expired slot', async t => {
+  const picture = msg(88, 'Ba ảnh', { threadId: 30, senderId: boss.id, hasImage: false, imageExpired: true,
+    images: [{ position: 1, expired: true }, { position: 2, expired: false }, { position: 3, expired: false }] })
+  const app = await boot(t, { threads: [group, dm, directWith(30, boss)], histories: { 30: [picture] }, rules: [
+    { prefix: team + '/messages/88/images/2', handler: () => ok({ url: '/signed/slot-2', expiresAt: new Date(Date.now() + 15000).toISOString() }) },
+  ] })
+  await until(() => button(app, boss.fullName), 'direct tab')
+  click(app, button(app, boss.fullName))
+  await until(() => button(app, 'Xem ảnh 2'), 'attachment controls')
+  assert.ok(text(app).includes('Ảnh 1 đã hết hạn'))
+  assert.equal(button(app, 'Xem ảnh 1'), undefined)
+  assert.ok(button(app, 'Xem ảnh 3'))
+  click(app, button(app, 'Xem ảnh 2'))
+  await until(() => find(app.container, el => el.tagName === 'IMG' && el.getAttribute('src') === '/signed/slot-2').length, 'second image')
+  assert.equal(callsTo(app, team + '/messages/88/images/1').length, 0)
+  assert.equal(callsTo(app, team + '/messages/88/images/2').length, 1)
+  assert.equal(callsTo(app, team + '/messages/88/images/3').length, 0)
+})
+
+test('TEAM-18/23: switching tabs cancels a private upload before a message is sent', async t => {
+  const app = await boot(t, { threads: [group, dm, directWith(30, boss)], rules: [
+    { prefix: team + '/threads/30/photo-sign', method: 'POST', handler: () => ok(testPhotoSignature(1)) },
+  ] })
+  stubDirectPhotoResize(t, [])
+  const appFetch = globalThis.fetch
+  let uploadSignal
+  let complete
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (url !== directUpload) return appFetch(url, init)
+    uploadSignal = init.signal
+    return new Promise(resolve => { complete = resolve })
+  })
+  await until(() => button(app, boss.fullName), 'direct tab')
+  click(app, button(app, boss.fullName))
+  await until(() => aria(app, 'Tin nhắn riêng') && photoChooser(app), 'direct chooser')
+  photoChooser(app).files = [imageFile(1)]
+  dispatch(app.container, photoChooser(app), 'change')
+  await until(() => input(app) && !isDisabled(button(app, 'Gửi')), 'photo-only send ready')
+  submit(app, input(app))
+  await until(() => uploadSignal, 'private upload')
+  click(app, button(app, group.title))
+  await until(() => uploadSignal.aborted, 'upload canceled on tab switch')
+  complete(Response.json({ asset_id: 'one', public_id: 'private-1', version: 1, format: 'jpg' }))
+  await until(() => input(app) && button(app, group.title).getAttribute('aria-pressed') === 'true', 'back to group')
+  assert.equal(callsTo(app, team + '/threads/30/messages', 'POST').length, 0)
+  assert.equal(callsTo(app, team + '/messages', 'POST').length, 0)
+})
+
+for (const inGroup of [true, false]) {
+  test(`TEAM-19/23: a manager can select a contact outside Nhóm Rooms from Thành viên (in group: ${inGroup})`, async t => {
+    const peer = { id: candidate.userId, fullName: candidate.fullName }
+    const thread = directWith(32, peer)
+    const app = await boot(t, { threads: inGroup ? [group, dm] : [dm], rules: [
+      { prefix: team + '/threads/direct/' + peer.id, method: 'POST', handler: () => {
+        app.live.threads.push(thread)
+        return ok({ thread })
+      } },
+      { prefix: team + '/threads/32/messages', method: 'GET', handler: () => ok({ messages: [], hasMore: false }) },
+    ] })
+    await until(() => button(app, 'Thành viên'), 'member picker')
+    click(app, button(app, 'Thành viên'))
+    await until(() => aria(app, 'Nhắn với ' + peer.fullName), 'active manager outside the group is listed')
+    assert.equal(text(app).includes('Trong nhóm (2)'), inGroup)
+    assert.equal(callsTo(app, team + '/members').length > 0, inGroup)
+    assert.equal(aria(app, 'Nhắn với ' + manager.fullName), undefined)
+    click(app, aria(app, 'Nhắn với ' + peer.fullName))
+    await until(() => aria(app, 'Tin nhắn riêng'), 'new direct tab')
+    assert.equal(button(app, peer.fullName).getAttribute('aria-pressed'), 'true')
+  })
+}
 
 for (const [viewer, peer] of [[boss, manager], [manager, boss], [manager, { id: 6, fullName: 'Quản lý Hà Đông' }]]) {
   test(`TEAM-23: ${viewer.id} opens the same tab from account ${peer.id}'s name on each visit`, async t => {
@@ -190,6 +358,31 @@ for (const [viewer, peer] of [[boss, manager], [manager, boss], [manager, { id: 
     await until(author, 'same group sender'); click(app, author())
     await until(() => aria(app, 'Tin nhắn riêng'), 'existing direct tab')
     assert.equal(callsTo(app, team + '/threads/direct/' + peer.id, 'POST').length, 1)
+  })
+
+  test(`TEAM-23: ${viewer.id} opens a private chat with account ${peer.id} from Thành viên before either has posted`, async t => {
+    const direct = directWith(32, peer)
+    const members = [viewer, peer].map(user => ({ userId: user.id, fullName: user.fullName, role: user.role ?? 'MANAGER' }))
+    const endpoint = team + '/threads/direct/' + peer.id
+    const app = await boot(t, { user: viewer, rules: [
+      { prefix: team + '/members', method: 'GET', handler: () => ok({ members }) },
+      { prefix: endpoint, method: 'POST', handler: () => { app.live.threads.push(direct); return ok({ thread: direct }) } },
+      { prefix: team + '/threads/32/messages', method: 'GET', handler: () => ok({ messages: [], hasMore: false }) },
+    ] })
+    for (let visit = 0; visit < 2; visit++) {
+      if (visit) click(app, button(app, group.title))
+      await until(() => button(app, 'Thành viên'), 'roster control')
+      click(app, button(app, 'Thành viên'))
+      const peerRow = () => aria(app, 'Nhắn với ' + peer.fullName)
+      await until(peerRow, 'tappable roster member')
+      assert.equal(peerRow().tagName, 'BUTTON')
+      assert.equal(aria(app, 'Nhắn với ' + viewer.fullName), undefined)
+      click(app, find(peerRow(), el => el.tagName === 'STRONG')[0])
+      await until(() => aria(app, 'Tin nhắn riêng'), 'private composer after tapping the name')
+      assert.equal(text(app).includes('Trong nhóm (2)'), false)
+      assert.equal(button(app, peer.fullName).getAttribute('aria-pressed'), 'true')
+    }
+    assert.equal(callsTo(app, endpoint, 'POST').length, 1)
   })
 }
 
@@ -424,7 +617,7 @@ test('TEAM-03/15/19: removed manager keeps text-only private conversation, valid
   ] })
   await until(() => aria(app, 'Câu hỏi riêng'), 'personal composer')
   assert.equal(aria(app, 'Đính kèm ảnh'), undefined)
-  assert.equal(button(app, 'Thành viên'), undefined)
+  assert.ok(button(app, 'Thành viên'))
   assert.equal(button(app, 'Nhóm Rooms'), undefined)
   assert.equal(callsTo(app, team + '/threads/10/messages').length, 0)
   for (const value of ['   ', 'x\0x', '😀'.repeat(2001)]) {
@@ -484,6 +677,8 @@ test('TEAM-19/A-52: Boss adds then confirms removal of a manager; roster reflect
   await until(() => aria(app, 'Quản lý thành viên'), 'Boss control')
   click(app, aria(app, 'Quản lý thành viên'))
   await until(() => aria(app, 'Thêm Mai Lan vào nhóm'), 'candidate')
+  assert.equal(aria(app, 'Nhắn với ' + manager.fullName), undefined)
+  assert.equal(aria(app, 'Nhắn với ' + candidate.fullName), undefined)
   click(app, aria(app, 'Thêm Mai Lan vào nhóm'))
   await until(() => aria(app, 'Xóa Mai Lan khỏi nhóm'), 'added member')
   assert.equal(aria(app, 'Xóa Chủ An khỏi nhóm'), undefined)

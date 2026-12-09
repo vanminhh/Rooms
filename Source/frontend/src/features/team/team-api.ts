@@ -6,7 +6,9 @@ import type { RoomImageAsset } from '../rooms/api'
 export type ThreadKind = 'GROUP' | 'BOT_DM' | 'STAFF_DM'
 export type TaskGroup = 'today' | 'overdue' | 'upcoming'
 interface ThreadSummary { id: number; title: string; botName?: string | null; unread: number; lastMessageAt: string | null }
-export type DirectThread = ThreadSummary & { kind: 'STAFF_DM'; peer: { userId: number; fullName: string }; canSend: boolean }
+export type DirectThread = ThreadSummary & {
+  kind: 'STAFF_DM'; peer: { userId: number; fullName: string }; canSend: boolean; lastMessageId: number | null
+}
 export type Thread = (ThreadSummary & { kind: 'GROUP' | 'BOT_DM' }) | DirectThread
 export interface ThreadList { threads: Thread[]; directMessaging?: boolean }
 export interface TeamPerson { userId: number; fullName: string; role: 'BOSS' | 'MANAGER' }
@@ -23,6 +25,7 @@ export interface TeamMessage {
   body: string | null
   hasImage: boolean
   imageExpired: boolean
+  images?: { position: number; expired: boolean }[]
   proposalState: ProposalState | null
   payload: { type?: string; senderId?: number; recipientId?: number; inquiryId?: number; reportedById?: number; taskId?: number; onDate?: string | null; mentions?: TeamMention[] } | null
   createdAt: string
@@ -52,6 +55,7 @@ export const teamKeys = {
   threads: (scope: string) => ['team', scope, 'threads'] as const,
   messages: (scope: string, id: number) => ['team', scope, 'messages', id] as const,
   members: (scope: string) => ['team', scope, 'members'] as const,
+  contacts: (scope: string) => ['team', scope, 'members', 'contacts'] as const,
   tasks: (scope: string) => ['team', scope, 'tasks'] as const,
   list: (scope: string, filter: TaskFilter) => ['team', scope, 'tasks', filter] as const,
 }
@@ -79,11 +83,14 @@ export function sendGroup(body: string, image?: RoomImageAsset, signal?: AbortSi
     method: 'POST', body: { ...(body ? { body } : {}), image, ...(mentions?.length ? { mentions } : {}) }, signal,
   })
 }
-export function sendDm(threadId: number, body: string, signal?: AbortSignal) {
-  return apiRequest<{ message: TeamMessage }>(`${team}/threads/${threadId}/messages`, { method: 'POST', body: { body }, signal })
+export function sendDm(threadId: number, body: string, signal?: AbortSignal, images?: RoomImageAsset[]) {
+  return apiRequest<{ message: TeamMessage }>(`${team}/threads/${threadId}/messages`, {
+    method: 'POST', body: { ...(body && { body }), ...(images?.length && { images }) }, signal,
+  })
 }
-export async function uploadGroupPhoto(file: File, signal: AbortSignal) {
-  const signature = await apiRequest<SignedChatUpload>(`${team}/photo-sign`, { method: 'POST', signal })
+export async function uploadTeamPhoto(file: File, signal: AbortSignal, directThreadId?: number) {
+  const path = directThreadId === undefined ? `${team}/photo-sign` : `${team}/threads/${directThreadId}/photo-sign`
+  const signature = await apiRequest<SignedChatUpload>(path, { method: 'POST', signal })
   signal.throwIfAborted()
   try {
     return await uploadToCloudinary(signature, file, signal)
@@ -92,14 +99,19 @@ export async function uploadGroupPhoto(file: File, signal: AbortSignal) {
     throw new Error(t('chat.manager.uploadFailed', undefined, 'vi'))
   }
 }
-export function getPhoto(messageId: number, signal?: AbortSignal) {
-  return apiRequest<{ url: string; expiresAt: string }>(`${team}/messages/${messageId}/image`, { signal })
+export { uploadTeamPhoto as uploadGroupPhoto }
+export function getPhoto(messageId: number, signal?: AbortSignal, position?: number) {
+  const suffix = position === undefined ? 'image' : `images/${position}`
+  return apiRequest<{ url: string; expiresAt: string }>(`${team}/messages/${messageId}/${suffix}`, { signal })
 }
 export function decideProposal(id: number, decision: 'confirm' | 'cancel') {
   return apiRequest<{ message: TeamMessage }>(`${team}/proposals/${id}/${decision}`, { method: 'POST' })
 }
 export function getMembers(signal?: AbortSignal) {
   return apiRequest<Roster>(`${team}/members`, { signal })
+}
+export function getContacts(signal?: AbortSignal) {
+  return apiRequest<{ contacts: TeamPerson[] }>(`${team}/contacts`, { signal })
 }
 export function changeMember(id: number, action: 'add' | 'remove') {
   return apiRequest<{ ok: true }>(`${team}/members/${id}${action === 'remove' ? '/remove' : ''}`, { method: 'POST' })

@@ -5,14 +5,18 @@ import { StaffIcon } from '../../layouts/StaffQuickNav'
 import { ApiError } from '../../shared/api'
 import { CHAT_IMAGE_TYPES, pickImageError, prepareChatPhoto } from '../public/chat'
 import type { RoomImageAsset } from '../rooms/api'
-import { sendDm, sendGroup, teamKeys, uploadGroupPhoto, type Thread } from './team-api'
+import { sendDm, sendGroup, teamKeys, uploadTeamPhoto, type Thread } from './team-api'
 import { GroupMentionField } from './GroupMentionField'
 import { mentionsForSend, type TeamDraft } from './team-mentions'
+
+interface PendingPhoto { id: number; file: File; asset?: RoomImageAsset }
+const MAX_DIRECT_PHOTOS = 5
 
 export function TeamComposer({ scope, thread, userId, botName }: { scope: string; thread: Thread; userId: number; botName?: string | null }) {
   const client = useQueryClient()
   const [draft, setDraft] = useState<TeamDraft>({ text: '', mentions: [] })
-  const [photo, setPhoto] = useState<{ file: File; asset?: RoomImageAsset } | null>(null)
+  const [photos, setPhotos] = useState<PendingPhoto[]>([])
+  const nextPhotoId = useRef(0)
   const [photoError, setPhotoError] = useState('')
   const chooser = useRef<HTMLInputElement>(null)
   const lifetime = useRef<AbortController>(null)
@@ -30,21 +34,31 @@ export function TeamComposer({ scope, thread, userId, botName }: { scope: string
   const send = useMutation({
     gcTime: 0,
     mutationFn: async (signal: AbortSignal) => {
-      if (!group) return sendDm(thread.id, body, signal)
-      let asset = photo?.asset
-      if (photo && !asset) {
-        const file = await prepareChatPhoto(photo.file)
-        signal.throwIfAborted()
-        asset = await uploadGroupPhoto(file, signal)
-        signal.throwIfAborted()
-        setPhoto({ file: photo.file, asset })
+      const assets: RoomImageAsset[] = []
+      for (const photo of photos) {
+        let asset = photo.asset
+        if (!asset) {
+          try {
+            const file = await prepareChatPhoto(photo.file)
+            signal.throwIfAborted()
+            asset = await uploadTeamPhoto(file, signal, direct ? thread.id : undefined)
+            signal.throwIfAborted()
+            const uploaded = asset
+            setPhotos(current => current.map(item => item.id === photo.id ? { ...item, asset: uploaded } : item))
+          } catch (error) {
+            signal.throwIfAborted()
+            if (!direct) throw error
+            throw new Error(`${photo.file.name} — ${error instanceof Error ? error.message : 'Tải ảnh lên không thành công.'}`, { cause: error })
+          }
+        }
+        assets.push(asset)
       }
       signal.throwIfAborted()
-      return sendGroup(body, asset, signal, mentionsForSend(draft))
+      return group ? sendGroup(body, assets[0], signal, mentionsForSend(draft)) : sendDm(thread.id, body, signal, assets)
     },
     onSuccess: () => {
       setDraft({ text: '', mentions: [] })
-      setPhoto(null)
+      setPhotos([])
     },
     onError: (error) => {
       if (error instanceof ApiError && error.fields?.mentions) {
@@ -56,7 +70,24 @@ export function TeamComposer({ scope, thread, userId, botName }: { scope: string
       void client.invalidateQueries({ queryKey: teamKeys.messages(scope, thread.id) })
     },
   })
-  const canSend = !invalid && !send.isPending && (body.length > 0 || (group && photo !== null))
+  const canSend = !invalid && !send.isPending && (body.length > 0 || photos.length > 0)
+  function selectPhotos(files: File[]) {
+    if (!files.length) return
+    if (direct && photos.length + files.length > MAX_DIRECT_PHOTOS) {
+      setPhotoError('Mỗi tin nhắn được đính kèm tối đa 5 ảnh.')
+      return
+    }
+    for (const file of files) {
+      const problem = pickImageError(file)
+      if (problem) {
+        setPhotoError(problem === 'chat.imageTooBig' ? 'Ảnh vượt quá 5 MB.' : 'Chọn ảnh JPG, PNG hoặc WebP.')
+        return
+      }
+    }
+    setPhotoError('')
+    const added = files.map(file => ({ id: ++nextPhotoId.current, file }))
+    setPhotos(current => direct ? [...current, ...added] : added.slice(0, 1))
+  }
   function submit(event: FormEvent) {
     event.preventDefault()
     if (canSend && lifetime.current) {
@@ -66,17 +97,20 @@ export function TeamComposer({ scope, thread, userId, botName }: { scope: string
   }
   return <form onSubmit={submit} className="team-compose" aria-label={group ? 'Gửi tin vào nhóm' : direct ? 'Nhắn với ' + thread.title : 'Hỏi ' + thread.title}>
     <FormError>{invalid || photoError || (send.error instanceof ApiError && send.error.fields?.mentions) || send.error?.message}</FormError>
-    {photo && <div className="team-attachment"><span>{photo.file.name}</span>
-      <RoomsButton variant="outline" disabled={send.isPending} onClick={() => setPhoto(null)}>Bỏ ảnh</RoomsButton></div>}
+    {direct && photos.length > 0 && <span className="team-muted" role="status">{photos.length}/5 ảnh</span>}
+    {photos.length > 0 && <div className={direct ? 'team-attachments' : undefined}>
+      {photos.map(photo => <div key={photo.id} className="team-attachment"><span>{photo.file.name}</span>
+        <RoomsButton variant="outline" disabled={send.isPending} aria-label={`Bỏ ảnh ${photo.file.name}`} onClick={() => {
+          setPhotos(current => current.filter(item => item.id !== photo.id))
+          setPhotoError('')
+        }}>Bỏ ảnh</RoomsButton></div>)}
+    </div>}
     <div className="team-compose-row">
-      {group && <>
-        <input ref={chooser} type="file" hidden accept={CHAT_IMAGE_TYPES.join(',')} onChange={event => {
-          const file = event.target.files?.[0]
+      {(group || direct) && <>
+        <input ref={chooser} type="file" hidden multiple={direct} disabled={send.isPending} accept={CHAT_IMAGE_TYPES.join(',')} onChange={event => {
+          const files = Array.from(event.target.files ?? [])
           event.target.value = ''
-          if (!file) return
-          const problem = pickImageError(file)
-          setPhotoError(problem === 'chat.imageTooBig' ? 'Ảnh vượt quá 5 MB.' : problem ? 'Chọn ảnh JPG, PNG hoặc WebP.' : '')
-          setPhoto(problem ? null : { file })
+          selectPhotos(files)
         }} />
         <RoomsButton variant="outline" aria-label="Đính kèm ảnh" title="Đính kèm ảnh" disabled={send.isPending}
           onClick={() => chooser.current?.click()}><StaffIcon name="photo" /></RoomsButton>

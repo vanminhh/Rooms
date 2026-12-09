@@ -29,7 +29,8 @@ function GroupWorkspace({ scope, userId, boss, connection }: { scope: string; us
   const [dialog, setDialog] = useState<'list' | 'manage' | 'rename' | null>(null)
   const threads = accessDenied(list.error) ? [] : list.data?.threads ?? []
   const dm = threads.find(t => t.kind === 'BOT_DM')
-  const active = threads.find(t => t.id === selected) ?? threads.find(t => t.kind === 'GROUP') ?? dm ?? threads[0]
+  const group = threads.find(t => t.kind === 'GROUP')
+  const active = threads.find(t => t.id === selected) ?? group ?? dm ?? threads[0]
   useEffect(() => {
     if (selected === null) return
     tabStrip.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
@@ -56,15 +57,20 @@ function GroupWorkspace({ scope, userId, boss, connection }: { scope: string; us
   function openPerson(peerId: number) {
     const existing = threads.find(t => t.kind === 'STAFF_DM' && t.peer.userId === peerId)
     if (existing) return selectTab(existing.id)
+    setDialog(null)
     if (requestedPeer.current === peerId && open.isPending) return
     requestedPeer.current = peerId
     open.mutate(peerId)
   }
+  const directMessaging = list.data?.directMessaging === true
+  const onOpenPerson = directMessaging ? openPerson : undefined
+  const canListPeople = !!active && (active.kind === 'GROUP' || directMessaging)
+  const canManageGroup = active?.kind === 'GROUP' && boss
   return <div className="team-page">
     <header className="team-heading"><h1>Nội bộ</h1>
-      {active?.kind === 'GROUP' && <div className="team-actions">
+      {canListPeople && <div className="team-actions">
         <RoomsButton variant="outline" aria-haspopup="dialog" onClick={() => setDialog('list')}><StaffIcon name="people" />Thành viên</RoomsButton>
-        {boss && <RoomsButton variant="outline" aria-label="Quản lý thành viên" title="Quản lý thành viên" aria-haspopup="dialog"
+        {canManageGroup && <RoomsButton variant="outline" aria-label="Quản lý thành viên" title="Quản lý thành viên" aria-haspopup="dialog"
           onClick={() => setDialog('manage')}><StaffIcon name="personAdd" /></RoomsButton>}
       </div>}
     </header>
@@ -82,9 +88,10 @@ function GroupWorkspace({ scope, userId, boss, connection }: { scope: string; us
       </Fragment>)}</div>
       <FormError>{open.error?.message}</FormError>
       <TeamThread key={active.id} thread={active} botName={dm?.botName} threadsUpdatedAt={list.dataUpdatedAt}
-        onOpenPerson={list.data?.directMessaging ? openPerson : undefined} {...{ scope, userId, boss, connection }} />
+        onOpenPerson={onOpenPerson} {...{ scope, userId, boss, connection }} />
     </div>}
     {boss && dialog === 'rename' && dm && <TeamBotNameDialog scope={scope} thread={dm} onClose={() => setDialog(null)} />}
-    {active?.kind === 'GROUP' && (dialog === 'list' || dialog === 'manage') && <TeamMembersDialog scope={scope} manage={boss && dialog === 'manage'} onClose={() => setDialog(null)} />}
+    {((dialog === 'list' && canListPeople) || (dialog === 'manage' && canManageGroup)) && <TeamMembersDialog scope={scope} userId={userId}
+      inGroup={!!group} manage={dialog === 'manage'} onOpenPerson={onOpenPerson} onClose={() => setDialog(null)} />}
   </div>
 }

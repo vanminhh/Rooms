@@ -44,6 +44,8 @@
   & .team-byline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 3px; }
   & .team-person-link { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
   & .team-byline .team-person-link { min-height: 24px; }
+  & .team-person:has(> .team-person-link) { padding-block: 0; }
+  & .team-person > .team-person-link { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; min-height: 44px; padding: 12px 0; }
   & .team-person-link:is(:hover,:focus-visible) { text-decoration: underline; text-underline-offset: .15em; }
   & .team-bubble { min-width: 0; max-width: min(86%, 65ch); padding: 10px 15px; overflow-wrap: anywhere; background: var(--rooms-sand); border-radius: 9px 9px 9px 3px; }
   & .team-message[data-mine] .team-bubble { background: var(--rooms-ink); color: white; border-radius: 9px 9px 3px 9px; }
@@ -84,6 +86,9 @@
 }
 .team-heading, .team-actions, .team-proposal-head, .team-attachment { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .team-attachment { justify-content: space-between; margin-bottom: 8px; overflow-wrap: anywhere; }
+.team-attachments { display: flex; flex-wrap: wrap; gap: 6px 14px; max-height: 9rem; overflow-y: auto; margin-block: 6px; }
+.team-attachments .team-attachment { margin: 0; }
+.team-photo-slot + .team-photo-slot { margin-top: 8px; }
 .team-log, .team-roster, .team-task-list { list-style: none; margin: 0; padding: 0; }
 .team-connection { padding: 6px 16px; background: var(--rooms-sand); }
 .team-message[data-kind="TASK_PROPOSAL"] .team-bubble { border: 1px solid var(--rooms-line); border-inline-start: 3px solid var(--rooms-gold); }

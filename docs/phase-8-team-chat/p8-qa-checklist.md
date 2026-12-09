@@ -29,6 +29,12 @@ Ngày 09/12/2026, mở trực tiếp `https://www.rooms.id.vn/ql/nhom` và `http
 | QA-TEAM-01 · Nhắc việc | Dùng quản lý có việc và quản lý đã xong hết việc. Kiểm tra khung riêng sau mốc 08:00 giờ Hà Nội và sau khi khởi động lại trong ngày. | Chỉ quản lý có việc nhận nhắc đúng một lần. |
 | QA-TEAM-02 · Phê duyệt giao diện | Chủ dự án đi thử hai phiên trên môi trường nghiệm thu, gồm thêm/gỡ thành viên và hoàn tác. | Xác nhận câu chữ, bố cục và nhãn nút theo CHAT-40. |
 
+### QA-TEAM-03 · Nhắn riêng nội bộ
+
+- [ ] Trong hai phiên đăng nhập, bấm tên từ danh sách **Thành viên** và từ lịch sử nhóm. Mở lại cùng người chọn đúng tab cũ. Thử cả quản lý đang hoạt động đã rời nhóm.
+- [ ] Gửi một tin kèm 5 ảnh. Phiên nhận đang soạn ở tab khác giữ bản nháp và thấy tab mới cùng chấm đỏ. Mở và xem tin mới nhất thì chỉ tab đó hết chấm đỏ. Ảnh hiển thị đúng thứ tự.
+- [ ] Dùng tài khoản thứ ba kiểm tra hội thoại và ảnh vẫn thuộc riêng cặp người gửi và người nhận.
+
 ## Nhận xét rà soát độc lập
 
 **Lần đầu — CHẶN CP-6.** Phạm vi lúc bắt đầu rà soát gồm 31 tệp chưa commit, +1.247/−131 dòng, kể cả tệp mới.

@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import { CurrentUser, Roles, type AuthUser } from '../../common/guards/auth.decorators.js';
-import { RenameTeamBotDto, SendTeamDmDto, SendTeamMessageDto, TeamHistoryQuery, TeamIdParams } from './dto/team-chat.dto.js';
+import { RenameTeamBotDto, SendTeamMessageDto, TeamHistoryQuery, TeamIdParams, TeamPhotoParams, TeamReadDto, TeamThreadsQuery } from './dto/team-chat.dto.js';
 import { TeamChatService } from './team-chat.service.js';
 import { TeamProposalsService } from './team-proposals.service.js';
 import { TeamMembersService } from './team-members.service.js';
@@ -17,6 +17,11 @@ export class TeamChatController {
     return this.members.list(user);
   }
 
+  @Get('contacts')
+  listContacts(@CurrentUser() user: AuthUser) {
+    return this.members.contacts(user);
+  }
+
   @HttpCode(200)
   @Post('members/:id')
   addMember(@CurrentUser() user: AuthUser, @Param() params: TeamIdParams) {
@@ -30,8 +35,14 @@ export class TeamChatController {
   }
 
   @Get('threads')
-  threads(@CurrentUser() user: AuthUser) {
-    return this.team.threads(user);
+  threads(@CurrentUser() user: AuthUser, @Query() query: TeamThreadsQuery) {
+    return this.team.threads(user, query.includeDirect === 'true');
+  }
+
+  @HttpCode(200)
+  @Post('threads/direct/:id')
+  openDirect(@CurrentUser() user: AuthUser, @Param() params: TeamIdParams) {
+    return this.team.openDirect(user, params.id);
   }
 
   @Get('threads/:id/messages')
@@ -50,14 +61,14 @@ export class TeamChatController {
   }
 
   @Post('threads/:id/messages')
-  sendToBot(@CurrentUser() user: AuthUser, @Param() params: TeamIdParams, @Body() dto: SendTeamDmDto) {
-    return this.team.sendToBot(user, params.id, dto);
+  sendToThread(@CurrentUser() user: AuthUser, @Param() params: TeamIdParams, @Body() input: unknown) {
+    return this.team.sendToThread(user, params.id, input);
   }
 
   @HttpCode(200)
   @Post('threads/:id/read')
-  markRead(@CurrentUser() user: AuthUser, @Param() params: TeamIdParams) {
-    return this.team.markRead(user, params.id);
+  markRead(@CurrentUser() user: AuthUser, @Param() params: TeamIdParams, @Body() dto: TeamReadDto) {
+    return this.team.markRead(user, params.id, dto.throughMessageId);
   }
 
   @HttpCode(200)
@@ -78,8 +89,19 @@ export class TeamChatController {
     return this.team.signPhoto(user);
   }
 
+  @HttpCode(200)
+  @Post('threads/:id/photo-sign')
+  signDirectPhoto(@CurrentUser() user: AuthUser, @Param() params: TeamIdParams) {
+    return this.team.signDirectPhoto(user, params.id);
+  }
+
   @Get('messages/:id/image')
   photoUrl(@CurrentUser() user: AuthUser, @Param() params: TeamIdParams) {
     return this.team.photoUrl(user, params.id);
+  }
+
+  @Get('messages/:id/images/:position')
+  photoAt(@CurrentUser() user: AuthUser, @Param() params: TeamPhotoParams) {
+    return this.team.photoUrl(user, params.id, params.position);
   }
 }

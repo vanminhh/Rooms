@@ -350,6 +350,69 @@ cases.push(
   ['TEAM-19', 'A member with a group row cannot be deleted', `INSERT INTO team_group_members (user_id, updated_by_id, updated_at) VALUES (3,1,now()); DELETE FROM users WHERE id=3`, 'team_group_members_user_id_fkey'],
 );
 
+// TEAM-23: sorted staff pairs, same-thread read cursors and five photos on one message.
+const PAIRS = `INSERT INTO team_threads (id, kind, participant_low_id, participant_high_id, updated_at) VALUES`;
+const DIRECT = `${PAIRS} (951,'STAFF_DM',2,3,now());`;
+const DIRECT_PHOTO = `${DIRECT} INSERT INTO team_messages (id,thread_id,kind,sender_id,image_asset_id)
+  VALUES (961,951,'TEXT',2,'first-photo');`;
+const PHOTOS = `INSERT INTO team_message_photos (message_id,position,asset_id) VALUES`;
+const MARK = `INSERT INTO team_read_marks (thread_id,user_id,last_read_at,last_read_message_id) VALUES`;
+cases.push(
+  ['TEAM-23', 'Both Boss-manager and manager-manager pairs can open', DIRECT + `${PAIRS} (952,'STAFF_DM',1,2,now())`, 'ok'],
+  ['TEAM-23', 'A pair is unique', DIRECT + `${PAIRS} (952,'STAFF_DM',2,3,now())`, 'team_threads_staff_pair_key'],
+  ['TEAM-23', 'A third account cannot inherit the history by replacing a participant', DIRECT_PHOTO +
+    `UPDATE team_threads SET participant_low_id=1 WHERE id=951`, 'team_threads_direct_pair_immutable'],
+  ['TEAM-23', 'A private gallery cannot become another account’s bot history', DIRECT_PHOTO + `${PHOTOS} (961,2,'dm-b');
+    UPDATE team_threads SET kind='BOT_DM',user_id=1,participant_low_id=NULL,participant_high_id=NULL WHERE id=951`, 'team_threads_direct_pair_immutable'],
+  ['TEAM-23', 'Group history cannot be repurposed as a private conversation', TEAM_GROUP +
+    `UPDATE team_threads SET kind='STAFF_DM',participant_low_id=1,participant_high_id=2 WHERE id=950`, 'team_threads_direct_pair_immutable'],
+  ['TEAM-23', 'A reversed pair is refused', `${PAIRS} (951,'STAFF_DM',3,2,now())`, 'team_threads_shape'],
+  ['TEAM-23', 'A self conversation is refused', `${PAIRS} (951,'STAFF_DM',2,2,now())`, 'team_threads_shape'],
+  ['TEAM-23', 'Both participant ids are required', `${PAIRS} (951,'STAFF_DM',NULL,2,now())`, 'team_threads_shape'],
+  ['TEAM-23', 'The second participant is required', `${PAIRS} (951,'STAFF_DM',2,NULL,now())`, 'team_threads_shape'],
+  ['TEAM-23', 'A DM cannot also belong to a bot owner', DIRECT + `UPDATE team_threads SET user_id=2 WHERE id=951`, 'team_threads_shape'],
+  ['TEAM-23', 'A group cannot carry participant ids', `${PAIRS} (951,'GROUP',1,2,now())`, 'team_threads_shape'],
+  ['TEAM-23', 'A bot thread cannot carry participant ids', `INSERT INTO team_threads (kind,user_id,participant_low_id,updated_at) VALUES ('BOT_DM',2,1,now())`, 'team_threads_shape'],
+  ['TEAM-23', 'A missing participant is refused', `${PAIRS} (951,'STAFF_DM',2,3000,now())`, 'team_threads_participant_high_id_fkey'],
+  ['TEAM-23', 'A participant with history cannot be deleted', DIRECT + `DELETE FROM users WHERE id=3`, 'team_threads_participant_high_id_fkey'],
+  ['TEAM-20/23', 'Direct threads cannot carry bot memory', DIRECT + `UPDATE team_threads SET next_memory_id=2 WHERE id=951`, 'team_threads_private_memory'],
+  ['TEAM-23', 'The Boss cannot be the sender in a pair of other managers', DIRECT +
+    `INSERT INTO team_messages(thread_id,kind,sender_id,body) VALUES (951,'TEXT',1,'hello')`, 'team_messages_direct_sender'],
+  ['TEAM-23', 'A bot cannot write in a staff pair', DIRECT +
+    `INSERT INTO team_messages(thread_id,kind,body) VALUES (951,'BOT','hello')`, 'team_messages_direct_sender'],
+  ['TEAM-23', 'Even a text-only private message cannot move into the group', DIRECT + TEAM_GROUP +
+    `INSERT INTO team_messages(id,thread_id,kind,sender_id,body) VALUES (961,951,'TEXT',2,'hello');
+    UPDATE team_messages SET thread_id=950 WHERE id=961`, 'team_messages_thread_immutable'],
+  ['TEAM-05/23', 'An open tab can have no read cursor', DIRECT + `${MARK} (951,2,now(),NULL)`, 'ok'],
+  ['TEAM-05/23', 'A cursor can point to a message of its thread', DIRECT_PHOTO + `${MARK} (951,3,now(),961)`, 'ok'],
+  ['TEAM-05/23', 'A cursor cannot point to another thread', DIRECT_PHOTO + TEAM_GROUP + `${MARK} (950,2,now(),961)`, 'team_read_marks_thread_message_fkey'],
+  ['TEAM-05/23', 'A cursor cannot point to a missing message', DIRECT + `${MARK} (951,3,now(),999)`, 'team_read_marks_thread_message_fkey'],
+  ['TEAM-18/23', 'One DM may contain five ordered photos and no caption', DIRECT_PHOTO + `${PHOTOS}
+    (961,2,'dm-b'),(961,3,'dm-c'),(961,4,'dm-d'),(961,5,'dm-e');
+    DO $$ BEGIN IF (SELECT array_agg(asset_id::text ORDER BY position) FROM team_message_photos WHERE message_id=961)
+      IS DISTINCT FROM ARRAY['first-photo','dm-b','dm-c','dm-d','dm-e'] THEN RAISE EXCEPTION 'wrong photo order'; END IF; END $$`, 'ok'],
+  ['TEAM-18/23', 'Photo slot six is refused', DIRECT_PHOTO + `${PHOTOS} (961,6,'dm-f')`, 'team_message_photos_position'],
+  ['TEAM-18/23', 'Photo slot zero is refused', DIRECT_PHOTO + `${PHOTOS} (961,0,'dm-zero')`, 'team_message_photos_position'],
+  ['TEAM-18/23', 'A photo slot is unique within its message', DIRECT_PHOTO + `${PHOTOS} (961,2,'b'),(961,2,'c')`, 'team_message_photos_pkey'],
+  ['TEAM-18/23', 'Slot one cannot be reused as an extra photo', DIRECT_PHOTO + `${PHOTOS} (961,2,'first-photo')`, 'team_message_photos_asset_id_key'],
+  ['TEAM-18/23', 'An extra photo cannot become another message’s primary asset', DIRECT_PHOTO + `${PHOTOS} (961,2,'dm-b');
+    INSERT INTO team_messages(thread_id,kind,sender_id,image_asset_id) VALUES (951,'TEXT',3,'dm-b')`, 'team_message_photos_asset_id_key'],
+  ['TEAM-18/23', 'Extra photos require the primary photo', DIRECT + `INSERT INTO team_messages(id,thread_id,kind,sender_id,body)
+    VALUES (961,951,'TEXT',2,'hello'); ${PHOTOS} (961,2,'dm-b')`, 'team_message_photos_direct'],
+  ['TEAM-18/23', 'A GROUP message remains limited to one photo', TEAM_GROUP + `INSERT INTO team_messages(id,thread_id,kind,sender_id,image_asset_id)
+    VALUES (961,950,'TEXT',2,'group-a'); ${PHOTOS} (961,2,'group-b')`, 'team_message_photos_direct'],
+  ['TEAM-18/23', 'An extra photo needs an existing message', `${PHOTOS} (999,2,'dm-b')`, 'team_message_photos_message_id_fkey'],
+  ['TEAM-18/23', 'A published photo keeps its asset reservation', DIRECT_PHOTO + `DELETE FROM team_message_photos WHERE message_id=961`, 'team_message_photos_immutable'],
+  ['TEAM-18/23', 'The first slot cannot diverge from the legacy purge state', DIRECT_PHOTO + `UPDATE team_message_photos SET deleted_at=now() WHERE message_id=961 AND position=1`, 'team_message_photos_primary'],
+  ['TEAM-18/23', 'A purged extra asset cannot be reused in the group', DIRECT_PHOTO + TEAM_GROUP + `${PHOTOS} (961,2,'dm-b');
+    UPDATE team_message_photos SET deleted_at=now() WHERE message_id=961 AND position=2;
+    INSERT INTO team_messages(thread_id,kind,sender_id,image_asset_id) VALUES (950,'TEXT',2,'dm-b')`, 'team_message_photos_asset_id_key'],
+  ['DB-03/TEAM-23', 'A parent cascade removes its photos and read marks together', DIRECT_PHOTO + `${PHOTOS} (961,2,'dm-b');
+    ${MARK} (951,3,now(),961); DELETE FROM team_threads WHERE id=951;
+    DO $$ BEGIN IF EXISTS (SELECT 1 FROM team_message_photos WHERE message_id=961) OR EXISTS (SELECT 1 FROM team_read_marks WHERE thread_id=951)
+      THEN RAISE EXCEPTION 'cascade left children'; END IF; END $$`, 'ok'],
+);
+
 let failed = 0;
 const rows = [];
 for (const [group, name, sql, expect] of cases) {

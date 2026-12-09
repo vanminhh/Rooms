@@ -6,7 +6,7 @@ Source files (verified): [schema.prisma](../../Source/backend/prisma/schema.pris
 
 - **DB-01** Primary key `id Int @default(autoincrement())` on every table (`audit_logs` uses BigInt). `contract_services` has composite PK `(contract_id, service_id)`; `settings` PK is `key`.
 - **DB-02** Tables and columns are snake_case in PostgreSQL (`@@map`/`@map`); Prisma fields are camelCase.
-- **DB-03** FKs default to `ON DELETE RESTRICT`. Only pure child data cascades: `sessions`, `password_reset_tokens`, `room_images`, `rate_tiers`, `invoice_lines`, `occupants`, `contract_services`, `notifications`, `chat_messages`, `team_messages`, `team_read_marks`, `task_completions`.
+- **DB-03** FKs default to `ON DELETE RESTRICT`. Only pure child data cascades: `sessions`, `password_reset_tokens`, `room_images`, `rate_tiers`, `invoice_lines`, `occupants`, `contract_services`, `notifications`, `chat_messages`, `team_messages`, `team_message_photos`, `team_read_marks`, `task_completions`.
 - **DB-04** "Same building" is enforced with composite FKs: the child stores `building_id` and references `(id, building_id)` of the parent (`rooms`, `services`, `contracts` each have `@@unique([id, buildingId])`). Applies to `contracts→rooms`, `contract_services→contracts/services`, `vehicles→contracts/services`, `rate_plans→services`, `announcements→rooms`.
 - **DB-05** Money `Int` (đồng). Business dates `@db.Date`. Timestamps `@db.Timestamptz`.
 - **DB-06** Statuses are Postgres enums. Derived states (room status, overdue) are never stored.
@@ -42,9 +42,10 @@ Source files (verified): [schema.prisma](../../Source/backend/prisma/schema.pris
 | | `notifications` | Per-user inbox | 1 per (announcement, user) |
 | | `chat_conversations` | Tenant ↔ building staff chat (D-53) | UK (tenant_id, building_id); the application exposes one current chat per account (CHAT-50); purge on transfer or 90 days after `last_exchange_at` (CHAT-56, G-05 exceptions) |
 | | `chat_messages` | Messages of a chat conversation | cascade with conversation; TEXT ⇔ sender; TEXT needs body or image; SYSTEM has no image |
-| | `team_threads` | Team group and private bot threads for staff (D-55) | One GROUP and at most one BOT_DM per owner (TEAM-02). The former `bot_memory` is retained for the Boss nickname fallback only. `memory_after_id` retains the DM's earlier context cutoff (TEAM-20/22). |
+| | `team_threads` | Group, private bot and staff-to-staff conversations (D-55, TEAM-23) | One GROUP, one BOT_DM per owner, and one STAFF_DM per distinct pair of staff IDs with the lower ID first. Account eligibility is checked by the backend. The former `bot_memory` is retained for the Boss nickname fallback. `memory_after_id` retains the bot DM's earlier context cutoff (TEAM-20/22). |
 | | `team_messages` | Messages of a team thread | TEXT ⇔ sender; TEXT needs body or image; BOT and TASK_PROPOSAL have no sender and no image; TASK_PROPOSAL ⇔ `proposal_state` set, and it needs `payload`; body not blank when set; `image_deleted_at` only with an image; rows never deleted (A-45), images destroyed after 90 days (TEAM-18) |
-| | `team_read_marks` | Per-user read mark of a team thread | PK (thread_id, user_id) |
+| | `team_message_photos` | Ordered team photos and their individual purge timestamps (TEAM-18/23) | PK (message_id, position), positions 1–5, asset ID unique across all positions. Slot 1 follows the existing message photo and purge fields. Slots 2–5 require a staff direct message with a first photo. |
+| | `team_read_marks` | Per-user read mark of a team thread | PK (thread_id, user_id). The optional `last_read_message_id` must belong to the same thread. Existing marks keep their original timestamp. |
 | | `team_group_members` | Managers the Boss added to the team group (TEAM-19); the Boss is implicit | PK `user_id`; `is_active`, `updated_by_id`, `updated_at`; no hard delete |
 | Work | `tasks` | Tasks given to staff (D-55) | title not blank; UK `source_message_id`; no hard delete (`is_active`, TEAM-13) |
 | | `task_completions` | Daily ticks of a DAILY task | PK (task_id, on_date); cascade with the task |

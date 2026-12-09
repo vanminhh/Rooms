@@ -4,19 +4,25 @@ import { ErrorCode } from '../../common/errors/error-code.js';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { signChatPhoto, signedContractAssetUrl, verifyChatPhoto } from '../files/files.service.js';
-import { type SendTeamDmDto, type SendTeamMessageDto, TEAM_HISTORY_LIMIT, type TeamHistoryQuery } from './dto/team-chat.dto.js';
+import { SendStaffDirectDto, SendTeamDmDto, type SendTeamMessageDto, TEAM_HISTORY_LIMIT, type TeamHistoryQuery, validateThreadBody } from './dto/team-chat.dto.js';
 import { TeamChatEvents } from './team-chat.events.js';
 import { TeamAssistantService } from './team-assistant.service.js';
 import { TeamBotService } from './team-bot.service.js';
 import { applyMemoryCommand, memoryReplyParts, parseMemoryCommand, readTeamMemory, setTeamBotName } from './team-dm-memory.js';
-import { TEAM_MESSAGE_SELECT, type TeamMessageRow, teamMessageView } from './team-message-view.js';
+import { DIRECT_MESSAGE_SELECT, TEAM_MESSAGE_SELECT, type TeamMessageRow, teamMessageView } from './team-message-view.js';
 import { assertTeamMember, assertThreadAccess, botThreadId, groupThreadFor, groupThreadId, isGroupMember } from './team-membership.js';
 import { PROPOSAL_TTL_MS } from './team-proposals.service.js';
 import { groupMessagePayload, isGroupBotCommand } from './team-mentions.js';
+import { assertDirectWriters, directThreadsFor, markDirectRead, openStaffDirect } from './staff-direct.js';
 
 export { TEAM_MESSAGE_SELECT, teamMessageView } from './team-message-view.js';
 
 const THREAD_TITLE = { GROUP: 'Nhóm Rooms', BOT_DM: 'Bot nhắc việc' } as const;
+
+function isUsedPhoto(error: unknown) {
+  return isUniqueOn(error, 'team_messages_image_asset_id_key', 'image_asset_id', 'imageAssetId',
+    'team_message_photos_asset_id_key', 'asset_id', 'assetId');
+}
 
 @Injectable()
 export class TeamChatService {
@@ -24,7 +30,7 @@ export class TeamChatService {
     private readonly assistant: TeamAssistantService, private readonly bot: TeamBotService) {}
 
   // TEAM-15/19: only current group members see GROUP; every team member has their own bot thread.
-  threads(actor: AuthUser) {
+  threads(actor: AuthUser, includeDirect = false) {
     return this.db.$transaction(async tx => {
       const member = await assertTeamMember(tx, actor.id);
       const ids = await isGroupMember(tx, member) ? [await groupThreadId(tx)] : [];
@@ -33,6 +39,7 @@ export class TeamChatService {
       const threads = [];
       for (const id of ids) {
         const thread = await tx.teamThread.findUniqueOrThrow({ where: { id }, select: { kind: true } });
+        if (thread.kind !== 'GROUP' && thread.kind !== 'BOT_DM') continue;
         const botName = thread.kind === 'BOT_DM' ? name : null;
         const mark = await tx.teamReadMark.findUnique({ where: { threadId_userId: { threadId: id, userId: member.id } } });
         const last = await tx.teamMessage.findFirst({ where: { threadId: id }, orderBy: { id: 'desc' }, select: { createdAt: true } });
@@ -46,8 +53,12 @@ export class TeamChatService {
         threads.push({ id, kind: thread.kind, title: botName ?? THREAD_TITLE[thread.kind], ...(botName && { botName }),
           unread, lastMessageAt: last?.createdAt.toISOString() ?? null });
       }
-      return { threads };
+      return includeDirect ? { threads: [...threads, ...await directThreadsFor(tx, member.id)], directMessaging: true } : { threads };
     });
+  }
+
+  openDirect(actor: AuthUser, peerId: number) {
+    return this.db.$transaction(tx => openStaffDirect(tx, actor.id, peerId));
   }
 
   async renameBot(actor: AuthUser, threadId: number, name: string | null) {
@@ -66,19 +77,17 @@ export class TeamChatService {
   // TEAM-03: newest first, pages of 50.
   async history(actor: AuthUser, threadId: number, query: TeamHistoryQuery) {
     // TEAM-01/A-43: authorize the expiry write, then keep it outside the RR history snapshot.
-    await this.db.$transaction(async tx => {
-      await assertThreadAccess(tx, await assertTeamMember(tx, actor.id), threadId);
-    });
-    await this.db.teamMessage.updateMany({
+    const visible = await this.db.$transaction(async tx => assertThreadAccess(tx, await assertTeamMember(tx, actor.id), threadId));
+    if (visible.kind !== 'STAFF_DM') await this.db.teamMessage.updateMany({
       where: { threadId, kind: 'TASK_PROPOSAL', proposalState: 'PENDING', createdAt: { lt: new Date(Date.now() - PROPOSAL_TTL_MS) } },
       data: { proposalState: 'EXPIRED' },
     });
     return this.db.$transaction(async tx => {
       const member = await assertTeamMember(tx, actor.id);
-      await assertThreadAccess(tx, member, threadId);
+      const thread = await assertThreadAccess(tx, member, threadId);
       const rows = await tx.teamMessage.findMany({
         where: { threadId, ...(query.beforeId === undefined ? {} : { id: { lt: query.beforeId } }) },
-        orderBy: { id: 'desc' }, take: TEAM_HISTORY_LIMIT + 1, select: TEAM_MESSAGE_SELECT,
+        orderBy: { id: 'desc' }, take: TEAM_HISTORY_LIMIT + 1, select: thread.kind === 'STAFF_DM' ? DIRECT_MESSAGE_SELECT : TEAM_MESSAGE_SELECT,
       });
       return { messages: rows.slice(0, TEAM_HISTORY_LIMIT).map(row => teamMessageView(row, member.id)), hasMore: rows.length > TEAM_HISTORY_LIMIT };
     }, { isolationLevel: 'RepeatableRead' });
@@ -98,7 +107,7 @@ export class TeamChatService {
         data: { threadId, kind: 'TEXT', senderId: actor.id, body: dto.body ?? null, imageAssetId, ...(payload && { payload }) },
         select: TEAM_MESSAGE_SELECT,
       }).catch((error: unknown) => {
-        if (isUniqueOn(error, 'team_messages_image_asset_id_key', 'image_asset_id', 'imageAssetId')) {
+        if (isUsedPhoto(error)) {
           throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { image: 'Ảnh này đã được dùng trong tin nhắn' } });
         }
         throw error;
@@ -110,8 +119,42 @@ export class TeamChatService {
     return { message };
   }
 
+  // TEAM-15/23: select the contract by the stored thread, never by fields in the request.
+  async sendToThread(actor: AuthUser, threadId: number, input: unknown) {
+    const thread = await this.db.$transaction(async tx => assertThreadAccess(tx, await assertTeamMember(tx, actor.id), threadId));
+    if (thread.kind === 'BOT_DM') return this.sendToBot(actor, threadId, await validateThreadBody(SendTeamDmDto, input));
+    if (thread.kind !== 'STAFF_DM') throw new NotFoundException();
+    const peerId = (thread.participantLowId === actor.id ? thread.participantHighId : thread.participantLowId)!;
+    const dto = await validateThreadBody(SendStaffDirectDto, input);
+    const images = dto.images ?? [];
+    const repeatedPhoto = () => new BadRequestException({
+      code: ErrorCode.VALIDATION_FAILED, fields: { images: 'Ảnh bị trùng hoặc đã được dùng trong tin nhắn' },
+    });
+    if (new Set(images.map(image => image.assetId)).size !== images.length) throw repeatedPhoto();
+    if (images.length) await this.db.$transaction(tx => assertDirectWriters(tx, actor.id, peerId));
+    const assets = await Promise.all(images.map(image => verifyChatPhoto(threadId, actor.id, image, process.env, 'team')));
+    const message = await this.db.$transaction(async tx => {
+      await assertDirectWriters(tx, actor.id, peerId);
+      // The pair is immutable. Serialize sends before allocating message IDs for the read cursor.
+      await tx.$queryRaw`SELECT id FROM team_threads WHERE id = ${threadId} FOR UPDATE`;
+      const { id } = await tx.teamMessage.create({
+        data: { threadId, kind: 'TEXT', senderId: actor.id, body: dto.body ?? null, imageAssetId: assets[0] }, select: { id: true },
+      });
+      if (assets.length > 1) await tx.teamMessagePhoto.createMany({
+        data: assets.slice(1).map((assetId, index) => ({ messageId: id, position: index + 2, assetId })),
+      });
+      const row = await tx.teamMessage.findUniqueOrThrow({ where: { id }, select: DIRECT_MESSAGE_SELECT });
+      return teamMessageView(row, actor.id);
+    }).catch((error: unknown) => {
+      if (isUsedPhoto(error)) throw repeatedPhoto();
+      throw error;
+    });
+    this.events.publish({ type: 'message', threadId, message, senderId: actor.id });
+    return { message };
+  }
+
   // TEAM-15: the owner writes in their own BOT_DM; the bot answers there.
-  async sendToBot(actor: AuthUser, threadId: number, dto: SendTeamDmDto) {
+  private async sendToBot(actor: AuthUser, threadId: number, dto: SendTeamDmDto) {
     const command = parseMemoryCommand(dto.body);
     const { message, receipts, nameChanged } = await this.db.$transaction(async tx => {
       // Hold the account active while a command waits for the shared write lock.
@@ -143,10 +186,11 @@ export class TeamChatService {
   }
 
   // TEAM-05: the mark only moves forward, so a stale tab cannot move it back.
-  async markRead(actor: AuthUser, threadId: number) {
+  async markRead(actor: AuthUser, threadId: number, throughMessageId?: number) {
     const moved = await this.db.$transaction(async tx => {
       const member = await assertTeamMember(tx, actor.id);
-      await assertThreadAccess(tx, member, threadId);
+      const thread = await assertThreadAccess(tx, member, threadId);
+      if (thread.kind === 'STAFF_DM') return markDirectRead(tx, member.id, threadId, throughMessageId);
       return tx.$executeRaw`
         INSERT INTO team_read_marks (thread_id, user_id, last_read_at) VALUES (${threadId}, ${member.id}, now())
         ON CONFLICT (thread_id, user_id) DO UPDATE SET last_read_at = EXCLUDED.last_read_at
@@ -164,15 +208,31 @@ export class TeamChatService {
     return signChatPhoto(threadId, actor.id, process.env, new Date(), 'team');
   }
 
+  async signDirectPhoto(actor: AuthUser, threadId: number) {
+    await this.db.$transaction(async tx => {
+      const thread = await assertThreadAccess(tx, await assertTeamMember(tx, actor.id), threadId);
+      if (thread.kind !== 'STAFF_DM') throw new NotFoundException();
+      await assertDirectWriters(tx, actor.id, (thread.participantLowId === actor.id ? thread.participantHighId : thread.participantLowId)!);
+    });
+    return signChatPhoto(threadId, actor.id, process.env, new Date(), 'team');
+  }
+
   // TEAM-18: a signed URL valid 5 minutes; none once the 90-day purge has run.
-  photoUrl(actor: AuthUser, messageId: number) {
+  photoUrl(actor: AuthUser, messageId: number, position = 1) {
     return this.db.$transaction(async tx => {
       const member = await assertTeamMember(tx, actor.id);
       const message = await tx.teamMessage.findUnique({
         where: { id: messageId }, select: { threadId: true, imageAssetId: true, imageDeletedAt: true },
       });
       if (!message) throw new NotFoundException();
-      await assertThreadAccess(tx, member, message.threadId);
+      const thread = await assertThreadAccess(tx, member, message.threadId);
+      if (position > 1) {
+        if (thread.kind !== 'STAFF_DM') throw new NotFoundException();
+        const photo = await tx.teamMessagePhoto.findUnique({ where: { messageId_position: { messageId, position } },
+          select: { assetId: true, deletedAt: true } });
+        if (!photo || photo.deletedAt) throw new NotFoundException();
+        return signedContractAssetUrl(photo.assetId);
+      }
       if (!message.imageAssetId || message.imageDeletedAt) throw new NotFoundException();
       return signedContractAssetUrl(message.imageAssetId);
     }, { isolationLevel: 'RepeatableRead' });

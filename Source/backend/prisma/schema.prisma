@@ -189,10 +189,11 @@ enum ChatMessageKind {
   SYSTEM
 }
 
-// TEAM-02 (D-55): one GROUP for Boss + managers, one BOT_DM per manager (TEAM-15)
+// TEAM-02/15/23: shared group, staff member's bot thread, or a private pair of staff accounts.
 enum TeamThreadKind {
   GROUP
   BOT_DM
+  STAFF_DM
 }
 
 // TEAM-02: TEXT is written by a person; BOT and TASK_PROPOSAL by the bot
@@ -277,6 +278,8 @@ model User {
   chatConversations   ChatConversation[]   @relation("ChatTenant")
   chatMessagesSent    ChatMessage[]        @relation("ChatSender")
   teamBotThreads      TeamThread[]         @relation("TeamThreadUser")
+  directThreadsAsLow  TeamThread[]         @relation("TeamDirectLow")
+  directThreadsAsHigh TeamThread[]         @relation("TeamDirectHigh")
   teamGroupMembership     TeamGroupMember?  @relation("TeamGroupMemberUser")
   teamGroupMembersChanged TeamGroupMember[] @relation("TeamGroupMemberUpdatedBy")
   teamMessagesSent    TeamMessage[]        @relation("TeamSender")
@@ -966,7 +969,9 @@ model TeamGroupMember {
 model TeamThread {
   id        Int            @id @default(autoincrement())
   kind      TeamThreadKind
-  userId    Int?           @map("user_id") // owner of a BOT_DM, null for the GROUP (CHECK)
+  userId    Int?           @map("user_id") // owner of a BOT_DM
+  participantLowId  Int?   @map("participant_low_id") // STAFF_DM only, low < high
+  participantHighId Int?   @map("participant_high_id")
   botMemory Json           @default("{}") @map("bot_memory") // private note number -> text
   nextMemoryId Int         @default(1) @map("next_memory_id")
   memoryAfterId Int        @default(0) @map("memory_after_id") // exclude earlier DM context after a correction or deletion
@@ -974,11 +979,15 @@ model TeamThread {
   updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz
 
   user      User?          @relation("TeamThreadUser", fields: [userId], references: [id], onDelete: Restrict)
+  participantLow  User?    @relation("TeamDirectLow", fields: [participantLowId], references: [id], onDelete: Restrict)
+  participantHigh User?    @relation("TeamDirectHigh", fields: [participantHighId], references: [id], onDelete: Restrict)
   messages  TeamMessage[]
   readMarks TeamReadMark[]
 
   // One GROUP and one BOT_DM per user are partial SQL indexes (constraints.sql).
   @@index([userId])
+  @@unique([participantLowId, participantHighId], map: "team_threads_staff_pair_key")
+  @@index([participantHighId])
   @@map("team_threads")
 }
 
@@ -997,19 +1006,36 @@ model TeamMessage {
   thread     TeamThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
   sender     User?      @relation("TeamSender", fields: [senderId], references: [id], onDelete: Restrict)
   sourceTask Task?
+  photos     TeamMessagePhoto[]
+  readThrough TeamReadMark[]
 
-  @@index([threadId, id])
+  @@unique([threadId, id])
   @@index([createdAt])
   @@map("team_messages")
+}
+
+// TEAM-18/23: slot 1 mirrors the original photo. Slots 2–5 belong to a staff direct message.
+model TeamMessagePhoto {
+  messageId Int       @map("message_id")
+  position  Int       @db.SmallInt
+  assetId   String    @unique @map("asset_id") @db.VarChar(64)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  message TeamMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, position])
+  @@map("team_message_photos")
 }
 
 model TeamReadMark {
   threadId   Int      @map("thread_id")
   userId     Int      @map("user_id")
   lastReadAt DateTime @map("last_read_at") @db.Timestamptz // only moves forward (TEAM-05)
+  lastReadMessageId Int? @map("last_read_message_id")
 
   thread TeamThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
   user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadMessage TeamMessage? @relation(fields: [threadId, lastReadMessageId], references: [threadId, id], onDelete: NoAction, onUpdate: NoAction, map: "team_read_marks_thread_message_fkey")
 
   @@id([threadId, userId])
   @@map("team_read_marks")

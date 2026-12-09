@@ -1,70 +1,77 @@
-# Tin nhắn riêng giữa nhân viên trên trang Nội bộ
+# TEAM-23 · Tin nhắn riêng giữa nhân viên trên trang Nội bộ
 
-## Mục tiêu
+## Mục tiêu và phạm vi
 
-**TEAM-23** bổ sung hội thoại riêng cho Boss với quản lý và cho hai quản lý, kể cả khi phụ trách các tòa khác nhau. Trên `/ql/nhom`, người dùng chạm tên một nhân viên khác để mở hoặc chọn lại tab mang tên người đó. Tab nằm sau Nhóm Rooms và tab bot mang tên hiện tại, ví dụ Rio (TEAM-14/22). Điểm mở là tên người trong chat, không cần nút soạn mới. Phạm vi là module `team-chat` của nhân viên.
+Trên `/ql/nhom`, Boss và quản lý, hoặc hai quản lý, mở hội thoại riêng bằng cách bấm tên người kia trong danh sách «Thành viên» hoặc trong tin chat. Mỗi cặp có đúng một tab mang tên đối phương, cạnh Nhóm Rooms và bot (ví dụ Rio). Mở lại từ bất kỳ điểm nào sẽ chọn đúng tab cũ. Chỉ người mở thấy tab trống. Khi có tin đầu, người nhận thấy tab mới và chấm đỏ, vẫn ở tab hiện tại và giữ nguyên bản nháp. Chỉ hai tài khoản của cặp được xem tab, lịch sử, số chưa đọc và ảnh.
 
-Người mở thấy tab ngay. Người nhận chưa từng mở sẽ thấy tab mang tên người gửi và chấm đỏ ngay khi có tin đầu. Tab đang xem giữ nguyên. Chấm đỏ dựa trên số tin chưa đọc của chính người xem, đồng bộ khi tải lại hoặc trở lại sau khi mất mạng. Chỉ hai tài khoản của cặp được thấy tin, tab và số chưa đọc, kể cả khi người thứ ba là Boss.
+Hai người còn hoạt động có thể mở và gửi riêng dù phụ trách hai tòa khác nhau hoặc đã rời Nhóm Rooms. Một tin riêng chứa chữ, từ một đến năm ảnh theo thứ tự chọn, hoặc cả chữ và ảnh. Tin nhiều ảnh có một ID, một thời điểm và được tính là một tin chưa đọc. GROUP, BOT_DM, quản lý thành viên và danh sách công việc giữ hợp đồng hiện tại (TEAM-01..05/14/15/18/19/21/22).
 
 ## Kiến trúc và hợp đồng
 
 ```mermaid
 flowchart TD
-    N["Chạm tên nhân viên"] --> O["Mở đúng cặp tài khoản"]
-    O --> S["Chọn tab của người vừa chạm"]
-    S --> W["Gửi riêng qua REST"]
-    W --> T["Lưu tin trong team_messages"]
-    T --> E["Phát sự kiện sau commit"]
-    E --> P["Kiểm tra từng người nhận"]
-    P --> A["Cập nhật tab trên thiết bị của hai người"]
-    T --> L["Danh sách, lịch sử và mốc đọc"]
-    L --> A
+    N["Tên trong danh sách hoặc chat"] --> O["Mở cặp theo ID"]
+    O --> A["Tab của người mở"]
+    A --> G["Kiểm tra quyền gửi"]
+    G --> I["Xác minh các ảnh đã tải"]
+    I --> T["Ghi một tin và các vị trí ảnh"]
+    G --> T
+    T --> S["Phát sau commit cho hai người"]
+    T --> H["Lịch sử và mốc đọc theo người"]
+    S --> B["Tab và chấm đỏ người nhận"]
+    H --> B
 ```
 
-Các đường dẫn dưới đây tính từ `/api/v1/staff/team`. Dùng JWT, `Cache-Control: no-store`, cấu trúc JSON `{data}` và các mã lỗi hiện có (API-01..04, TEAM-01/03..05).
+Các route tính từ `/api/v1/staff/team`, dùng JWT, `Cache-Control: no-store`, JSON `{data}` và lỗi API-01..04.
 
-| Đường dẫn | Dữ liệu và kết quả |
+| Route | Dữ liệu và kết quả |
 | --- | --- |
-| `POST /threads/direct/:id` | `:id` là ID người đối thoại, không có body. Trả 200 `{data:{thread}}` cho cả lần mở đầu và mở lại. ID ngoài khoảng 1..2147483647 hoặc chính mình trả 400 `VALIDATION_FAILED`. Người không đủ điều kiện hoặc không tồn tại trả 404 `NOT_FOUND`. |
-| `GET /threads` | Trả 200 `{data:{threads}}`. Lời gọi của giao diện cũ chỉ nhận GROUP và BOT_DM mà người dùng được phép xem. |
-| `GET /threads?includeDirect=true` | Giao diện mới yêu cầu tab riêng. Máy chủ hỗ trợ trả 200 `{data:{threads,directMessaging:true}}`, kể cả khi người dùng chưa có hội thoại riêng. Sau các tab GROUP/BOT_DM hiện có, mỗi STAFF_DM trả `id, kind, title, peer:{userId,fullName}, canSend, unread, lastMessageAt`. `title` là tên hiện tại của đối phương. |
-| `GET /threads/:id/messages?beforeId=` | 200 `{data:{messages,hasMore}}`, 50 tin mới nhất trước. Thêm `senderId: number \| null` vào `TeamMessageView` dùng chung REST/socket, dùng ID để mở đúng người ngay cả khi trùng tên. |
-| `POST /threads/:id/messages` | 201 `{data:{message}}`. Với STAFF_DM, ghi `TEXT` có `senderId` từ JWT. Văn bản được trim, dài 1–2000 ký tự Unicode, cấm NUL. Tệp ảnh theo quyết định bên dưới. Máy chủ chọn nhánh xử lý theo loại hội thoại đã xác thực. |
-| `POST /threads/:id/read` | STAFF_DM nhận `{throughMessageId}` là ID tin mới nhất đã hiển thị trong tab đang xem, trả 200 `{data:{ok:true}}`. Mốc của người gọi chỉ tăng trong đúng hội thoại này. ID tin thuộc hội thoại khác hoặc không tồn tại trả 404. GROUP/BOT_DM tiếp tục nhận lời gọi hiện tại. |
-| Ảnh, nếu được duyệt | `POST /threads/:id/photo-sign` trả 200 chữ ký tải lên cho cặp có quyền gửi. `GET /messages/:id/image` trả 200 `{data:{url,expiresAt}}` cho người có quyền đọc tin đó. Dùng cấu trúc metadata ảnh hiện có của TEAM-18. |
+| `POST /threads/direct/:id` | ID đối phương, không có body. Trả 200 `{data:{thread}}` cho cả lần đầu và mở lại. Chính mình hoặc ID ngoài 1..2147483647 trả 400 `VALIDATION_FAILED`; không tồn tại hoặc không đủ quyền mở trả 404 `NOT_FOUND`. |
+| `GET /threads` | 200 `{data:{threads}}` chứa GROUP/BOT_DM theo quyền và thứ tự hiện có. |
+| `GET /threads?includeDirect=true` | 200 `{data:{threads,directMessaging:true}}`. Sau các tab mặc định, mỗi STAFF_DM có `id, kind, title, peer:{userId,fullName}, canSend, unread, lastMessageId, lastMessageAt`. Lấy tên hiện tại theo ID đối phương. Chỉ liệt kê nếu đã có tin hoặc có dòng mốc đọc của chính người gọi. |
+| `GET /contacts` | 200 `{data:{contacts}}`. Trả ID, tên và vai trò của Boss và quản lý đang hoạt động khác người gọi, kể cả khi người gọi không ở trong Nhóm Rooms. |
+| `GET /threads/:id/messages?beforeId=` | 200 `{data:{messages,hasMore}}`. Tối đa 50 tin mới nhất trước, dùng `id < beforeId`. Dùng `senderId` hiện có cho REST và socket. Với tin riêng, thêm `images: {position:number, expired:boolean}[]` theo thứ tự. Giữ `hasImage/imageExpired` mô tả ảnh đầu, không gửi asset ID hoặc URL đã ký qua socket/lịch sử. |
+| `POST /threads/:id/messages` | 201 `{data:{message}}`. STAFF_DM nhận `{body?:string, images?:ManagerChatPhotoDto[]}`, tạo một TEXT với `senderId` từ JWT. Nếu có chữ, trim còn 1–2000 ký tự Unicode, cấm NUL. Tối đa 5 ảnh. Rỗng cả chữ lẫn ảnh, ảnh lặp, trường thừa hoặc sai kiểu trả 400 `VALIDATION_FAILED`. Xác thực loại thread trước khi chọn nhánh DTO: BOT_DM tiếp tục chỉ nhận chữ; GROUP gửi qua `POST /messages` với trường `image?` đơn. |
+| `POST /threads/:id/read` | STAFF_DM nhận `{throughMessageId}` là ID tin mới nhất đã hiển thị trong tab đang xem. Trả 200 `{data:{ok:true}}`; tin thuộc thread khác/không tồn tại trả 404. GROUP/BOT_DM tiếp tục nhận lời gọi hiện tại. |
+| `POST /threads/:id/photo-sign` | 200, chữ ký tải từng ảnh riêng, theo quyền gửi của cặp. `POST /photo-sign` hiện tại vẫn ký cho GROUP theo TEAM-19. |
+| `GET /messages/:id/image` và `GET /messages/:id/images/:position` | Route cũ lấy ảnh 1; route theo vị trí lấy 1..5. Trả 200 `{data:{url,expiresAt}}`, URL ký tối đa 5 phút. Kiểm tra quyền đọc thread chứa tin trước khi trả URL. Ảnh thiếu, đã hủy hoặc người ngoài cặp nhận 404. |
 
-**Dữ liệu.** Thêm `STAFF_DM` vào `TeamThreadKind` và hai cột `participant_low_id`, `participant_high_id` vào `team_threads`, FK tới `users.id` với `ON DELETE RESTRICT`. CHECK quy định GROUP có ba ID rỗng, BOT_DM chỉ có `user_id`, STAFF_DM có hai participant khác null với `low < high` và `user_id` rỗng. Tạo unique index cho cặp và index cho phía high. Giữ hai unique index GROUP/BOT_DM và CHECK bộ nhớ bot. Thêm `team_read_marks.last_read_message_id` kiểu Int nullable, tham chiếu `team_messages.id`. Giá trị null hợp lệ cho toàn bộ dữ liệu cũ. Migration commit việc thêm giá trị enum trước khi dùng nó trong CHECK hoặc index PostgreSQL.
+### Dữ liệu và giao dịch
 
-**Mở và gửi.** Trong giao dịch, khóa hai dòng tài khoản theo thứ tự ID rồi kiểm tra vai trò, `is_active` và điều kiện thành viên đã chốt. Ghi cặp chuẩn bằng unique index với xử lý xung đột rồi đọc lại cùng ID. Tạo dòng `team_read_marks` cho người vừa mở nếu còn thiếu. Mốc ID ban đầu là null, mọi tin chưa đọc vẫn được tính. Khi gửi, khóa dòng hội thoại trước khi cấp ID tin để các tin cùng hội thoại có thứ tự ID trùng thứ tự commit.
+- Thêm `STAFF_DM` vào `TeamThreadKind`; commit giá trị enum trước khi dùng nó trong CHECK/index PostgreSQL. Thêm hai FK nullable `team_threads.participant_low_id`, `participant_high_id` tới `users.id` với RESTRICT. CHECK: GROUP có cả ba ID null; BOT_DM chỉ có `user_id`; STAFF_DM có `user_id` null và đủ hai ID với `low < high`. UNIQUE trên cặp, index cho phía high. Giữ unique GROUP, chủ BOT_DM và CHECK bộ nhớ bot.
+- Thêm `team_read_marks.last_read_message_id` nullable, UNIQUE trên `team_messages(thread_id,id)` để làm đích của FK ghép `(thread_id,last_read_message_id)`. Dữ liệu mốc cũ với ID null hợp lệ. Mở tab ghi dòng mốc rỗng chỉ cho người vừa mở, giữ nguyên mốc nếu đã có. Đếm tin của đối phương sau ID mốc. Khi đọc, ghi giá trị lớn nhất giữa mốc đã lưu và ID đã hiển thị, chỉ cho cặp `(thread_id, me)`.
+- Thêm `team_message_photos(message_id, position, asset_id, deleted_at)`. FK tới tin, khóa chính `(message_id,position)`, CHECK `position BETWEEN 1 AND 5`, UNIQUE toàn bảng trên `asset_id` (varchar 64). Dùng lại `team_messages.image_asset_id/image_deleted_at` cho ảnh số 1 để giữ CHECK nội dung TEXT và hỗ trợ ứng dụng/dữ liệu hiện có. Trong migration, backfill vị trí 1 cho mọi ảnh cũ, gồm cả ảnh đã hủy; thiết lập trigger trong cùng giao dịch để mọi lần ghi cột chính đều tạo/cập nhật vị trí 1, kể cả từ phiên bản cũ. Khi cập nhật ngày hủy, chỉ cập nhật hàng cùng tin/asset; xung đột quyền sở hữu asset làm thất bại giao dịch. Giữ asset ID trên hàng đã hủy.
+- Backend ghi ảnh đầu qua cột cũ và ghi các vị trí liên tiếp 2..N trong cùng giao dịch. Chỉ thêm vị trí phụ vào tin riêng TEXT có ảnh đầu. Mỗi asset ở tất cả vị trí và mọi tin đều chiếm khóa duy nhất trong cùng bảng. Kiểm tra trùng cả trong request và tại DB để xử lý hai yêu cầu đồng thời; lỗi một ảnh hoàn tác toàn tin. Sau khi ghi đủ mới dựng message view và phát một sự kiện.
+- Khi mở hoặc gửi, khóa các dòng tài khoản theo thứ tự ID và kiểm lại vai trò, trạng thái hoạt động. Chuẩn hóa cặp, xử lý xung đột UNIQUE khi A và B mở đồng thời. Khóa dòng thread trước khi cấp ID tin để thứ tự commit trong cùng thread khớp thứ tự mốc đọc.
+- TEAM-18 áp dụng cho từng ảnh: JPG/PNG/WebP, mỗi ảnh tối đa 5 MB, trình duyệt thu cạnh dài về tối đa 1568 px. Dùng `signChatPhoto` và `verifyChatPhoto` với asset Cloudinary `authenticated` theo đúng thread và tài khoản. Xác minh toàn bộ ảnh trước giao dịch ghi; kiểm lại quyền sau I/O. Job 03:50 giờ Hà Nội và chạy bù khi khởi động, hủy từng ảnh sau 90 ngày kể từ lúc gửi; đánh dấu ảnh đầu qua cột cũ để trigger đồng bộ, các ảnh khác qua hàng tương ứng. Lỗi hủy một ảnh được thử lại ở lần chạy sau. Tin và chữ còn nguyên; từng vị trí đã hủy hiển thị «Ảnh đã hết hạn».
 
-**Truy vấn.** Với STAFF_DM, áp dụng tại DB `kind = STAFF_DM AND (participant_low_id = me OR participant_high_id = me)` trước khi lấy tên, lịch sử hoặc số lượng. Danh sách thêm điều kiện “đã có tin **hoặc** có dòng mốc đọc của tôi”. Đếm tin chưa đọc theo `thread_id`, `sender_id <> me`, `id > COALESCE(last_read_message_id,0)` tại mốc của `(thread_id, me)`. Lịch sử lọc theo `thread_id` đã cấp quyền và `id < beforeId`. Ghi mốc đọc kiểm tra đúng `(thread_id, throughMessageId)` và người gọi trong cùng giao dịch. Truy vấn ảnh kiểm tra thread của tin chứa ảnh. `assertThreadAccess` xử lý tường minh ba loại, mặc định 404. Người ngoài cặp truy cập bằng ID nhận cùng 404 như ID không tồn tại.
+### Phân quyền, socket và giao diện
 
-**Socket và quyền riêng tư.** Gateway `/team` xác thực lại JWT, tài khoản và quyền trên đúng thread trước từng lần phát `message` sau commit. Sự kiện `read` chỉ tới các phiên của người đọc. Mở tab trống chỉ cập nhật cho người mở. Khi kết nối lại hoặc sau 15 giây polling, danh sách và lịch sử được làm mới theo `authScopeKey` và `thread.id`. Gửi `@bot`, `@Rio` hay lệnh ghi nhớ trong STAFF_DM chỉ tạo tin của người gửi. Bộ nhớ, công cụ đọc nhóm, Claude, log và audit đều nằm ngoài luồng dữ liệu tin riêng (TEAM-17). Trước lần tạo STAFF_DM đầu tiên, mọi bản API đang phục vụ và bản dùng khi quay lui phải có kiểm tra quyền tường minh.
+Mọi truy vấn cá nhân giới hạn tại DB theo `kind = STAFF_DM` và một trong hai participant bằng người gọi. `assertThreadAccess` xử lý tường minh từng loại, mặc định 404. Chỉ kiểm tra thành viên Nhóm cho GROUP. Người ngoài cặp, kể cả Boss, nhận cùng 404 như khi ID không tồn tại. Tài khoản bị khóa/xóa mất quyền đọc, gửi và nhận socket. **[ASSUMPTION]** Người còn hoạt động được xem lịch sử của mình khi đối phương bị khóa/xóa; hiển thị `canSend:false`. Gửi vào hội thoại chỉ đọc trả 409 `CONFLICT_STATE` sau khi đã kiểm tra người gọi là thành viên của cặp.
 
-**Hiển thị.** `TeamGroupPage` lưu `selectedThreadId`. Giao diện mới chỉ cho bấm tên khi phản hồi danh sách có `directMessaging === true`. Nếu máy chủ cũ chỉ trả `{data:{threads}}`, tên người hiển thị dưới dạng văn bản và giao diện chỉ cho gửi vào các tab được hỗ trợ. Khi có cờ, `TeamThread` truyền `onOpenDirect(peerUserId: number)` tới `TeamMessageItem` để mở từ tên tác giả TEXT của người khác. Tên trong danh sách thành viên sẵn có cũng dùng ID. «Bạn» và tác giả bot là nhãn. Gợi ý khi gõ @ vẫn chèn thẻ nhắc tên (TEAM-21).
+Gateway `/team` kiểm lại JWT, tài khoản và quyền trên đúng thread trước từng lần phát sự kiện sau commit. Sự kiện đọc chỉ đến các phiên của người đọc. Mở tab trống chỉ cập nhật cho người mở. Tin có `@bot`, tên Rio hoặc lệnh ghi nhớ trong STAFF_DM chỉ là tin của người gửi. Công cụ nhóm, bộ nhớ, Claude, log và audit không nhận nội dung/asset riêng (TEAM-17). Trước khi bật tạo STAFF_DM, mọi bản API phục vụ và bản dùng quay lui phải có kiểm tra quyền tường minh.
 
-`FilterChip` mang chấm đỏ và nhãn đọc màn hình cho số tin chưa đọc. Sau khi ghi mốc đến tin mới nhất đã hiển thị, chỉ chấm của tab vừa đọc biến mất nếu hội thoại đó đã hết tin chưa đọc. Tab khác tiếp tục hiện chấm. Tin của cùng hội thoại đến sau mốc vẫn được tính. Tên của Rio và tên người thật được phân biệt bằng loại và ID hội thoại. Khi chuyển tài khoản hoặc bị từ chối quyền, bỏ dữ liệu cũ theo phạm vi tài khoản.
+Dùng `TeamGroupPage` và `onOpenPerson(peerUserId)` đang có cho tên tác giả, tên được gắn thẻ trong tin và danh sách «Thành viên». Chỉ bật khi danh sách trả `directMessaging === true`; trên API cũ vẫn xem và gửi vào tab được hỗ trợ. Tra theo ID để phân biệt tên trùng, kể cả trùng tên bot. «Bạn» và bot là nhãn. Chọn gợi ý khi soạn @ vẫn chèn thẻ theo TEAM-21. `FilterChip` có chấm đỏ và nhãn đọc màn hình. Khi nhận tin, mất/kết nối lại hoặc đến lượt polling 15 giây, đồng bộ danh sách và lịch sử theo `authScopeKey` và `thread.id`. Chỉ gửi mốc cho tab đang xem đến tin mới nhất đã hiển thị; các tab khác và tin đến sau mốc vẫn còn chấm.
 
-| Tệp dự kiến | Mục đích |
+Composer riêng cho phép chọn và bỏ từng ảnh, báo số ảnh, giữ thứ tự và từ chối ảnh thứ sáu trước khi upload. Giữ bản nháp và báo lỗi ảnh cần thử lại nếu có upload thất bại; tin chỉ được gửi sau khi đủ ảnh. Hủy/bỏ kết quả tải sai tab hoặc tài khoản. Tin đến không làm mất bản nháp. Giao diện cũ thấy được ảnh đầu qua các trường hiện có.
+
+| Tệp theo checkpoint | Mục đích |
 | --- | --- |
-| `docs/spec/{02-database,22-team-chat,30-frontend}.md`, `feature_team-chat.md` ở hai ứng dụng | Ghi TEAM-23, giao diện, ràng buộc và mã công việc mới. |
-| `Source/backend/prisma/{schema.prisma,constraints.sql,check-constraints.mjs,migrations/}` | Lưu cặp, mốc đọc, kiểm tra schema mới và dữ liệu cũ. |
-| `Source/backend/src/modules/team-chat/{team-membership,team-chat.controller,team-chat.service,team-chat.events,team-message-view,dto/team-chat.dto}.ts` | Mở cặp, quyền, REST, mốc đọc và dữ liệu hiển thị. Rà `team-chat.gateway.ts` và các lần gọi bot. |
-| `Source/frontend/src/pages/staff/TeamGroupPage.tsx`, `Source/frontend/src/features/team/{team-api.ts,use-team-workspace.ts,TeamThread.tsx,TeamComposer.tsx,TeamMessageItem.tsx,TeamMembersDialog.tsx,team.css}` | Mở từ tên, nhiều tab theo ID, chấm đỏ, gửi và đồng bộ. |
-| `Source/backend/src/modules/team-chat/*spec.ts`, `Source/frontend/tests/team/*test.mjs`, `docs/phase-8-team-chat/{PROGRESS.md,p8-qa-checklist.md}` | Kiểm tra API, socket, UI và ghi kết quả ở từng checkpoint. |
+| CP-1 · `docs/spec/{02-database,22-team-chat,30-frontend}.md` và hai `feature_team-chat.md` | Đồng bộ TEAM-23, quy tắc ảnh riêng và đầu việc. |
+| CP-1 · `Source/backend/prisma/{schema.prisma,constraints.sql,check-constraints.mjs,migrations/}` | Cặp, mốc đọc đúng thread, ảnh có thứ tự, trigger/backfill và đối chiếu schema từ migration. |
+| CP-2 · `Source/backend/src/modules/team-chat/{team-membership,team-chat.controller,team-chat.service,team-chat.events,team-chat.gateway,team-message-view,dto/team-chat.dto}.ts` và các spec liên quan | Quyền, HTTP, socket, biểu diễn ảnh và đọc. Rà các điểm gọi bot. |
+| CP-2 · `Source/backend/src/jobs/team-photo-purge.job{,.spec}.ts` | Hủy ảnh, giữ trạng thái từng vị trí, xử lý lỗi và chạy bù. |
+| CP-3 · `Source/frontend/src/pages/staff/TeamGroupPage.tsx`, `Source/frontend/src/features/team/{team-api.ts,use-team-workspace.ts,TeamThread.tsx,TeamComposer.tsx,TeamMessageItem.tsx,TeamMembersDialog.tsx,team.css}` và `Source/frontend/tests/team/` | Hoàn thiện luồng đang có, tải/hiển thị nhiều ảnh, mốc đọc và tương thích phiên bản. |
+| CP-3 · `docs/phase-8-team-chat/{PROGRESS.md,p8-qa-checklist.md}` | Ghi kết quả tự động, kiểm tra giao diện và tình trạng triển khai riêng biệt. |
 
-## Quyết định cần chốt
+## Quyết định đã chốt
 
-1. **Thành viên rời Nhóm (CP-2/3).** A. Mọi Boss/quản lý còn hoạt động tiếp tục mở và gửi tin riêng. B. Cần cả hai còn trong Nhóm để mở/gửi. Theo TEAM-01/19, tài khoản bị khóa/xóa mất quyền truy cập và socket của chính mình. **[ASSUMPTION]** Người còn hoạt động vẫn được đọc lịch sử đã tham gia và thấy `canSend:false` khi đối phương bị khóa/xóa. Gửi tới hội thoại chỉ đọc trả 409 `CONFLICT_STATE` sau khi xác nhận người gọi là người tham gia.
-2. **Nội dung tin (CP-2/3).** A. Chỉ văn bản, gửi ảnh hoặc trường thừa trả 400. B. Văn bản, một ảnh hoặc cả hai theo TEAM-18. Với B, dùng `signChatPhoto` và `verifyChatPhoto` thẩm định ảnh authenticated đúng thread/người gửi, kiểm lại quyền trước khi ghi sau I/O Cloudinary. Áp dụng JPG/PNG/WebP tối đa 5 MB, URL xem tối đa 5 phút, lệnh dọn ảnh 90 ngày hiện có. Route ký ảnh hiện tại của Nhóm luôn gắn với GROUP.
-3. **Quy tắc 7 (CP-1).** Xin duyệt trước khi sửa schema/tạo migration. Việc áp dụng vào từng database cần phê duyệt riêng, có đích cụ thể. Các ID công việc dưới đây là ID mới dành cho TEAM-23.
+Chủ dự án đã duyệt viết schema/migration trong repo và thử bằng PostgreSQL nhúng. Chỉ áp dụng lên DB thật sau khi chủ dự án xem và duyệt riêng bản SQL cho DB đích. Việc hoàn thiện các checkpoint trong repo và thử trên PostgreSQL nhúng có thể tiến hành ngay.
 
 ## Checkpoints
 
-| Mốc | Hoàn tất khi | Kịch bản kiểm chứng |
+| Mốc | Kiểm tra hoàn thành | Kịch bản và kết quả mong đợi |
 | --- | --- | --- |
-| **CP-1 · SPEC-TEAM-02, BE-TEAM-18** — đặc tả và dữ liệu | Sau duyệt schema, chạy `npx --no-install prisma validate` và `node prisma/check-constraints.mjs . prisma` tại `Source/backend`. Tất cả ca đạt. Kiểm tra migration trên PostgreSQL nhúng từ cấu trúc ngay trước thay đổi. | Theo TEAM-02/05/15/20/23, GROUP/BOT_DM cũ và hai dạng cặp hợp lệ đều được chấp nhận. Thiếu ID, chính mình, cặp đảo/lặp và FK sai bị chặn. Mốc đọc cũ hợp lệ. Dừng báo cáo trước khi áp dụng lên DB được chỉ định. |
-| **CP-2 · BE-TEAM-18** — HTTP, quyền và socket | Tại `Source/backend` chạy `npm run test -- src/modules/team-chat`, `npm run lint` và `npm run build`. Các test mới có mã TEAM-23 và đều đạt. | Theo TEAM-01/03..05/15/17..19/23, A và B mở cùng lúc được một ID. Kiểm tra ba trạng thái tab trống, có tin, đã đọc. Kiểm tra từ chối REST/socket của Boss hoặc quản lý thứ ba, tenant/guest, tài khoản vừa bị khóa. Kiểm tra quyền sau khi rời Nhóm. Thử độ dài 0/1/2000/2001, emoji, NUL và `@Rio` không gọi bot. Nếu có ảnh, thử ảnh sai cặp/người gửi và đã hết hạn. Tin cùng thời gian, tin đến khi đang ghi mốc và mốc cũ của thiết bị thứ hai đều giữ đúng số chưa đọc. |
-| **CP-3 · FE-TEAM-12, QA-TEAM-03** — tab, chấm đỏ và nghiệm thu | Tại `Source/frontend` chạy `npm run test:components`, `npm run lint`, `npm run build`. Chạy `npm run test` tại backend và ghi kết quả vào PROGRESS. | Theo TEAM-04/05/14/21..23 và KIT-05, dùng ba phiên Boss, quản lý A và B trên desktop/360 px. A bấm tên B hai lần chỉ có một tab. B đang ở Rio nhận tab tên A có chấm, vẫn ở Rio. B rời mạng nhận thêm tin, vào lại còn chấm. Chấm trên tab của A hết khi B đọc. Boss chỉ thấy các cuộc của mình. Thử hai người trùng tên, tên người trùng Rio, nhiều tab và mốc nửa đêm Hà Nội. |
-
-Ở CP-2/3, kiểm tra thêm TEAM-23 khi triển khai lệch phiên bản. Máy chủ mới trả đúng danh sách cũ nếu thiếu `includeDirect=true`, kể cả tài khoản đã có tin riêng. Giao diện mới gặp phản hồi thiếu cờ sẽ hiển thị tên dạng văn bản. Khi cả hai bên hỗ trợ, tạo hai tab cùng có tin chưa đọc, mở một tab và xác nhận chỉ chấm trên tab đó hết.
+| **CP-1 · SPEC-TEAM-02, BE-TEAM-18** — đặc tả và dữ liệu | Tại `Source/backend` chạy `npx --no-install prisma validate` và `node prisma/check-constraints.mjs . prisma`; tất cả ca đạt. Thử riêng migration trên PostgreSQL nhúng từ cấu trúc ngay trước thay đổi với dữ liệu cũ. | TEAM-02/05/15/18/20/23: GROUP/BOT_DM và mốc cũ hợp lệ; ảnh cũ còn hạn/hết hạn giữ trạng thái. Chặn cặp thiếu ID, tự nhắn, cặp đảo/lặp và mốc sai thread. Vị trí 1..5 hợp lệ, 0/6/lặp bị chặn. Ảnh chính/phụ và hai transaction tranh cùng asset chỉ có một tin sở hữu. Thử cả cách ghi ảnh đơn và cập nhật ngày hủy của phiên bản cũ sau migration. |
+| **CP-2 · BE-TEAM-18** — HTTP, quyền và socket | Tại `Source/backend` chạy `npm run test -- src/modules/team-chat src/jobs/team-photo-purge.job.spec.ts`, `npm run lint`, `npm run build`; các ca TEAM-23 đạt. | TEAM-01/03..05/15/17..19/23: mở từ hai phía cùng ID, tab trống chỉ thuộc người mở. Tin đầu hiện cho người nhận, tài khoản đã rời Nhóm gửi/đọc được; Boss thứ ba, tenant, guest và tài khoản khóa không đọc/nhận ảnh hoặc socket. Chữ 0/1/2000/2001, emoji, NUL; 0/1/5/6 ảnh, chữ kèm ảnh, sai định dạng/kích thước/cặp/người gửi, asset đã dùng và bị khóa trong lúc xác minh. Một ảnh lỗi không để lại tin hoặc sự kiện; tin có 5 ảnh tăng chưa đọc một. Kiểm tra hủy ảnh từng phần, thử lại, và mốc đọc đồng thời từ hai thiết bị. `@Rio` không gọi bot. |
+| **CP-3 · FE-TEAM-12, QA-TEAM-03** — giao diện và nghiệm thu | Tại `Source/frontend` chạy `npm run test:components`, `npm run lint`, `npm run build`; tại backend chạy `npm run test`; ghi kết quả thực tế vào PROGRESS. | TEAM-04/05/14/18/21..23 và KIT-05: ba phiên Boss, quản lý A/B, desktop và 360 px. A chọn tên B từ Thành viên, rồi từ tin chat, đều mở cùng tab. B đang soạn ở Rio thấy tab A và chấm đỏ khi tin đầu đến, giữ nguyên bản nháp. Đọc một trong hai tab có chấm chỉ xóa chấm của tab đó; thử mất mạng, tải lại, chuyển tài khoản, tên trùng và nửa đêm Hà Nội. Gửi 5 ảnh theo thứ tự kèm chữ trong một bong bóng; bỏ/chọn lại, thử lỗi ảnh thứ 3, ảnh thứ 6, ảnh hết hạn và chuyển tab trong khi tải. Kiểm tra cả client cũ/API mới (danh sách mặc định và ảnh đơn) và client mới/API cũ (thiếu cờ khả năng). |

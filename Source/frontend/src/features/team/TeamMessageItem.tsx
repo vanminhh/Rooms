@@ -21,17 +21,17 @@ function BotText({ text }: { text: string }) {
   })}</div>
 }
 
-function TeamPhoto({ id }: { id: number }) {
+function TeamPhoto({ id, position }: { id: number; position?: number }) {
   const [photo, setPhoto] = useState<{ url: string; expiresAt: string } | null>(null)
-  const request = useMutation({ gcTime: 0, mutationFn: () => getPhoto(id) })
+  const request = useMutation({ gcTime: 0, mutationFn: () => getPhoto(id, undefined, position) })
   useEffect(() => {
     if (!photo) return
     const timeout = window.setTimeout(() => setPhoto(null), Math.max(0, Math.min(300_000, Date.parse(photo.expiresAt) - Date.now())))
     return () => window.clearTimeout(timeout)
   }, [photo])
-  return photo ? <img className="team-photo" src={photo.url} alt="Ảnh đính kèm" referrerPolicy="no-referrer" onError={() => setPhoto(null)} /> : <>
+  return photo ? <img className="team-photo" src={photo.url} alt={position ? `Ảnh đính kèm ${position}` : 'Ảnh đính kèm'} referrerPolicy="no-referrer" onError={() => setPhoto(null)} /> : <>
     <RoomsButton variant="outline" disabled={request.isPending}
-      onClick={() => request.mutate(undefined, { onSuccess: setPhoto })}>Xem ảnh</RoomsButton>
+      onClick={() => request.mutate(undefined, { onSuccess: setPhoto })}>{position ? `Xem ảnh ${position}` : 'Xem ảnh'}</RoomsButton>
     <FormError>{request.error?.message}</FormError>
   </>
 }
@@ -112,7 +112,9 @@ export function TeamMessageItem(props: ItemProps) {
     <div className="team-bubble">
       {content}
       {inquiryId && <Link to={`/ql/yeu-cau?tab=public&inquiryId=${inquiryId}`}>Mở yêu cầu #{inquiryId}</Link>}
-      {message.imageExpired ? <span className="team-muted">Ảnh đã hết hạn</span> : message.hasImage && <TeamPhoto id={message.id} />}
+      {message.images ? message.images.map(photo => <div className="team-photo-slot" key={photo.position}>{photo.expired
+        ? <span className="team-muted">Ảnh {photo.position} đã hết hạn</span> : <TeamPhoto id={message.id} position={photo.position} />}</div>)
+        : message.imageExpired ? <span className="team-muted">Ảnh đã hết hạn</span> : message.hasImage && <TeamPhoto id={message.id} />}
       {canUndo && <RoomsButton variant="outline" disabled={undo.isPending} onClick={() => undo.mutate(taskId)}>Hoàn tác</RoomsButton>}
       <FormError>{undo.error?.message}</FormError>
     </div>

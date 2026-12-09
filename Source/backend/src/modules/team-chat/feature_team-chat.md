@@ -40,7 +40,7 @@ Reuse: the socket gateway pattern in `chatbot/manager-chat.gateway.ts` + `manage
 | [x] | BE-TEAM-16 | Resolve selected GROUP mentions against active membership (TEAM-21) | Persist verified account spans and return them in history and socket events. |
 | [x] | BE-TEAM-17 | Team bot nickname and self-mention rule (TEAM-21/22) | Only the Boss changes the shared handle. Every staff account receives the same name and validated group mentions. |
 | [x] | BE-INQ-04 | Boss hands a pending public inquiry to a manager through a confirmed chat task (INQ-04, TEAM-10/15). | Group and private message entry points passed HTTP checks. Confirmation, conflict rollback and cancellation verified. |
-| [~] | BE-TEAM-18 | Two-person staff conversations and unread state (TEAM-23) | Only the two participants may read, send and receive private messages. Opening from either side resolves the same thread. |
+| [~] | BE-TEAM-18 | Two-person staff conversations and unread state (TEAM-23) | Only the two participants may read, send and receive private messages, including after leaving the GROUP. Opening from either side resolves the same thread. Up to five photos count as one message. |
 
 ## Issues log
 

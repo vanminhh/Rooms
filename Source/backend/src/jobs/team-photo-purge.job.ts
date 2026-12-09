@@ -6,8 +6,7 @@ import { destroyAuthenticatedAsset } from '../modules/files/files.service.js';
 const logger = new Logger('TeamPhotoPurgeJob');
 export const TEAM_PHOTO_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 
-// TEAM-18: destroy group photos 90 days after their message; the message stays and shows "Ảnh đã hết hạn".
-// Idempotent without job state: a destroyed photo has image_deleted_at set and is never selected again.
+// TEAM-18/23: purge each attachment independently, even when another image in the same message has failed.
 @Injectable()
 export class TeamPhotoPurgeJob implements OnApplicationBootstrap {
   constructor(private readonly db: PrismaService) {}
@@ -23,16 +22,21 @@ export class TeamPhotoPurgeJob implements OnApplicationBootstrap {
   }
 
   async run(now = new Date()) {
-    const due = await this.db.teamMessage.findMany({
-      where: { imageAssetId: { not: null }, imageDeletedAt: null, createdAt: { lt: new Date(now.getTime() - TEAM_PHOTO_RETENTION_MS) } },
-      orderBy: { id: 'asc' }, select: { id: true, imageAssetId: true },
+    const due = await this.db.teamMessagePhoto.findMany({
+      where: { deletedAt: null, message: { createdAt: { lt: new Date(now.getTime() - TEAM_PHOTO_RETENTION_MS) } } },
+      orderBy: [{ messageId: 'asc' }, { position: 'asc' }], select: { messageId: true, position: true, assetId: true },
     });
-    for (const { id, imageAssetId } of due) {
+    for (const { messageId, position, assetId } of due) {
       try {
-        await destroyAuthenticatedAsset(imageAssetId!);
-        await this.db.teamMessage.updateMany({ where: { id, imageDeletedAt: null }, data: { imageDeletedAt: now } });
+        await destroyAuthenticatedAsset(assetId);
+        if (position === 1) {
+          // The database trigger mirrors the legacy column to slot 1.
+          await this.db.teamMessage.updateMany({ where: { id: messageId, imageDeletedAt: null }, data: { imageDeletedAt: now } });
+        } else {
+          await this.db.teamMessagePhoto.updateMany({ where: { messageId, position, deletedAt: null }, data: { deletedAt: now } });
+        }
       } catch {
-        logger.warn(`Team photo cleanup pending for message ${id}`); // no content, no asset id (TEAM-17)
+        logger.warn(`Team photo cleanup pending for message ${messageId}`); // no content, no asset id (TEAM-17)
       }
     }
   }

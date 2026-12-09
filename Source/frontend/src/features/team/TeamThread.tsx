@@ -41,14 +41,19 @@ export function TeamThread({ thread, threadsUpdatedAt, scope, userId, boss, conn
   const first = messages[0]?.id ?? 0
   const newest = messages.at(-1)
   const last = newest?.id ?? 0
+  // Direct reads follow IDs, even if concurrent sends happen to share a timestamp.
+  const expectedId = thread.kind === 'STAFF_DM' ? thread.lastMessageId : null
+  const newestTime = newest?.createdAt
+  const latestLoaded = expectedId == null
+    ? !!newestTime && !!thread.lastMessageAt && Date.parse(newestTime) >= Date.parse(thread.lastMessageAt)
+    : last >= expectedId
   const reconciled = useRef(0)
   const { refetch: refreshHistory } = history
   useEffect(() => {
-    if (historyDenied || !history.isSuccess || history.isFetching || !thread.lastMessageAt || reconciled.current === threadsUpdatedAt) return
-    if (newest && Date.parse(newest.createdAt) >= Date.parse(thread.lastMessageAt)) return
+    if (historyDenied || !history.isSuccess || history.isFetching || !thread.lastMessageAt || reconciled.current === threadsUpdatedAt || latestLoaded) return
     reconciled.current = threadsUpdatedAt
     void refreshHistory()
-  }, [historyDenied, history.isSuccess, history.isFetching, thread.lastMessageAt, threadsUpdatedAt, newest, refreshHistory])
+  }, [historyDenied, history.isSuccess, history.isFetching, thread.lastMessageAt, threadsUpdatedAt, latestLoaded, refreshHistory])
   useLayoutEffect(() => {
     const list = scroll.current
     if (!list || !last) return
@@ -65,6 +70,7 @@ export function TeamThread({ thread, threadsUpdatedAt, scope, userId, boss, conn
   })
   const threadId = thread.id
   const denied = !!historyDenied || accessDenied(readError)
+  const atLatest = expectedId == null ? newestTime === thread.lastMessageAt : last === expectedId
   useEffect(() => {
     if (!denied) return
     const key = teamKeys.threads(scope)
@@ -72,7 +78,7 @@ export function TeamThread({ thread, threadsUpdatedAt, scope, userId, boss, conn
     void client.invalidateQueries({ queryKey: key })
   }, [denied, client, scope, threadId])
   useEffect(() => {
-    if (history.isError || denied || !last || !thread.unread || history.isFetching || newest?.createdAt !== thread.lastMessageAt) return
+    if (history.isError || denied || !last || !thread.unread || history.isFetching || !atLatest) return
     const privateLog = thread.kind === 'STAFF_DM' ? scroll.current : null
     const visible = () => {
       if (document.visibilityState === 'hidden' || lastRead.current >= last) return
@@ -87,7 +93,7 @@ export function TeamThread({ thread, threadsUpdatedAt, scope, userId, boss, conn
       document.removeEventListener('visibilitychange', visible)
       privateLog?.removeEventListener('scroll', visible)
     }
-  }, [denied, history.isError, history.isFetching, last, mark, newest?.createdAt, thread.kind, thread.lastMessageAt, thread.unread, threadId, threadsUpdatedAt])
+  }, [denied, history.isError, history.isFetching, last, mark, atLatest, thread.kind, thread.unread, threadsUpdatedAt])
   if (denied) return <FormError>{historyDenied?.message ?? readError?.message}</FormError>
   return <section className="team-thread" aria-label={thread.title}>
     {connection === 'offline' && <p className="team-connection" role="status">Đang kết nối lại · Tin nhắn cập nhật mỗi 15 giây.</p>}

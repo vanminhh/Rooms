@@ -46,13 +46,20 @@ export async function botThreadId(tx: Tx, userId: number): Promise<number> {
   return (await tx.teamThread.create({ data: { kind: 'BOT_DM', userId }, select: { id: true } })).id;
 }
 
-// GROUP: current group members. BOT_DM: only its owner, including after removal from the GROUP.
+// TEAM-01/15/19/23: even the Boss needs to own the bot thread or belong to the private pair.
 export async function assertThreadAccess(tx: Tx, member: TeamMember, threadId: number) {
-  const thread = await tx.teamThread.findUnique({ where: { id: threadId }, select: { id: true, kind: true, userId: true } });
+  const thread = await tx.teamThread.findUnique({
+    where: { id: threadId, OR: [
+      { kind: 'GROUP' }, { kind: 'BOT_DM', userId: member.id },
+      { kind: 'STAFF_DM', participantLowId: member.id }, { kind: 'STAFF_DM', participantHighId: member.id },
+    ] },
+    select: { id: true, kind: true, userId: true, participantLowId: true, participantHighId: true },
+  });
   if (thread?.kind === 'GROUP') {
     await assertGroupMember(tx, member);
     return thread;
   }
   if (thread?.kind === 'BOT_DM' && thread.userId === member.id) return thread;
+  if (thread?.kind === 'STAFF_DM' && (thread.participantLowId === member.id || thread.participantHighId === member.id)) return thread;
   throw new NotFoundException();
 }

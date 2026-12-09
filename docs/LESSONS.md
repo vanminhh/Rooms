@@ -311,3 +311,6 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Apply the context limit after finding the sender's bot commands so ordinary group messages cannot hide recent exchanges (TEAM-08/20).
 - After a 404 link navigates to the lazy-loaded home page, wait for the hero before asserting its text; the URL settles before the page renders (UI-20).
 - Scope public dialog colors to the receipt design: public pages override the default kit ink and paper colors. Check short viewports as well as phone width (INQ-01).
+- Check that the roster heading disappears when a direct chat opens. The staff shell keeps its search dialog mounted (TEAM-23).
+- Keep a private thread's participants and kind immutable. A row can still satisfy a shape CHECK after being reassigned, exposing its existing history to another account (TEAM-23).
+- After switching chat tabs, wait for the composer in the target thread before interacting with its file picker. The previous tab's picker can still be mounted during the transition (TEAM-18/23).
