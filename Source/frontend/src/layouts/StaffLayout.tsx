@@ -33,7 +33,7 @@ export function StaffLayout() {
     [tr('Thu tiền')]: <StaffIcon name="wallet" />,
     [tr('Quản trị')]: <StaffIcon name="settings" />,
     [staffChatVi.title]: <StaffIcon name="chat" />,
-    [tr('Nhóm')]: <StaffIcon name="people" />,
+    [tr('Nội bộ')]: <StaffIcon name="people" />,
     [tr('Việc')]: <StaffIcon name="clipboard" />,
   }
   const { user } = useAuth()
@@ -79,7 +79,7 @@ export function StaffLayout() {
     ] },
     { label: staffChatVi.title, href: STAFF_CHAT_ROUTE,
       ...(unread ? { badge: <span className="staff-chat-nav-count" aria-label={staffChatVi.unreadConversations(unread)}>{unread}</span> } : {}) },
-    { label: tr('Nhóm'), href: '/ql/nhom', ...(team.unread ? { badge: <span className="staff-chat-nav-count" aria-label={team.unread + ' tin chưa đọc'}>{team.unread}</span> } : {}) },
+    { label: tr('Nội bộ'), href: '/ql/nhom', ...(team.unread ? { badge: <span className="staff-chat-nav-count" aria-label={team.unread + ' tin chưa đọc'}>{team.unread}</span> } : {}) },
     { label: tr('Việc'), href: '/ql/viec', ...(team.open ? { badge: <span className="staff-chat-nav-count" aria-label={team.open + ' việc cần làm'}>{team.open}</span> } : {}) },
     { label: tr('Tài khoản của tôi'), href: '/ql/tai-khoan' },
   ]

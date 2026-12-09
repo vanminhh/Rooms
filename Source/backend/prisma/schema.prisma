@@ -928,7 +928,10 @@ model TeamGroupMember {
 model TeamThread {
   id        Int            @id @default(autoincrement())
   kind      TeamThreadKind
-  userId    Int?           @map("user_id") // manager of a BOT_DM, null for the GROUP (CHECK)
+  userId    Int?           @map("user_id") // owner of a BOT_DM, null for the GROUP (CHECK)
+  botMemory Json           @default("{}") @map("bot_memory") // private note number -> text
+  nextMemoryId Int         @default(1) @map("next_memory_id")
+  memoryAfterId Int        @default(0) @map("memory_after_id") // exclude earlier DM context after a correction or deletion
   createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz
 

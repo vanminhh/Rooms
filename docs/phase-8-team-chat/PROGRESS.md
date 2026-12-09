@@ -1,5 +1,17 @@
 # Phase 8 · Nhóm nội bộ, bot giao việc và nhắc việc – progress
 
+## 09/12/2026 · TEAM-20 · Bộ nhớ dài hạn trong Bot nhắc việc
+
+- Mỗi Boss hoặc quản lý có bộ nhớ riêng trong PostgreSQL. Lệnh lưu, sửa, xem và quên dùng được ngay trong khung chat hiện có. Số mục đã cấp luôn gắn với cùng một ghi chú. Tin xác nhận và thay đổi dữ liệu cùng commit trước khi phát sự kiện.
+- Khi trả lời câu hỏi riêng, bot đọc các mục còn hiệu lực cùng mạch trò chuyện gần đây. Sửa hoặc quên sẽ bắt đầu một mạch mới, tránh dùng lại tên cũ. Trong lúc chờ mô hình, nếu người hỏi quên thông tin thì câu hỏi nhận một thông báo riêng và bản nháp dùng dữ liệu cũ bị loại.
+- Migration `20261209000000_team_dm_memory` đã chạy được trên PostgreSQL nhúng sau toàn bộ migration trước đó, kể cả khi đã có nhóm và khung riêng. Kiểm tra mặc định, ghi dữ liệu và ràng buộc riêng tư đều đạt. Chủ dự án sẽ chạy `npx prisma migrate deploy` từ `Source/backend` trên DB đích trước khi triển khai backend.
+
+**Kết quả rà soát độc lập — DUYỆT**
+
+Phạm vi rà soát gồm 16 tệp TEAM-20 với 428 dòng thêm và 24 dòng bỏ tại thời điểm rà. Hai trường hợp từng lưu nhầm đã được sửa. “Lưu vào memory có tốn phí không” là câu hỏi thông thường. Sau “Bạn tên gì”, nếu chỉ nhắn “Lưu vào memory” thì bot hỏi lại nội dung. Bộ nhận diện xử lý cả dấu `？`. Bộ kiểm thử HTTP có cả hai tình huống.
+
+Đã rà quyền riêng theo tài khoản, số mục sau khi xóa, sửa biệt danh, phản hồi đang chờ lúc người dùng yêu cầu quên, và mặc định cho dữ liệu hiện hữu trong migration. `git diff --check` đạt. Theo góp ý cuối, ca lưu nguyên văn dùng “Ghi nhớ: Hôm nay bạn thế nào?” để kiểm tra trực tiếp việc giữ dấu hỏi ở cuối.
+
 ## 08/12/2026 · CP-1 spec (SPEC-TEAM-01) · ready for owner verification
 
 - Owner answers (08/12/2026), from the feasibility review:
@@ -632,3 +644,8 @@ Không có đề xuất bổ sung cần xử lý trước checkpoint này.
 - Lỗi đọc, vẽ, mã hóa và tải ảnh trong Nhóm hiển thị bằng tiếng Việt, kể cả khi người dùng đã chọn tiếng Anh ở giao diện chung. Hủy tải giữ nguyên lý do hủy. Kiểm thử bản dịch nhận diện riêng tên cư dân và bốn mã trạng thái phòng từ API. Rà soát lại đạt **DUYỆT**.
 - Chạy toàn bộ danh sách của `npm run test:components` trong một lượt với `--test-concurrency=2` và chặn mạng ra ngoài đạt **1298/1298**, 0 bỏ qua, sau **225,5 giây**. Cả 24 ca từng đỏ đều đã qua. Hai ca mới kiểm lỗi ảnh trong nhóm. Chạy riêng bộ Nhóm và Việc đạt **21/21**. ESLint, TypeScript (`tsc -b`) và Vite build thành công. Vite còn cảnh báo kích thước gói JavaScript trên 500 kB.
 - Trình duyệt truy cập hai trang trên `www.rooms.id.vn` đều hiện “Không tìm thấy trang”. Khi kiểm tra, `master` trên remote ở `d0cab53`, còn bản có hai trang ở `dabbaea`. Chủ dự án sẽ tự commit và push. Các bước nghiệm thu bằng hai tài khoản thử được ghi trong [biên bản QA](p8-qa-checklist.md).
+
+## 09/12/2026 · FE-TEAM-09 · Nội bộ, Việc và Giao việc
+
+- Theo ảnh của chủ dự án, tiêu đề và menu của `/ql/nhom` dùng “Nội bộ”. Khung tin có mốc ngày, tên và giờ phía trên bong bóng, ô soạn bên dưới. Trang Việc có bộ lọc, số lượng theo nhóm hạn và đường phân cách. Hộp Giao việc dùng nhãn, trường và nút của bộ giao diện quản lý.
+- Frontend lint và build đạt. Toàn bộ 1300/1300 test đạt, 0 bỏ qua. Edge chạy bản build với API mẫu ở 1280 px (Boss) và 360 px (Quản lý). Cả hai trang vừa chiều ngang, hộp Giao việc nằm trong màn hình. Font tiêu đề hai trang khớp Tin nhắn ở desktop (Inter 20 px, độ đậm 700, chiều cao dòng 24,6 px).

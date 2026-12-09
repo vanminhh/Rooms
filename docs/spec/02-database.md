@@ -42,7 +42,7 @@ Source files (verified): [schema.prisma](../../Source/backend/prisma/schema.pris
 | | `notifications` | Per-user inbox | 1 per (announcement, user) |
 | | `chat_conversations` | Tenant ↔ building staff chat (D-53) | UK (tenant_id, building_id); the application exposes one current chat per account (CHAT-50); purge on transfer or 90 days after `last_exchange_at` (CHAT-56, G-05 exceptions) |
 | | `chat_messages` | Messages of a chat conversation | cascade with conversation; TEXT ⇔ sender; TEXT needs body or image; SYSTEM has no image |
-| | `team_threads` | Team group and per-manager bot threads (D-55) | exactly one GROUP (with no user); at most one BOT_DM per user, which always has a user (TEAM-02) |
+| | `team_threads` | Team group and private bot threads for staff (D-55) | One GROUP and at most one BOT_DM per owner (TEAM-02). Each BOT_DM stores explicit notes in `bot_memory` and the lower message ID bound for recent context in `memory_after_id` (TEAM-20). |
 | | `team_messages` | Messages of a team thread | TEXT ⇔ sender; TEXT needs body or image; BOT and TASK_PROPOSAL have no sender and no image; TASK_PROPOSAL ⇔ `proposal_state` set, and it needs `payload`; body not blank when set; `image_deleted_at` only with an image; rows never deleted (A-45), images destroyed after 90 days (TEAM-18) |
 | | `team_read_marks` | Per-user read mark of a team thread | PK (thread_id, user_id) |
 | | `team_group_members` | Managers the Boss added to the team group (TEAM-19); the Boss is implicit | PK `user_id`; `is_active`, `updated_by_id`, `updated_at`; no hard delete |

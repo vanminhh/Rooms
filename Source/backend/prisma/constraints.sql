@@ -219,6 +219,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS "team_threads_one_group" ON "team_threads" ("k
 CREATE UNIQUE INDEX IF NOT EXISTS "team_threads_one_bot_dm" ON "team_threads" ("user_id") WHERE "kind" = 'BOT_DM';
 ALTER TABLE team_threads ADD CONSTRAINT team_threads_shape CHECK (
   (kind = 'GROUP' AND user_id IS NULL) OR (kind = 'BOT_DM' AND user_id IS NOT NULL));
+ALTER TABLE team_threads ADD CONSTRAINT team_threads_private_memory CHECK (
+  jsonb_typeof(bot_memory) = 'object' AND next_memory_id >= 1 AND memory_after_id >= 0 AND
+  (kind = 'BOT_DM' OR (bot_memory = '{}'::jsonb AND next_memory_id = 1 AND memory_after_id = 0)));
 -- TEAM-02/18: a TEXT message has a sender and a body or image; BOT and TASK_PROPOSAL have no sender and no image;
 -- only a TASK_PROPOSAL has a state, and it always has a payload.
 ALTER TABLE team_messages

@@ -4,6 +4,7 @@ import type { Lang } from './core'
 // Source-language keys only describe application copy. Building names and user-entered values pass through separately.
 const english: Readonly<Record<string, string>> = {
   "Nhóm": "Team",
+  "Nội bộ": "Internal",
   "Việc": "Tasks",
   "Tất cả lịch hẹn": "All viewings",
   "Đang tải lịch hẹn": "Loading viewing",

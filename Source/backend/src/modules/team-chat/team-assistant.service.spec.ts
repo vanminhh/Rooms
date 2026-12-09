@@ -145,7 +145,7 @@ function fixture(nullClient = false) {
   const taskService = new TasksService(prisma, bot);
   const staff = { tools: () => [] } as unknown as StaffChatService;
   const assistant = new TeamAssistantService(prisma, chat, bot, taskService, staff);
-  const team = new TeamChatService(prisma, events, assistant);
+  const team = new TeamChatService(prisma, events, assistant, bot);
   return { client, toolRunner, assistant, team, bot, post, events, taskService };
 }
 

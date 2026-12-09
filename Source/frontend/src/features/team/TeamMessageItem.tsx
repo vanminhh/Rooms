@@ -84,8 +84,8 @@ export function TeamMessageItem(props: ItemProps) {
   else if (message.kind === 'BOT') content = <BotText text={message.body ?? ''} />
   else content = <div className="team-text">{message.body}</div>
   return <li className="team-message" data-mine={message.mine || undefined} data-kind={message.kind}>
+    <div className="team-byline"><strong>{author}</strong><time dateTime={message.createdAt} title={stamp?.full}>{stamp?.clock}</time></div>
     <div className="team-bubble">
-      <div className="team-byline"><strong>{author}</strong><time dateTime={message.createdAt} title={stamp?.full}>{stamp?.clock}</time></div>
       {content}
       {message.imageExpired ? <span className="team-muted">Ảnh đã hết hạn</span> : message.hasImage && <TeamPhoto id={message.id} />}
       {canUndo && <RoomsButton variant="outline" disabled={undo.isPending} onClick={() => undo.mutate(taskId)}>Hoàn tác</RoomsButton>}

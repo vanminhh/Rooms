@@ -195,6 +195,7 @@ export const PAGE_GUIDES: readonly PageGuide[] = [
     'Trong nhóm, bot không trả lời số liệu tòa nhà như doanh thu, hóa đơn, phòng; hãy hỏi ở tab "Bot nhắc việc".',
     'Bấm "Thành viên" để xem ai đang trong nhóm. Boss bấm biểu tượng người có dấu + bên cạnh để thêm hoặc xóa quản lý khỏi nhóm.',
     'Tab "Bot nhắc việc" là khung chat riêng của bạn với bot, chỉ gửi chữ và không cần gõ "@bot". Quản lý có việc đang mở nhận danh sách việc lúc 08:00 giờ Hà Nội; cả Boss và quản lý đều hỏi được số liệu theo quyền của mình, tìm việc và hỏi cách dùng trang. Giao, sửa, dừng hoặc báo xong việc thì làm ở nhóm hoặc trang Việc.',
+    'Muốn bot nhớ qua các lần đăng nhập, hãy nhắn “Lưu vào memory giúp tui, trả lời ngắn gọn nhé”. Gõ “Xem bộ nhớ” để xem số của từng mục. Dùng số đó khi nhắn “Sửa mục 1 thành …” hoặc “Xóa mục 1 khỏi bộ nhớ”. Gõ “Xóa hết bộ nhớ” để quên mọi mục của bạn.',
     'Boss có thể nhờ bot đăng tin lên nhóm từ "Bot nhắc việc": bot soạn thẻ nháp, Boss bấm "Xác nhận" thì tin mới lên nhóm, kèm "(Boss nhờ)". Hủy hoặc để thẻ quá 24 giờ thì không đăng.',
     'Số trên mục "Nhóm" ở menu là tổng số tin chưa đọc trong các khung chat của bạn.',
   ] },

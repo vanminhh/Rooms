@@ -10,6 +10,7 @@ import { CreateTaskDto } from './dto/tasks.dto.js';
 import { ProposeTaskChangeDto, TeamTaskIdDto } from './dto/team-task-tools.dto.js';
 import type { TasksService } from './tasks.service.js';
 import type { TeamBotService } from './team-bot.service.js';
+import { lockDmMemory } from './team-dm-memory.js';
 import { assertGroupMember, assertTeamMember, assertThreadAccess, groupThreadId, TEAM_MEMBER_WHERE, type TeamMember } from './team-membership.js';
 import { GROUP_POST_MAX, type GroupPostPayload, type TaskChanges, type TaskDonePayload, type TaskProposalPayload, taskDoneText, taskProposalText } from './team-text.js';
 
@@ -210,6 +211,8 @@ export function proposeGroupPostTool(db: PrismaService, member: TeamMember, deps
         if (current.role !== 'BOSS') throw new ForbiddenException();
         const thread = await assertThreadAccess(tx, current, deps.threadId);
         if (thread.kind !== 'BOT_DM' || thread.userId !== current.id) throw new NotFoundException();
+        // A concurrent memory correction can invalidate the DM request while the model is drafting.
+        if (deps.replyTo <= (await lockDmMemory(tx, deps.threadId, current.id)).memoryAfterId) throw new NotFoundException();
         const payload: GroupPostPayload = { type: 'group_post', senderId: current.id, text, replyTo: deps.replyTo };
         return deps.bot.postProposal(tx, text, payload, deps.threadId);
       });

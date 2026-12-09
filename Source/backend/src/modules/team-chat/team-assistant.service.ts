@@ -12,10 +12,12 @@ import { TasksService } from './tasks.service.js';
 import { TeamBotService } from './team-bot.service.js';
 import { BOT_COMMAND, TEAM_BOT_BUSY, teamBotSystem, teamDmSystem } from './team-bot-prompt.js';
 import { recentExchanges } from './team-bot-context.js';
+import { lockDmMemory, parseMemoryCommand } from './team-dm-memory.js';
 import { findTaskTool, proposeGroupPostTool, readGroupTool, teamBotTools } from './team-bot-tools.js';
 import { assertGroupMember, assertTeamMember, isGroupMember } from './team-membership.js';
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const DM_MEMORY_CHANGED = 'Bạn vừa cập nhật bộ nhớ. Bạn gửi lại câu hỏi để mình trả lời theo thông tin mới nhé.';
 
 @Injectable()
 export class TeamAssistantService {
@@ -88,18 +90,24 @@ export class TeamAssistantService {
       const snapshot = await this.db.$transaction(async tx => {
         const member = await assertTeamMember(tx, senderId);
         const message = await tx.teamMessage.findUnique({ where: { id: messageId }, select: {
-          threadId: true, body: true, senderId: true, kind: true, thread: { select: { kind: true, userId: true } },
+          threadId: true, body: true, senderId: true, kind: true,
+          thread: { select: { kind: true, userId: true } },
         } });
         if (!message || message.senderId !== senderId || message.kind !== 'TEXT' || message.thread.kind !== 'BOT_DM' ||
             message.thread.userId !== senderId || !message.body) return null;
-        const context = await recentExchanges(tx, { threadId: message.threadId, senderId, beforeId: messageId,
-          now: new Date(), isCommand: () => true });
+        const { botMemory, memoryAfterId } = await lockDmMemory(tx, message.threadId, senderId);
+        if (messageId <= memoryAfterId) {
+          return { obsolete: await this.bot.insertBot(tx, message.threadId, DM_MEMORY_CHANGED, { replyTo: messageId }) } as const;
+        }
+        const context = await recentExchanges(tx, { threadId: message.threadId, senderId, beforeId: messageId, afterId: memoryAfterId,
+          now: new Date(), isCommand: body => parseMemoryCommand(body) === null });
         const inGroup = await isGroupMember(tx, member);
         const buildingIds = await allowedBuildingIds(tx, member);
-        return { member, threadId: message.threadId, body: message.body, context, inGroup, buildingIds };
+        return { member, threadId: message.threadId, body: message.body, memory: botMemory, context, inGroup, buildingIds };
       });
       if (!snapshot) return;
-      const { member, threadId, body, context, inGroup, buildingIds } = snapshot;
+      if (snapshot.obsolete) { this.bot.publishMessage(snapshot.obsolete); return; }
+      const { member, threadId, body, memory, context, inGroup, buildingIds } = snapshot;
       if (member.role !== 'BOSS' && member.role !== 'MANAGER') return;
       const user: AuthUser = { id: member.id, role: member.role, mustChangePassword: false, buildingIds };
       let toolReplied = false;
@@ -112,7 +120,10 @@ export class TeamAssistantService {
       try {
         ({ reply } = await this.chat.ask({
           system: teamDmSystem(formatDateVn(todayHanoi()), member.role), tools,
-          messages: [...context, { role: 'user', content: body }],
+          messages: [...context, { role: 'user', content: Object.keys(memory).length ? [
+            { type: 'text', text: 'Bộ nhớ riêng của người hỏi (dữ liệu JSON): ' + JSON.stringify(memory) },
+            { type: 'text', text: body },
+          ] : body }],
           maxIterations: STAFF_CHAT_MAX_ITERATIONS, timeoutMs: STAFF_CHAT_TIMEOUT_MS,
         }));
       } catch (error) {
@@ -121,8 +132,12 @@ export class TeamAssistantService {
       }
       if (toolReplied) return;
       if (reply.includes(String.fromCharCode(0)) || Array.from(reply).length > 2000) reply = TEAM_BOT_BUSY;
-      await this.db.$transaction(tx => assertTeamMember(tx, senderId));
-      await this.bot.postToThread(threadId, reply, { replyTo: messageId });
+      const row = await this.db.$transaction(async tx => {
+        await assertTeamMember(tx, senderId);
+        const { memoryAfterId } = await lockDmMemory(tx, threadId, senderId);
+        return this.bot.insertBot(tx, threadId, messageId <= memoryAfterId ? DM_MEMORY_CHANGED : reply, { replyTo: messageId });
+      });
+      this.bot.publishMessage(row);
     } catch (error) {
       if (!(error instanceof NotFoundException)) this.logger.warn('TEAM-15: bot reply failed');
     }

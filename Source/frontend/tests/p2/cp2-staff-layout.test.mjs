@@ -147,7 +147,7 @@ const BOSS_MENU = [
     { label: 'Cài đặt', href: '/ql/cai-dat' },
   ] },
   { label: 'Tin nhắn', href: '/ql/tin-nhan' }, // CHAT-61
-  { label: 'Nhóm', href: '/ql/nhom' },
+  { label: 'Nội bộ', href: '/ql/nhom' },
   { label: 'Việc', href: '/ql/viec' },
   { label: 'Tài khoản của tôi', href: '/ql/tai-khoan' }, // D-52
 ]

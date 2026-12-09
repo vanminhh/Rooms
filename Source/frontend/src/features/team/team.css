@@ -1,71 +1,74 @@
-/* Staff group and tasks share the workspace's type scale, controls and surface colors. */
-.rooms-theme .team-page {
-  width: min(100%, 70rem);
+/* TEAM-14 / KIT-16. Internal conversations and tasks use the staff inbox type scale. */
+.rooms-theme[data-rooms-ui] .layout-main .team-page {
+  width: 100%;
   min-width: 0;
-  margin-inline: auto;
-  color: var(--rooms-text);
+  color: var(--rooms-ink);
+  font-size: var(--rooms-type-body);
+
+  & .team-heading { justify-content: space-between; margin-bottom: clamp(14px, 2vw, 24px); }
+  & .team-heading h1 { margin: 0; font: 700 var(--rooms-type-page)/1.23 var(--rooms-font-display); }
+  & .team-surface { overflow: hidden; border: 1px solid var(--rooms-line); border-radius: 10px; background: var(--rooms-paper); }
+  & :is(.rooms-button,.rooms-field-input) { font-size: var(--rooms-type-control); }
+  & .rooms-button { border-radius: 5px; }
+  & .team-switch { display: flex; flex-wrap: wrap; gap: 8px; }
+  & .team-switch button { min-height: 36px; padding: 6px 14px; border-radius: 99px; font-size: var(--rooms-type-control); }
+  & .team-switch button[aria-pressed=true] { color: white; background: var(--rooms-ink); }
+  & .team-surface > .team-switch { padding: 14px clamp(12px, 2vw, 24px); border-bottom: 1px solid var(--rooms-line); }
+  & .team-surface:has(.team-thread) { display: flex; flex-direction: column; height: clamp(380px, calc(100dvh - var(--staff-bar, 64px) - 145px), 860px); }
+  & .team-thread { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  & .team-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-anchor: none; overscroll-behavior: contain; padding: 16px clamp(12px, 2vw, 24px); }
+  & .team-log { display: grid; gap: 14px; }
+  & .team-day { justify-self: center; padding: 3px 12px; border-radius: 99px; background: var(--rooms-sand); }
+  & :is(.team-day,.team-byline,.team-connection,.team-task-info p,.team-person-name small) { color: var(--rooms-muted); font-size: var(--rooms-type-caption); }
+  & .team-message { display: flex; flex-direction: column; align-items: start; min-width: 0; }
+  & .team-message[data-mine] { align-items: end; }
+  & .team-byline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 3px; }
+  & .team-bubble { min-width: 0; max-width: min(86%, 65ch); padding: 10px 15px; overflow-wrap: anywhere; background: var(--rooms-sand); border-radius: 9px 9px 9px 3px; }
+  & .team-message[data-mine] .team-bubble { background: var(--rooms-ink); color: white; border-radius: 9px 9px 3px 9px; }
+  & .team-compose { padding: 12px 16px; border-top: 1px solid var(--rooms-line); }
+  & .team-compose-row { display: flex; gap: 8px; align-items: center; }
+  & .team-compose-row textarea { flex: 1; min-width: 0; min-height: 44px; max-height: 10rem; resize: vertical; background: white; border-radius: 5px; }
+  & .team-tasks { padding: clamp(16px, 2.5vw, 32px); }
+  & .team-filters { display: grid; gap: 18px; margin-bottom: 12px; }
+  & .team-filters select { width: 100%; }
+  & .team-task-section { padding-block: 20px; }
+  & .team-task-section:last-child { padding-bottom: 0; }
+  & .team-task-section + .team-task-section { border-top: 1px solid var(--rooms-line); }
+  & .team-task-section h2 { display: flex; align-items: center; gap: 10px; margin: 0; font: 600 var(--rooms-type-card)/1.3 var(--rooms-font-display); }
+  & .team-task-section h2 span { padding: 2px 8px; border-radius: 99px; background: var(--rooms-sand); font: 500 var(--rooms-type-caption)/1.4 var(--rooms-font-body); }
+  & .team-task-section > .team-muted { margin-top: 8px; font-size: var(--rooms-type-detail); color: var(--rooms-muted); }
+  & .team-task-info h3 { margin: 0; font-size: var(--rooms-type-detail); }
+  & .rooms-edit-dialog:has(form.team-form) { width: min(520px, calc(100% - 28px)); padding: 0; border-radius: 12px; }
+  & .rooms-edit-dialog:has(form.team-form)::backdrop { background: rgb(16 42 38 / 42%); backdrop-filter: blur(3px); }
+  & .rooms-edit-dialog:has(form.team-form) .rooms-dialog-title { font: 600 var(--rooms-type-card)/1.3 var(--rooms-font-display); }
+  & form.team-form { gap: 16px; }
+  & form.team-form .rooms-field-input { width: 100%; background-color: white; }
+  & form.team-form .rooms-field-label { font-size: var(--rooms-type-label); }
 }
-.team-heading, .team-actions, .team-filters, .team-proposal-head, .team-attachment {
-  display: flex; align-items: center; gap: .6rem; flex-wrap: wrap;
-}
-.team-heading, .team-filters, .team-attachment { justify-content: space-between; }
-.team-heading { margin: .5rem 0 1rem; }
-.team-heading h1, .team-task h3, .team-task-section h2, .team-task-info p, .team-form p { margin: 0; }
-.team-heading h1 { font-size: var(--rooms-type-page, 1.25rem); }
-.team-surface { background: var(--rooms-paper); border: 1px solid var(--rooms-line); border-radius: 1rem; overflow: hidden; }
-.team-switch { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .85rem 1rem; }
-.team-surface > .team-switch { border-bottom: 1px solid var(--rooms-line); }
-.team-scroll { overflow-y: auto; overflow-anchor: none; overscroll-behavior: contain; height: clamp(18rem, 55dvh, 42rem); padding: 1rem clamp(.7rem, 2.5vw, 1.65rem); }
+.team-heading, .team-actions, .team-proposal-head, .team-attachment { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.team-attachment { justify-content: space-between; margin-bottom: 8px; overflow-wrap: anywhere; }
 .team-log, .team-roster, .team-task-list { list-style: none; margin: 0; padding: 0; }
-.team-log { display: grid; gap: .75rem; }
-.team-day { text-align: center; margin: .4rem auto; }
-.team-day, .team-connection, .team-byline time, .team-task-info p, .team-person-name small, .team-muted {
-  color: var(--rooms-muted); font-size: .8125rem;
-}
-.team-connection { padding: .5rem 1rem; margin: 0; background: var(--rooms-cream, var(--rooms-sand)); }
-.team-message { min-width: 0; display: flex; justify-content: flex-start; }
-.team-message[data-mine] { justify-content: flex-end; }
-.team-bubble { max-width: min(90%, 41rem); min-width: 0; padding: .65rem .9rem; border-radius: .9rem; background: var(--rooms-sand); overflow-wrap: anywhere; }
-.team-message[data-mine] .team-bubble { background: var(--rooms-ink); color: var(--rooms-paper); }
-.team-message[data-mine] .team-byline time { color: inherit; }
+.team-connection { padding: 6px 16px; background: var(--rooms-sand); }
 .team-message[data-kind="TASK_PROPOSAL"] .team-bubble { border: 1px solid var(--rooms-line); border-inline-start: 3px solid var(--rooms-gold); }
-.team-byline { display: flex; flex-wrap: wrap; gap: .7rem; align-items: baseline; margin-bottom: .25rem; font-size: .8125rem; }
-.team-text { white-space: pre-wrap; line-height: 1.5; overflow-wrap: anywhere; }
+.team-text { white-space: pre-wrap; line-height: 1.55; overflow-wrap: anywhere; }
 .team-text a { color: inherit; text-decoration: underline; text-underline-offset: .18em; }
-.team-proposal { display: grid; gap: .6rem; }
-.team-bubble .rooms-button { margin-top: .3rem; }
-.team-photo { display: block; max-width: 100%; max-height: 19rem; object-fit: contain; border-radius: .5rem; margin-top: .5rem; }
-.team-empty { margin: 4rem auto; text-align: center; color: var(--rooms-muted); }
-.team-compose { padding: .75rem; border-top: 1px solid var(--rooms-line); }
-.team-compose-row { display: flex; gap: .5rem; align-items: center; }
-.team-compose-row textarea { flex: 1; min-width: 0; resize: vertical; max-height: 10rem; }
-.team-attachment { margin-bottom: .5rem; overflow-wrap: anywhere; }
-.team-tasks { padding: clamp(.85rem, 2vw, 1.4rem); }
-.team-filters { align-items: end; margin-bottom: 1.25rem; }
-.team-filters .team-switch { padding: 0; }
-.team-task-section + .team-task-section { margin-top: 1.5rem; }
-.team-task-section h2 { display: flex; align-items: baseline; gap: .55rem; font-size: 1rem; }
-.team-task-section h2 span { font-size: .8125rem; color: var(--rooms-muted); }
-.team-task, .team-person { display: flex; gap: .75rem; align-items: center; padding: .8rem 0; border-bottom: 1px solid var(--rooms-line); }
+.team-proposal, .team-form { display: grid; gap: 10px; }
+.team-bubble .rooms-button, .team-form .team-actions { margin-top: 5px; }
+.team-photo { display: block; max-width: 100%; max-height: 19rem; object-fit: contain; border-radius: 8px; margin-top: 8px; }
+.team-empty { padding: 3rem 1rem; text-align: center; color: var(--rooms-muted); }
+.team-task, .team-person { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rooms-line); }
 .team-task { flex-wrap: wrap; }
 .team-task-info, .team-person-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.team-task-info h3 { font-size: 1rem; }
-.team-task-info p, .team-person-name small { display: block; margin-top: .2rem; }
+.team-task-info p, .team-person-name small { display: block; margin: 3px 0 0; }
 .team-task[data-done] h3 { text-decoration: line-through; }
 .team-person:last-child, .team-task:last-child { border-bottom: 0; }
-.team-initial { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--rooms-sand); font-weight: 600; }
-.team-form { display: grid; gap: .9rem; }
-.team-form .team-actions { margin-top: .35rem; }
+.team-initial { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--rooms-sand); font-weight: 600; }
 @media (max-width: 640px) {
-  .team-heading { gap: .4rem; }
-  .team-heading .team-actions { gap: .3rem; }
-  .team-switch { padding: .7rem; }
-  .team-scroll { height: clamp(15rem, 50dvh, 32rem); }
-  .team-compose { padding: .5rem; }
-  .team-compose-row { gap: .3rem; }
-  .team-compose-row .rooms-button { padding-inline: .65rem; min-height: 2.75rem; }
-  .team-compose-row textarea { font-size: 1rem; }
-  .team-task-info { flex-basis: 70%; }
-  .team-task .team-actions { width: 100%; }
-  .team-filters .rooms-field { width: 100%; }
+  .rooms-theme[data-rooms-ui] .layout-main .team-page {
+    & .team-compose { padding: 8px; }
+    & .team-compose-row { gap: 5px; }
+    & .team-compose-row .rooms-button { padding-inline: 10px; }
+    & .team-task .team-actions { width: 100%; }
+    & .team-compose-row textarea { font-size: max(1rem, var(--rooms-type-control)); }
+  }
 }

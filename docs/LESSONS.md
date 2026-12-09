@@ -301,3 +301,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Verify deployed SPA routes by opening them in a browser. A rewrite can return HTTP 200 for a path that the deployed router displays as “Không tìm thấy trang” (FE-TEAM-07/08, 09/12/2026).
 
 - Use a button selector for filter chips in frontend DOM tests. The byName helper only matches input, select and textarea [CHAT-61, 09/12/2026].
+- When matching a staff page to the inbox, compare computed heading line height in the built app. Shared typography selectors can override a feature rule even when both use the same font size [FE-TEAM-09, KIT-16, 09/12/2026].

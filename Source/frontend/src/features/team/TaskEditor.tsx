@@ -66,7 +66,7 @@ export function TaskEditor({ task, people, self, scope, onClose }: {
   })
   return <EditDialog title={task ? 'Sửa việc' : 'Giao việc'} onClose={() => { if (!save.isPending) onClose() }}>
     <form className="team-form" noValidate aria-busy={save.isPending} onSubmit={submit}>
-      <TextField label="Tên việc" autoFocus {...register('title')} error={errors.title?.message} />
+      <TextField label="Tên việc" placeholder="Nhập nội dung công việc…" autoFocus {...register('title')} error={errors.title?.message} />
       {!task && self.role === 'BOSS' ? <SelectField label="Người nhận" {...register('assigneeId', { onChange: () => form.setValue('buildingId', '') })} error={errors.assigneeId?.message}>
         {people.map(p => <option key={p.userId} value={p.userId}>{p.fullName}</option>)}
       </SelectField> : <p>Người nhận · <strong>{task?.assigneeName ?? self.fullName}</strong></p>}

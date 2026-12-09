@@ -72,7 +72,7 @@ export function TeamComposer({ scope, thread }: { scope: string; thread: Thread 
         <RoomsButton variant="outline" aria-label="Đính kèm ảnh" title="Đính kèm ảnh" disabled={send.isPending}
           onClick={() => chooser.current?.click()}><StaffIcon name="photo" /></RoomsButton>
       </>}
-      <textarea className="rooms-field-input" name="teamMessage" rows={2} aria-label={group ? 'Tin nhắn nhóm' : 'Câu hỏi riêng'}
+      <textarea className="rooms-field-input" name="teamMessage" rows={1} aria-label={group ? 'Tin nhắn nhóm' : 'Câu hỏi riêng'}
         placeholder={group ? 'Viết tin nhắn, hoặc gõ @bot để nhờ trợ lý…' : 'Hỏi bot về công việc hoặc tòa nhà…'}
         value={draft} disabled={send.isPending} onChange={event => setDraft(event.target.value)} />
       <RoomsButton type="submit" disabled={!canSend}>{send.isPending ? <Spinner label="Đang gửi" /> : <><StaffIcon name="send" /> Gửi</>}</RoomsButton>

@@ -7,8 +7,10 @@ import { signChatPhoto, signedContractAssetUrl, verifyChatPhoto } from '../files
 import { type SendTeamDmDto, type SendTeamMessageDto, TEAM_HISTORY_LIMIT, type TeamHistoryQuery } from './dto/team-chat.dto.js';
 import { TeamChatEvents } from './team-chat.events.js';
 import { TeamAssistantService } from './team-assistant.service.js';
+import { TeamBotService } from './team-bot.service.js';
 import { BOT_COMMAND } from './team-bot-prompt.js';
-import { TEAM_MESSAGE_SELECT, teamMessageView } from './team-message-view.js';
+import { applyMemoryCommand, lockDmMemory, memoryReplyParts, parseMemoryCommand } from './team-dm-memory.js';
+import { TEAM_MESSAGE_SELECT, type TeamMessageRow, teamMessageView } from './team-message-view.js';
 import { assertTeamMember, assertThreadAccess, botThreadId, groupThreadFor, groupThreadId, isGroupMember } from './team-membership.js';
 import { PROPOSAL_TTL_MS } from './team-proposals.service.js';
 
@@ -19,7 +21,7 @@ const THREAD_TITLE = { GROUP: 'Nhóm Rooms', BOT_DM: 'Bot nhắc việc' } as co
 @Injectable()
 export class TeamChatService {
   constructor(private readonly db: PrismaService, private readonly events: TeamChatEvents,
-    private readonly assistant: TeamAssistantService) {}
+    private readonly assistant: TeamAssistantService, private readonly bot: TeamBotService) {}
 
   // TEAM-15/19: only current group members see GROUP; every team member has their own bot thread.
   threads(actor: AuthUser) {
@@ -93,17 +95,25 @@ export class TeamChatService {
 
   // TEAM-15: the owner writes in their own BOT_DM; the bot answers there.
   async sendToBot(actor: AuthUser, threadId: number, dto: SendTeamDmDto) {
-    const message = await this.db.$transaction(async tx => {
+    const command = parseMemoryCommand(dto.body);
+    const { message, receipts } = await this.db.$transaction(async tx => {
       const member = await assertTeamMember(tx, actor.id);
       const thread = await assertThreadAccess(tx, member, threadId);
       if (thread.kind !== 'BOT_DM') throw new NotFoundException();
+      const memory = command ? await lockDmMemory(tx, threadId, member.id) : null;
       const row = await tx.teamMessage.create({
         data: { threadId, kind: 'TEXT', senderId: member.id, body: dto.body }, select: TEAM_MESSAGE_SELECT,
       });
-      return teamMessageView(row, member.id);
+      const receipts: TeamMessageRow[] = [];
+      if (command && memory) {
+        const reply = await applyMemoryCommand(tx, memory, command, threadId, member.id, row.id);
+        for (const part of memoryReplyParts(reply)) receipts.push(await this.bot.insertBot(tx, threadId, part, { replyTo: row.id }));
+      }
+      return { message: teamMessageView(row, member.id), receipts };
     });
     this.events.publish({ type: 'message', threadId, message, senderId: actor.id });
-    this.assistant.answerDmLater(actor.id, message.id);
+    for (const receipt of receipts) this.bot.publishMessage(receipt);
+    if (!receipts.length) this.assistant.answerDmLater(actor.id, message.id);
     return { message };
   }
 

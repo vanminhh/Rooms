@@ -6,10 +6,10 @@ export const CONTEXT_EXCHANGES = 10;
 
 // TEAM-08/15: the asker's own recent exchanges with the bot, text only, oldest first.
 export async function recentExchanges(tx: Prisma.TransactionClient, args: {
-  threadId: number; senderId: number; beforeId: number; now: Date; isCommand: (body: string) => boolean;
+  threadId: number; senderId: number; beforeId: number; afterId?: number; now: Date; isCommand: (body: string) => boolean;
 }): Promise<BetaMessageParam[]> {
   const rows = await tx.teamMessage.findMany({
-    where: { threadId: args.threadId, senderId: args.senderId, kind: 'TEXT', id: { lt: args.beforeId },
+    where: { threadId: args.threadId, senderId: args.senderId, kind: 'TEXT', id: { lt: args.beforeId, ...(args.afterId ? { gt: args.afterId } : {}) },
       createdAt: { gte: new Date(args.now.getTime() - CONTEXT_WINDOW_MS) } },
     orderBy: { id: 'desc' }, take: 50, select: { id: true, body: true },
   });

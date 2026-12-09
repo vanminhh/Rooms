@@ -26,7 +26,7 @@ function GroupWorkspace({ scope, userId, boss, connection }: { scope: string; us
   const threads = accessDenied(list.error) ? [] : list.data?.threads ?? []
   const active = threads.find(t => t.kind === selected) ?? threads[0]
   return <div className="team-page">
-    <header className="team-heading"><h1>Nhóm</h1>
+    <header className="team-heading"><h1>Nội bộ</h1>
       {active?.kind === 'GROUP' && <div className="team-actions">
         <RoomsButton variant="outline" aria-haspopup="dialog" onClick={() => setDialog('list')}><StaffIcon name="people" />Thành viên</RoomsButton>
         {boss && <RoomsButton variant="outline" aria-label="Quản lý thành viên" title="Quản lý thành viên" aria-haspopup="dialog"

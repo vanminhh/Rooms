@@ -771,7 +771,7 @@ test('FE-LOGIN-10, FE-P3-01, Q2-A: TenantLayout menu includes "Hợp đồng" al
 })
 
 test('UI-13/KIT-15/CHAT-61: staff rail opens the four sections and Tin nhắn for both staff roles', async () => {
-  const rail = [['Tổng quan', '/ql'], ['Nhà & phòng', '/ql/toa-nha'], ['Khách thuê', '/ql/lich-hen'], ['Thu tiền', '/ql/hoa-don'], ['Quản trị', '/ql/bao-cao'], ['Tin nhắn', '/ql/tin-nhan'], ['Nhóm', '/ql/nhom'], ['Việc', '/ql/viec']]
+  const rail = [['Tổng quan', '/ql'], ['Nhà & phòng', '/ql/toa-nha'], ['Khách thuê', '/ql/lich-hen'], ['Thu tiền', '/ql/hoa-don'], ['Quản trị', '/ql/bao-cao'], ['Tin nhắn', '/ql/tin-nhan'], ['Nội bộ', '/ql/nhom'], ['Việc', '/ql/viec']]
   for (const session of ['manager', 'managerEmpty', 'bossThree', 'boss']) {
     const app = await mount('/ql', { session })
     try {

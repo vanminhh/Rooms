@@ -57,7 +57,8 @@ Mutation defaults for TEAM-13 (BE-TEAM-08 part B, owner instructions 08/12/2026)
 
 | ID | Rule |
 |---|---|
-| **TEAM-17** | Team message text, image ids and task titles are never logged and never written to `audit_logs`. Only `@bot` messages with their image and the sender's recent bot exchange (TEAM-08), the asker's own BOT_DM messages with their 60-minute context (TEAM-15), the tool results of TEAM-09 and CHAT-22, and `read_group_messages` when the asker refers to the group (TEAM-08) go to Claude; images otherwise go only to Cloudinary. The guest phone in TEAM-07 is visible to every member, by owner decision on 08/12/2026. |
+| **TEAM-17** | Team message text, image ids, private memory and task titles are never logged or written to `audit_logs`. Claude receives `@bot` messages with their image and the sender's recent exchanges (TEAM-08), the asker's own BOT_DM messages with recent context and their saved private notes (TEAM-15/20), and authorized tool results (TEAM-09, CHAT-22). Group reads require a reference to the group (TEAM-08). Other images go only to Cloudinary. The guest phone in TEAM-07 is visible to every member, by owner decision on 08/12/2026. |
+| **TEAM-20** | The Boss and each manager can explicitly save personal notes in their own “Bot nhắc việc” thread. On each private model request, Rooms supplies these notes alongside the recent exchanges. Notes persist across sessions until the owner updates or forgets them. The owner can list notes, change a numbered entry or clear the memory. A correction or deletion starts a fresh short-term context while chat history stays visible. The GROUP and other accounts have no access to the owner's notes. Live property data still comes from scoped staff tools. |
 
 Routes (all JSON `{ data }`, `no-store`, roles BOSS and MANAGER, plus TEAM-01):
 - `GET /staff/team/threads` lists the visible threads with their unread counts.
