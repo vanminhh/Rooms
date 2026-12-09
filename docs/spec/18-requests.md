@@ -4,6 +4,13 @@ Module: `requests`. Table: `requests` (+ writes to `contracts`, `occupants`, `ve
 
 Owner 01/12/2026: at-home service callback inquiries are stored separately from tenant incidents. SVC-01..06 are specified in [Service callback inquiries](../change-service-inquiries/README.md). The public popup matches required building/room/phone against an ACTIVE contract signer or current registered roommate; scoped managers/Boss receive the saved inquiry and call manually. No email is sent by this flow. Existing REQ rules below remain unchanged.
 
+## Public consultation and quick viewing inquiries (09/12/2026)
+
+- **INQ-01** The public contact form and home quick viewing form accept inquiries from visitors. Both use “Gửi cho Rooms”. Persist the submitted contact details once per submission key and acknowledge receipt only after the write succeeds.
+- **INQ-02** Route to the selected active building's active manager. Route a consultation without a building, or a building without an active manager, to the Boss. Show pending inquiries in the recipient's “Yêu cầu chờ xử lý”. Staff access to the original submission follows the assigned recipient; the Boss has oversight of all inquiries.
+- **INQ-03** Persist one internal group bot notice per accepted inquiry and notify connected group members after commit. A retry of the same submission must not duplicate the notice. Both forms use in-app delivery.
+- **INQ-04** The Boss can hand an inquiry to a named manager by creating a linked task in chat. Confirming the handoff creates the task and changes the recipient of the original inquiry together.
+
 ## Types and statuses
 
 | Type | Vietnamese | Allowed statuses (DB CHECK) | `payload` |

@@ -680,3 +680,8 @@ Không có đề xuất bổ sung cần xử lý trước checkpoint này.
 ### 09/12/2026 — Public inquiry schema checkpoint (DB-01/02/03/05/06/07)
 - Owner approved the schema and migration file. Added public_inquiries with source, contact details, optional building, required recipient, optional unique task, pending/handled status and a unique submission key. No migration was applied to a configured database.
 - Prisma validate passed, embedded constraints 205/205, migration smoke passed on embedded PostgreSQL, backend lint 0 errors / 4 warnings. Independent schema review approved. Intake API, staff routing, group delivery and form changes are pending.
+
+### 09/12/2026 — CP-1 backend intake (INQ-01..03, NOTI-06, TEAM-07)
+- Added public intake, staff inbox and handled transition, recipient-scoped pending dashboard count, durable group bot notice, and after-commit realtime delivery. The two public forms and Boss task handoff are pending subsequent checkpoints.
+- Verified backend build, lint (4 warnings, 0 errors), targeted intake/notice/HTTP 19/19, dashboard and staff assistant 68/68, and notice/bot/gateway 21/21. First full backend run: 3,805 passed, 2 failed, 90 skipped, one suite hook timed out. After adding the missing public inquiry delegate in the viewing HTTP fixture, serial rerun of all three impacted suites: 148/149 passed. Remaining CON-02 failure concerns the expected room eligibility predicate in the contracts test. No deployed DB or live group used.
+- Independent review approved role gates, recipient scoping, retry serialization, transactional bot write, shared event provider and dashboard scoping. Live WebSocket and two-client database concurrency remain unverified.

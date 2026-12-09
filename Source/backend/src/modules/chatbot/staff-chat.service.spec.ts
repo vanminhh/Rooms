@@ -33,7 +33,7 @@ const invoiceItem = { id: 7, code: 'TT7', total: 3_119_000, dueDate: '2026-11-10
 const period = { invoiceId: 8, code: 'TT8', periodNo: 2, periodStart: '2026-11-01', periodEnd: '2026-11-30', billingDate: '2026-12-01', late: false, contract };
 const request = { id: 3, title: 'Ống nước phòng tôi bị rò', contractId: 5, type: 'INCIDENT' };
 const DASHBOARD = {
-  pendingRequests: { count: 1, items: [request] }, approvedRenewals: { count: 0, items: [] },
+  pendingRequests: { count: 1, items: [request], publicInquiryCount: 0 }, approvedRenewals: { count: 0, items: [] },
   escalatedPaymentIssues: { count: 1, items: [request] },
   newViewings: { count: 1, items: [viewing] }, overlappingViewings: { count: 0, items: [] }, depositCancelledViewings: { count: 1, items: [viewing] },
   unpaidDeposits: { count: 1, items: [invoiceItem] }, pendingPrices: { count: 1, rooms: 1, ratePlans: 0 },

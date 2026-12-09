@@ -57,6 +57,7 @@ function setup() {
   }
   const prisma: any = {
     request: { count: vi.fn(async () => 0), findMany: vi.fn(async () => []) },
+    publicInquiry: { count: vi.fn(async () => 0) },
     user: { findFirst: vi.fn(async () => ({ id: 1 })) },
     viewing: { findMany: vi.fn(async () => []), count: vi.fn(async () => 0) },
     roomPrice: { count: vi.fn(async () => 0) }, ratePlan: { count: vi.fn(async () => 0) },

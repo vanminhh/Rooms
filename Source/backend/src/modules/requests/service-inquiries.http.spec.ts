@@ -29,6 +29,18 @@ describe('SVC-01..05 service inquiry HTTP boundary', () => {
   afterAll(async () => { await app.close(); vi.unstubAllEnvs(); });
   const post = (body: unknown, lang = 'vi') => inProcessHttp(app, 'POST', '/api/v1/public/service-inquiries', body, { 'Accept-Language': lang });
 
+  it('INQ-01/02: visitors cannot choose the recipient and tenants cannot read or handle public inquiries', async () => {
+    const submitted = await inProcessHttp(app, 'POST', '/api/v1/public/inquiries', {
+      submissionKey: '9fe70abd-1cfb-483f-b03c-ce05945cc368', source: 'CONTACT', customerName: 'Guest',
+      phone: '0900000004', recipientId: 2,
+    });
+    expect(submitted.status).toBe(400);
+    const headers = { Authorization: 'Bearer ' + tenant };
+    expect((await inProcessHttp(app, 'GET', '/api/v1/staff/inquiries')).status).toBe(401);
+    expect((await inProcessHttp(app, 'GET', '/api/v1/staff/inquiries', undefined, headers)).status).toBe(403);
+    expect((await inProcessHttp(app, 'PATCH', '/api/v1/staff/inquiries/1/handle', {}, headers)).status).toBe(403);
+  });
+
   it('SVC-01: requires every field and rejects client-supplied manager, scope or status', async () => {
     for (const field of Object.keys(payload)) expect((await post({ ...payload, [field]: '' })).status).toBe(400);
     for (const field of ['managerId', 'buildingId', 'contractId', 'status']) expect((await post({ ...payload, [field]: 1 })).status).toBe(400);

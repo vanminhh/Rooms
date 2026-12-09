@@ -55,7 +55,7 @@ const invalid = (error: unknown) => (error instanceof InvalidFilter ? `Bộ lọ
 // CHAT-23: allow-lists. Only codes, counts, dates and amounts leave the BE — never names, phones, emails or free text.
 type ContractRef = { code: string; room: { code: string }; building: { code: string; name: string } };
 const where = (c: ContractRef) => ({ contractCode: c.code, roomCode: c.room.code, buildingCode: c.building.code, building: c.building.name });
-const requests = (g: DashboardView['pendingRequests']) => ({ count: g.count, items: g.items.map(i => ({ id: i.id, type: i.type, contractId: i.contractId })) });
+const requests = (g: DashboardView['approvedRenewals']) => ({ count: g.count, items: g.items.map(i => ({ id: i.id, type: i.type, contractId: i.contractId })) });
 const viewings = (g: DashboardView['newViewings']) => ({
   count: g.count,
   items: g.items.map(v => ({ id: v.id, roomCode: v.roomCode, building: v.buildingName, visitDate: v.visitDate, timeSlot: v.timeSlotLabel, status: v.statusLabel, overdue: v.overdue })),

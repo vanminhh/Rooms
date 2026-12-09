@@ -16,7 +16,7 @@ import type { DashboardQueryDto } from './dto/dashboard.dto.js';
 
 // "Việc hôm nay" (NOTI-06).
 export interface DashboardView {
-  pendingRequests: RequestGroup;
+  pendingRequests: RequestGroup & { publicInquiryCount: number };
   approvedRenewals: RequestGroup;
   escalatedPaymentIssues?: RequestGroup;
   newViewings: { count: number; items: ViewingView[] };
@@ -104,11 +104,11 @@ export class DashboardService {
       unpaidDeposits: await this.unpaidDeposits(user, query.buildingId, bossOnly),
       pendingPrices: user.buildingIds === null ? await this.pendingPrices() : null,
       ...await this.moneyGroups(this.responsible(user, query.buildingId, bossOnly)),
-      ...await this.requestGroups(user, query.buildingId, bossOnly),
+      ...await this.requestGroups(user, query.buildingId, bossOnly, wholeChain),
     };
   }
 
-  private async requestGroups(actor: AuthUser, buildingId: number | undefined, bossOnly: Prisma.BuildingWhereInput) {
+  private async requestGroups(actor: AuthUser, buildingId: number | undefined, bossOnly: Prisma.BuildingWhereInput, wholeChain: boolean) {
     const contract = this.responsible(actor, buildingId, bossOnly);
     const select = { id: true, type: true, title: true, contractId: true } as const;
     const orderBy = [{ createdAt: 'desc' }, { id: 'desc' }] as const;
@@ -120,8 +120,14 @@ export class DashboardService {
     const renewals = await this.prisma.request.findMany({ where: { contract, status: 'APPROVED', type: 'RENEW' },
       select: { ...select, payload: true }, orderBy: [...orderBy] });
     const open = renewals.filter(row => !(row.payload as Prisma.JsonObject)?.contractId);
+    const [tenantRequests, publicInquiryCount] = await Promise.all([
+      group({ contract, status: 'PENDING' }),
+      this.prisma.publicInquiry.count({
+        where: { status: 'PENDING', buildingId, recipientId: wholeChain && actor.role === 'BOSS' ? undefined : actor.id },
+      }),
+    ]);
     return {
-      pendingRequests: await group({ contract, status: 'PENDING' }),
+      pendingRequests: { count: tenantRequests.count + publicInquiryCount, items: tenantRequests.items, publicInquiryCount },
       approvedRenewals: { count: open.length, items: open.slice(0, ITEM_LIMIT).map(({ payload: _payload, ...item }) => item) },
       ...(actor.role === 'BOSS' ? { escalatedPaymentIssues: await group({ type: 'PAYMENT_ISSUE', status: 'ESCALATED', contract: { buildingId } }) } : {}),
     };
