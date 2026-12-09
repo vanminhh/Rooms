@@ -1,5 +1,13 @@
 /* TEAM-14 / KIT-16. Internal conversations and tasks use the staff inbox type scale. */
 .rooms-theme[data-rooms-ui] .layout-main .team-page {
+  --rooms-ink: var(--staff-chat-ink);
+  --rooms-text: var(--staff-chat-ink);
+  --rooms-muted: #525e56;
+  --rooms-sand: #f0ede2;
+  --rooms-line: var(--staff-chat-line);
+  --ui-border: var(--staff-chat-line);
+  --ui-soft: white;
+  accent-color: var(--rooms-ink);
   width: 100%;
   min-width: 0;
   color: var(--rooms-ink);
@@ -10,6 +18,11 @@
   & .team-surface { overflow: hidden; border: 1px solid var(--rooms-line); border-radius: 10px; background: var(--rooms-paper); }
   & :is(.rooms-button,.rooms-field-input) { font-size: var(--rooms-type-control); }
   & .rooms-button { border-radius: 5px; }
+  & :is(.rooms-button--primary,.rooms-status--available) { color: white; background: var(--rooms-ink); border-color: var(--rooms-ink); }
+  & .rooms-button--primary:hover:not(:disabled) { background: #204b42; }
+  & :is(.rooms-button--outline,.rooms-button--sand) { background: var(--rooms-paper); border-color: var(--rooms-line); color: var(--rooms-ink); }
+  & :is(.rooms-button--outline,.rooms-button--sand):hover:not(:disabled) { background: var(--rooms-sand); border-color: var(--rooms-ink); }
+  & .team-message[data-mine] .rooms-button--outline { background: transparent; border-color: currentColor; color: white; }
   & .team-switch { display: flex; flex-wrap: wrap; gap: 8px; }
   & .team-switch button { min-height: 36px; padding: 6px 14px; border-radius: 99px; font-size: var(--rooms-type-control); }
   & .team-switch button[aria-pressed=true] { color: white; background: var(--rooms-ink); }
@@ -36,9 +49,10 @@
   & .team-mention-menu ul { margin: 0; padding: 0; list-style: none; }
   & .team-mention-menu [role=option] { display: flex; gap: 8px; align-items: center; justify-content: space-between;
     min-height: 44px; padding: 8px 12px; cursor: pointer; overflow-wrap: anywhere; }
-  & .team-mention-menu :is([aria-selected=true],[role=option]:hover) { background: var(--rooms-sand); }
+  & .team-mention-menu :is([aria-selected=true],[role=option]:hover) { color: white; background: var(--rooms-ink); }
   & .team-mention-menu small, & .team-mention-menu p { color: var(--rooms-muted); font-size: var(--rooms-type-caption); }
   & .team-mention-menu small { flex-shrink: 0; }
+  & .team-mention-menu :is([aria-selected=true],[role=option]:hover) small { color: inherit; }
   & .team-mention-menu p { margin: 0; padding: 8px 12px; }
   & .team-personal-mention { font-weight: 700; }
   & .team-tasks { padding: clamp(16px, 2.5vw, 32px); }

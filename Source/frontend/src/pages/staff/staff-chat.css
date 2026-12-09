@@ -5,9 +5,9 @@
   }
   .staff-chat-language { color: var(--rooms-text); font-size: var(--rooms-type-detail); white-space: nowrap; }
   .layout-staff .layout-main[data-chat] {
-    --chat-ink: #153d36;
+    --chat-ink: var(--staff-chat-ink);
     --chat-muted: #525e56;
-    --chat-line: #e0dfd3;
+    --chat-line: var(--staff-chat-line);
     --chat-paper: var(--rooms-paper);
     --chat-thread: var(--rooms-paper);
     --chat-gold: #835d2a;

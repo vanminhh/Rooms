@@ -658,3 +658,8 @@ Không có đề xuất bổ sung cần xử lý trước checkpoint này.
 - Rà soát độc lập đạt **DUYỆT**. Lỗi phát hiện khi dán chữ trùng với phần đầu của tên đã chọn đã được sửa bằng cách ghi lại vùng chọn trước khi thay thế. Test kiểm cả trường hợp dán y nguyên tên rồi gửi, hai người trùng tên, quyền thành viên lúc gửi, payload trong socket và lịch sử, và hiển thị theo tài khoản đang xem.
 - Đã chạy **1.307/1.307** test giao diện, gồm **28/28** test Nhóm và Việc. Backend đạt **454/454** test trong 11 file của Team Chat và hướng dẫn trang. Build backend, TypeScript, lint và build frontend đều đạt. Lint backend có 4 cảnh báo cũ ở phần định giá và tổng quan. Vite tiếp tục báo có gói JavaScript trên 500 kB.
 - Đã thử bản build bằng Edge với API cục bộ và ba tài khoản mẫu. Ở 1280 px, Boss gõ tên và dùng bàn phím chọn người thứ hai trong hai quản lý trùng tên. Khi mở lại lịch sử, tài khoản được chọn thấy tên ở độ đậm 700, còn Boss và quản lý kia thấy chữ thường. Danh sách gợi ý nằm trong màn hình ở 390 px.
+
+### FE-TEAM-09 · Màu của Nội bộ và Việc
+
+- Hai trang dùng chung màu xanh đậm #153d36 và màu viền trung tính với Tin nhắn. Áp dụng cho chữ, icon, nút, bộ lọc, bong bóng tin nhắn, gợi ý @, trạng thái hoàn thành và hộp thoại.
+- Edge kiểm tra bản build ở 1280 và 360 px với tài khoản mẫu. Các phần tử hiển thị trong hai trang, hộp Thành viên và Giao việc không còn màu sage #9caf88. Bộ lọc đang chọn, tin đã gửi và nút Giao việc có nền rgb(21, 61, 54). Lint và build đạt. Lượt test toàn bộ đạt 1306/1307 trước khi chuyển khai báo màu vào UI kit. File chứa ca KIT-01 sau chỉnh sửa đạt 24/24.

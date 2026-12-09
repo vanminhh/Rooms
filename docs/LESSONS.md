@@ -302,3 +302,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 - Use a button selector for filter chips in frontend DOM tests. The byName helper only matches input, select and textarea [CHAT-61, 09/12/2026].
 - When matching a staff page to the inbox, compare computed heading line height in the built app. Shared typography selectors can override a feature rule even when both use the same font size [FE-TEAM-09, KIT-16, 09/12/2026].
+- Define shared color values in the kit palette. KIT-01 checks layout stylesheets for literal colors [FE-TEAM-09, 09/12/2026].
