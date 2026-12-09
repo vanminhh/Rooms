@@ -5,6 +5,7 @@
 - Mỗi Boss hoặc quản lý có bộ nhớ riêng trong PostgreSQL. Lệnh lưu, sửa, xem và quên dùng được ngay trong khung chat hiện có. Số mục đã cấp luôn gắn với cùng một ghi chú. Tin xác nhận và thay đổi dữ liệu cùng commit trước khi phát sự kiện.
 - Khi trả lời câu hỏi riêng, bot đọc các mục còn hiệu lực cùng mạch trò chuyện gần đây. Sửa hoặc quên sẽ bắt đầu một mạch mới, tránh dùng lại tên cũ. Trong lúc chờ mô hình, nếu người hỏi quên thông tin thì câu hỏi nhận một thông báo riêng và bản nháp dùng dữ liệu cũ bị loại.
 - Migration `20261209000000_team_dm_memory` đã chạy được trên PostgreSQL nhúng sau toàn bộ migration trước đó, kể cả khi đã có nhóm và khung riêng. Kiểm tra mặc định, ghi dữ liệu và ràng buộc riêng tư đều đạt. Chủ dự án sẽ chạy `npx prisma migrate deploy` từ `Source/backend` trên DB đích trước khi triển khai backend.
+- Bộ hồi quy team-chat, chatbot, jobs và Prisma đạt 649/649. Chạy riêng bộ HTTP của khung bot sau khi bổ sung ca chờ xóa bộ nhớ đạt 72/72. Bộ kiểm tra ràng buộc PostgreSQL đạt 205/205. Prisma validate, build và TypeScript của bản triển khai đều đạt. Lint còn 4 cảnh báo cũ. Khi tính cả seed và tệp test, 71 chẩn đoán TypeScript trùng với bản trước thay đổi (`327016f`) theo tệp, mã lỗi và nội dung.
 
 **Kết quả rà soát độc lập — DUYỆT**
 
