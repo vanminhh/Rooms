@@ -26,7 +26,7 @@ Every morning the bot sends each manager a private message with that day's tasks
 
 ## Staff direct messages
 
-**TEAM-23**. In Nội bộ, the Boss and a manager, or two managers, can open a private conversation by selecting the other person's name in the message history or the “Thành viên” list. The tab is named for the other account and appears alongside Nhóm Rooms and the bot. Opening the same person again selects the existing conversation. Only its two participants can see it.
+**TEAM-23**. In Nội bộ, the Boss and a manager, or two managers, can open a private conversation by selecting the other person's name in the message history or the “Thành viên” list. The tab is named for the other account and appears alongside Nhóm Rooms and the bot. The private header shows the peer’s name and one badge per active building they manage. The bot chat header carries the “Bot” badge and the Boss-only rename button. Opening the same person again selects the existing conversation. Only its two participants can see it.
 
 The recipient's first incoming private message automatically adds the sender's tab with a red unread dot, even if the recipient has never selected that name. An incoming message leaves the currently selected tab and its draft in place. Reading one conversation clears its own dot through the last displayed message. Reconnecting or reopening the page restores the conversations and unread indicators from the server.
 

@@ -7,7 +7,7 @@ export type ThreadKind = 'GROUP' | 'BOT_DM' | 'STAFF_DM'
 export type TaskGroup = 'today' | 'overdue' | 'upcoming'
 interface ThreadSummary { id: number; title: string; botName?: string | null; unread: number; lastMessageAt: string | null }
 export type DirectThread = ThreadSummary & {
-  kind: 'STAFF_DM'; peer: { userId: number; fullName: string }; canSend: boolean; lastMessageId: number | null
+  kind: 'STAFF_DM'; peer: { userId: number; fullName: string; buildingNames?: string[] }; canSend: boolean; lastMessageId: number | null
 }
 export type Thread = (ThreadSummary & { kind: 'GROUP' | 'BOT_DM' }) | DirectThread
 export interface ThreadList { threads: Thread[]; directMessaging?: boolean }

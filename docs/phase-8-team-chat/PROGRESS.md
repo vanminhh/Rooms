@@ -1,5 +1,11 @@
 # Phase 8 · Nhóm nội bộ, bot giao việc và nhắc việc – progress
 
+## 09/12/2026 · TEAM-22/23 · Tiêu đề chat riêng
+
+- Mở chat riêng với bot để thấy tên, nhãn Bot và nút Sửa dành cho Boss. Chat với quản lý hiện từng tòa đang hoạt động do người đó phụ trách.
+- Test Nội bộ frontend đạt 49/49, các test backend về HTTP nhóm và hướng dẫn trang đạt 40/40. Lint các file mã nguồn đã sửa đạt.
+- Commit đề xuất `TEAM-22 TEAM-23 show bot and building labels in private chats`.
+
 ## 09/12/2026 · TEAM-15/22 · Mở chat riêng từ tên bot
 
 - Trong Nhóm Rooms, bấm tên bot trên một tin nhắn sẽ chọn khung bot riêng đã có của tài khoản đang xem. Tên hiển thị dùng tên bot chung hiện tại, kể cả với tin cũ.

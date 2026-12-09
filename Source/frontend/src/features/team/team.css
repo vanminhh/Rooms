@@ -27,7 +27,10 @@
   & .team-switch button { min-height: 36px; padding: 6px 14px; border-radius: 99px; font-size: var(--rooms-type-control); }
   & .team-switch button[aria-pressed=true] { color: white; background: var(--rooms-ink); }
   & .team-switch button { max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
-  & .team-switch .team-rename-bot { min-width: 44px; min-height: 44px; padding: 6px; }
+  & .team-private-heading { display: flex; flex-wrap: wrap; align-items: center; flex: none; gap: 8px;
+    padding: 6px clamp(12px, 2vw, 24px); min-height: 40px; border-bottom: 1px solid var(--rooms-line); overflow-wrap: anywhere; }
+  & .team-peer-badge { padding: 2px 8px; border-radius: 99px; background: var(--rooms-sand); font-size: var(--rooms-type-caption); }
+  & .team-private-heading .team-rename-bot { padding: 4px 10px; min-height: 32px; }
   & .team-unread-dot { display: inline-block; width: 9px; height: 9px; margin-inline-start: 7px; vertical-align: middle;
     border-radius: 50%; background: #c4312f; box-shadow: 0 0 0 1px white; }
   & .team-surface > .team-switch { flex: none; flex-wrap: nowrap; align-items: center; overflow-x: auto; overscroll-behavior-x: contain;

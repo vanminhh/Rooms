@@ -100,6 +100,18 @@ async function boot(t, { path = '/ql/nhom', user = manager, threads = [group, dm
 const directWith = (id, peer) => ({ id, kind: 'STAFF_DM', title: peer.fullName,
   peer: { userId: peer.id, fullName: peer.fullName }, canSend: true, unread: 0, lastMessageId: null, lastMessageAt: null })
 
+test('TEAM-23: a private chat shows the manager’s assigned buildings', async t => {
+  const direct = directWith(33, { id: 8, fullName: 'Hoàng Thị Lan' })
+  direct.peer.buildingNames = ['Hà Đông', 'Thanh Xuân']
+  const app = await boot(t, { threads: [group, dm, direct] })
+  await until(() => button(app, direct.title), 'staff tab')
+  click(app, button(app, direct.title))
+  const badges = () => find(app.container, el => el.getAttribute('class') === 'team-peer-badge').map(el => el.textContent)
+  await until(() => badges().length, 'building badges')
+  assert.deepEqual(badges(), ['Hà Đông', 'Thanh Xuân'])
+  assert.equal(aria(app, 'Đổi tên bot'), undefined)
+})
+
 test('TEAM-23: group stays selected with its draft when the first incoming conversation sorts ahead of it', async t => {
   const app = await boot(t)
   await until(() => input(app), 'group composer')
@@ -537,13 +549,18 @@ test('TEAM-22: the Boss renames the bot for the tab, existing group and private 
     } },
     { prefix: team + '/messages', method: 'POST', handler: () => ok({ message: msg(42, '@Mây Nhỏ') }) },
   ] })
-  await until(() => aria(app, 'Đổi tên bot'), 'edit next to private tab')
+  await until(() => button(app, dm.title), 'group ready')
+  assert.equal(aria(app, 'Đổi tên bot'), undefined)
+  click(app, button(app, dm.title))
+  await until(() => aria(app, 'Đổi tên bot'), 'edit inside private chat')
+  assert.ok(find(app.container, el => el.getAttribute('class') === 'team-peer-badge' && el.textContent === 'Bot').length)
   click(app, aria(app, 'Đổi tên bot'))
   const nameInput = () => byName(app.container, 'botName')
   await until(nameInput, 'name editor')
   fill(app.container, nameInput(), 'Mây Nhỏ'); submit(app, nameInput())
   await until(() => button(app, 'Mây Nhỏ'), 'renamed tab')
-  await until(() => find(app.container, el => el.tagName === 'STRONG' && el.textContent === 'Mây Nhỏ').length, 'old group bot byline')
+  click(app, button(app, group.title))
+  await until(() => input(app) && aria(app, 'Mở chat riêng với Mây Nhỏ'), 'group composer and old bot byline')
   const field = input(app)
   fill(app.container, field, '@may n')
   const namedOption = () => find(app.container, el => el.getAttribute('role') === 'option' && el.textContent.includes('@Mây Nhỏ'))[0]

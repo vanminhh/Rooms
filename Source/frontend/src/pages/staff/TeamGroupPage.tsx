@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useOutletContext } from 'react-router'
 import { authScopeKey, useAuth } from '../../app/auth-context'
@@ -77,15 +77,18 @@ function GroupWorkspace({ scope, userId, boss, connection }: { scope: string; us
     {list.isPending && <Spinner block label="Đang tải hội thoại" />}
     {list.isError && <><FormError>{list.error.message}</FormError><RoomsButton variant="outline" onClick={() => void list.refetch()}>Thử lại</RoomsButton></>}
     {active && <div className="team-surface">
-      <div className="team-switch" ref={tabStrip} role="group" aria-label="Chọn hội thoại">{threads.map(t => <Fragment key={t.id}>
-        <FilterChip selected={t.id === active.id} count={t.kind === 'STAFF_DM' ? undefined : t.unread || undefined}
+      <div className="team-switch" ref={tabStrip} role="group" aria-label="Chọn hội thoại">{threads.map(t => <FilterChip key={t.id} selected={t.id === active.id} count={t.kind === 'STAFF_DM' ? undefined : t.unread || undefined}
           aria-label={t.kind === 'STAFF_DM' && t.unread > 0 ? `${t.title}, ${t.unread} tin chưa đọc` : undefined}
           onClick={() => selectTab(t.id)}>{t.title}
           {t.kind === 'STAFF_DM' && t.unread > 0 && <span className="team-unread-dot" aria-hidden="true" />}
-        </FilterChip>
-        {boss && t.kind === 'BOT_DM' && <RoomsButton variant="outline" className="team-rename-bot" aria-label="Đổi tên bot" title="Đổi tên bot"
-          aria-haspopup="dialog" onClick={() => setDialog('rename')}><StaffIcon name="edit" /></RoomsButton>}
-      </Fragment>)}</div>
+        </FilterChip>)}</div>
+      {active.kind !== 'GROUP' && <header className="team-private-heading">
+        <strong>{active.title}</strong>
+        {active.kind === 'BOT_DM' ? <span className="team-peer-badge">Bot</span>
+          : active.kind === 'STAFF_DM' && active.peer.buildingNames?.map((name, index) => <span key={index} className="team-peer-badge">{name}</span>)}
+        {boss && active.kind === 'BOT_DM' && <RoomsButton variant="outline" className="team-rename-bot" aria-label="Đổi tên bot"
+          aria-haspopup="dialog" onClick={() => setDialog('rename')}>Sửa</RoomsButton>}
+      </header>}
       <FormError>{open.error?.message}</FormError>
       <TeamThread key={active.id} thread={active} botName={dm?.botName} threadsUpdatedAt={list.dataUpdatedAt}
         onOpenPerson={onOpenPerson} onOpenBot={active.kind === 'GROUP' && dm ? () => selectTab(dm.id) : undefined}

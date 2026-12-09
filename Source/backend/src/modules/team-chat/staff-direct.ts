@@ -7,6 +7,7 @@ type Tx = Prisma.TransactionClient;
 interface DirectSummaryRow {
   id: number;
   peerId: number;
+  buildingNames: string[];
   fullName: string;
   canSend: boolean;
   unread: number;
@@ -18,6 +19,9 @@ interface DirectSummaryRow {
 export async function directThreadsFor(tx: Tx, userId: number, threadId?: number) {
   const rows = await tx.$queryRaw<DirectSummaryRow[]>`
     SELECT t.id, peer.id AS "peerId", peer.full_name AS "fullName",
+           ARRAY(SELECT b.name FROM buildings b
+                 WHERE peer.role = 'MANAGER' AND b.manager_id = peer.id AND b.is_active
+                 ORDER BY b.name, b.id) AS "buildingNames",
            (peer.is_active AND peer.role IN ('BOSS','MANAGER')) AS "canSend",
            latest.id AS "lastMessageId", latest.created_at AS "lastMessageAt",
            (SELECT count(*)::int FROM team_messages m WHERE m.thread_id = t.id
@@ -31,7 +35,7 @@ export async function directThreadsFor(tx: Tx, userId: number, threadId?: number
       ${threadId === undefined ? Prisma.empty : Prisma.sql`AND t.id = ${threadId}`}
     ORDER BY t.id`;
   return rows.map(row => ({ id: row.id, kind: 'STAFF_DM' as const, title: row.fullName,
-    peer: { userId: row.peerId, fullName: row.fullName }, canSend: row.canSend, unread: row.unread,
+    peer: { userId: row.peerId, fullName: row.fullName, buildingNames: row.buildingNames }, canSend: row.canSend, unread: row.unread,
     lastMessageId: row.lastMessageId, lastMessageAt: row.lastMessageAt?.toISOString() ?? null }));
 }
 

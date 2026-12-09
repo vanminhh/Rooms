@@ -84,7 +84,7 @@ function directSummaries(userId: number, onlyThreadId?: number) {
     if (!last && !directMarks.has(key)) return [];
     const peer = users.get((t.participantLowId === userId ? t.participantHighId : t.participantLowId)!)!;
     return [{
-      id: t.id, peerId: peer.id, fullName: peer.fullName, canSend: peer.isActive && ['BOSS', 'MANAGER'].includes(peer.role),
+      id: t.id, peerId: peer.id, fullName: peer.fullName, buildingNames: peer.role === 'MANAGER' ? ['Hà Đông'] : [], canSend: peer.isActive && ['BOSS', 'MANAGER'].includes(peer.role),
       unread: inbox.filter(m => m.senderId === peer.id && m.id > (directMarks.get(key) ?? 0)).length,
       lastMessageId: last?.id ?? null, lastMessageAt: last?.createdAt ?? null,
     }];
@@ -570,7 +570,7 @@ describe('TEAM routes over HTTP', () => {
     expect(first.status).toBe(200);
     const { id } = first.body.data.thread;
     expect(await listDirect(a)).toEqual([expect.objectContaining({
-      id, title: users.get(b)!.fullName, peer: { userId: b, fullName: users.get(b)!.fullName },
+      id, title: users.get(b)!.fullName, peer: { userId: b, fullName: users.get(b)!.fullName, buildingNames: ['Hà Đông'] },
       canSend: true, unread: 0, lastMessageId: null,
     })]);
     expect(await listDirect(b)).toEqual([]);

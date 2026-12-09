@@ -193,7 +193,7 @@ export async function applyMemoryCommand(tx: Prisma.TransactionClient, state: Te
     const label = parsed.label;
     if (label === NAME) {
       if (member.role !== 'BOSS') return ONLY_BOSS_NAME;
-      if (command.kind === 'edit') return 'Để đổi tên bot, dùng nút “Đổi tên bot” cạnh tab riêng.';
+      if (command.kind === 'edit') return 'Để đổi tên bot, dùng nút “Đổi tên bot” trong khung chat riêng với bot.';
       const name = normalizeBotName(parsed.note.slice(NAME.length + 2));
       if (!BOT_NAME_TEXT.test(name)) return 'Chọn tên bot từ 1 đến 40 ký tự, không chứa @, xuống dòng hoặc ký tự điều khiển.';
       return { reply: 'Tên bot nội bộ là ' + name + '.', nameChanged: await setTeamBotName(tx, state, name, member.id) };
