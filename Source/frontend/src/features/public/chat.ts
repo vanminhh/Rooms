@@ -1,4 +1,5 @@
 import { ApiError, apiRequest } from '../../shared/api'
+import { t } from '../../shared/i18n/core'
 
 // CHAT-01, A-29: the BE takes 1–20 alternating messages of at most 500 characters.
 export const CHAT_MAX_MESSAGES = 20
@@ -25,13 +26,18 @@ export function pickImageError(file: { type: string; size: number }): 'chat.imag
 // Long edge at most 1568 px, JPEG 0.85: a few hundred kB, well under the BE cap of 1.5 MB.
 async function chatImageCanvas(file: Blob) {
   const bitmap = await createImageBitmap(file)
-  const scale = Math.min(1, CHAT_IMAGE_EDGE / Math.max(bitmap.width, bitmap.height))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale))
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale))
-  canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-  bitmap.close()
-  return canvas
+  try {
+    const scale = Math.min(1, CHAT_IMAGE_EDGE / Math.max(bitmap.width, bitmap.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('Canvas 2D unavailable')
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    return canvas
+  } finally {
+    bitmap.close()
+  }
 }
 
 export async function prepareImage(file: Blob): Promise<ChatImage> {
@@ -42,11 +48,14 @@ export async function prepareImage(file: Blob): Promise<ChatImage> {
 
 // TEAM-18 uploads the resized photo as a private file.
 export async function prepareChatPhoto(file: File): Promise<File> {
-  const canvas = await chatImageCanvas(file)
-  const image = await new Promise<Blob>((resolve, reject) => canvas.toBlob(
-    blob => blob ? resolve(blob) : reject(new Error('Không thể xử lý ảnh.')), 'image/jpeg', 0.85,
-  ))
-  return new File([image], 'anh-nhom.jpg', { type: image.type })
+  try {
+    const canvas = await chatImageCanvas(file)
+    const image = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85))
+    if (image) return new File([image], 'anh-nhom.jpg', { type: image.type })
+  } catch (error) {
+    if (isAbortError(error)) throw error
+  }
+  throw new Error(t('chat.imageBad', undefined, 'vi'))
 }
 
 export const imageSrc = (image: ChatImage) => `data:${image.mediaType};base64,${image.data}`

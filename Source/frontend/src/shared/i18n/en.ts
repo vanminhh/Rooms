@@ -619,6 +619,8 @@ export const en: Record<keyof typeof vi, string> = {
   'room.imageAlt': 'Room {code} – {building}',
   'room.rent': 'Rent',
   'room.area': 'Area',
+  'room.type.oneBedroom': 'One bedroom',
+  'room.type.twoBedrooms': 'Two bedrooms',
   'room.members': 'Room members',
   'room.manageMembers': 'View or add members ({count}/{max})',
   'room.noMemberContract': 'This room has no reserved or active contract.',

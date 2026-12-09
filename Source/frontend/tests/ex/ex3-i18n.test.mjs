@@ -3,6 +3,7 @@ import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test, { after } from 'node:test'
+import ts from 'typescript'
 import { draftFirst, loadModule } from '../draft-root.mjs'
 import { dispatch, find, mount, until, fakeDocument } from '../p2/public-dom.mjs'
 
@@ -171,6 +172,24 @@ test('LOC-05, FE-EX-08: money and dates keep Vietnamese formats in either langua
   }
 })
 
+// LOC-04 keeps names and API identifiers verbatim. Check user-facing literals,
+// including JSX text and template segments, without treating regexes as UI copy.
+function isDataLiteral(file, node) {
+  const parent = node.parent
+  if (file === 'features/public/HomeResidentStories.tsx' && ts.isPropertyAssignment(parent)) {
+    return ts.isIdentifier(parent.name) && ['name', 'initials'].includes(parent.name.text)
+  }
+  if (file === 'features/public/RoomCard.tsx' && ['Đang thuê', 'Đã cọc', 'Bảo trì', 'Chưa mở thuê'].includes(node.text)) {
+    if (ts.isPropertyAssignment(parent) && parent.name === node) {
+      const declaration = ts.findAncestor(parent, ts.isVariableDeclaration)
+      return declaration && ts.isIdentifier(declaration.name) && declaration.name.text === 'unavailableBadges'
+    }
+    return (ts.isBinaryExpression(parent) && ts.isPropertyAccessExpression(parent.left) && parent.left.name.text === 'status') ||
+      (ts.isElementAccessExpression(parent) && ts.isIdentifier(parent.expression) && parent.expression.text === 'unavailableBadges')
+  }
+  return false
+}
+
 test('UI-12, FE-EX-10, FE-EX-11: public and auth pages and features keep display copy in the dictionaries', () => {
   const files = [
     'pages/public/PublicHomePage.tsx', 'pages/public/PublicRoomsPage.tsx',
@@ -205,16 +224,20 @@ test('UI-12, FE-EX-10, FE-EX-11: public and auth pages and features keep display
     // EX-7 removes the old booking form exception; all public/guest viewing text is translated.
     'features/public/ViewingForm.tsx', 'features/public/viewing-schema.ts', 'features/public/ViewingCalendar.tsx', 'features/viewings/ViewingContacts.tsx', 'pages/guest/GuestViewingPage.tsx',
   ]
-  const exceptions = new Set()
   const violations = []
   for (const file of files) {
-    if (exceptions.has(file)) continue
-    const source = readFileSync(resolve('src', file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, comment => comment.replace(/[^\r\n]/g, ''))
-    source.split(/\r?\n/).forEach((line, index) => {
-      if (/^\s*\/\//.test(line) || /\/\/ i18n-allow:/.test(line)) return
-      if (file === 'pages/public/PublicHomePage.tsx' && /^\s*'(Đống Đa|Ba Đình|Cầu Giấy)': '\/images\//.test(line)) return // API district keys for image lookup, A-12.
-      if (/(?=[À-ỹĐđ])\p{L}/u.test(line)) violations.push(`${file}:${index + 1}: ${line.trim()}`)
-    })
+    const source = ts.createSourceFile(file, readFileSync(resolve('src', file), 'utf8'), ts.ScriptTarget.Latest, true)
+    const lines = source.text.split(/\r?\n/)
+    function visit(node) {
+      if (ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
+        if (/(?=[À-ỹĐđ])\p{L}/u.test(node.text) && !isDataLiteral(file, node)) {
+          const { line } = source.getLineAndCharacterOfPosition(node.getStart(source))
+          if (!lines[line].includes('// i18n-allow:')) violations.push(`${file}:${line + 1}: ${node.text.trim()}`)
+        }
+      }
+      ts.forEachChild(node, visit)
+    }
+    visit(source)
   }
   assert.deepEqual(violations, [], `Display text outside dictionaries:\n${violations.join('\n')}`)
 })
@@ -229,7 +252,7 @@ test('KIT-04, LOC-01, FE-EX-10: translated layouts supply every header label and
   }
   const footer = source('layouts/PublicLayout.tsx')
   for (const label of ['findTitle', 'areaTitle', 'contactTitle', 'contactEmpty']) {
-    assert.match(footer, new RegExp(`${label}=\\{t\\('footer\\.`), `PublicLayout needs ${label}`)
+    assert.match(footer, new RegExp(`${label}=\\{t\\((?:showcaseHeader \\? 'footer\\.[\\w.]+' : )?'footer\\.[\\w.]+'\\)\\}`), `PublicLayout needs ${label} in each layout`)
   }
   assert.match(footer, /label: t\(building.addressKey\)/)
   for (const key of ['footer.faq.book', 'footer.faq.change', 'footer.faq.invoice']) {
@@ -237,5 +260,7 @@ test('KIT-04, LOC-01, FE-EX-10: translated layouts supply every header label and
   }
   const staff = source('layouts/StaffLayout.tsx')
   assert.match(staff, /<LanguageSwitch value=\{lang\}/)
-  assert.match(source('features/contracts/ContractPrintView.tsx'), /<pre lang="vi">/)
+  const print = source('features/contracts/ContractPrintView.tsx')
+  assert.match(print, /<div className="contracts-print-body" lang="vi">\{query\.data\.content/)
+  assert.match(print, /lang="vi">\{translate\('contracts\.printDraft', undefined, 'vi'\)/)
 })

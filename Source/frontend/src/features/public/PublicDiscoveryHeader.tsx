@@ -191,7 +191,8 @@ export function PublicDiscoveryHeader({ account }: { account: ReactNode }) {
           aria-label={t('home.header.signInNotifications')} title={t('home.header.signInNotifications')} onClick={closePanel}>
           <HeaderIcon name="bell" />
         </a>}
-      <a className="public-discovery-control public-discovery-contact" href="/lien-he" aria-label={t('nav.contact')} onClick={closePanel}>
+      <a className="public-discovery-control public-discovery-contact" href="/lien-he" aria-label={t('nav.contact')}
+        aria-current={pathname.replace(/\/$/, '') === '/lien-he' ? 'page' : undefined} onClick={closePanel}>
         <HeaderIcon name="contact" /><span>{t('nav.contact')}</span>
       </a>
       <a className="public-discovery-control public-discovery-book"

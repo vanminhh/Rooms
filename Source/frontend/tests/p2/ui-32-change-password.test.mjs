@@ -15,7 +15,7 @@ test('UI-32 · AUTH-05: page uses the auth frame, title and the forced / not for
   for (const needle of [
     'className="auth-recovery-page"',
     'className="auth-login-visual"',
-    '<IllustrationLabel',
+    '<img src="/images/auth-room.webp" alt=""',
     'aria-labelledby="change-password-title"',
     '<h1 id="change-password-title">Đổi mật khẩu</h1>',
     "user?.mustChangePassword === true",

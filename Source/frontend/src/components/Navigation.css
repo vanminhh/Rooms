@@ -624,7 +624,7 @@
 @media (max-width: 380px) {
   .public-header.rooms-header--wide .rooms-brand-mark { width: 29px; }
   .public-header.rooms-header--wide .rooms-brand-wordmark strong { font-size: 18px; }
-  .public-header.rooms-header--wide .rooms-brand-wordmark small { font-size: 8px; }
+  .public-header.rooms-header--wide .rooms-brand-wordmark small { font-size: var(--rooms-type-caption); }
 }
 html:has(.rooms-header) { scroll-padding-top: 84px; }
 html:has(.workspace-header) { scroll-padding-top: 72px; }

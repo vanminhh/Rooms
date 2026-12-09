@@ -812,27 +812,33 @@ test('FE-LOGIN-11: /thue titled "Tổng quan" and /ql titled "Việc hôm nay", 
   }
 })
 
-test('Q3-A, AUTH-10: public home offers email and phone, social links appear only in the footer', async () => {
+test('Q3-A, AUTH-10: public home offers the published contacts in the footer and viewing invitation', async () => {
   const full = await mount('/timphong')
   const links = (root, href) => find(root, n => n.tagName === 'A' && n.attributes.href === href)
   try {
     await until(() => links(full.container, 'tel:0900000001').length, 'contact loaded')
     const footer = find(full.container, n => n.tagName === 'FOOTER')[0]
     await until(() => links(footer, 'tel:0900000001').length, 'footer phone')
-    assert.ok(footer.textContent.includes('Chung cư mini cho thuê tại Hà Nội.'))
+    assert.match(footer.textContent, /Khám phá căn hộ mini tại Cầu Giấy, Đống Đa, Hoàng Mai, Hà Đông và Thanh Xuân\./)
     assert.deepEqual(find(footer, n => n.tagName === 'LI').map(item => item.textContent), [
       '1 Xuân Thủy, Dịch Vọng Hậu, Cầu Giấy, Hà Nội',
       '2 Tây Sơn, Quang Trung, Đống Đa, Hà Nội',
       '3 Giải Phóng, Giáp Bát, Hoàng Mai, Hà Nội',
+      '4 Quang Trung, Quang Trung, Hà Đông, Hà Nội',
+      '5 Nguyễn Trãi, Thượng Đình, Thanh Xuân, Hà Nội',
     ])
-    const questions = find(footer, n => n.tagName === 'DETAILS')
+    const faq = find(footer, n => n.tagName === 'DETAILS' && n.attributes.class === 'rooms-footer-help')[0]
+    const questions = find(faq, n => n.tagName === 'DETAILS' && n !== faq)
     assert.equal(questions.length, 3)
     assert.deepEqual(questions.map(item => find(item, n => n.tagName === 'A')[0].attributes.href), ['/phong', '/toi', '/thue/hoa-don'])
-    assert.equal(links(footer, '/phong').length, 2, 'Both the invitation and the booking answer open the catalog')
+    assert.equal(links(footer, '/phong').length, 2, 'Both the room link and the booking answer open the catalog')
     assert.equal(links(footer, '/khu-vuc').length, 1)
-    assert.equal(links(footer, 'https://zalo.me/0900000001').length, 1)
-    assert.equal(links(full.container, 'https://zalo.me/0900000001').length, 1)
-    assert.equal(links(full.container, 'tel:0900000001').length, 1)
+    const invitation = find(full.container, n => n.tagName === 'SECTION' && n.attributes.id === 'dat-lich')[0]
+    for (const href of ['https://zalo.me/0900000001', 'tel:0900000001']) {
+      assert.equal(links(footer, href).length, 1)
+      assert.equal(links(invitation, href).length, 1)
+      assert.equal(links(full.container, href).length, 2)
+    }
     assert.equal(links(footer, 'mailto:Roomsviet@gmail.com').length, 1)
     assert.equal(links(full.container, 'mailto:Roomsviet@gmail.com').length, 1)
     assert.equal(callsTo(full, 'GET', '/public/contact').length, 1)
@@ -843,7 +849,10 @@ test('Q3-A, AUTH-10: public home offers email and phone, social links appear onl
       await until(() => callsTo(app, 'GET', '/public/contact').length, 'contact request')
       const footer = find(app.container, n => n.tagName === 'FOOTER')[0]
       assert.ok(footer)
-      assert.equal(links(app.container, 'mailto:Roomsviet@gmail.com').length, 1)
+      const invitation = find(app.container, n => n.tagName === 'SECTION' && n.attributes.id === 'dat-lich')[0]
+      for (const area of [footer, invitation]) {
+        assert.equal(links(area, 'mailto:Roomsviet@gmail.com').length, 1)
+      }
       assert.equal(links(footer, 'tel:0900000001').length, 0)
     } finally { await app.stop() }
   }
@@ -1092,7 +1101,7 @@ test('AUTH-07: /quen-mat-khau: title, one phone field, submit posts { phone }, t
   await until(() => app.form.form(), 'form')
   assert.ok(find(app.container, n => /^H[1-3]$/.test(n.tagName)).some(n => n.textContent.trim() === 'Quên mật khẩu'))
   assert.ok(inputByLabel(app, 'Số điện thoại'))
-  assert.equal(find(app.container, n => n.tagName === 'INPUT').length, 1)
+  assert.deepEqual(find(app.form.form(), n => n.tagName === 'INPUT').map(n => n.type), ['tel'])
   assert.equal(app.form.submitButton().textContent.trim(), 'Gửi')
   await sendForgot(app, '0900000004')
   await until(() => statusBlocks(app).includes(SENT), 'sentence')
@@ -1176,7 +1185,7 @@ test('AUTH-07: /quen-mat-khau?token=hople: two password fields (no phone field),
   await until(() => app.form.form(), 'form')
   assert.ok(find(app.container, n => /^H[1-3]$/.test(n.tagName)).some(n => n.textContent.trim() === 'Đặt lại mật khẩu'))
   assert.equal(app.form.submitButton().textContent.trim(), 'Đặt lại mật khẩu')
-  assert.deepEqual(find(app.container, n => n.tagName === 'INPUT').map(n => n.type), ['password', 'password'])
+  assert.deepEqual(find(app.form.form(), n => n.tagName === 'INPUT').map(n => n.type), ['password', 'password'])
   assert.ok(inputByLabel(app, 'Mật khẩu mới') && inputByLabel(app, 'Nhập lại mật khẩu mới'))
   await fillReset(app)
   await settle(app, '/dang-nhap', 'after reset')
@@ -1278,7 +1287,10 @@ test('AUTH-07: an empty ?token= value is treated as no token (phone form)', asyn
 // CP-6: /thue/tai-khoan and /ql/tai-khoan (AUTH-09). Same real modules; fetch is the only fake (outside edge).
 // ====================================================================================================
 const patchCalls = app => callsTo(app, 'PATCH', '/auth/me')
-const forms = app => find(app.container, n => n.tagName === 'FORM')
+const forms = app => {
+  const main = find(app.container, n => n.tagName === 'MAIN')[0]
+  return main ? find(main, n => n.tagName === 'FORM') : []
+}
 // UI-33: each card is its own form. Tenant: email, change password. Staff: email, change password, public contact.
 const isStaffPage = app => app.path().startsWith('/ql')
 const formWith = (app, label) => {

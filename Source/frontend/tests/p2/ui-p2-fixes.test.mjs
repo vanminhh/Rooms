@@ -77,7 +77,9 @@ test('UI-11: no kit text below 9 px; eyebrows, search labels and the footer bott
     assert.deepEqual(tooSmall, [], `${file} has font sizes below 9 px`)
   }
   const kit = read('src/components/rooms.css')
-  assert.match(kit, /\.rooms-eyebrow \{ display: block; font-size: 11px;/)
+  assert.match(kit, /\.rooms-eyebrow \{[^}]*font-size: var\(--rooms-type-eyebrow\)/)
+  assert.match(kit, /--rooms-type-eyebrow:\s*var\(--rooms-type-caption\)/)
+  assert.match(kit, /--rooms-type-caption:\s*\.75rem;/)
   assert.match(kit, /\.rooms-search label \{[^}]*font-size: 11px;/)
   const footerSize = read('src/components/Navigation.css').match(/\.rooms-footer-bottom \{[^}]*font-size: (\d+(?:\.\d+)?)px;/)
   assert.ok(footerSize && Number(footerSize[1]) >= 11, 'footer bottom text must be at least 11 px')

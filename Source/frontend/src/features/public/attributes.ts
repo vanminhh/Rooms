@@ -10,8 +10,8 @@ export function labelOf(code: string, items: readonly PublicCatalogItem[] | unde
 
 // Legacy bedroom-count links retain their original meaning when the catalog changes.
 const legacyTypes: PublicCatalogItem[] = [
-  { code: 'ONE_BEDROOM', label: '1 phòng ngủ', labelEn: 'One bedroom' },
-  { code: 'TWO_BEDROOM', label: '2 phòng ngủ', labelEn: 'Two bedrooms' },
+  { code: 'ONE_BEDROOM', label: t('room.type.oneBedroom', undefined, 'vi'), labelEn: t('room.type.oneBedroom', undefined, 'en') },
+  { code: 'TWO_BEDROOM', label: t('room.type.twoBedrooms', undefined, 'vi'), labelEn: t('room.type.twoBedrooms', undefined, 'en') },
 ]
 
 export function roomTypeOptions(catalog: PublicFiltersView | undefined, selected: string) {

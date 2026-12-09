@@ -92,8 +92,12 @@ const bookingControlsOf = container => find(container, n => n.tagName === 'FORM'
 const roomCardsOf = container => find(container, n => (n.attributes.class ?? '').split(' ').includes('public-room-card'))
 const anchorByText = (container, text) => find(container, n => n.tagName === 'A' && n.textContent.trim() === text)[0]
 const rateBlockOf = container => find(container, n => (n.attributes.class ?? '').split(' ').includes('public-rates'))[0]
-const dtTextsOf = node => find(node, n => n.tagName === 'DT').map(n => n.textContent)
-const ddTextsOf = node => find(node, n => n.tagName === 'DD').map(n => n.textContent)
+async function monthlyFees(app) {
+  await until(() => rateBlockOf(app.container), 'monthly fees')
+  const table = find(rateBlockOf(app.container), n => n.tagName === 'TABLE')[0]
+  return find(table, n => n.tagName === 'TR').map(row =>
+    find(row, n => n.tagName === 'TH' || n.tagName === 'TD').map(cell => cell.textContent))
+}
 const ddByDt = (node, label) => {
   const dts = find(node, n => n.tagName === 'DT')
   const i = dts.findIndex(n => n.textContent === label)
@@ -216,7 +220,7 @@ test('FE-P2-16 #5 (UI-08): the first image is the cover and each photo has a nam
 // ======================================================================================
 // #6
 // ======================================================================================
-test('FE-P2-16 #6 (PUB-03, D-6.1): 3 electric tiers (50, 100, null) + PER_M3 water render the exact dt strings, en dash, lowercase "từ", "/ kWh" and "/ m³"; block has "Đơn giá rõ ràng" + "Đang áp dụng"', async () => {
+test('FE-P2-16 #6 (PUB-03/UI-23): the monthly fee table lists rent, three electric tiers and metered water with prices, measurements and effective dates', async () => {
   const room = roomDetail({
     rates: {
       electric: { kind: 'ELECTRIC', serviceId: null, serviceName: null, unit: null, effectiveFrom: '2026-01-01', tiers: [
@@ -227,16 +231,15 @@ test('FE-P2-16 #6 (PUB-03, D-6.1): 3 electric tiers (50, 100, null) + PER_M3 wat
     },
   })
   const app = await mountRoom('/phong/10', [roomRule(10, ok(room))])
-  await until(() => app.container.textContent.includes('Đơn giá rõ ràng'), 'loaded')
-  const block = rateBlockOf(app.container)
-  const dts = dtTextsOf(block)
-  assert.ok(dts.includes('Điện · 0–50 kWh'), dts.join(' | '))
-  assert.ok(dts.includes('Điện · 51–100 kWh'), dts.join(' | '))
-  assert.ok(dts.includes('Điện · từ 101 kWh'), dts.join(' | '))
-  assert.ok(dts.includes('Nước'), dts.join(' | '))
-  assert.ok(block.textContent.includes('Đang áp dụng'))
-  assert.ok(ddByDt(block, 'Nước')?.textContent.endsWith('/ m³'))
-  assert.ok(ddByDt(block, 'Điện · 0–50 kWh')?.textContent.endsWith('/ kWh'))
+  assert.deepEqual(await monthlyFees(app), [
+    ['Hạng mục chi phí', 'Đơn giá áp dụng', 'Quy cách đo lường', 'Ghi chú'],
+    ['Giá thuê', '2.300.000 đ', 'Theo tháng', 'Tối thiểu 3 tháng'],
+    ['Điện · 0–50 kWh', '2.000 đ / kWh', 'Theo công tơ điện', 'Áp dụng từ 01/01/2026'],
+    ['Điện · 51–100 kWh', '2.500 đ / kWh', 'Theo công tơ điện', 'Áp dụng từ 01/01/2026'],
+    ['Điện · từ 101 kWh', '3.000 đ / kWh', 'Theo công tơ điện', 'Áp dụng từ 01/01/2026'],
+    ['Nước', '15.000 đ / m³', 'Theo đồng hồ nước', 'Áp dụng từ 01/01/2026'],
+  ])
+  assert.ok(rateBlockOf(app.container).textContent.includes('Đang áp dụng'))
   await app.stop()
 })
 
@@ -248,12 +251,10 @@ test('FE-P2-16 #6b (PUB-03, D-6.1): a single electric tier (upTo = null) renders
     rates: { electric: { kind: 'ELECTRIC', serviceId: null, serviceName: null, unit: null, effectiveFrom: '2026-01-01', tiers: [{ tierNo: 1, upTo: null, unitPrice: 3000 }] }, water: null, services: [] },
   })
   const app = await mountRoom('/phong/10', [roomRule(10, ok(room))])
-  await until(() => app.container.textContent.includes('Đơn giá rõ ràng'), 'loaded')
-  const block = rateBlockOf(app.container)
-  const electricDts = dtTextsOf(block).filter(t => t.startsWith('Điện'))
-  assert.deepEqual(electricDts, ['Điện · từ 1 kWh'])
-  assert.ok(!block.textContent.includes('NaN'))
-  assert.ok(!block.textContent.includes('0–null'))
+  const rows = await monthlyFees(app)
+  assert.deepEqual(rows.filter(([label]) => label.startsWith('Điện')), [
+    ['Điện · từ 1 kWh', '3.000 đ / kWh', 'Theo công tơ điện', 'Áp dụng từ 01/01/2026'],
+  ])
   await app.stop()
 })
 
@@ -266,18 +267,16 @@ test('FE-P2-16 #7 (SVC-03, D-6.1): waterMode = PER_PERSON makes the "Nước" li
     rates: { electric: null, water: { kind: 'WATER', serviceId: null, serviceName: null, unit: null, effectiveFrom: '2026-01-01', tiers: [{ tierNo: 1, upTo: null, unitPrice: 8000 }] }, services: [] },
   })
   const app = await mountRoom('/phong/10', [roomRule(10, ok(room))])
-  await until(() => app.container.textContent.includes('Đơn giá rõ ràng'), 'loaded')
-  const block = rateBlockOf(app.container)
-  const waterDd = ddByDt(block, 'Nước')
-  assert.ok(waterDd?.textContent.endsWith('/ người / kỳ'), waterDd?.textContent)
-  assert.ok(!waterDd?.textContent.includes('/ m³'))
+  const rows = await monthlyFees(app)
+  assert.deepEqual(rows.find(([label]) => label === 'Nước'),
+    ['Nước', '8.000 đ / người / kỳ', 'Theo số người', 'Áp dụng từ 01/01/2026'])
   await app.stop()
 })
 
 // ======================================================================================
 // #7b
 // ======================================================================================
-test('FE-P2-16 #7b (SVC-03, D-6.1): service dt = serviceName verbatim; suffix follows unit (ROOM/PERSON/VEHICLE); unit = null has no suffix', async () => {
+test('FE-P2-16 #7b (SVC-03/UI-23): service names and prices retain the supplied room, person, vehicle or empty unit', async () => {
   const service = (serviceId, serviceName, unit, unitPrice) => ({ kind: 'SERVICE', serviceId, serviceName, unit, effectiveFrom: '2026-01-01', tiers: [{ tierNo: 1, upTo: null, unitPrice }] })
   const room = roomDetail({
     rates: { electric: null, water: null, services: [
@@ -288,14 +287,11 @@ test('FE-P2-16 #7b (SVC-03, D-6.1): service dt = serviceName verbatim; suffix fo
     ] },
   })
   const app = await mountRoom('/phong/10', [roomRule(10, ok(room))])
-  await until(() => app.container.textContent.includes('Đơn giá rõ ràng'), 'loaded')
-  const block = rateBlockOf(app.container)
-  assert.equal(ddByDt(block, 'Wifi')?.textContent, '100.000 đ / phòng / kỳ')
-  assert.equal(ddByDt(block, 'Rác')?.textContent, '30.000 đ / người / kỳ')
-  assert.equal(ddByDt(block, 'Gửi xe máy')?.textContent, '50.000 đ / xe / kỳ')
-  const noUnitDd = ddByDt(block, 'Phí quản lý')
-  assert.equal(noUnitDd?.textContent, '20.000 đ')
-  assert.ok(!noUnitDd?.textContent.includes('/'))
+  const rows = await monthlyFees(app)
+  assert.deepEqual(rows.slice(2).map(([label, price]) => [label, price]), [
+    ['Wifi', '100.000 đ / phòng / kỳ'], ['Rác', '30.000 đ / người / kỳ'],
+    ['Gửi xe máy', '50.000 đ / xe / kỳ'], ['Phí quản lý', '20.000 đ'],
+  ])
   await app.stop()
 })
 
@@ -313,8 +309,8 @@ test('FE-P2-16 #8 (PUB-03, D-6.2): one upcomingRates element renders "Từ 15/11
 
   const room2 = roomDetail({ upcomingRates: [] })
   const app2 = await mountRoom('/phong/10', [roomRule(10, ok(room2))])
-  await until(() => app2.container.textContent.includes('Đơn giá rõ ràng'), 'loaded')
-  assert.ok(!app2.container.textContent.includes('Từ '), app2.container.textContent)
+  await monthlyFees(app2)
+  assert.doesNotMatch(rateBlockOf(app2.container).textContent, /Từ \d{2}\/\d{2}\/\d{4}/)
   await app2.stop()
 })
 
@@ -327,13 +323,10 @@ test('FE-P2-16 #9 (UI-03, D-6.1): rates.electric = null and services: [] do not 
     rates: { electric: null, water: { kind: 'WATER', serviceId: null, serviceName: null, unit: null, effectiveFrom: '2026-01-01', tiers: [{ tierNo: 1, upTo: null, unitPrice: 15_000 }] }, services: [] },
   })
   const app = await mountRoom('/phong/10', [roomRule(10, ok(room))])
-  await until(() => app.container.textContent.includes('Đơn giá rõ ràng'), 'loaded')
-  const block = rateBlockOf(app.container)
-  assert.ok(!dtTextsOf(block).some(t => t.startsWith('Điện')), 'no electric line')
-  assert.equal(dtTextsOf(block).filter(t => t === 'Nước').length, 1)
-  // "0 đ" as a *substring* would also match ordinary non-zero amounts (e.g. "2.300.000 đ"); check no <dd>
-  // renders the exact zero-money token instead.
-  assert.ok(!find(app.container, n => n.tagName === 'DD').some(dd => dd.textContent === '0 đ'), app.container.textContent)
+  const rates = (await monthlyFees(app)).slice(1)
+  assert.deepEqual(rates.map(([label, price]) => [label, price]), [
+    ['Giá thuê', '2.300.000 đ'], ['Nước', '15.000 đ / m³'],
+  ])
   await app.stop()
 })
 
@@ -451,15 +444,13 @@ test('FE-P2-16 #14 (UI-03, D-6.7): loading shows "Đang tải danh sách phòng"
 // ======================================================================================
 // #14b
 // ======================================================================================
-test('FE-P2-16 #14b (D-6.4): price has no "/ tháng"; that string appears only once, inside "Ước tính chi phí / tháng"', async () => {
+test('FE-P2-16 #14b (UI-23/ROOM-08): the booking card distinguishes the monthly rent from the estimated monthly total', async () => {
   const room = roomDetail({ price: 2_300_000 })
   const app = await mountRoom('/phong/10', [roomRule(10, ok(room))])
   await until(() => app.container.textContent.includes('Phòng B203'), 'loaded')
-  const text = app.container.textContent
-  assert.ok(text.includes('2.300.000 đ'))
-  const occurrences = text.split('/ tháng').length - 1
-  assert.equal(occurrences, 1, `"/ tháng" must occur exactly once, got: ${text}`)
-  assert.ok(text.includes('Ước tính chi phí / tháng'))
+  const booking = find(app.container, n => n.tagName === 'ASIDE' && n.getAttribute('id') === 'dat-lich-xem')[0]
+  assert.match(booking.textContent, /2\.300\.000 đ\s*\/ tháng/)
+  assert.equal(ddByDt(app.container, 'Ước tính mỗi tháng')?.textContent, '3.119.000 đ')
   await app.stop()
 })
 
@@ -504,7 +495,9 @@ test('FE-P2-16 #14d (D-6.5): room/building description and amenities render verb
   assert.ok(text.includes('Bảo vệ 24/7'))
   const descriptionHeadings = find(app.container, node => node.tagName === 'H2' && node.textContent === 'Mô tả phòng')
   assert.equal(descriptionHeadings.length, 1)
-  assert.ok(!text.includes('Tiện ích'), text)
+  const equipment = find(app.container, n => n.getAttribute('aria-labelledby') === 'room-equipment-title')[0]
+  assert.deepEqual(find(equipment, n => n.tagName === 'LI').map(item => item.textContent),
+    ['Thang máyTiện ích chung tại tòa', 'Bảo vệ 24/7Tiện ích chung tại tòa'])
   await app.stop()
 
   const room2 = roomDetail({ description: null, building: buildingSummary({ description: null, amenities: [] }) })
@@ -539,7 +532,7 @@ test('FE-P2-16 #15b (D-6): page contains no stray wording outside the CP-4 strin
     },
   })
   const app = await mountRoom('/phong/10', [roomRule(10, ok(room))])
-  await until(() => app.container.textContent.includes('Đơn giá rõ ràng'), 'loaded')
+  await monthlyFees(app)
   const text = app.container.textContent
   assert.ok(!text.includes('Đơn giá đang áp dụng'), text)
   assert.ok(!text.includes('Chọn một căn phòng.'), text)

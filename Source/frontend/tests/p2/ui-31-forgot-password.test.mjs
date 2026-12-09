@@ -47,7 +47,7 @@ test('UI-31 · AUTH-07/UI-09: existing button and spinner contracts remain exact
 test('UI-31 · UI-08/KIT-05: semantic headings, labels, 360px layout and reduced motion are present', () => {
   assert.ok(page.includes('aria-labelledby="forgot-title"'))
   assert.ok(page.includes('aria-labelledby="reset-title"'))
-  assert.ok(page.includes('<IllustrationLabel'))
+  assert.ok(page.includes('<img src="/images/auth-room.webp" alt=""'), 'the decorative photo stays silent for screen readers')
   assert.match(css, /@media \(max-width: 480px\)/)
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/)
   assert.ok(!css.includes('overflow-x: auto'))

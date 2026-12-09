@@ -342,7 +342,8 @@ test('UI-11/Q3-A: PublicLayout footer carries the Hà Nội description, room li
   assert.deepEqual(footer.props.faq.items.map(item => item.link.href), ['/phong', '/toi', '/thue/hoa-don'])
   // UI-11: the shared footer and header open the public area directory.
   assert.deepEqual(footer.props.areaLinks, [{ label: 'Bản đồ các tòa', href: '/khu-vuc' }])
-  assert.deepEqual(footer.props.bottomLocation.map(link => new URL(link.href, 'https://www.rooms.id.vn').searchParams.get('district')), ['Cầu Giấy', 'Đống Đa', 'Hoàng Mai'])
+  assert.deepEqual(footer.props.bottomLocation.map(link => new URL(link.href, 'https://www.rooms.id.vn').searchParams.get('district')),
+    ['Cầu Giấy', 'Đống Đa', 'Hoàng Mai', 'Hà Đông', 'Thanh Xuân'])
   assert.equal(footer.props.phone, data.phone)
   assert.equal(footer.props.contact.props.socialOnly, true)
   assert.equal(footer.props.contact.type, fakes.ContactInfo)

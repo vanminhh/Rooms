@@ -208,14 +208,14 @@ test('FE-P3-01/KIT-01: graduated staff screens retain their kit heading during r
 })
 
 test('FE-P3-01/LOC-01/UI-12: real tenant screens translate kit titles in Vietnamese and English', async () => {
-  for (const [name, path, routePath, viTitle, enTitle] of [
-    ['TenantContractsPage', '/thue/hop-dong', '/thue/hop-dong', 'Hợp đồng', 'Contracts'],
-    ['TenantContractDetailPage', '/thue/hop-dong/31', '/thue/hop-dong/:id', 'Chi tiết hợp đồng', 'Contract details'],
-    ['TenantContractPrintPage', '/thue/hop-dong/31/in', '/thue/hop-dong/:id/in', 'In hợp đồng', 'Print contract'],
+  for (const [name, path, routePath, heading, viTitle, enTitle] of [
+    ['TenantContractsPage', '/thue/hop-dong', '/thue/hop-dong', 'H1', 'Hợp đồng', 'Contracts'],
+    ['TenantContractDetailPage', '/thue/hop-dong/31', '/thue/hop-dong/:id', 'H1', 'Chi tiết hợp đồng', 'Contract details'],
+    ['TenantContractPrintPage', '/thue/hop-dong/31/in', '/thue/hop-dong/:id/in', 'H2', 'In hợp đồng', 'Print contract'],
   ]) for (const [language, title] of [['vi', viTitle], ['en', enTitle]]) {
     const page = loadModule(draftFirst(`src/pages/tenant/${name}.tsx`))
     const app = await mountContractPage(page[name], { path, routePath, role: 'TENANT', language, rules: [{ prefix: '/', handler: () => new Promise(() => {}) }] })
-    try { assert.ok(findDom(app.container, node => node.tagName === 'H2' && node.textContent === title).length, `${name}:${language}`) }
+    try { assert.equal(findDom(app.container, node => node.tagName === heading && node.textContent === title).length, 1, `${name}:${language}`) }
     finally { await app.stop() }
   }
 })

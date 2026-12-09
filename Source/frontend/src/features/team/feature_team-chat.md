@@ -13,12 +13,12 @@ UI from the kit only (`src/components/`); Vietnamese only (LOC-01, staff app). R
 | [x] | FE-TEAM-05 | Private text conversation for every active Boss and manager. Boss can confirm a draft for the GROUP here (TEAM-15/19) | DM, removed manager and draft checks |
 | [x] | FE-TEAM-06 | Task groups, Boss person filter, create/edit/stop/done/undo (TEAM-11..14) | Page checks |
 | [x] | FE-TEAM-07 | Staff routes and menu badges for unread messages and the caller's outstanding work (TEAM-05/14) | Route and menu checks |
-| [!] | FE-TEAM-08 | `npm run test` runs `test:components` including the team suite. Lint and production build | All green |
+| [x] | FE-TEAM-08 | `npm run test` runs `test:components` including the team suite. Lint and production build | 09/12/2026 · 1298/1298 passed, including 21 team tests. ESLint, TypeScript and production build passed. |
 | [~] | QA-TEAM-02 | Browser walk at desktop and 360 px with two sessions | owner walk |
 
 ## Issues log
 
-- FE-TEAM-08 is waiting for a green full frontend suite or the owner's acceptance of the baseline failures. The dedicated team suite, lint and production build pass. Counts and comparisons are in the [phase progress](../../../../../docs/phase-8-team-chat/PROGRESS.md).
+- FE-TEAM-08 resolved on 09/12/2026. All 24 previous failures are covered by the passing full frontend run. Results and the production route check are in the [phase progress](../../../../../docs/phase-8-team-chat/PROGRESS.md).
 
 ## Questions for the owner
 

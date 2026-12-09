@@ -1,4 +1,5 @@
 import { apiRequest } from '../../shared/api'
+import { t } from '../../shared/i18n/core'
 import { uploadToCloudinary, type SignedChatUpload } from '../rooms/upload'
 import type { RoomImageAsset } from '../rooms/api'
 
@@ -68,7 +69,12 @@ export function sendDm(threadId: number, body: string, signal?: AbortSignal) {
 export async function uploadGroupPhoto(file: File, signal: AbortSignal) {
   const signature = await apiRequest<SignedChatUpload>(`${team}/photo-sign`, { method: 'POST', signal })
   signal.throwIfAborted()
-  return uploadToCloudinary(signature, file, signal)
+  try {
+    return await uploadToCloudinary(signature, file, signal)
+  } catch {
+    signal.throwIfAborted()
+    throw new Error(t('chat.manager.uploadFailed', undefined, 'vi'))
+  }
 }
 export function getPhoto(messageId: number, signal?: AbortSignal) {
   return apiRequest<{ url: string; expiresAt: string }>(`${team}/messages/${messageId}/image`, { signal })

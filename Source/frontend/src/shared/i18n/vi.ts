@@ -617,6 +617,8 @@ export const vi = {
   'room.imageAlt': 'Phòng {code} – {building}',
   'room.rent': 'Giá thuê',
   'room.area': 'Diện tích',
+  'room.type.oneBedroom': '1 phòng ngủ',
+  'room.type.twoBedrooms': '2 phòng ngủ',
   'room.members': 'Thành viên phòng',
   'room.manageMembers': 'Xem / thêm thành viên ({count}/{max})',
   'room.noMemberContract': 'Phòng chưa có hợp đồng giữ chỗ hoặc đang thuê.',

@@ -4,6 +4,9 @@ import { draftFirst, fakeFetch, loadModule, ok } from '../p2/public-dom.mjs'
 
 const api = loadModule(draftFirst('src/features/team/team-api.ts'))
 const { setAccessToken } = loadModule(draftFirst('src/shared/api.ts'))
+const { currentLang, setStoredLang } = loadModule(draftFirst('src/shared/i18n/core.ts'))
+const signature = { type: 'authenticated', overwrite: false, backup: false, publicId: 'team/private', folderParameter: 'asset_folder',
+  folder: 'team', allowedFormats: 'jpg,png,webp', tags: 'team', timestamp: 42, apiKey: 'fixture', signature: 'fixture', uploadUrl: 'https://media.invalid/upload' }
 
 test('TEAM-03/05/10/11/13/15/18/19: REST contract for history, group, DM, members, cards and task actions', async () => {
   const calls = fakeFetch([{ prefix: '/staff/', handler: () => ok({ ok: true }) }])
@@ -51,8 +54,6 @@ test('TEAM-03/05/10/11/13/15/18/19: REST contract for history, group, DM, member
 
 test('TEAM-18: an image is uploaded as an authenticated asset with the team signature and no Rooms credentials', async t => {
   const asset = { asset_id: 'sample', public_id: 'team/private', version: 4, format: 'jpg' }
-  const signature = { type: 'authenticated', overwrite: false, backup: false, publicId: 'team/private', folderParameter: 'asset_folder',
-    folder: 'team', allowedFormats: 'jpg,png,webp', tags: 'team', timestamp: 42, apiKey: 'fixture', signature: 'fixture', uploadUrl: 'https://media.invalid/upload' }
   const calls = []
   t.mock.method(globalThis, 'fetch', async (url, init) => {
     calls.push([url, init])
@@ -90,4 +91,55 @@ test('TEAM-18: prepare the group photo as a JPEG with longest edge 1568 and pres
     if (originalBitmap) globalThis.createImageBitmap = originalBitmap
     else delete globalThis.createImageBitmap
   }
+})
+
+test('TEAM-18/LOC-01: image decode, drawing and encoding failures are reported in Vietnamese in the group', async t => {
+  const { prepareChatPhoto } = loadModule(draftFirst('src/features/public/chat.ts'))
+  const previousLang = currentLang()
+  const originalBitmap = globalThis.createImageBitmap
+  const closed = t.mock.fn()
+  const canvas = { getContext: () => ({ drawImage() {} }), toBlob: t.mock.fn(callback => callback(null)) }
+  t.mock.method(document, 'createElement', () => canvas)
+  const file = new File(['input'], 'sample.png')
+  const expected = { name: 'Error', message: 'Không đọc được ảnh này. Vui lòng chọn ảnh khác.' }
+  try {
+    setStoredLang('en')
+    globalThis.createImageBitmap = async () => { throw new DOMException('Image decode failed', 'InvalidStateError') }
+    await assert.rejects(prepareChatPhoto(file), expected)
+    globalThis.createImageBitmap = async () => ({ width: 1, height: 1, close: closed })
+    await assert.rejects(prepareChatPhoto(file), expected)
+    canvas.getContext = () => null
+    await assert.rejects(prepareChatPhoto(file), expected)
+    assert.equal(canvas.toBlob.mock.callCount(), 1, 'skip encoding when the canvas cannot draw')
+    assert.equal(closed.mock.callCount(), 2)
+    const aborted = new DOMException('Cancelled', 'AbortError')
+    globalThis.createImageBitmap = async () => { throw aborted }
+    await assert.rejects(prepareChatPhoto(file), error => error === aborted)
+  } finally {
+    setStoredLang(previousLang)
+    if (originalBitmap) globalThis.createImageBitmap = originalBitmap
+    else delete globalThis.createImageBitmap
+  }
+})
+
+test('TEAM-18/LOC-01: provider failure has a Vietnamese photo message and an aborted upload keeps its reason', async t => {
+  const previousLang = currentLang()
+  const file = new File(['image'], 'sample.jpg', { type: 'image/jpeg' })
+  const controller = new AbortController()
+  const aborted = new DOMException('Cancelled', 'AbortError')
+  let cancel = false
+  t.mock.method(globalThis, 'fetch', async url => {
+    if (url !== signature.uploadUrl) return Response.json({ data: signature })
+    if (cancel) {
+      controller.abort(aborted)
+      throw aborted
+    }
+    return new Response(null, { status: 503 })
+  })
+  try {
+    setStoredLang('en')
+    await assert.rejects(api.uploadGroupPhoto(file, controller.signal), { message: 'Tải ảnh lên không thành công. Vui lòng thử lại.' })
+    cancel = true
+    await assert.rejects(api.uploadGroupPhoto(file, controller.signal), error => error === aborted)
+  } finally { setStoredLang(previousLang) }
 })

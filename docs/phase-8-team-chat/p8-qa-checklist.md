@@ -20,6 +20,8 @@ Lượt thử bổ sung để gửi và mở ảnh trực tiếp trên Edge ở 
 
 ## Kiểm tra trên môi trường nghiệm thu
 
+Ngày 09/12/2026, mở trực tiếp `https://www.rooms.id.vn/ql/nhom` và `https://www.rooms.id.vn/ql/viec` đều thấy “Không tìm thấy trang”. Cả hai URL trả HTTP 200 cho trang HTML của SPA. Tệp `main-BQ0jw-mB.js` đang phục vụ thiếu hai đường dẫn. Cùng lúc đó, `origin/master` ở `d0cab53`, cách commit chứa hai trang (`dabbaea`) 14 commit. Chủ dự án sẽ tự commit các bản sửa và push. Các bước dưới đây cần bản đã phát hành có hai trang và hai phiên thử của Boss và quản lý.
+
 | Mã | Thao tác trên staging | Điều kiện đạt |
 |---|---|---|
 | QA-TEAM-01 · Anthropic | Với một tài khoản Boss và một quản lý, gửi ảnh công việc vào GROUP, hỏi tiếp, xác nhận hoặc hủy thẻ. Hỏi số liệu lần lượt trong GROUP và DM. Thử nhờ đăng bài từ DM của từng người. | Trợ lý dùng đúng mạch của người hỏi, số liệu chỉ trả trong DM theo phạm vi tòa. Bản nháp của Boss chỉ lên nhóm sau xác nhận. |
@@ -42,3 +44,17 @@ Lượt thử bổ sung để gửi và mở ảnh trực tiếp trên Edge ở 
 **DUYỆT CP-6.** Ba lỗi đã được sửa. Bản nháp được giữ khi mạng lỗi tạm thời. Khi máy chủ thu hồi quyền, lịch sử và bộ soạn tin vẫn ẩn qua lỗi 503 tiếp theo. Tin nhắn và thay đổi trạng thái thẻ đến trong lúc tải lịch sử được đồng bộ lại. Dấu đã đọc được thử lại khi danh sách hội thoại làm mới.
 
 Đã đối chiếu mã và các ca hồi quy tại `Source/frontend/tests/team/team-pages.test.mjs:279`, `:312`, `:333` và `:353`. Không còn phát hiện chặn trong phạm vi rà soát lại. Lượt này chỉ kiểm tra mã và ca kiểm thử.
+
+### Rà soát ngày 09/12/2026 khi đóng bộ kiểm thử frontend
+
+**Lần đầu — CHẶN FE-TEAM-08.** Người rà soát tái hiện hai lỗi ảnh bằng dữ liệu trong bộ nhớ khi giao diện chung dùng tiếng Anh.
+
+| Mức | Vị trí | Phát hiện |
+|---|---|---|
+| Vừa · TEAM-18/LOC-01 | `features/public/chat.ts`, `features/team/TeamComposer.tsx`, `tests/team/team-api.test.mjs` | Ảnh hỏng làm trình duyệt báo lỗi giải mã bằng tiếng Anh. Khi thiếu ngữ cảnh vẽ 2D, canvas trống vẫn có thể được mã hóa. Ca hồi quy mới chỉ kiểm tra trường hợp bộ mã hóa trả về null. |
+| Vừa · TEAM-18/LOC-01 | `features/team/team-api.ts`, `features/rooms/upload.ts` | Nếu dịch vụ tải ảnh báo lỗi, trang Nhóm hiển thị “Document upload failed. Please try again.” theo ngôn ngữ chung của trình duyệt. |
+| Nên sửa · UI-12 | `tests/ex/ex3-i18n.test.mjs`, `features/public/RoomCard.tsx` | Kiểm thử bản dịch miễn mọi khóa object, dù chỉ bốn mã trạng thái phòng từ API cần ngoại lệ. |
+
+Các ca xác thực và bảng phí vẫn kiểm tra trường, số tiền, đơn vị và ngày áp dụng. Hai trang thuộc nhóm route của Boss và quản lý. Người rà soát đối chiếu router và cấu hình SPA trong mã nguồn.
+
+**Rà soát lại — DUYỆT FE-TEAM-08.** Người rà soát chạy riêng ba ca hồi quy, **3/3 đạt**. Lỗi giải mã, vẽ, mã hóa hoặc tải ảnh lên đều hiển thị bằng tiếng Việt trong Nhóm khi ngôn ngữ đã lưu là tiếng Anh. Hủy tải giữ nguyên lý do hủy. Ngoại lệ khóa của kiểm thử bản dịch chỉ áp dụng cho bốn trạng thái của `unavailableBadges`. Hai route vẫn dành cho Boss và quản lý. Các phát hiện chặn đã được xử lý.

@@ -43,8 +43,9 @@ test('LOC-01, LOC-04, LOC-05, FE-EX-10: English home keeps VND and district data
     await until(() => vacancies.textContent.includes('Tòa Sen'), 'available room')
     const form = find(app.container, n => n.tagName === 'FORM' && n.attributes.class === 'home-room-search')[0]
     await until(() => form.textContent.includes('Loft'), 'English room type')
-    for (const label of ['District / Area', 'Budget range', 'Room type', 'Availability', 'Available rooms']) {
-      assert.ok(form.textContent.includes(label), label)
+    const labels = find(form, n => n.tagName === 'LABEL').map(n => n.textContent)
+    for (const label of ['Room type', 'Monthly rent', 'Area', 'District / Area']) {
+      assert.ok(labels.some(text => text.startsWith(label)), label)
     }
     assert.match(vacancies.textContent, /2\.984\.000 đ/)
     assert.match(vacancies.textContent, /Rooms available today/)

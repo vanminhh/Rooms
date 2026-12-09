@@ -427,8 +427,11 @@ test('UI-10/KIT-11: radius tokens style cards, buttons, chips and inputs', () =>
   }
 })
 
-test('UI-10/KIT-11: h1-h3 use Taviraj 500 and linked buttons keep their variant color', () => {
-  assert.match(css, /\.rooms-theme :is\(h1, h2, h3\)\s*\{[^}]*font-weight:\s*500/)
+test('UI-10/KIT-16: interface headings use the shared font and page weight, and linked buttons keep their variant color', () => {
+  assert.match(css, /--rooms-font-body:\s*Inter,/)
+  assert.match(css, /--rooms-font-display:\s*var\(--rooms-font-body\)/)
+  assert.match(css, /\.rooms-theme :is\(h1, h2, h3\)\s*\{[^}]*font-family:\s*var\(--rooms-font-display\)/)
+  assert.match(css, /\.rooms-theme h1\s*\{[^}]*font-weight:\s*700/)
   assert.match(css, /\.rooms-theme \.rooms-button--primary\s*\{[^}]*color:\s*var\(--rooms-paper\)/)
   assert.match(css, /\.rooms-theme \.rooms-button--sand\s*\{[^}]*color:\s*var\(--rooms-text\)/)
 })

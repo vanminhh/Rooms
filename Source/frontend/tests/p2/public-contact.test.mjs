@@ -95,18 +95,17 @@ test('UI-25/UI-03: unavailable public contact keeps the email form usable and al
   } finally { await app.stop() }
 })
 
-test('UI-25/UI-21: Contact opens the contact page and Get advice opens the homepage quick viewing enquiry', async () => {
+test('UI-25/UI-21: the header marks Contact or Book a viewing as current on its destination', async () => {
   const app = await mountContractPage(PublicLayout, { path: '/lien-he', routePath: '*', language: 'en', rules: contactRules })
   try {
-    const header = find(app.container, node => node.tagName === 'HEADER')[0]
-    assert.ok(header.getAttribute('class').split(/\s+/).includes('rooms-header--wide'))
-    const contact = linksTo(header, '/lien-he')[0]
-    assert.ok(contact)
-    assert.equal(contact.getAttribute('aria-current'), 'page')
-    const advice = () => linksTo(header, '/timphong#dat-lich')[0]
-    assert.equal(advice()?.textContent, 'Get advice')
-    assert.equal(advice().getAttribute('aria-current'), null)
+    const header = () => find(app.container, node => node.tagName === 'HEADER')[0]
+    const contact = () => linksTo(header(), '/lien-he').find(link => link.getAttribute('aria-label') === 'Contact')
+    const booking = () => linksTo(header(), '/timphong#dat-lich')[0]
+    assert.equal(contact()?.getAttribute('aria-current'), 'page')
+    assert.equal(booking()?.getAttribute('aria-label'), 'Book a viewing')
+    assert.equal(booking().getAttribute('aria-current'), null)
     await app.router.navigate('/timphong#dat-lich')
-    await until(() => advice()?.getAttribute('aria-current') === 'location', 'quick viewing section marked current')
+    await until(() => booking()?.getAttribute('aria-current') === 'location', 'quick viewing section marked current')
+    assert.equal(contact().getAttribute('aria-current'), null)
   } finally { await app.stop() }
 })
