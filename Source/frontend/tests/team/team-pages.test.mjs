@@ -15,6 +15,7 @@ const { ViewingsPage } = mod('pages/staff/ViewingsPage.tsx')
 const { AuthContext } = mod('app/auth-context.ts')
 const { I18nProvider } = mod('shared/i18n/index.ts')
 const { setAccessToken } = mod('shared/api.ts')
+const { editTeamDraft, mentionQuery, insertMention, mentionsForSend } = mod('features/team/team-mentions.ts')
 
 const boss = { id: 1, fullName: 'Chủ An', role: 'BOSS', buildings: [] }
 const manager = { id: 2, fullName: 'Huy Lâm', role: 'MANAGER', buildings: [{ id: 5, code: 'CG01', name: 'Cầu Giấy' }] }
@@ -83,6 +84,116 @@ async function boot(t, { path = '/ql/nhom', user = manager, threads = [group, dm
   t.after(async () => { await view.stop(); client.clear(); setAccessToken(null) })
   return { ...view, live, calls, get edge() { return sockets.get('/team') }, sockets }
 }
+
+test('TEAM-21: @ suggests only group members and the bot, supports Vietnamese search, keyboard, and a bound account on send', async t => {
+  const twins = [manager.id, 7].map(userId => ({ userId, role: 'MANAGER', fullName: 'Đức Huy' }))
+  const app = await boot(t, { user: boss, rules: [
+    { prefix: team + '/members', handler: () => ok({ members: [people[0], ...twins], candidates: [candidate] }) },
+    { prefix: team + '/messages', method: 'POST', handler: () => ok({ message: msg(5, '🌿 @Đức Huy') }) },
+  ] })
+  await until(() => input(app), 'composer')
+  const field = input(app)
+  const options = () => find(app.container, el => el.getAttribute('role') === 'option')
+  fill(app.container, field, 'ten@vidu.vn')
+  assert.equal(callsTo(app, team + '/members').length, 0)
+  fill(app.container, field, '@')
+  await until(() => options().length === 4, 'bot and three group members')
+  assert.ok(options()[0].textContent.includes('@bot')); assert.ok(!options().some(el => el.textContent.includes(candidate.fullName)))
+  dispatch(app.container, field, 'keydown', { key: 'Escape' })
+  await until(() => !options().length, 'escape closes')
+  fill(app.container, field, '  🌿 @duc h')
+  await until(() => options().length === 2, 'accent-insensitive duplicate name')
+  assert.ok(options()[1].textContent.includes('#7'))
+  dispatch(app.container, field, 'keydown', { key: 'ArrowDown' })
+  await until(() => options()[1]?.getAttribute('aria-selected') === 'true', 'second person active')
+  dispatch(app.container, field, 'keydown', { key: 'Enter' })
+  await until(() => field.value === '  🌿 @Đức Huy ', 'insert name with space')
+  assert.equal(callsTo(app, team + '/messages', 'POST').length, 0)
+  submit(app, field)
+  await until(() => callsTo(app, team + '/messages', 'POST').length, 'send')
+  assert.deepEqual(data(callsTo(app, team + '/messages', 'POST')[0]), { body: '🌿 @Đức Huy', mentions: [{ userId: 7, start: 3 }] })
+})
+
+test('TEAM-21/08: picking the bot with a pointer sends the ordinary command; the private thread has no group picker', async t => {
+  const app = await boot(t, { rules: [
+    { prefix: team + '/members', handler: () => ok({ members: [...people, { userId: 6, role: 'MANAGER', fullName: 'Bot Rooms' }] }) },
+    { prefix: team + '/messages', method: 'POST', handler: () => ok({ message: msg(9, '@bot chào') }) },
+  ] })
+  await until(() => input(app), 'group')
+  fill(app.container, input(app), '@b')
+  const bot = () => find(app.container, el => el.getAttribute('role') === 'option' && el.textContent.startsWith('@bot'))[0]
+  await until(bot, 'bot option')
+  click(app, bot())
+  await until(() => input(app).value === '@bot ', 'bot inserted')
+  fill(app.container, input(app), '@bot r')
+  assert.equal(find(app.container, el => el.getAttribute('role') === 'listbox').length, 0)
+  fill(app.container, input(app), '@bot chào')
+  submit(app, input(app))
+  await until(() => callsTo(app, team + '/messages', 'POST').length, 'bot command sent')
+  assert.deepEqual(data(callsTo(app, team + '/messages', 'POST')[0]), { body: '@bot chào' })
+  click(app, button(app, 'Bot nhắc việc'))
+  await until(() => aria(app, 'Câu hỏi riêng'), 'private chat')
+  const fetchCount = callsTo(app, team + '/members').length
+  fill(app.container, input(app), '@')
+  assert.equal(find(app.container, el => el.getAttribute('role') === 'listbox').length, 0)
+  assert.equal(callsTo(app, team + '/members').length, fetchCount)
+})
+
+for (const [viewer, expected] of [
+  [boss, ['@Chủ An']], [manager, ['@Huy Lâm']], [{ ...manager, id: 7 }, []],
+]) test('TEAM-21: only the name tagged for account ' + viewer.id + ' is bold in history and in a live update', async t => {
+  const line = '🌿 @Huy Lâm, @Chủ An và @Huy Lâm'
+  const payload = { type: 'mentions', mentions: [
+    { userId: manager.id, start: 3, end: 11 }, { userId: boss.id, start: 13, end: 20 },
+  ] }
+  const app = await boot(t, { user: viewer, histories: { 10: [msg(1, line, { payload }), msg(0, line)] } })
+  const bubbles = () => find(app.container, el => el.getAttribute('class') === 'team-text')
+  const tags = () => bubbles().flatMap(b => find(b, el => el.tagName === 'STRONG').map(el => el.textContent))
+  await until(() => bubbles().length === 2, 'history')
+  assert.deepEqual(tags(), expected)
+  assert.ok(bubbles().every(el => el.textContent === line))
+  app.live.histories[10].unshift(msg(2, line, { payload }))
+  app.edge.emit('message', { threadId: 10, kind: 'TEXT' })
+  await until(() => bubbles().length === 3, 'live update')
+  assert.deepEqual(tags(), [...expected, ...expected])
+})
+
+test('TEAM-21: edits preserve the selected account, offsets after emoji and text around the caret', () => {
+  const text = '  🌿 @An / @An!'
+  const draft = { text, mentions: [{ userId: 2, start: 5, end: 8 }, { userId: 7, start: 11, end: 14 }] }
+  const removedFirst = editTeamDraft(draft, '  🌿 @An!', 5)
+  assert.deepEqual(mentionsForSend(removedFirst), [{ userId: 7, start: 3 }])
+  const renamedFirst = editTeamDraft(draft, '  🌿 @Ân / @An!', 7)
+  assert.deepEqual(mentionsForSend(renamedFirst), [{ userId: 7, start: 9 }])
+  const mid = { text: 'Chào @Huy, lịch mai', mentions: [] }
+  const result = insertMention(mid, mentionQuery(mid, 8), 'Huy Lâm', 7)
+  assert.equal(result.draft.text, 'Chào @Huy Lâm, lịch mai')
+  assert.deepEqual(result.draft.mentions, [{ userId: 7, start: 5, end: 13 }])
+  const twins = { text: '@An @An', mentions: [{ userId: 2, start: 0, end: 3 }, { userId: 7, start: 4, end: 7 }] }
+  assert.deepEqual(editTeamDraft(twins, '@An!', 4, { start: 0, end: 7 }).mentions, [])
+  assert.deepEqual(editTeamDraft(twins, twins.text, 3, { start: 0, end: 3 }).mentions, [twins.mentions[1]])
+})
+
+test('TEAM-21: pasting identical plain text over a selected name drops the account on send', async t => {
+  const app = await boot(t, { rules: [
+    { prefix: team + '/messages', method: 'POST', handler: () => ok({ message: msg(5, '@Huy Lâm') }) },
+  ] })
+  await until(() => input(app), 'composer')
+  const field = input(app)
+  fill(app.container, field, '@huy')
+  const person = () => find(app.container, el => el.getAttribute('role') === 'option' && el.textContent.includes(manager.fullName))[0]
+  await until(person, 'member')
+  click(app, person())
+  await until(() => field.value === '@Huy Lâm ', 'tag inserted')
+  field.selectionStart = 0
+  field.selectionEnd = field.value.length
+  dispatch(app.container, field, 'paste')
+  field.selectionStart = field.selectionEnd
+  fill(app.container, field, '@Huy Lâm ')
+  submit(app, field)
+  await until(() => callsTo(app, team + '/messages', 'POST').length, 'sent plain text')
+  assert.deepEqual(data(callsTo(app, team + '/messages', 'POST')[0]), { body: '@Huy Lâm' })
+})
 
 test('TEAM-03/04/05/07/18: group history, cursor, read mark, photo expiry, scoped viewing link and socket updates', async t => {
   const first = msg(51, 'Lịch hẹn mới\nPhụ trách: @Huy Lâm\nXem: /ql/lich-hen?id=72', { kind: 'BOT' })

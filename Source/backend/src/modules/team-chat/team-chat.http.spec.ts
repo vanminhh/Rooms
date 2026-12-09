@@ -15,6 +15,7 @@ import { ANTHROPIC_CLIENT } from '../chatbot/anthropic.provider.js';
 import { TeamChatEvents, type TeamChatEvent } from './team-chat.events.js';
 import { TeamChatGateway } from './team-chat.gateway.js';
 import { TeamChatModule } from './team-chat.module.js';
+import { TeamAssistantService } from './team-assistant.service.js';
 
 // TEAM-01/03/05/06/15/18 HTTP contract. Real JWT/role guards, ValidationPipe, controller, service and error filter;
 // only the database edge and the Cloudinary provider (fetch) are faked. The socket has its own spec.
@@ -37,6 +38,7 @@ interface MessageRow {
 }
 
 let users: Map<number, UserRow>;
+let groupMembers: Set<number>;
 let threads: ThreadRow[];
 let messages: MessageRow[];
 let marks: Map<string, Date>;
@@ -57,6 +59,11 @@ function matches(row: MessageRow, where: Where) {
 
 const db = {
   user: {
+    findMany: vi.fn(async ({ where }: { where: { id: { in: number[] }; isActive: boolean; role: { in: Role[] };
+      OR: Array<{ role?: Role; teamGroupMembership?: { is: { isActive: boolean } } }> } }) =>
+      [...users.values()].filter(u => where.id.in.includes(u.id) && u.isActive === where.isActive && where.role.in.includes(u.role) &&
+        where.OR.some(rule => u.role === rule.role || (rule.teamGroupMembership?.is.isActive && groupMembers.has(u.id))))
+        .map(({ id, fullName }) => ({ id, fullName }))),
     findUnique: vi.fn(({ where }: { where: { id: number } }) => users.get(where.id) ?? null),
     findFirst: vi.fn(({ where }: { where: { id: number; isActive: boolean; role: { in: Role[] } } }) => {
       const user = users.get(where.id);
@@ -67,7 +74,7 @@ const db = {
   building: { findMany: vi.fn(() => []) },
   teamGroupMember: { findFirst: vi.fn(async ({ where }: { where: { userId: number; isActive: boolean } }) => {
     const user = users.get(where.userId);
-    return user?.role === 'MANAGER' && user.isActive && where.isActive ? { userId: user.id, isActive: true } : null;
+    return user?.role === 'MANAGER' && user.isActive && where.isActive && groupMembers.has(user.id) ? { userId: user.id, isActive: true } : null;
   }) },
   teamThread: {
     findFirst: vi.fn(({ where }: { where: { kind: string; userId?: number } }) =>
@@ -94,13 +101,13 @@ const db = {
     count: vi.fn(({ where }: { where: Where }) => messages.filter(m => matches(m, where)).length),
     findMany: vi.fn(({ where, take }: { where: Where; take: number }) =>
       messages.filter(m => matches(m, where)).reverse().slice(0, take).map(view)),
-    create: vi.fn(async ({ data }: { data: { threadId: number; kind: 'TEXT'; senderId: number; body: string | null; imageAssetId?: string } }) => {
+    create: vi.fn(async ({ data }: { data: { threadId: number; kind: 'TEXT'; senderId: number; body: string | null; imageAssetId?: string; payload?: unknown } }) => {
       if (data.imageAssetId && messages.some(m => m.imageAssetId === data.imageAssetId)) {
         throw Object.assign(new Error('unique'), { code: 'P2002', meta: { target: 'team_messages_image_asset_id_key' } });
       }
       const row: MessageRow = {
         id: messages.length + 1, threadId: data.threadId, kind: data.kind, senderId: data.senderId, body: data.body,
-        imageAssetId: data.imageAssetId ?? null, imageDeletedAt: null, payload: null, proposalState: null, createdAt: tick(),
+        imageAssetId: data.imageAssetId ?? null, imageDeletedAt: null, payload: data.payload ?? null, proposalState: null, createdAt: tick(),
       };
       messages.push(row);
       return view(row);
@@ -173,6 +180,7 @@ describe('TEAM routes over HTTP', () => {
       id, role, fullName, isActive: id !== LOCKED_MANAGER, mustChangePassword: false, passwordHash: `hash-${id}`,
     }]));
     threads = [{ id: GROUP, kind: 'GROUP', userId: null }, { id: OTHER_BOT_DM, kind: 'BOT_DM', userId: OTHER_MANAGER }];
+    groupMembers = new Set([MANAGER, OTHER_MANAGER]);
     messages = [];
     marks = new Map();
     vi.stubGlobal('fetch', vi.fn());
@@ -196,6 +204,50 @@ describe('TEAM routes over HTTP', () => {
       });
     }
   };
+
+  it('TEAM-21: Boss and managers tag one another by ID; history and live events retain the exact selected names', async () => {
+    users.get(MANAGER)!.fullName = 'An';
+    users.get(OTHER_MANAGER)!.fullName = 'An';
+    const body = '🌿 @An, @An!';
+    const mentions = [{ userId: OTHER_MANAGER, start: 3 }, { userId: MANAGER, start: 8 }];
+    const payload = { type: 'mentions', mentions: [{ userId: OTHER_MANAGER, start: 3, end: 6 }, { userId: MANAGER, start: 8, end: 11 }] };
+    const sent = await send(BOSS, { body: '  ' + body + '  ', mentions: mentions.toReversed() });
+    expect(sent.status).toBe(201);
+    expect(sent.body.data.message).toMatchObject({ body, payload });
+    expect(published.at(-1)).toMatchObject({ type: 'message', message: { body, payload } });
+    expect((await send(MANAGER, { body: '@Boss', mentions: [{ userId: BOSS, start: 0 }] })).status).toBe(201);
+    expect((await send(MANAGER, { body: '@An', mentions: [{ userId: OTHER_MANAGER, start: 0 }] })).status).toBe(201);
+    users.get(OTHER_MANAGER)!.fullName = 'Tên mới'; groupMembers.delete(OTHER_MANAGER);
+    const history = await call(MANAGER, 'GET', '/threads/' + GROUP + '/messages');
+    expect(history.body.data.messages).toContainEqual(expect.objectContaining({ body, payload }));
+  });
+
+  it('TEAM-21: rejects out-of-group accounts, false labels, overlapping or invalid spans, and DM metadata', async () => {
+    groupMembers.delete(OTHER_MANAGER);
+    for (const id of [OTHER_MANAGER, TENANT, GUEST, LOCKED_MANAGER, 999]) {
+      const result = await send(BOSS, { body: '@' + (users.get(id)?.fullName ?? 'Người cũ'), mentions: [{ userId: id, start: 0 }] });
+      expect(result.status).toBe(400); expect(result.body.error?.code).toBe('VALIDATION_FAILED');
+    }
+    const tag = { userId: BOSS, start: 0 };
+    for (const [body, mentions] of [['@Sai', [tag]], ['@Boss2', [tag]], ['x@Boss', [{ ...tag, start: 1 }]],
+      ['@Boss', [tag, tag]], ['@Boss', [{ ...tag, start: -1 }]], ['@Boss', [null]], ['@Boss', [{ ...tag, fullName: 'Boss' }]]] as const) {
+      expect((await send(MANAGER, { body, mentions })).status).toBe(400);
+    }
+    expect((await call(OTHER_MANAGER, 'POST', '/threads/' + OTHER_BOT_DM + '/messages',
+      { body: '@Boss', mentions: [tag] })).status).toBe(400);
+    expect(messages).toHaveLength(0); expect(published).toHaveLength(0);
+  });
+
+  it('TEAM-08/21: mentioning a person named Bot Rooms does not dispatch the assistant; selecting @bot still does', async () => {
+    users.get(MANAGER)!.fullName = 'Bot Rooms';
+    const answer = vi.spyOn(app.get(TeamAssistantService), 'answerLater').mockImplementation(() => {});
+    try {
+      expect((await send(BOSS, { body: '@Bot Rooms ơi', mentions: [{ userId: MANAGER, start: 0 }] })).status).toBe(201);
+      expect(answer).not.toHaveBeenCalled();
+      expect((await send(BOSS, { body: '@bot hỏi @Bot Rooms', mentions: [{ userId: MANAGER, start: 9 }] })).status).toBe(201);
+      expect(answer).toHaveBeenCalledOnce();
+    } finally { answer.mockRestore(); }
+  });
 
   it('TEAM-01: no token is 401; tenant, guest and a locked manager get NOT_FOUND on every route, never FORBIDDEN', async () => {
     seed(1);

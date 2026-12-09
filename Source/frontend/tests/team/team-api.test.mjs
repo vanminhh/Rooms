@@ -22,6 +22,7 @@ test('TEAM-03/05/10/11/13/15/18/19: REST contract for history, group, DM, member
     await api.sendGroup('Lời nhắc')
     await api.sendGroup('', asset)
     await api.sendGroup('Kiểm tra', asset)
+    await api.sendGroup('🌿 @An', asset, undefined, [{ userId: 7, start: 3 }])
     await api.sendDm(9, 'Có việc gì?')
     await api.getPhoto(42)
     await api.decideProposal(30, 'confirm')
@@ -38,7 +39,9 @@ test('TEAM-03/05/10/11/13/15/18/19: REST contract for history, group, DM, member
       ['GET', '/staff/team/threads'], ['GET', '/staff/team/threads/8/messages'],
       ['GET', '/staff/team/threads/8/messages?beforeId=50'], ['POST', '/staff/team/threads/8/read'],
       ['POST', '/staff/team/messages', { body: 'Lời nhắc' }], ['POST', '/staff/team/messages', { image: asset }],
-      ['POST', '/staff/team/messages', { body: 'Kiểm tra', image: asset }], ['POST', '/staff/team/threads/9/messages', { body: 'Có việc gì?' }],
+      ['POST', '/staff/team/messages', { body: 'Kiểm tra', image: asset }],
+      ['POST', '/staff/team/messages', { body: '🌿 @An', image: asset, mentions: [{ userId: 7, start: 3 }] }],
+      ['POST', '/staff/team/threads/9/messages', { body: 'Có việc gì?' }],
       ['GET', '/staff/team/messages/42/image'], ['POST', '/staff/team/proposals/30/confirm'], ['POST', '/staff/team/proposals/31/cancel'],
       ['GET', '/staff/team/members'], ['POST', '/staff/team/members/7'], ['POST', '/staff/team/members/7/remove'],
       ['GET', '/staff/tasks'], ['GET', '/staff/tasks?assigneeId=2&view=today'], ['POST', '/staff/tasks', input],

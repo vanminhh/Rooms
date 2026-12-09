@@ -8,11 +8,11 @@ import { type SendTeamDmDto, type SendTeamMessageDto, TEAM_HISTORY_LIMIT, type T
 import { TeamChatEvents } from './team-chat.events.js';
 import { TeamAssistantService } from './team-assistant.service.js';
 import { TeamBotService } from './team-bot.service.js';
-import { BOT_COMMAND } from './team-bot-prompt.js';
 import { applyMemoryCommand, lockDmMemory, memoryReplyParts, parseMemoryCommand } from './team-dm-memory.js';
 import { TEAM_MESSAGE_SELECT, type TeamMessageRow, teamMessageView } from './team-message-view.js';
 import { assertTeamMember, assertThreadAccess, botThreadId, groupThreadFor, groupThreadId, isGroupMember } from './team-membership.js';
 import { PROPOSAL_TTL_MS } from './team-proposals.service.js';
+import { groupMentionPayload, isGroupBotCommand } from './team-mentions.js';
 
 export { TEAM_MESSAGE_SELECT, teamMessageView } from './team-message-view.js';
 
@@ -77,8 +77,9 @@ export class TeamChatService {
     const imageAssetId = dto.image ? await verifyChatPhoto(threadId, actor.id, dto.image, process.env, 'team') : undefined;
     const message = await this.db.$transaction(async tx => {
       await groupThreadFor(tx, actor.id);
+      const payload = await groupMentionPayload(tx, dto);
       const row = await tx.teamMessage.create({
-        data: { threadId, kind: 'TEXT', senderId: actor.id, body: dto.body ?? null, imageAssetId },
+        data: { threadId, kind: 'TEXT', senderId: actor.id, body: dto.body ?? null, imageAssetId, ...(payload && { payload }) },
         select: TEAM_MESSAGE_SELECT,
       }).catch((error: unknown) => {
         if (isUniqueOn(error, 'team_messages_image_asset_id_key', 'image_asset_id', 'imageAssetId')) {
@@ -89,7 +90,7 @@ export class TeamChatService {
       return teamMessageView(row, actor.id);
     });
     this.events.publish({ type: 'message', threadId, message, senderId: actor.id });
-    if (BOT_COMMAND.test(message.body ?? '')) this.assistant.answerLater(actor.id, message.id);
+    if (isGroupBotCommand(message.body, message.payload)) this.assistant.answerLater(actor.id, message.id);
     return { message };
   }
 

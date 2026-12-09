@@ -9,6 +9,7 @@ export interface Thread { id: number; kind: ThreadKind; title: string; unread: n
 export interface TeamPerson { userId: number; fullName: string; role: 'BOSS' | 'MANAGER' }
 export interface Roster { members: TeamPerson[]; candidates?: TeamPerson[] }
 export type ProposalState = 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED'
+export interface TeamMention { userId: number; start: number; end: number }
 export interface TeamMessage {
   id: number
   threadId: number
@@ -19,7 +20,7 @@ export interface TeamMessage {
   hasImage: boolean
   imageExpired: boolean
   proposalState: ProposalState | null
-  payload: { type?: string; senderId?: number; reportedById?: number; taskId?: number; onDate?: string | null } | null
+  payload: { type?: string; senderId?: number; reportedById?: number; taskId?: number; onDate?: string | null; mentions?: TeamMention[] } | null
   createdAt: string
 }
 export interface TaskInput {
@@ -60,8 +61,10 @@ export function getHistory(threadId: number, beforeId?: number, signal?: AbortSi
 export function readThread(threadId: number) {
   return apiRequest<{ ok: true }>(`${team}/threads/${threadId}/read`, { method: 'POST' })
 }
-export function sendGroup(body: string, image?: RoomImageAsset, signal?: AbortSignal) {
-  return apiRequest<{ message: TeamMessage }>(`${team}/messages`, { method: 'POST', body: { ...(body ? { body } : {}), image }, signal })
+export function sendGroup(body: string, image?: RoomImageAsset, signal?: AbortSignal, mentions?: Pick<TeamMention, 'userId' | 'start'>[]) {
+  return apiRequest<{ message: TeamMessage }>(`${team}/messages`, {
+    method: 'POST', body: { ...(body ? { body } : {}), image, ...(mentions?.length ? { mentions } : {}) }, signal,
+  })
 }
 export function sendDm(threadId: number, body: string, signal?: AbortSignal) {
   return apiRequest<{ message: TeamMessage }>(`${team}/threads/${threadId}/messages`, { method: 'POST', body: { body }, signal })

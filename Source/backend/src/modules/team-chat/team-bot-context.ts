@@ -6,14 +6,14 @@ export const CONTEXT_EXCHANGES = 10;
 
 // TEAM-08/15: the asker's own recent exchanges with the bot, text only, oldest first.
 export async function recentExchanges(tx: Prisma.TransactionClient, args: {
-  threadId: number; senderId: number; beforeId: number; afterId?: number; now: Date; isCommand: (body: string) => boolean;
+  threadId: number; senderId: number; beforeId: number; afterId?: number; now: Date; isCommand: (body: string, payload: Prisma.JsonValue) => boolean;
 }): Promise<BetaMessageParam[]> {
   const rows = await tx.teamMessage.findMany({
     where: { threadId: args.threadId, senderId: args.senderId, kind: 'TEXT', id: { lt: args.beforeId, ...(args.afterId ? { gt: args.afterId } : {}) },
       createdAt: { gte: new Date(args.now.getTime() - CONTEXT_WINDOW_MS) } },
-    orderBy: { id: 'desc' }, take: 50, select: { id: true, body: true },
+    orderBy: { id: 'desc' }, take: 50, select: { id: true, body: true, payload: true },
   });
-  const commands = rows.filter(row => row.body && args.isCommand(row.body)).slice(0, CONTEXT_EXCHANGES).reverse();
+  const commands = rows.filter(row => row.body && args.isCommand(row.body, row.payload)).slice(0, CONTEXT_EXCHANGES).reverse();
   if (commands.length === 0) return [];
   const replies = await tx.teamMessage.findMany({
     where: { threadId: args.threadId, senderId: null, kind: { in: ['BOT', 'TASK_PROPOSAL'] }, id: { gt: commands[0].id } },

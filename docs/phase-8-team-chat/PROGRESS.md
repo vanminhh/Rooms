@@ -650,3 +650,11 @@ Không có đề xuất bổ sung cần xử lý trước checkpoint này.
 
 - Theo ảnh của chủ dự án, tiêu đề và menu của `/ql/nhom` dùng “Nội bộ”. Khung tin có mốc ngày, tên và giờ phía trên bong bóng, ô soạn bên dưới. Trang Việc có bộ lọc, số lượng theo nhóm hạn và đường phân cách. Hộp Giao việc dùng nhãn, trường và nút của bộ giao diện quản lý.
 - Frontend lint và build đạt. Toàn bộ 1300/1300 test đạt, 0 bỏ qua. Edge chạy bản build với API mẫu ở 1280 px (Boss) và 360 px (Quản lý). Cả hai trang vừa chiều ngang, hộp Giao việc nằm trong màn hình. Font tiêu đề hai trang khớp Tin nhắn ở desktop (Inter 20 px, độ đậm 700, chiều cao dòng 24,6 px).
+
+## 09/12/2026 · BE-TEAM-16 và FE-TEAM-10 · Nhắc thành viên trong Nhóm Rooms
+
+- Boss và quản lý gõ `@` trong nhóm để tìm thành viên theo tên, có thể bỏ dấu khi tìm. Gợi ý hiển thị vai trò và thêm mã tài khoản nếu tên trùng nhau. Có thể chọn bằng chuột, cảm ứng hoặc phím mũi tên và Enter. Ở đầu tin, danh sách có thêm `@bot`.
+- Backend đối chiếu tài khoản còn trong nhóm và vị trí của tên ngay lúc gửi. Tin nhắn lưu mã tài khoản cùng vị trí tên trong trường JSON hiện có. Khi nhận tin trực tiếp hoặc mở lại lịch sử, chỉ người được chọn thấy tên mình in đậm ở đúng vị trí đã tag.
+- Rà soát độc lập đạt **DUYỆT**. Lỗi phát hiện khi dán chữ trùng với phần đầu của tên đã chọn đã được sửa bằng cách ghi lại vùng chọn trước khi thay thế. Test kiểm cả trường hợp dán y nguyên tên rồi gửi, hai người trùng tên, quyền thành viên lúc gửi, payload trong socket và lịch sử, và hiển thị theo tài khoản đang xem.
+- Đã chạy **1.307/1.307** test giao diện, gồm **28/28** test Nhóm và Việc. Backend đạt **454/454** test trong 11 file của Team Chat và hướng dẫn trang. Build backend, TypeScript, lint và build frontend đều đạt. Lint backend có 4 cảnh báo cũ ở phần định giá và tổng quan. Vite tiếp tục báo có gói JavaScript trên 500 kB.
+- Đã thử bản build bằng Edge với API cục bộ và ba tài khoản mẫu. Ở 1280 px, Boss gõ tên và dùng bàn phím chọn người thứ hai trong hai quản lý trùng tên. Khi mở lại lịch sử, tài khoản được chọn thấy tên ở độ đậm 700, còn Boss và quản lý kia thấy chữ thường. Danh sách gợi ý nằm trong màn hình ở 390 px.

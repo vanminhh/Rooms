@@ -66,6 +66,19 @@ function Proposal({ message, userId, boss, scope }: ItemProps) {
 
 interface ItemProps { message: TeamMessage; scope: string; userId: number; boss: boolean; day: number; doneTasks?: ReadonlySet<number> }
 
+function PersonalMentions({ message, userId }: Pick<ItemProps, 'message' | 'userId'>) {
+  const body = message.body ?? ''
+  const spans = message.payload?.type === 'mentions' ? message.payload.mentions : undefined
+  const parts: ReactNode[] = []
+  let cursor = 0
+  for (const span of spans ?? []) {
+    if (span.userId !== userId || span.start < cursor || body[span.start] !== '@' || span.end <= span.start || span.end > body.length) continue
+    parts.push(body.slice(cursor, span.start), <strong className="team-personal-mention" key={span.start}>{body.slice(span.start, span.end)}</strong>)
+    cursor = span.end
+  }
+  return <div className="team-text">{parts}{body.slice(cursor)}</div>
+}
+
 export function TeamMessageItem(props: ItemProps) {
   const { message, userId, boss, scope, day, doneTasks } = props
   const stamp = staffChatStamp(message.createdAt, day)
@@ -82,7 +95,7 @@ export function TeamMessageItem(props: ItemProps) {
   let content: ReactNode
   if (message.kind === 'TASK_PROPOSAL') content = <Proposal {...props} />
   else if (message.kind === 'BOT') content = <BotText text={message.body ?? ''} />
-  else content = <div className="team-text">{message.body}</div>
+  else content = <PersonalMentions message={message} userId={userId} />
   return <li className="team-message" data-mine={message.mine || undefined} data-kind={message.kind}>
     <div className="team-byline"><strong>{author}</strong><time dateTime={message.createdAt} title={stamp?.full}>{stamp?.clock}</time></div>
     <div className="team-bubble">

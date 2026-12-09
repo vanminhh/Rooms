@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { CONTEXT_EXCHANGES, CONTEXT_WINDOW_MS, recentExchanges } from './team-bot-context.js';
-import { BOT_COMMAND } from './team-bot-prompt.js';
+import { isGroupBotCommand } from './team-mentions.js';
 
 const NOW = new Date('2026-12-08T02:00:00Z');
 const GROUP = 100;
@@ -35,12 +35,19 @@ function fixture() {
   }) => rows.filter(row => matches(row, where)).sort((a, b) => orderBy.id === 'asc' ? a.id - b.id : b.id - a.id)
     .slice(0, take).map(row => Object.fromEntries(Object.entries(row).filter(([key]) => select[key])))) } };
   const tx = db as unknown as Prisma.TransactionClient;
-  const read = (beforeId = rows.length + 1, isCommand = (body: string) => BOT_COMMAND.test(body)) =>
+  const read = (beforeId = rows.length + 1, isCommand = isGroupBotCommand) =>
     recentExchanges(tx, { threadId: GROUP, senderId: SENDER, beforeId, now: NOW, isCommand });
   return { db, add, reply, read };
 }
 
 describe('BE-TEAM-13 recent exchanges', () => {
+  it('TEAM-08/21: a tag addressed to a human called Bot Rooms is outside the assistant conversation', async () => {
+    const f = fixture();
+    const person = f.add({ body: '@Bot Rooms ơi', payload: { type: 'mentions', mentions: [{ userId: 3, start: 0, end: 10 }] } });
+    f.reply(person, 'Nội dung trao đổi với người');
+    const bot = f.add({ body: '@bot chào cả nhóm' }); f.reply(bot, 'Chào cả nhóm');
+    expect(await f.read()).toEqual([{ role: 'user', content: '@bot chào cả nhóm' }, { role: 'assistant', content: 'Chào cả nhóm' }]);
+  });
   it('TEAM-08: follows the sender\'s own last exchanges in chronological order and joins all linked replies', async () => {
     const f = fixture();
     const first = f.add({ body: '@bot giao việc sửa vòi' });
@@ -55,7 +62,7 @@ describe('BE-TEAM-13 recent exchanges', () => {
     ]);
     expect(f.db.teamMessage.findMany.mock.calls[0][0]).toEqual({
       where: { threadId: GROUP, senderId: SENDER, kind: 'TEXT', id: { lt: current.id }, createdAt: { gte: new Date('2026-12-08T01:00:00Z') } },
-      orderBy: { id: 'desc' }, take: 50, select: { id: true, body: true },
+      orderBy: { id: 'desc' }, take: 50, select: { id: true, body: true, payload: true },
     });
     expect(f.db.teamMessage.findMany.mock.calls[1][0]).toEqual({
       where: { threadId: GROUP, senderId: null, kind: { in: ['BOT', 'TASK_PROPOSAL'] }, id: { gt: first.id } },

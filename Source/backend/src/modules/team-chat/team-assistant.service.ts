@@ -10,7 +10,8 @@ import { StaffChatService, STAFF_CHAT_MAX_ITERATIONS, STAFF_CHAT_TIMEOUT_MS } fr
 import { signedContractAssetUrl } from '../files/files.service.js';
 import { TasksService } from './tasks.service.js';
 import { TeamBotService } from './team-bot.service.js';
-import { BOT_COMMAND, TEAM_BOT_BUSY, teamBotSystem, teamDmSystem } from './team-bot-prompt.js';
+import { TEAM_BOT_BUSY, teamBotSystem, teamDmSystem } from './team-bot-prompt.js';
+import { isGroupBotCommand } from './team-mentions.js';
 import { recentExchanges } from './team-bot-context.js';
 import { lockDmMemory, parseMemoryCommand } from './team-dm-memory.js';
 import { findTaskTool, proposeGroupPostTool, readGroupTool, teamBotTools } from './team-bot-tools.js';
@@ -36,20 +37,21 @@ export class TeamAssistantService {
 
   async answer(senderId: number, messageId: number): Promise<void> {
     try {
-      const { member, message, context } = await this.db.$transaction(async tx => {
+      const snapshot = await this.db.$transaction(async tx => {
         const member = await assertTeamMember(tx, senderId);
         await assertGroupMember(tx, member);
         const message = await tx.teamMessage.findUnique({ where: { id: messageId }, select: {
-          threadId: true, body: true, imageAssetId: true, imageDeletedAt: true, senderId: true, kind: true, thread: { select: { kind: true } },
+          threadId: true, body: true, payload: true, imageAssetId: true, imageDeletedAt: true, senderId: true, kind: true, thread: { select: { kind: true } },
         } });
-        const context = message?.senderId === senderId && message.kind === 'TEXT' && message.thread.kind === 'GROUP' &&
-          message.body && BOT_COMMAND.test(message.body) ? await recentExchanges(tx, {
-            threadId: message.threadId, senderId, beforeId: messageId, now: new Date(), isCommand: body => BOT_COMMAND.test(body),
-          }) : [];
-        return { member, message, context };
+        if (!message?.body || message.senderId !== senderId || message.kind !== 'TEXT' || message.thread.kind !== 'GROUP' ||
+            !isGroupBotCommand(message.body, message.payload)) return null;
+        const context = await recentExchanges(tx, {
+          threadId: message.threadId, senderId, beforeId: messageId, now: new Date(), isCommand: isGroupBotCommand,
+        });
+        return { member, message, body: message.body, context };
       });
-      const body = message?.body;
-      if (!message || message.senderId !== senderId || message.kind !== 'TEXT' || message.thread.kind !== 'GROUP' || !body || !BOT_COMMAND.test(body)) return;
+      if (!snapshot) return;
+      const { member, message, body, context } = snapshot;
       if (member.role !== 'BOSS' && member.role !== 'MANAGER') return;
       const image = message.imageAssetId !== null && message.imageDeletedAt === null ? await this.image(message.imageAssetId) : undefined;
       // TEAM-01/19: image I/O can outlive a deactivation or removal; recheck before any model request.
