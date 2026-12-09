@@ -676,3 +676,7 @@ Không có đề xuất bổ sung cần xử lý trước checkpoint này.
 
 ### 09/12/2026 — Public inquiry intake
 - Recorded the owner’s routing and task handoff in `plans/public-inquiries/PLAN.md`. Schema and migration file approval pending. Both public forms currently open an email draft.
+
+### 09/12/2026 — Public inquiry schema checkpoint (DB-01/02/03/05/06/07)
+- Owner approved the schema and migration file. Added public_inquiries with source, contact details, optional building, required recipient, optional unique task, pending/handled status and a unique submission key. No migration was applied to a configured database.
+- Prisma validate passed, embedded constraints 205/205, migration smoke passed on embedded PostgreSQL, backend lint 0 errors / 4 warnings. Independent schema review approved. Intake API, staff routing, group delivery and form changes are pending.

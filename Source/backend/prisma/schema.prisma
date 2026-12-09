@@ -283,6 +283,7 @@ model User {
   teamReadMarks       TeamReadMark[]
   tasksAssigned       Task[]               @relation("TaskAssignee")
   tasksCreated        Task[]               @relation("TaskCreator")
+  publicInquiries     PublicInquiry[]
 
   @@map("users")
 }
@@ -359,6 +360,7 @@ model Building {
   contracts     Contract[]
   announcements Announcement[]
   serviceInquiries ServiceInquiry[]
+  publicInquiries PublicInquiry[]
   chatConversations ChatConversation[]
   tasks         Task[]
 
@@ -871,6 +873,42 @@ model ServiceInquiry {
   @@map("service_inquiries")
 }
 
+enum PublicInquirySource {
+  CONTACT
+  QUICK_VIEWING
+}
+
+enum PublicInquiryStatus {
+  PENDING
+  HANDLED
+}
+
+model PublicInquiry {
+  id            Int                 @id @default(autoincrement())
+  submissionKey String              @unique @map("submission_key") @db.Uuid
+  source        PublicInquirySource
+  customerName  String              @map("customer_name") @db.VarChar(100)
+  phone         String              @db.VarChar(10)
+  email         String?             @db.VarChar(255)
+  topic         String?             @db.VarChar(20)
+  message       String?             @db.VarChar(2000)
+  buildingId    Int?                @map("building_id")
+  recipientId   Int                 @map("recipient_id")
+  taskId        Int?                @unique @map("task_id")
+  status        PublicInquiryStatus @default(PENDING)
+  handledAt     DateTime?           @map("handled_at") @db.Timestamptz
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  building  Building? @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  recipient User      @relation(fields: [recipientId], references: [id], onDelete: Restrict)
+  task      Task?     @relation(fields: [taskId], references: [id], onDelete: Restrict)
+
+  @@index([recipientId, status, createdAt])
+  @@index([status, createdAt])
+  @@map("public_inquiries")
+}
+
 // CHAT-50..62 (D-53): tenant ↔ building staff chat, purged 90 days after the last exchange (CHAT-56, G-05 exception).
 model ChatConversation {
   id               Int       @id @default(autoincrement())
@@ -996,6 +1034,7 @@ model Task {
   building      Building?        @relation(fields: [buildingId], references: [id], onDelete: Restrict)
   sourceMessage TeamMessage?     @relation(fields: [sourceMessageId], references: [id], onDelete: Restrict)
   completions   TaskCompletion[]
+  publicInquiry PublicInquiry?
 
   @@index([assigneeId, isActive, dueDate])
   @@index([buildingId])

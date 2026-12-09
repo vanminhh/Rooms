@@ -239,3 +239,9 @@ ALTER TABLE team_messages
 ALTER TABLE tasks
   ADD CONSTRAINT tasks_title_not_blank CHECK (length(btrim(title)) > 0),
   ADD CONSTRAINT tasks_daily_not_done_once CHECK (repeat <> 'DAILY' OR done_at IS NULL);
+
+-- Public inquiry intake (DB-07).
+ALTER TABLE "public_inquiries"
+  ADD CONSTRAINT "public_inquiries_name" CHECK (length(btrim(customer_name)) > 0),
+  ADD CONSTRAINT "public_inquiries_phone" CHECK (phone ~ '^0[0-9]{9}$'),
+  ADD CONSTRAINT "public_inquiries_progress" CHECK ((status = 'HANDLED') = (handled_at IS NOT NULL));
