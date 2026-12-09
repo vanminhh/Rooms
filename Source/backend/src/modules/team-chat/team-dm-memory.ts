@@ -9,7 +9,7 @@ type MemoryCommand =
   | { kind: 'forget'; text: string }
   | { kind: 'edit'; number: number; text: string };
 
-const MEMORY = '(?:bộ nhớ(?: dài hạn)?|memory)';
+const MEMORY = '(?:bộ nhớ(?: dài hạn)?|memory)(?: (?:dùng )?chung)?';
 const SAVE_PREFIX = new RegExp('^(?:(?:nhớ )?lưu (?:lại )?(?:(?:vào|trong) )?' + MEMORY + '|ghi nhớ|nhớ (?:giúp|giùm) (?:tôi|tui|mình))(?=$|[\\s,:])', 'iu');
 const SAVE_SUFFIX = new RegExp('^lưu\\s+(.+?)\\s+vào ' + MEMORY + '$', 'isu');
 const SAVE_LAST_CLAUSE = new RegExp('^(.+?)[,.;!\\n]\\s*(?:hãy |nhớ )?lưu (?:vào|trong) ' + MEMORY
@@ -121,6 +121,12 @@ export async function readTeamMemory(tx: Prisma.TransactionClient, lock?: 'read'
     where: { kind: 'BOT_DM', user: { role: 'BOSS', isActive: true } }, orderBy: { userId: 'asc' }, select: { botMemory: true },
   });
   return { name: legacyBotName(bossDm?.botMemory), notes: {}, nextId: 1, afterId: 0 };
+}
+
+// Same check for ordinary replies and tool writes. Keep the shared lock until the caller commits.
+export async function isCurrentTeamMemory(tx: Prisma.TransactionClient, memory: Pick<TeamBotMemory, 'afterId' | 'name'>): Promise<boolean> {
+  const current = await readTeamMemory(tx, 'read');
+  return current.afterId === memory.afterId && current.name === memory.name;
 }
 
 function writeTeamMemory(tx: Prisma.TransactionClient, value: TeamBotMemory, updatedById: number) {

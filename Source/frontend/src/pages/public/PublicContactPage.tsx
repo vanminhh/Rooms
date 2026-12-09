@@ -6,12 +6,13 @@ import { z } from 'zod'
 import { ElevatedCard, FilterChip, RoomsButton, TextField } from '../../components'
 import { publicContactEmail, usePublicContact } from '../../features/auth/usePublicContact'
 import { publicBuildingLocations } from '../../features/public/building-locations'
+import { usePublicInquiry } from '../../features/public/usePublicInquiry'
 import { useI18n } from '../../shared/i18n'
 import '../../features/public/public-contact.css'
 
 const topics = ['rent', 'technical', 'contract', 'feedback'] as const
 type Topic = typeof topics[number]
-type ContactValues = { fullName: string; phone: string; email: string; topic: Topic; message: string }
+type ContactValues = { fullName: string; phone: string; email: string; topic: Topic; message: string; buildingCode: string }
 
 export function PublicContactPage() {
   const { t } = useI18n()
@@ -62,37 +63,41 @@ export function PublicContactPage() {
 
 function ContactInquiryForm() {
   const { t } = useI18n()
+  const inquiry = usePublicInquiry()
   const schema = z.object({
+    buildingCode: z.string(),
     fullName: z.string().trim().min(1, t('contact.form.required')).max(100),
     phone: z.string().trim().regex(/^0[0-9]{9}$/, t('auth.validation.phone')),
     email: z.string().trim().max(255).pipe(z.union([z.literal(''), z.email({ error: t('contact.form.invalidEmail') })])),
     topic: z.enum(topics), message: z.string().trim().max(2000),
   })
   const { register, handleSubmit, formState: { errors } } = useForm<ContactValues>({
-    resolver: zodResolver(schema), defaultValues: { fullName: '', phone: '', email: '', topic: 'rent', message: '' },
+    resolver: zodResolver(schema), defaultValues: { fullName: '', phone: '', email: '', topic: 'rent', message: '', buildingCode: '' },
   })
-  function composeEmail(values: ContactValues) {
-    const body = [t('contact.form.emailIntro'), '',
-      `${t('home.invitation.name')}: ${values.fullName}`,
-      `${t('home.invitation.phone')}: ${values.phone}`,
-      `${t('auth.email')}: ${values.email || t('contact.form.notProvided')}`,
-      `${t('contact.form.topic')}: ${t(`contact.topic.${values.topic}`)}`,
-      `${t('contact.form.message')}: ${values.message || t('contact.form.notProvided')}`,
-    ].join('\r\n')
-    const subject = t('contact.form.subject', { topic: t(`contact.topic.${values.topic}`) })
-    window.location.assign(`mailto:${publicContactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`)
+  function submit(values: ContactValues) {
+    return inquiry.send({
+      source: 'CONTACT', customerName: values.fullName, phone: values.phone, topic: values.topic,
+      buildingCode: values.buildingCode || undefined, email: values.email || undefined, message: values.message || undefined,
+    })
   }
-  return <form id="tu-van" className="public-contact-form" aria-labelledby="contact-form-title" aria-describedby="contact-form-hint" noValidate onSubmit={handleSubmit(composeEmail)}>
+  return <form id="tu-van" className="public-contact-form" aria-labelledby="contact-form-title" noValidate onChange={inquiry.clearFeedback} onSubmit={handleSubmit(submit)}>
     <div><h2 id="contact-form-title">{t('contact.form.title')}</h2><p>{t('contact.form.intro')}</p></div>
     <div className="public-contact-form-fields">
-      <TextField {...register('fullName')} label={t('contact.form.name')} placeholder={t('home.invitation.name')} autoComplete="name" maxLength={100} required error={errors.fullName?.message} />
-      <TextField {...register('phone')} type="tel" label={t('contact.form.phone')} placeholder="09xxxxxxxx" autoComplete="tel" inputMode="numeric" maxLength={10} required error={errors.phone?.message} />
-      <TextField {...register('email')} type="email" label={t('auth.email')} placeholder="ban@example.com" autoComplete="email" maxLength={255} error={errors.email?.message} />
-      <label className="rooms-field"><span className="rooms-field-label">{t('contact.form.topic')}</span><select {...register('topic')} className="rooms-field-input">{topics.map(topic => <option key={topic} value={topic}>{t(`contact.topic.${topic}`)}</option>)}</select></label>
-      <label className="rooms-field public-contact-message"><span className="rooms-field-label">{t('contact.form.message')}</span><textarea {...register('message')} className="rooms-field-input" rows={5} maxLength={2000} placeholder={t('contact.form.messagePlaceholder')} /></label>
+      <TextField disabled={inquiry.status === 'sending'} {...register('fullName')} label={t('contact.form.name')} placeholder={t('home.invitation.name')} autoComplete="name" maxLength={100} required error={errors.fullName?.message} />
+      <TextField disabled={inquiry.status === 'sending'} {...register('phone')} type="tel" label={t('contact.form.phone')} placeholder="09xxxxxxxx" autoComplete="tel" inputMode="numeric" maxLength={10} required error={errors.phone?.message} />
+      <TextField disabled={inquiry.status === 'sending'} {...register('email')} type="email" label={t('auth.email')} placeholder="ban@example.com" autoComplete="email" maxLength={255} error={errors.email?.message} />
+      <label className="rooms-field"><span className="rooms-field-label">{t('contact.form.topic')}</span><select disabled={inquiry.status === 'sending'} {...register('topic')} className="rooms-field-input">{topics.map(topic => <option key={topic} value={topic}>{t(`contact.topic.${topic}`)}</option>)}</select></label>
+      <label className="rooms-field public-contact-building"><span className="rooms-field-label">{t('home.invitation.building')}</span>
+        <select disabled={inquiry.status === 'sending'} {...register('buildingCode')} className="rooms-field-input">
+          <option value="">{t('inquiry.noBuilding')}</option>
+          {publicBuildingLocations.map(building => <option key={building.code} value={building.code}>{building.name}</option>)}
+        </select>
+      </label>
+      <label className="rooms-field public-contact-message"><span className="rooms-field-label">{t('contact.form.message')}</span><textarea disabled={inquiry.status === 'sending'} {...register('message')} className="rooms-field-input" rows={5} maxLength={2000} placeholder={t('contact.form.messagePlaceholder')} /></label>
     </div>
-    <div className="public-contact-form-actions"><RoomsButton type="submit">{t('contact.form.compose')} <span aria-hidden="true">→</span></RoomsButton><span>{t('contact.form.privacy')}</span></div>
-    <p id="contact-form-hint" className="public-contact-mail-hint">{t('home.invitation.hint', { email: publicContactEmail })}</p>
+    <div className="public-contact-form-actions"><RoomsButton type="submit" disabled={inquiry.status === 'sending' || inquiry.status === 'sent'}>{t(inquiry.status === 'sending' ? 'inquiry.sending' : 'inquiry.send')} <span aria-hidden="true">→</span></RoomsButton><span>{t('contact.form.privacy')}</span></div>
+    <p className="public-contact-status" role="status">{inquiry.status === 'sent' && t('inquiry.received')}</p>
+    {inquiry.status === 'error' && <p className="public-contact-status" role="alert">{inquiry.error}</p>}
   </form>
 }
 

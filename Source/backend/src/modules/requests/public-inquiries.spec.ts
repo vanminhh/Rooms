@@ -94,4 +94,15 @@ describe('Public inquiry intake', () => {
     await expect(service.handle(actor, 5)).rejects.toThrow('NOT_FOUND');
     expect(tx.publicInquiry.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 5, recipientId: 2, status: 'PENDING' } }));
   });
+
+  it.each([false, true])('INQ-02/04: selected building and personal queue (mine=%s) return matching rows and total', async mine => {
+    const { service, tx } = fixture();
+    const manager = { ...actor, buildingIds: [2, 3] };
+    await service.list(manager, { buildingId: 2, status: 'PENDING', mine: mine ? 'true' : 'false' });
+    const where = { recipientId: manager.id, status: 'PENDING', ...(mine
+      ? { OR: [{ buildingId: 2 }, { buildingId: null }, { taskId: { not: null }, buildingId: { notIn: [2, 3] } }] }
+      : { buildingId: 2 }) };
+    expect(tx.publicInquiry.findMany).toHaveBeenCalledWith(expect.objectContaining({ where }));
+    expect(tx.publicInquiry.count).toHaveBeenCalledWith({ where });
+  });
 });

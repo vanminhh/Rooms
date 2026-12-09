@@ -67,6 +67,9 @@ export class TeamProposalsService {
           });
           if (linked.count !== 1) throw new ConflictException(ErrorCode.CONFLICT_STATE);
           line += ` · Yêu cầu khách #${p.inquiryId}`;
+          const post = await this.bot.insertBot(tx, await groupThreadId(tx), line,
+            { type: 'public_inquiry', inquiryId: p.inquiryId, recipientId: assignee.id });
+          return { row: await this.readMessage(tx, id), post, expired: false };
         }
       } else {
         const { data, task } = await this.tasks.checkChange(tx, actor, p.taskId, p.stop ? {} : p.changes, p.stop === true);

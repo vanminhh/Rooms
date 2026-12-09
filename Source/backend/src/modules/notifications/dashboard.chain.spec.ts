@@ -51,6 +51,16 @@ describe('Dashboard whole chain (CHAT-24, SCOPE-04)', () => {
     for (const f of filters) expect(f).toMatchObject(WITHOUT_MANAGER);
   });
 
+  it.each([boss, manager])('INQ-02/04: selected building includes personally assigned work outside the picker for $role', async actor => {
+    const { prisma, service } = setup();
+    await service.get(actor, { buildingId: 10 });
+    const choices: unknown[] = [{ buildingId: 10 }, { buildingId: null }];
+    if (actor.role === 'MANAGER') choices.push({ taskId: { not: null }, buildingId: { notIn: [10] } });
+    expect(prisma.publicInquiry.count).toHaveBeenCalledWith({ where: {
+      recipientId: actor.id, status: 'PENDING', OR: choices,
+    } });
+  });
+
   it('CHAT-24: with wholeChain BOSS gets every building (no manager filter); a building filter still applies', async () => {
     const { prisma, service } = setup();
     await service.get(boss, { buildingId: 20 }, true);

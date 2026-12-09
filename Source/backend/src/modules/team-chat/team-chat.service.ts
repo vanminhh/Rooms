@@ -52,6 +52,7 @@ export class TeamChatService {
 
   async renameBot(actor: AuthUser, threadId: number, name: string | null) {
     const changed = await this.db.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${actor.id} FOR SHARE`;
       const member = await assertTeamMember(tx, actor.id);
       const thread = await assertThreadAccess(tx, member, threadId);
       if (thread.kind !== 'BOT_DM') throw new NotFoundException();
@@ -113,6 +114,10 @@ export class TeamChatService {
   async sendToBot(actor: AuthUser, threadId: number, dto: SendTeamDmDto) {
     const command = parseMemoryCommand(dto.body);
     const { message, receipts, nameChanged } = await this.db.$transaction(async tx => {
+      // Hold the account active while a command waits for the shared write lock.
+      if (command && command.kind !== 'list') {
+        await tx.$queryRaw`SELECT id FROM users WHERE id = ${actor.id} FOR SHARE`;
+      }
       const member = await assertTeamMember(tx, actor.id);
       const thread = await assertThreadAccess(tx, member, threadId);
       if (thread.kind !== 'BOT_DM') throw new NotFoundException();

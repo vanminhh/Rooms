@@ -44,7 +44,7 @@
 .public-contact-form-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; }
 .public-contact-form-actions .rooms-button { justify-content: center; min-height: 48px; gap: 16px; }
 .public-contact-form-actions > span { font-size: var(--rooms-type-caption); }
-.public-contact-mail-hint { margin: 0; line-height: 1.65; font-size: var(--rooms-type-caption); }
+.public-contact-form-fields .public-contact-building { grid-column: 1 / -1; }
 .public-contact-details { display: grid; gap: 16px; min-width: 0; }
 .rooms-theme .public-contact-address { display: flex; align-items: start; gap: 16px; min-width: 0; padding: var(--rooms-card-padding); border: 1px solid var(--ui-border, var(--rooms-line)); border-radius: var(--rooms-radius-card); background: transparent; box-shadow: none; }
 .public-contact-address > div { min-width: 0; }

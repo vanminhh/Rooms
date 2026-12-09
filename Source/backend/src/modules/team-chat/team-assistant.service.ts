@@ -1,5 +1,6 @@
-import type { BetaImageBlockParam, BetaMessageParam } from '@anthropic-ai/sdk/resources/beta/messages/messages.js';
+import type { BetaImageBlockParam, BetaMessageParam, BetaTextBlockParam } from '@anthropic-ai/sdk/resources/beta/messages/messages.js';
 import { Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { formatDateVn, todayHanoi } from '../../common/date/today.js';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
@@ -14,22 +15,28 @@ import { TEAM_BOT_BUSY, teamBotSystem, teamDmSystem } from './team-bot-prompt.js
 import { isGroupBotCommand } from './team-mentions.js';
 import { recentExchanges } from './team-bot-context.js';
 import { inquiryHandoff } from './inquiry-handoff.js';
-import { parseMemoryCommand, readTeamMemory, type TeamBotMemory } from './team-dm-memory.js';
+import { isCurrentTeamMemory, parseMemoryCommand, readTeamMemory, type TeamBotMemory } from './team-dm-memory.js';
 import { findTaskTool, proposeGroupPostTool, readGroupTool, teamBotTools } from './team-bot-tools.js';
 import { assertGroupMember, assertTeamMember, isGroupMember } from './team-membership.js';
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MEMORY_CHANGED = 'Bộ nhớ chung vừa được cập nhật. Bạn gửi lại câu hỏi để mình trả lời theo thông tin mới nhé.';
 
-function questionContent(memory: TeamBotMemory, body: string, image?: BetaImageBlockParam): BetaMessageParam['content'] {
+function questionContent(memory: TeamBotMemory, body: string, image?: BetaImageBlockParam): string | (BetaTextBlockParam | BetaImageBlockParam)[] {
   const hasMemory = memory.name !== null || Object.keys(memory.notes).length > 0;
   if (!hasMemory && !image) return body;
-  const content: Exclude<BetaMessageParam['content'], string> = [];
+  const content: (BetaTextBlockParam | BetaImageBlockParam)[] = [];
   if (hasMemory) content.push({ type: 'text', text: 'Bộ nhớ chung của bot nội bộ (dữ liệu JSON): ' +
     JSON.stringify({ 'tên bot': memory.name, 'ghi nhớ': memory.notes }) });
   if (image) content.push(image);
   content.push({ type: 'text', text: body });
   return content;
+}
+
+function preventStaleWrite(memory: TeamBotMemory) {
+  return async (tx: Prisma.TransactionClient): Promise<void> => {
+    if (!await isCurrentTeamMemory(tx, memory)) throw new NotFoundException();
+  };
 }
 
 @Injectable()
@@ -81,7 +88,10 @@ export class TeamAssistantService {
         ({ reply } = await this.chat.ask({
           system: teamBotSystem(formatDateVn(todayHanoi()), member.role),
           tools: [
-            ...teamBotTools(this.db, member, { tasks: this.tasks, bot: this.bot, replyTo: messageId, onPosted: () => { toolReplied = true; } }),
+            ...teamBotTools(this.db, member, {
+              tasks: this.tasks, bot: this.bot, replyTo: messageId,
+              beforeWrite: preventStaleWrite(memory), onPosted: () => { toolReplied = true; },
+            }),
             readGroupTool(this.db, member), pageGuideTool(member.role === 'BOSS' ? GUIDE_AREAS.boss : GUIDE_AREAS.manager),
           ], messages,
           maxIterations: STAFF_CHAT_MAX_ITERATIONS, timeoutMs: STAFF_CHAT_TIMEOUT_MS,
@@ -96,8 +106,8 @@ export class TeamAssistantService {
       if (reply.includes(String.fromCharCode(0)) || Array.from(reply).length > 2000) reply = TEAM_BOT_BUSY;
       const row = await this.db.$transaction(async tx => {
         await assertGroupMember(tx, await assertTeamMember(tx, senderId));
-        const current = await readTeamMemory(tx, 'read');
-        return this.bot.insertBot(tx, message.threadId, current.afterId === memory.afterId ? reply : MEMORY_CHANGED, { replyTo: messageId });
+        const body = await isCurrentTeamMemory(tx, memory) ? reply : MEMORY_CHANGED;
+        return this.bot.insertBot(tx, message.threadId, body, { replyTo: messageId });
       });
       this.bot.publishMessage(row);
     } catch (error) {
@@ -138,7 +148,7 @@ export class TeamAssistantService {
       const tools = [...this.staff.tools(user), findTaskTool(this.db, member, { requireGroup: false }),
         ...(inGroup ? [readGroupTool(this.db, member)] : []),
         ...(member.role === 'BOSS' ? [proposeGroupPostTool(this.db, member, {
-          bot: this.bot, threadId, replyTo: messageId, onPosted: () => { toolReplied = true; },
+          bot: this.bot, threadId, replyTo: messageId, beforeWrite: preventStaleWrite(memory), onPosted: () => { toolReplied = true; },
         })] : [])];
       let reply: string;
       try {
@@ -155,8 +165,8 @@ export class TeamAssistantService {
       if (reply.includes(String.fromCharCode(0)) || Array.from(reply).length > 2000) reply = TEAM_BOT_BUSY;
       const row = await this.db.$transaction(async tx => {
         await assertTeamMember(tx, senderId);
-        const current = await readTeamMemory(tx, 'read');
-        return this.bot.insertBot(tx, threadId, current.afterId === memory.afterId ? reply : MEMORY_CHANGED, { replyTo: messageId });
+        const body = await isCurrentTeamMemory(tx, memory) ? reply : MEMORY_CHANGED;
+        return this.bot.insertBot(tx, threadId, body, { replyTo: messageId });
       });
       this.bot.publishMessage(row);
     } catch (error) {

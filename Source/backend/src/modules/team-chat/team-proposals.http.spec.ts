@@ -296,6 +296,9 @@ describe('BE-TEAM-07 proposals over HTTP', () => {
     expect(results.map(r => r.status).sort((a, b) => a - b)).toEqual([200, 409]);
     expect(tasks).toHaveLength(1);
     expect(inquiries[0]).toEqual({ id: 73, recipientId: tasks[0].assigneeId, taskId: tasks[0].id, status: 'PENDING' });
+    expect(messages.filter(message => message.kind === 'BOT')).toEqual(expect.arrayContaining([
+      expect.objectContaining({ threadId: GROUP, payload: { type: 'public_inquiry', inquiryId: 73, recipientId: tasks[0].assigneeId } }),
+    ]));
     expect(cards.map(card => cardById(card.id).proposalState)).toEqual(expect.arrayContaining(['CONFIRMED', 'PENDING']));
     expect(db.teamGroupMember.findFirst).not.toHaveBeenCalled();
   });

@@ -1,0 +1,43 @@
+import { useRef, useState } from 'react'
+import { apiRequest } from '../../shared/api'
+import { useI18n } from '../../shared/i18n'
+
+type Inquiry = {
+  source: 'CONTACT' | 'QUICK_VIEWING'
+  customerName: string
+  phone: string
+  buildingCode?: string
+  email?: string
+  topic?: string
+  message?: string
+}
+
+export function usePublicInquiry() {
+  const { t } = useI18n()
+  const attempt = useRef<{ body: string; key: string } | null>(null)
+  const busy = useRef(false)
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
+  const [error, setError] = useState('')
+
+  async function send(inquiry: Inquiry) {
+    if (busy.current || status === 'sent') return
+    busy.current = true
+    setStatus('sending')
+    try {
+      const body = JSON.stringify(inquiry)
+      if (attempt.current?.body !== body) attempt.current = { body, key: crypto.randomUUID() }
+      const result = await apiRequest<{ received: boolean }>('/public/inquiries', {
+        method: 'POST', body: { ...inquiry, submissionKey: attempt.current.key },
+      })
+      if (!result?.received) throw new Error(t('inquiry.error'))
+      setStatus('sent')
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t('inquiry.error'))
+      setStatus('error')
+    } finally {
+      busy.current = false
+    }
+  }
+
+  return { send, status, error, clearFeedback: () => { if (!busy.current) setStatus('idle') } }
+}

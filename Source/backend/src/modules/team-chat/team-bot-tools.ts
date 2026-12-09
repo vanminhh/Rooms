@@ -1,6 +1,7 @@
 import { betaTool } from '@anthropic-ai/sdk/helpers/beta/json-schema';
 import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool.js';
 import { BadRequestException, ConflictException, ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { formatDateOnly, HANOI_OFFSET_MS, todayHanoi } from '../../common/date/today.js';
@@ -52,7 +53,13 @@ function lookupText(value: unknown): string {
 type Building = { id: number; code: string; name: string; district: string };
 type Candidate = { userId: number; name: string; role: TeamMember['role']; buildings: Building[] };
 
-export interface TeamBotToolDeps { tasks: TasksService; bot: TeamBotService; replyTo: number; onPosted?: () => void }
+export interface TeamBotToolDeps {
+  tasks: TasksService;
+  bot: TeamBotService;
+  replyTo: number;
+  beforeWrite?: (tx: Prisma.TransactionClient) => Promise<void>;
+  onPosted?: () => void;
+}
 
 async function taskDto<T extends object>(kind: new () => T, input: unknown): Promise<T> {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new BadRequestException();
@@ -129,6 +136,7 @@ export function teamBotTools(db: PrismaService, member: TeamMember, deps: TeamBo
         const row = await db.$transaction(async tx => {
           const checked = await deps.tasks.checkCreate(tx, member, dto);
           await assertGroupMember(tx, checked.member);
+          await deps.beforeWrite?.(tx);
           const payload: TaskProposalPayload = { type: 'proposal', action: 'CREATE', senderId: checked.member.id, replyTo: deps.replyTo,
             assigneeId: checked.assignee.id, assigneeName: checked.assignee.fullName, title: dto.title, repeat: dto.repeat,
             buildingId: dto.buildingId ?? null, buildingCode: checked.building?.code ?? null,
@@ -157,6 +165,7 @@ export function teamBotTools(db: PrismaService, member: TeamMember, deps: TeamBo
         const row = await db.$transaction(async tx => {
           const checked = await deps.tasks.checkChange(tx, member, dto.taskId, changes, dto.stop === true);
           await assertGroupMember(tx, checked.member);
+          await deps.beforeWrite?.(tx);
           const current = checked.task;
           const dueDate = current.dueDate === null ? null : formatDateOnly(current.dueDate);
           const payload: TaskProposalPayload = { type: 'proposal', action: 'CHANGE', senderId: checked.member.id, replyTo: deps.replyTo,
@@ -180,7 +189,7 @@ export function teamBotTools(db: PrismaService, member: TeamMember, deps: TeamBo
         const dto = await taskDto(TeamTaskIdDto, input);
         // TEAM-19: the provider can call a tool after GROUP removal; PAGE task access remains independent.
         await db.$transaction(async tx => { await assertGroupMember(tx, await assertTeamMember(tx, member.id)); });
-        const { task, onDate } = await deps.tasks.markDone(member, dto.taskId, 'BOT');
+        const { task, onDate } = await deps.tasks.markDone(member, dto.taskId, 'BOT', deps.beforeWrite);
         const payload: TaskDonePayload = { type: 'task_done', taskId: task.id, title: task.title, replyTo: deps.replyTo,
           reportedById: member.id, assigneeId: task.assigneeId, assigneeName: task.assigneeName, onDate: onDate ?? null };
         let groupPosted = false;
@@ -196,7 +205,7 @@ export function teamBotTools(db: PrismaService, member: TeamMember, deps: TeamBo
 }
 
 export function proposeGroupPostTool(db: PrismaService, member: TeamMember, deps: {
-  bot: TeamBotService; threadId: number; replyTo: number; onPosted?: () => void;
+  bot: TeamBotService; threadId: number; replyTo: number; beforeWrite?: TeamBotToolDeps['beforeWrite']; onPosted?: () => void;
 }): BetaRunnableTool {
   return betaTool({
     name: 'propose_group_post',
@@ -212,7 +221,8 @@ export function proposeGroupPostTool(db: PrismaService, member: TeamMember, deps
         const thread = await assertThreadAccess(tx, current, deps.threadId);
         if (thread.kind !== 'BOT_DM' || thread.userId !== current.id) throw new NotFoundException();
         // A concurrent memory correction can invalidate the DM request while the model is drafting.
-        if (deps.replyTo <= (await readTeamMemory(tx, 'read')).afterId) throw new NotFoundException();
+        if (deps.beforeWrite) await deps.beforeWrite(tx);
+        else if (deps.replyTo <= (await readTeamMemory(tx, 'read')).afterId) throw new NotFoundException();
         const payload: GroupPostPayload = { type: 'group_post', senderId: current.id, text, replyTo: deps.replyTo };
         return deps.bot.postProposal(tx, text, payload, deps.threadId);
       });

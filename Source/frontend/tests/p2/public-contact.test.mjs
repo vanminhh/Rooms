@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import test, { after, before } from 'node:test'
+import test from 'node:test'
 import { source, mountContractPage, byName, fill, selectOption, dispatch, find, until, buttonByText, ok, fail } from '../p3/contracts-dom.mjs'
 
 const { PublicContactPage } = source('pages/public/PublicContactPage.tsx')
@@ -7,9 +7,6 @@ const { PublicLayout } = source('layouts/PublicLayout.tsx')
 const { publicBuildingLocations } = source('features/public/building-locations.ts')
 const { publicContactEmail } = source('features/auth/usePublicContact.ts')
 const phone = '0912345678'
-const nativeAssign = window.location.assign
-before(() => { window.location.assign = href => { window.location.href = href } })
-after(() => { window.location.assign = nativeAssign })
 const contactRules = [{ prefix: '/public/contact', handler: () => ok({ phone, zaloUrl: null, facebookUrl: null }) }]
 const openPage = rules => mountContractPage(PublicContactPage, { path: '/lien-he', language: 'en', rules: rules ?? contactRules })
 const form = app => find(app.container, node => node.tagName === 'FORM')[0]
@@ -27,45 +24,53 @@ test('UI-25/LOC-01: contact page renders four support topics using the existing 
   } finally { await app.stop() }
 })
 
-test('UI-25: inquiry prepares an encoded email draft with name, phone, email, topic and message, without creating a booking or a server request', async () => {
-  const app = await openPage()
-  const previous = window.location.href
+test('INQ-01: contact submits all fields and retries unchanged data with the same key', async () => {
+  let attempts = 0
+  const app = await openPage([...contactRules, { prefix: '/public/inquiries', method: 'POST',
+    handler: () => ++attempts === 1 ? fail(503, 'NETWORK_ERROR', 'Temporarily unavailable') : ok({ received: true }) }])
   try {
-    fill(app.container, byName(app.container, 'fullName'), '  An & Bình  ')
+    fill(app.container, byName(app.container, 'fullName'), '  Nguyen An  ')
     fill(app.container, byName(app.container, 'phone'), phone)
     fill(app.container, byName(app.container, 'email'), '  an@example.com  ')
-    selectOption(app.container, byName(app.container, 'topic'), 'feedback')
-    fill(app.container, byName(app.container, 'message'), 'Room & support?\nThank you!')
+    for (const [name, value] of [['topic', 'feedback'], ['buildingCode', 'TX01']]) {
+      const select = byName(app.container, name)
+      select.name = name
+      selectOption(app.container, select, value)
+    }
+    fill(app.container, byName(app.container, 'message'), 'Room & support?')
     dispatch(app.container, form(app), 'submit')
-    await until(() => window.location.href.startsWith('mailto:'), 'mail draft prepared')
-    const draft = new URL(window.location.href)
-    assert.equal(draft.pathname, publicContactEmail)
-    assert.equal(draft.searchParams.get('subject'), 'Rooms advice enquiry - Suggestions & Service feedback')
-    const body = draft.searchParams.get('body')
-    for (const text of ['An & Bình', phone, 'an@example.com', 'Suggestions & Service feedback', 'Room & support?\nThank you!']) assert.ok(body.includes(text), text)
-    assert.equal(app.calls.some(call => call.method !== 'GET'), false)
-    assert.equal(app.container.textContent.includes('Support request received'), false)
-  } finally { window.location.href = previous; await app.stop() }
+    await until(() => find(form(app), n => n.getAttribute('role') === 'alert').length > 0, 'failed response')
+    assert.equal(byName(app.container, 'email').value.trim(), 'an@example.com')
+    dispatch(app.container, form(app), 'submit')
+    await until(() => app.container.textContent.includes('Rooms has received your enquiry'), 'received')
+    const bodies = app.calls.filter(call => call.method === 'POST').map(call => JSON.parse(call.body))
+    assert.equal(bodies.length, 2)
+    assert.deepEqual(bodies[0], bodies[1])
+    const { submissionKey, ...fields } = bodies[0]
+    assert.match(submissionKey, /^[a-f0-9-]{36}$/)
+    assert.deepEqual(fields, { source: 'CONTACT', customerName: 'Nguyen An', phone, email: 'an@example.com',
+      topic: 'feedback', buildingCode: 'TX01', message: 'Room & support?' })
+  } finally { await app.stop() }
 })
 
-test('UI-25/UI-05: invalid required data or email cannot open a draft; email and message are optional', async () => {
-  const app = await openPage()
-  const previous = window.location.href
-  window.location.href = 'http://localhost/lien-he'
+test('INQ-01: invalid details block submission; building, email and message are optional', async () => {
+  const app = await openPage([...contactRules, { prefix: '/public/inquiries', handler: () => ok({ received: true }) }])
   try {
     fill(app.container, byName(app.container, 'fullName'), ' ')
     fill(app.container, byName(app.container, 'phone'), '123')
     fill(app.container, byName(app.container, 'email'), 'invalid')
     dispatch(app.container, form(app), 'submit')
     await until(() => find(app.container, node => node.getAttribute('aria-invalid') === 'true').length >= 3, 'field validation')
-    assert.equal(window.location.href, 'http://localhost/lien-he')
+    assert.equal(app.calls.some(c => c.method === 'POST'), false)
     fill(app.container, byName(app.container, 'fullName'), 'Nguyen An')
     fill(app.container, byName(app.container, 'phone'), phone)
     fill(app.container, byName(app.container, 'email'), '')
     dispatch(app.container, form(app), 'submit')
-    await until(() => window.location.href.startsWith('mailto:'), 'optional fields can be blank')
-    assert.ok(new URL(window.location.href).searchParams.get('body').includes('Not provided'))
-  } finally { window.location.href = previous; await app.stop() }
+    await until(() => app.container.textContent.includes('Rooms has received your enquiry'), 'acknowledgement')
+    const { submissionKey, ...fields } = JSON.parse(app.calls.find(c => c.method === 'POST').body)
+    assert.ok(submissionKey)
+    assert.deepEqual(fields, { source: 'CONTACT', topic: 'rent', customerName: 'Nguyen An', phone })
+  } finally { await app.stop() }
 })
 
 test('UI-25: each building selector switches to the supplied Google map embed', async () => {
@@ -81,7 +86,7 @@ test('UI-25: each building selector switches to the supplied Google map embed', 
   } finally { await app.stop() }
 })
 
-test('UI-25/UI-03: unavailable public contact keeps the email form usable and allows retry for the phone', async () => {
+test('UI-25/UI-03: unavailable public contact keeps the inquiry form usable and allows retry for the phone', async () => {
   let failing = true
   const app = await openPage([{ prefix: '/public/contact', handler: () => failing ? fail(503, 'NETWORK_ERROR', 'Unavailable') : ok({ phone }) }])
   try {

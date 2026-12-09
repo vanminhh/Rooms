@@ -11,6 +11,8 @@ Owner 01/12/2026: at-home service callback inquiries are stored separately from 
 - **INQ-03** Persist one internal group bot notice per accepted inquiry and notify connected group members after commit. A retry of the same submission must not duplicate the notice. Both forms use in-app delivery.
 - **INQ-04** The Boss can hand an inquiry to a named manager by creating a linked task in chat. Confirming the handoff creates the task and changes the recipient of the original inquiry together.
 
+The dashboard's personal pending total and its inbox link use the same scope. With a building selected, both include the recipient's inquiries for that building and those without a building. A manager also sees personal task handoffs for buildings outside their current assignments. Explicit building browsing and whole-chain reporting use the selected building only.
+
 ## Types and statuses
 
 | Type | Vietnamese | Allowed statuses (DB CHECK) | `payload` |

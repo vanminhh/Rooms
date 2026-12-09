@@ -1,6 +1,15 @@
 # Phase 8 · Nhóm nội bộ, bot giao việc và nhắc việc – progress
 
-## 09/12/2026 · TEAM-20 · Bộ nhớ dài hạn trong Bot nhắc việc
+## 09/12/2026 · TEAM-20/22 · Bộ nhớ và tên bot dùng chung
+
+- Quản lý thêm ghi nhớ chung từ khung chat riêng. Boss sửa, xóa và đặt tên bot. Cả hai vai trò dùng cùng ghi nhớ khi hỏi trong nhóm hoặc khung riêng. Bot lấy tối đa 10 lượt trong 60 phút của người hỏi ở hội thoại hiện tại.
+- Tên hiện tại cập nhật ở tab, gợi ý @ và phần tên người gửi trên tin bot cũ lẫn mới. Phiên quản lý đang mở nhận sự kiện cập nhật sau khi xác nhận đổi tên.
+- Bộ nhớ chung dùng khóa `team_bot_memory` trong bảng `settings` hiện có. Tên Boss từng đặt được dùng khi chưa có cấu hình chung. Các ghi chú riêng cũ vẫn nằm trong dữ liệu cũ và bộ nhớ chung bắt đầu trống.
+- Ghi nhớ thêm song song được tuần tự hóa. Khi Boss sửa, xóa hoặc đổi tên trong lúc bot đang xử lý, bot kiểm tra lại trước khi đăng câu trả lời hoặc ghi thay đổi công việc.
+- Bộ hồi quy backend cho chat nội bộ, chatbot, lịch hẹn, jobs và Prisma đạt 894/894. Riêng HTTP của bộ nhớ và khung riêng đạt 79/79. Toàn bộ frontend đạt 1.312/1.312, gồm ca đổi tên trên phiên quản lý đang xem nhóm. Build hai phần và lint frontend đều đạt. Lint backend có 4 cảnh báo sẵn có trong các test dashboard và giá phòng, không có lỗi.
+- Rà soát độc lập đạt. Bản kiểm tra cuối đã xác nhận quyền ghi theo vai trò, khóa đồng thời, câu trả lời dùng tên hiện tại và việc cập nhật tên trên tin cũ và tin mới.
+
+## 09/12/2026 · TEAM-20 · Bản lưu riêng trước bộ nhớ chung
 
 - Mỗi Boss hoặc quản lý có bộ nhớ riêng trong PostgreSQL. Lệnh lưu, sửa, xem và quên dùng được ngay trong khung chat hiện có. Số mục đã cấp luôn gắn với cùng một ghi chú. Tin xác nhận và thay đổi dữ liệu cùng commit trước khi phát sự kiện.
 - Khi trả lời câu hỏi riêng, bot đọc các mục còn hiệu lực cùng mạch trò chuyện gần đây. Sửa hoặc quên sẽ bắt đầu một mạch mới, tránh dùng lại tên cũ. Trong lúc chờ mô hình, nếu người hỏi quên thông tin thì câu hỏi nhận một thông báo riêng và bản nháp dùng dữ liệu cũ bị loại.
@@ -691,3 +700,13 @@ Không có đề xuất bổ sung cần xử lý trước checkpoint này.
 - Source: team-chat/inquiry-handoff, team-assistant, team-text, team-proposals, chatbot/page-guides, their tests, feature checklist and spec 22. No schema change. The card uses the existing staff chat confirmation action.
 - Build passed, lint 0 errors / 4 warnings. Full backend run: 3913/3914, known CON-02 assertion. During a concurrent bot-memory edit, a focused run on the shared tree had 43 failed private-chat tests. Repeated on d6b8ae0 with only this checkpoint's source: 133/133 tests passed across HTTP group/DM, confirmation, parser, and page guides.
 - Independent review approved after rejecting commands containing two inquiry references. Verified authorization, assignee state and conditional update; the losing proposal rolls back its task, and cancellation keeps the original owner. No live two-connection PostgreSQL or deployed browser check. Manual check: send "Giao yêu cầu #42 cho quản lý Huy" using a pending inquiry owned by the Boss, confirm, then open the receiving manager's tasks and inquiry API. Public forms and staff list UI remain CP-3.
+
+### 09/12/2026 — CP-3: public form submission and staff inbox (INQ-01..04, UI-21/25, TEAM-07/10)
+
+- Both public forms post to the intake API, keep the draft on an error, reuse the submission UUID on an unchanged retry, and acknowledge a saved request in VI/EN. Guests can leave the consultation building blank for the Boss; quick viewing keeps its required building.
+- Staff open pending customer inquiries from the dashboard, see contact details, status and recipient, and mark them handled. A handoff links the task to the inquiry and posts a durable group notice within the confirmation transaction. The notice and task carry scoped links to the original record. The personal queue includes assigned inquiries with no building and linked work outside a manager’s building picker; general building browsing remains exact.
+- Review initially identified the single-building manager’s missing assigned inquiries. The dashboard and mine=true inbox now use the same recipient-scoped predicate; independent reviewer approved this correction. Direct inquiry links still check access server-side.
+- Touched public forms, i18n, RequestsPage, StaffHomePage, TasksPage, team message links and realtime invalidation, task/inquiry projections, and integration fixtures. Also narrowed the shared bot’s text/image message type to compile with the installed SDK.
+- Verification: frontend full regression 1,312/1,312, frontend/backend lint and builds passed (backend lint has four existing warnings). Headless Chrome with an intercepted local API passed 4/4 journeys: both forms in VI and EN, HTTP 503 followed by successful retry using the same UUID/contact data, no-building consultation, TX01 quick viewing. No production inquiry or migration was submitted.
+- Full backend run overlapped the final inbox scope and concurrent team-memory edits: 3,920 passed, 5 failed. Serial recheck of the affected suites plus task and handoff routes: 221/222 passed; the remaining failure is the previously documented CON-02 room eligibility expectation. The final source passed the focused public inbox/queue and task access regressions.
+- Manual acceptance after applying the approved deployment migration: from the home page choose a building and from Contact submit without one; inspect the building manager’s and Boss’s pending sections and the group notices. Confirm a Boss handoff, then open its task under the manager account and verify it opens the same inquiry.

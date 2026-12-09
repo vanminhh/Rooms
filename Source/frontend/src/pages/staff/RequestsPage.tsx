@@ -1,6 +1,7 @@
 import { useStaffText } from '../../shared/i18n/staff'
 import { useI18n } from '../../shared/i18n'
 import { ServiceInquiriesPanel } from '../../features/requests/ServiceInquiriesPanel'
+import { PublicInquiriesPanel } from '../../features/requests/PublicInquiriesPanel'
 import { useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth, authScopeKey } from '../../app/auth-context'
@@ -24,9 +25,12 @@ export function RequestsPage() {
   const { selectedBuildingId } = useBuildingSelection()
   const buildingId = buildingIdQuery(selectedBuildingId)
   const [params, setParams] = useSearchParams()
-  const serviceGroup = params.get('group') === 'services'
-  const groupTabs = <div className="request-group-tabs" role="group" aria-label={t('services.inquiry.tab')}>
-    <RoomsButton variant={serviceGroup ? 'outline' : 'primary'} aria-pressed={!serviceGroup} onClick={() => setParams({})}>{t('services.inquiry.otherTab')}</RoomsButton>
+  const publicGroup = params.get('tab') === 'public'
+  const serviceGroup = !publicGroup && params.get('group') === 'services'
+  const pending = params.get('status') === 'PENDING'
+  const groupTabs = <div className="request-group-tabs" role="group" aria-label={tr('Loại yêu cầu')}>
+    <RoomsButton variant={serviceGroup || publicGroup ? 'outline' : 'primary'} aria-pressed={!serviceGroup && !publicGroup} onClick={() => setParams(pending ? { status: 'PENDING' } : {})}>{t('services.inquiry.otherTab')}</RoomsButton>
+    <RoomsButton variant={publicGroup ? 'primary' : 'outline'} aria-pressed={publicGroup} onClick={() => setParams(pending ? { tab: 'public', status: 'PENDING', mine: 'true' } : { tab: 'public' })}>{tr('Yêu cầu của khách')}</RoomsButton>
     <RoomsButton variant={serviceGroup ? 'primary' : 'outline'} aria-pressed={serviceGroup} onClick={() => setParams({ group: 'services' })}>{t('services.inquiry.tab')}</RoomsButton>
   </div>
   const type = params.get('type') ?? ''
@@ -35,7 +39,7 @@ export function RequestsPage() {
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
   const focus = Number(params.get('requestId'))
   const query = useQuery({
-    enabled: !serviceGroup,
+    enabled: !serviceGroup && !publicGroup,
     queryKey: ['requests', authScopeKey(user), buildingId, type, status, page, focus],
     queryFn: async ({ signal }) => {
       const filters = { buildingId, type: Object.hasOwn(requestTypes, type) ? type : undefined, status: Object.hasOwn(requestStatuses, status) ? status : undefined }
@@ -56,7 +60,8 @@ export function RequestsPage() {
     setParams(next)
   }
   const data = query.data
-  const heading = <SectionHeading description={tr("Theo dõi và xử lý các yêu cầu từ cư dân và dịch vụ tại nhà.")}>{tr("Yêu cầu")}</SectionHeading>
+  const heading = <SectionHeading description={tr('Theo dõi yêu cầu của khách, cư dân và dịch vụ tại nhà.')}>{tr("Yêu cầu")}</SectionHeading>
+  if (publicGroup) return <div className="requests-page">{heading}{groupTabs}<PublicInquiriesPanel key={`${authScopeKey(user)}:${buildingId}`} buildingId={buildingId} /></div>
   if (serviceGroup) return <div className="requests-page">{heading}{groupTabs}<ServiceInquiriesPanel /></div>
   return <div className="requests-page">{heading}
     {groupTabs}

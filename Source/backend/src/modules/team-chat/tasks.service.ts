@@ -12,6 +12,7 @@ import { assertTeamMember, TEAM_MEMBER_WHERE, type TeamMember } from './team-mem
 const taskInclude = (today: Date) => ({
   assignee: { select: { fullName: true, isActive: true, role: true } },
   building: { select: { code: true } },
+  publicInquiry: { select: { id: true, recipientId: true } },
   completions: { where: { onDate: today } },
 }) satisfies Prisma.TaskInclude;
 type TaskRecord = Prisma.TaskGetPayload<{ include: ReturnType<typeof taskInclude> }>;
@@ -20,6 +21,7 @@ type TaskActor = Pick<AuthUser, 'id'>;
 type TaskPermission = 'EDIT' | 'DONE';
 
 export interface TaskView {
+  publicInquiryId?: number;
   id: number;
   title: string;
   assigneeId: number;
@@ -41,6 +43,8 @@ function taskView(row: TaskRecord, member: TeamMember, today: Date): TaskView {
   const group: TaskGroup = row.repeat === 'DAILY' || row.doneAt !== null || row.dueDate === null || row.dueDate.getTime() === today.getTime()
     ? 'today' : row.dueDate < today ? 'overdue' : 'upcoming';
   return {
+    ...(row.publicInquiry && (member.role === 'BOSS' || row.publicInquiry.recipientId === member.id)
+      ? { publicInquiryId: row.publicInquiry.id } : {}),
     id: row.id, title: row.title, assigneeId: row.assigneeId,
     assigneeName: row.assignee.fullName + (row.assignee.isActive ? '' : ' (tài khoản đã khóa)'),
     buildingId: row.buildingId, buildingCode: row.building?.code ?? null,
@@ -111,9 +115,11 @@ export class TasksService {
     return { task: taskView(task, member, today) };
   }
 
-  async markDone(actor: TaskActor, id: number, origin: TaskOrigin = 'PAGE'): Promise<{ task: TaskView; onDate?: string | null }> {
+  async markDone(actor: TaskActor, id: number, origin: TaskOrigin = 'PAGE',
+    beforeWrite?: (tx: Prisma.TransactionClient) => Promise<void>): Promise<{ task: TaskView; onDate?: string | null }> {
     const { task, member, today } = await this.prisma.$transaction(async tx => {
       const { member, task: current, today } = await this.lockVisibleTaskFor(tx, actor, id, 'DONE');
+      await beforeWrite?.(tx);
       if (current.repeat === 'DAILY') {
         if (current.dueDate !== null && current.dueDate < today) throw new ConflictException(ErrorCode.CONFLICT_STATE);
         try { await tx.taskCompletion.create({ data: { taskId: id, onDate: today } }); }

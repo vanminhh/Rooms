@@ -5,6 +5,38 @@ import { source, mountContractPage, byName, fill, selectOption, dispatch, find, 
 const { ServiceInquiryDialog } = source('features/public/ServiceInquiryDialog.tsx')
 const { RequestsPage } = source('pages/staff/RequestsPage.tsx')
 
+test('INQ-02/04: dashboard inbox scope, chat deep link across building selection and handling', async () => {
+  let status = 'PENDING'
+  const row = { id: 42, source: 'CONTACT', customerName: 'Nguyen An', phone: '0900000004', email: 'an@example.com',
+    topic: 'rent', message: 'Call after five', building: null, recipient: { fullName: 'Manager Huy' }, taskId: 23,
+    createdAt: '2026-12-09T02:15:00Z' }
+  const base = '/ql/yeu-cau'
+  const app = await mountContractPage(RequestsPage, { path: base, language: 'en', rules: [
+    { prefix: '/requests?', handler: () => ok([], { page: 1, limit: 20, total: 0 }) },
+    { prefix: '/staff/inquiries?', handler: call => {
+      const filters = new URL(call.url, 'https://rooms.test').searchParams
+      const rows = filters.get('buildingId') && filters.get('mine') !== 'true' ? [] : [{ ...row, status }]
+      return ok(rows, { page: 1, limit: 20, total: rows.length })
+    } },
+    { prefix: '/staff/inquiries/42/handle', method: 'PATCH', handler: () => { status = 'HANDLED'; return ok({ ...row, status }) } },
+  ] })
+  try {
+    await app.router.navigate(base + '?tab=public&status=PENDING&mine=true')
+    await until(() => app.container.textContent.includes('Call after five'), 'unassigned-building inquiry in personal queue')
+    const filters = new URL(app.calls.at(-1).url, 'https://rooms.test').searchParams
+    assert.deepEqual(['status', 'buildingId', 'mine'].map(k => filters.get(k)), ['PENDING', '2', 'true'])
+    await app.router.navigate(base + '?tab=public&inquiryId=42')
+    await until(() => app.calls.some(call => new URL(call.url, 'https://rooms.test').searchParams.get('id') === '42')
+      && app.container.textContent.includes('Call after five'), 'linked original inquiry')
+    const direct = new URL(app.calls.at(-1).url, 'https://rooms.test').searchParams
+    assert.deepEqual([direct.get('id'), direct.get('buildingId')], ['42', null])
+    for (const text of ['Manager Huy', 'No building selected', 'an@example.com', '#23']) assert.ok(app.container.textContent.includes(text))
+    dispatch(app.container, buttonByText(app.container, 'Mark as handled'), 'click')
+    await until(() => app.container.textContent.includes('Handled') && !buttonByText(app.container, 'Mark as handled'), 'persisted handling')
+    assert.ok(app.calls.some(call => call.method === 'PATCH' && call.url === '/api/v1/staff/inquiries/42/handle'))
+  } finally { await app.stop() }
+})
+
 async function complete(app, note = 'Please call to arrange cleaning') {
   const root = app.container
   fill(root, byName(root, 'customerName'), 'Nguyen An')

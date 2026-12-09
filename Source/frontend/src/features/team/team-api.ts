@@ -20,7 +20,7 @@ export interface TeamMessage {
   hasImage: boolean
   imageExpired: boolean
   proposalState: ProposalState | null
-  payload: { type?: string; senderId?: number; reportedById?: number; taskId?: number; onDate?: string | null; mentions?: TeamMention[] } | null
+  payload: { type?: string; senderId?: number; recipientId?: number; inquiryId?: number; reportedById?: number; taskId?: number; onDate?: string | null; mentions?: TeamMention[] } | null
   createdAt: string
 }
 export interface TaskInput {
@@ -32,6 +32,7 @@ export interface TaskInput {
 }
 export interface TaskChange { title?: string; buildingId?: number | null; dueDate?: string | null }
 export interface Task {
+  publicInquiryId?: number
   id: number; title: string; assigneeId: number; assigneeName: string
   buildingId: number | null; buildingCode: string | null; dueDate: string | null; repeat: TaskInput['repeat']
   doneAt: string | null; doneToday: boolean; isActive: boolean; overdue: boolean; group: TaskGroup

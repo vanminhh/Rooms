@@ -28,6 +28,7 @@ import { SendTeamMessageDto } from './dto/team-chat.dto.js';
 import { TasksService } from './tasks.service.js';
 import { TeamAssistantService } from './team-assistant.service.js';
 import { TeamBotService } from './team-bot.service.js';
+import type { TeamBotMemory } from './team-dm-memory.js';
 import { TEAM_BOT_BUSY, TEAM_BOT_CAPABILITY, teamBotSystem } from './team-bot-prompt.js';
 import { readGroupTool, teamBotTools } from './team-bot-tools.js';
 import { TeamChatEvents } from './team-chat.events.js';
@@ -89,7 +90,7 @@ const taskRecord = (row: TaskRow) => ({
   ...row, assignee: users.get(row.assigneeId)!, building: buildings.find(building => building.id === row.buildingId) ?? null, completions: [],
 });
 const db = {
-  setting: { findUnique: vi.fn(async () => null) },
+  setting: { findUnique: vi.fn(async (): Promise<{ value: TeamBotMemory } | null> => null) },
   user: {
     findUnique: vi.fn(({ where }: { where: { id: number } }) => users.get(where.id) ?? null),
     findFirst: vi.fn(({ where }: { where: unknown }) => [...users.values()].find(user => matches(user, where)) ?? null),
@@ -436,6 +437,29 @@ describe('BE-TEAM-06 part A TeamAssistantService with the real ChatbotService', 
 });
 
 describe('TEAM-09 assistant replies after a write tool', () => {
+  it.each([
+    ['propose_task', { assigneeId: MANAGER, title: 'Đổi ca trực', repeat: 'NONE' }],
+    ['propose_task_change', { taskId: 1, title: 'Đổi ca trực' }],
+    ['mark_task_done', { taskId: 1 }],
+  ] as const)('TEAM-20: %s cannot write from memory cleared during the model call', async (name, input) => {
+    const { assistant, toolRunner } = fixture();
+    const current = task({ createdById: MANAGER });
+    const source = command();
+    const memory = { name: null, notes: { '1': 'ca trực cũ' }, nextId: 2, afterId: 0 };
+    db.setting.findUnique.mockResolvedValueOnce({ value: memory });
+    toolRunner.mockImplementationOnce(async ({ tools }) => {
+      const cleared = { value: { ...memory, notes: {}, afterId: source.id + 1 } };
+      db.setting.findUnique.mockResolvedValueOnce(cleared).mockResolvedValueOnce(cleared);
+      const result = await tools.find(tool => tool.name === name)!.run(input);
+      expect(result).toBe('Không có dữ liệu trong phạm vi của người gửi.');
+      return response('ca trực cũ');
+    });
+    await assistant.answer(MANAGER, source.id);
+    expect(messages.filter(message => message.kind === 'TASK_PROPOSAL')).toEqual([]);
+    expect(current.doneAt).toBeNull();
+    expect(botReplies()).toMatchObject([{ body: expect.stringContaining('Bộ nhớ chung vừa được cập nhật') }]);
+  });
+
   it('TEAM-09: a posted card is the reply, no extra model line', async () => {
     const { assistant, toolRunner, post, events } = fixture();
     const publish = vi.spyOn(events, 'publish');

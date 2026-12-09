@@ -90,10 +90,13 @@ for (const role of ['MANAGER', 'BOSS']) test(`dashboard request links and totals
   const group = { count: 19, items: [{ id: 12, contractId: 31, type: 'RENEW', title: 'Gia hạn phòng 204' }] }
   const empty = { count: 0, items: [] }
   const app = await mountContractPage(StaffHomePage, { path: '/ql', role, rules: [{ prefix: '/dashboard', handler: () => ok({
-    pendingPrices: null, newViewings: empty, pendingRequests: empty, approvedRenewals: group, escalatedPaymentIssues: group,
+    pendingPrices: null, newViewings: empty, pendingRequests: { count: 6, publicInquiryCount: 5, items: [{ id: 34, title: 'Resident request' }] }, approvedRenewals: group, escalatedPaymentIssues: group,
   }) }] })
   try {
     await until(() => app.container.textContent.includes('19 yêu cầu'), 'server count')
+    assert.ok(app.container.textContent.includes('6 yêu cầu'))
+    assert.ok(find(app.container, n => n.getAttribute('href') === '/ql/yeu-cau?tab=public&status=PENDING&mine=true').length)
+    assert.ok(find(app.container, n => n.getAttribute('href') === '/ql/yeu-cau?status=PENDING&requestId=34').length)
     assert.ok(find(app.container, n => n.getAttribute('href') === '/ql/yeu-cau?status=APPROVED&type=RENEW&requestId=12').length)
     assert.equal(app.container.textContent.includes('Báo lỗi thanh toán đã chuyển Boss'), role === 'BOSS')
   } finally { await app.stop() }

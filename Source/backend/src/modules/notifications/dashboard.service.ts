@@ -13,6 +13,7 @@ import { viewingStart } from '../viewings/viewing-time.js';
 import { viewingOverlapIds } from '../viewings/viewing-capacity.js';
 import { viewingBossId, viewingHolds } from '../viewings/viewing-reservations.js';
 import type { DashboardQueryDto } from './dto/dashboard.dto.js';
+import { publicInquiryScope } from '../requests/public-inquiry-scope.js';
 
 // "Việc hôm nay" (NOTI-06).
 export interface DashboardView {
@@ -123,7 +124,7 @@ export class DashboardService {
     const [tenantRequests, publicInquiryCount] = await Promise.all([
       group({ contract, status: 'PENDING' }),
       this.prisma.publicInquiry.count({
-        where: { status: 'PENDING', buildingId, recipientId: wholeChain && actor.role === 'BOSS' ? undefined : actor.id },
+        where: { status: 'PENDING', ...publicInquiryScope(actor, buildingId, !wholeChain) },
       }),
     ]);
     return {

@@ -3,6 +3,7 @@ import { RoomsButton, TextField } from '../../components'
 import { useI18n } from '../../shared/i18n'
 import { publicContactEmail, usePublicContact } from '../auth/usePublicContact'
 import { publicBuildingLocations } from './building-locations'
+import { usePublicInquiry } from './usePublicInquiry'
 import './home-viewing-invitation.css'
 
 export function HomeViewingInvitation() {
@@ -10,23 +11,16 @@ export function HomeViewingInvitation() {
   const { data: contact } = usePublicContact()
   const zalo = contact?.zaloUrl?.startsWith('https://') ? contact.zaloUrl : null
 
-  function composeEmail(event: FormEvent<HTMLFormElement>) {
+  const inquiry = usePublicInquiry()
+
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
     const name = String(fields.get('fullName') ?? '').trim()
     const phone = String(fields.get('phone') ?? '').trim()
-    const building = publicBuildingLocations.find(item => item.name === fields.get('building'))
-    if (!name || !phone || !building) return
-
-    const subject = t('home.invitation.subject', { building: building.name })
-    const body = [
-      t('home.invitation.message'),
-      '',
-      t('home.invitation.name') + ': ' + name,
-      t('home.invitation.phone') + ': ' + phone,
-      t('home.invitation.building') + ': ' + t(building.addressKey),
-    ].join('\r\n')
-    window.location.href = `mailto:${publicContactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    const buildingCode = String(fields.get('building') ?? '')
+    if (!name || !phone || !buildingCode) return
+    void inquiry.send({ source: 'QUICK_VIEWING', customerName: name, phone, buildingCode })
   }
 
   return <section id="dat-lich" className="home-viewing-invitation" aria-labelledby="home-invitation-title">
@@ -47,21 +41,22 @@ export function HomeViewingInvitation() {
           {!contact?.phone && !zalo && <a href={`mailto:${publicContactEmail}`}>{publicContactEmail}</a>}
         </div>
       </div>
-      <form className="home-viewing-form" aria-labelledby="home-quick-viewing" aria-describedby="home-mail-hint" onSubmit={composeEmail}>
+      <form className="home-viewing-form" aria-labelledby="home-quick-viewing" onChange={inquiry.clearFeedback} onSubmit={submit}>
         <h3 id="home-quick-viewing">{t('home.invitation.formTitle')}</h3>
-        <TextField name="fullName" autoComplete="name" required maxLength={100} pattern=".*\S.*"
+        <TextField name="fullName" disabled={inquiry.status === 'sending'} autoComplete="name" required maxLength={100} pattern=".*\S.*"
           label={t('home.invitation.name')} placeholder={t('home.invitation.name')} />
-        <TextField name="phone" type="tel" autoComplete="tel" required pattern="0[0-9]{9}" title={t('auth.validation.phone')}
+        <TextField name="phone" disabled={inquiry.status === 'sending'} type="tel" autoComplete="tel" required pattern="0[0-9]{9}" title={t('auth.validation.phone')}
           label={t('home.invitation.phone')} placeholder={t('home.invitation.phone')} />
         <label className="home-viewing-location">
           <span className="rooms-visually-hidden">{t('home.invitation.building')}</span>
-          <select className="rooms-field-input" name="building" defaultValue="" required>
+          <select className="rooms-field-input" name="building" disabled={inquiry.status === 'sending'} defaultValue="" required>
             <option value="" disabled>{t('home.invitation.building')}</option>
-            {publicBuildingLocations.map(item => <option key={item.name} value={item.name}>{item.name}</option>)}
+            {publicBuildingLocations.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
           </select>
         </label>
-        <RoomsButton type="submit" magnetic={false}>{t('home.invitation.compose')}</RoomsButton>
-        <small id="home-mail-hint">{t('home.invitation.hint', { email: publicContactEmail })}</small>
+        <RoomsButton type="submit" magnetic={false} disabled={inquiry.status === 'sending' || inquiry.status === 'sent'}>{t(inquiry.status === 'sending' ? 'inquiry.sending' : 'inquiry.send')}</RoomsButton>
+        <small role="status">{inquiry.status === 'sent' && t('inquiry.received')}</small>
+        {inquiry.status === 'error' && <small role="alert">{inquiry.error}</small>}
       </form>
     </div>
   </section>

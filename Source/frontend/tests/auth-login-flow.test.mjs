@@ -716,7 +716,7 @@ test('Q4-A/UI-20: "/timphong" (UI-11, owner 29/11/2026) shows the approved hero 
   assert.equal(link.attributes.href, '/timphong')
   app.dispatch(link, 'click')
   await settle(app, '/timphong', 'back home')
-  assert.ok(app.text().includes('Một nơi ở vừa vặn giữa phố.'))
+  await until(() => app.text().includes('Một nơi ở vừa vặn giữa phố.'), 'home content after returning from the 404')
   assert.equal(callsTo(app, 'POST', '/auth/refresh').length, 1)
   await app.stop()
 })
@@ -741,8 +741,8 @@ test('FE-LOGIN-10/A2: clicking a header link changes the route without reloading
   const link = find(app.container, n => n.tagName === 'A' && n.textContent === 'Trang của tôi')[0]
   app.dispatch(link, 'click')
   await settle(app, '/ql', 'header link click')
+  await until(() => app.text().includes('Việc hôm nay'), 'staff home content after navigation')
   assert.equal(callsTo(app, 'POST', '/auth/refresh').length, 1, 'no refresh after the click')
-  assert.ok(app.text().includes('Việc hôm nay'))
   await app.stop()
 })
 

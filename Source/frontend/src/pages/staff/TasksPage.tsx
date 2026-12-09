@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { authScopeKey, useAuth } from '../../app/auth-context'
 import { ConfirmDialog, FilterChip, FormError, RoomsButton, Spinner, StatusBadge } from '../../components'
@@ -74,6 +74,7 @@ function TaskWorkspace({ scope, self }: { scope: string; self: TeamPerson }) {
                   task.dueDate ? `Hạn ${formatDate(task.dueDate)}` : 'Không có hạn'].filter(Boolean).join(' · ')}</p></div>
               {task.doneToday && <StatusBadge>Đã xong</StatusBadge>}
               <div className="team-actions">
+                {task.publicInquiryId && <Link to={`/ql/yeu-cau?tab=public&inquiryId=${task.publicInquiryId}`}>Mở yêu cầu #{task.publicInquiryId}</Link>}
                 {task.canDone && <RoomsButton variant={task.doneToday ? 'outline' : 'sand'} disabled={update.isPending}
                   onClick={() => update.mutate({ id: task.id, action: task.doneToday ? 'undone' : 'done' })}>{task.doneToday ? 'Hoàn tác' : 'Xong'}</RoomsButton>}
                 {task.canEdit && <><RoomsButton variant="outline" disabled={update.isPending} onClick={() => setEditor(task)}>Sửa</RoomsButton>

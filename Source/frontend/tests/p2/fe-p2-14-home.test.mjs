@@ -566,30 +566,24 @@ test('UI-21/PUB-02: renders the three ranked buildings in API order, including a
   } finally { await app.stop() }
 })
 
-test('UI-21: quick viewing composes an email with the three fields and no booking request', async () => {
-  const app = await mountHome(emptyRules)
-  const previousHref = fakeWindow.location.href
+test('INQ-01: quick viewing sends the selected building code and acknowledges receipt', async () => {
+  const app = await mountHome([...emptyRules, { prefix: '/public/inquiries', method: 'POST', handler: () => ok({ received: true }) }])
   try {
     const form = find(app.container, n => n.tagName === 'FORM' && n.textContent.includes('Đăng ký xem phòng nhanh'))[0]
-    assert.ok(form)
-    assert.deepEqual(find(form, n => ['INPUT', 'SELECT'].includes(n.tagName)).map(node => node.name), ['fullName', 'phone', 'building'])
-    assert.match(form.textContent, /Roomsviet@gmail\.com/)
-    byName(form, 'fullName').value = 'Ngọc & An'
+    assert.match(form.textContent, /Gửi cho Rooms/)
+    byName(form, 'fullName').value = 'Ngoc An'
     byName(form, 'phone').value = '0912345678'
-    byName(form, 'building').value = 'Đống Đa'
+    byName(form, 'building').value = 'DD01'
     dispatch(app.container, form, 'submit')
-    const draft = new URL(fakeWindow.location.href)
-    assert.equal(draft.protocol, 'mailto:')
-    assert.equal(draft.pathname, 'Roomsviet@gmail.com')
-    assert.match(draft.searchParams.get('subject'), /Đống Đa/)
-    assert.match(draft.searchParams.get('body'), /Ngọc & An/)
-    assert.match(draft.searchParams.get('body'), /0912345678/)
-    assert.match(draft.searchParams.get('body'), /2 Tây Sơn/)
-    assert.equal(app.calls.some(call => call.method === 'POST'), false)
-  } finally {
-    fakeWindow.location.href = previousHref
-    await app.stop()
-  }
+    dispatch(app.container, form, 'submit')
+    await until(() => form.textContent.includes('Rooms đã nhận yêu cầu'), 'received')
+    const calls = app.calls.filter(c => c.method === 'POST')
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0].url, '/api/v1/public/inquiries')
+    const { submissionKey, ...fields } = JSON.parse(calls[0].body)
+    assert.ok(submissionKey)
+    assert.deepEqual(fields, { source: 'QUICK_VIEWING', customerName: 'Ngoc An', phone: '0912345678', buildingCode: 'DD01' })
+  } finally { await app.stop() }
 })
 
 // ======================================================================================

@@ -3,6 +3,22 @@ import type { Lang } from './core'
 
 // Source-language keys only describe application copy. Building names and user-entered values pass through separately.
 const english: Readonly<Record<string, string>> = {
+  "Yêu cầu của khách": "Guest inquiries",
+  "Yêu cầu tư vấn": "Consultation request",
+  "Đăng ký xem phòng nhanh": "Quick viewing request",
+  "Theo dõi yêu cầu của khách, cư dân và dịch vụ tại nhà.": "Track guest inquiries, resident requests and at-home services.",
+  "Đã xử lý": "Handled",
+  "Đánh dấu đã xử lý": "Mark as handled",
+  "Chưa chọn tòa": "No building selected",
+  "Tòa đang chọn": "Selected building",
+  "Tòa đang chọn và hồ sơ được giao ngoài tòa phụ trách": "Selected building and assignments outside my buildings",
+  "Mọi tòa, kể cả chưa chọn tòa": "All buildings, including inquiries without a building",
+  "Không tìm thấy yêu cầu trong phạm vi của bạn.": "This inquiry is unavailable to your account.",
+  "Chưa có yêu cầu phù hợp.": "No matching inquiries.",
+  "Trở về danh sách": "Back to list",
+  "Giao cho tôi": "Assigned to me",
+  "Tất cả người phụ trách": "All assignees",
+  "Người phụ trách": "Assigned to",
   "Nhóm": "Team",
   "Nội bộ": "Internal",
   "Việc": "Tasks",

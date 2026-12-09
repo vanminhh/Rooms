@@ -5,7 +5,7 @@ import type { ViewingView } from '../viewings/api'
 
 // Mirrors dashboard.service.ts in the BE (NOTI-06). pendingPrices is null for a manager (PRC-11, Boss only).
 export interface DashboardView {
-  pendingRequests?: RequestGroup
+  pendingRequests?: RequestGroup & { publicInquiryCount?: number }
   approvedRenewals?: RequestGroup
   escalatedPaymentIssues?: RequestGroup
   newViewings: { count: number; items: ViewingView[] }

@@ -38,6 +38,7 @@ type TaskInclude = { completions: { where: { onDate: Date } } };
 let users: Map<number, UserRow>;
 let buildings: BuildingRow[];
 let tasks: Task[];
+let inquiriesByTask: Map<number, { id: number; recipientId: number }>;
 let completions: TaskCompletion[];
 let inTransaction = false;
 const calls: string[] = [];
@@ -73,6 +74,7 @@ function project(row: Task, include: TaskInclude) {
   return {
     ...row, assignee: { fullName: assignee.fullName, isActive: assignee.isActive, role: assignee.role },
     building: building ? { code: building.code } : null,
+    publicInquiry: inquiriesByTask.get(row.id) ?? null,
     completions: completions.filter(c => c.taskId === row.id && matches(c, include.completions.where)),
   };
 }
@@ -232,6 +234,7 @@ describe('BE-TEAM-08 task routes over HTTP', () => {
       { id: 30, code: 'HM01', managerId: MANAGER, isActive: false },
     ];
     tasks = [];
+    inquiriesByTask = new Map();
     completions = [];
     calls.length = 0;
     logged.length = 0;
@@ -257,6 +260,20 @@ describe('BE-TEAM-08 task routes over HTTP', () => {
   const mutate = (actor: number | null, action: Action, id = 1, body?: unknown) => action === 'update'
     ? call(actor, 'PATCH', `/${id}`, body ?? { title: 'Việc đã sửa' })
     : call(actor, 'POST', `/${id}/${action}`, body);
+
+  it('INQ-04: task links disclose inquiry IDs only to the recipient and Boss', async () => {
+    const own = seed({ assigneeId: MANAGER });
+    const moved = seed({ assigneeId: MANAGER });
+    inquiriesByTask.set(own.id, { id: 42, recipientId: MANAGER });
+    inquiriesByTask.set(moved.id, { id: 43, recipientId: OTHER_MANAGER });
+    const managerRows = (await call(MANAGER, 'GET')).body.data!.tasks!;
+    expect(managerRows.map(row => row.publicInquiryId)).toEqual([42, undefined]);
+    expect((await call(BOSS, 'GET')).body.data!.tasks!.map(row => row.publicInquiryId)).toEqual([42, 43]);
+    expect((await call(OTHER_MANAGER, 'GET')).body.data!.tasks).toEqual([]);
+    expect(db.task.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      include: expect.objectContaining({ publicInquiry: { select: { id: true, recipientId: true } } }),
+    }));
+  });
 
   it.each([[BOSS, MANAGER], [BOSS, BOSS], [MANAGER, MANAGER]])('TEAM-11/TEAM-13/A-48: actor %i assigns to %i, commits then posts exactly once without audit', async (actor, assigneeId) => {
     const response = await create(actor!, { assigneeId, title: '  Liên hệ khách  ', buildingId: 10 });

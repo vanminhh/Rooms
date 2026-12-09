@@ -88,6 +88,7 @@ export function TeamMessageItem(props: ItemProps) {
     onSettled: () => client.invalidateQueries({ queryKey: teamKeys.root(scope) }),
   })
   const p = message.payload
+  const inquiryId = message.kind === 'BOT' && p?.type === 'public_inquiry' && (boss || p.recipientId === userId) ? p.inquiryId : undefined
   const taskId = p?.type === 'task_done' ? p.taskId : undefined
   const date = p?.onDate ?? (stamp && hanoiDate(Date.parse(message.createdAt)))
   const canUndo = !!taskId && doneTasks?.has(taskId) && (p?.reportedById === userId || boss) && date === hanoiDate(day)
@@ -100,6 +101,7 @@ export function TeamMessageItem(props: ItemProps) {
     <div className="team-byline"><strong>{author}</strong><time dateTime={message.createdAt} title={stamp?.full}>{stamp?.clock}</time></div>
     <div className="team-bubble">
       {content}
+      {inquiryId && <Link to={`/ql/yeu-cau?tab=public&inquiryId=${inquiryId}`}>Mở yêu cầu #{inquiryId}</Link>}
       {message.imageExpired ? <span className="team-muted">Ảnh đã hết hạn</span> : message.hasImage && <TeamPhoto id={message.id} />}
       {canUndo && <RoomsButton variant="outline" disabled={undo.isPending} onClick={() => undo.mutate(taskId)}>Hoàn tác</RoomsButton>}
       <FormError>{undo.error?.message}</FormError>

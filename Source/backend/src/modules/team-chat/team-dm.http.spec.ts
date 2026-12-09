@@ -153,8 +153,10 @@ const db = {
   },
   task: { findMany: vi.fn(async ({ where, take }: { where: unknown; take: number }) => tasks.filter(row => matches(row, where)).slice(0, take)
     .map(row => ({ ...row, assignee: { fullName: users.get(row.assigneeId)!.fullName }, building: { code: 'CG01' } }))) },
-  $queryRaw: vi.fn(async (sql: TemplateStringsArray, key: string) => {
-    expect(sql.join('?')).toMatch(/pg_advisory_xact_lock(?:_shared)?\(hashtext\('rooms.settings'\), hashtext\(\?\)\)/u);
+  $queryRaw: vi.fn(async (sql: TemplateStringsArray, key: string | number) => {
+    const query = sql.join('?');
+    if (query === 'SELECT id FROM users WHERE id = ? FOR SHARE') return users.has(Number(key)) ? [{ id: key }] : [];
+    expect(query).toMatch(/pg_advisory_xact_lock(?:_shared)?\(hashtext\('rooms.settings'\), hashtext\(\?\)\)/u);
     expect(key).toBe('team_bot_memory');
     return [];
   }),
@@ -313,15 +315,17 @@ describe('BE-TEAM-13 part B BOT_DM', () => {
   });
 
   it('TEAM-20: a manager explicitly saves once; other accounts and GROUP use that note weeks later', async () => {
-    const saved = await send({ body: 'Lưu vào memory: Họp giao ca vào thứ Hai' });
+    const saved = await send({ body: 'Lưu vào bộ nhớ chung: Họp giao ca vào thứ Hai' });
     expect(saved.status).toBe(201);
     expect(botReplies()[0]).toMatchObject({ body: 'Mình đã lưu vào bộ nhớ chung.', payload: { replyTo: saved.body.data?.message?.id } });
     expect(published.map(event => event.type)).toEqual(['message', 'message']);
     expect(toolRunner).not.toHaveBeenCalled();
+    await bossSays('Xem bộ nhớ chung');
+    expect(botReplies(BOSS_DM)[0].body).toBe('Bộ nhớ chung:\n1. Họp giao ca vào thứ Hai');
     vi.setSystemTime(new Date('2027-01-08T12:00:00Z'));
     for (const [actor, threadId] of [[BOSS, BOSS_DM], [OTHER, OTHER_DM]]) {
       await send({ body: 'Bao giờ họp giao ca?' }, actor, threadId);
-      await vi.waitFor(() => expect(botReplies(threadId)).toHaveLength(1));
+      await vi.waitFor(() => expect(botReplies(threadId).at(-1)?.body).toBe(REPLY));
     }
     const group = seed({ threadId: GROUP, senderId: OTHER, body: '@bot khi nào họp giao ca?' });
     await assistant.answer(OTHER, group.id);
@@ -368,13 +372,19 @@ describe('BE-TEAM-13 part B BOT_DM', () => {
     await bossSays('Ghi nhớ: Mục mới của Boss');
     expect(botReplies(BOSS_DM).at(-1)?.body).toContain('Chỉ quản lý');
     expect(shared).toBeNull();
+    db.$queryRaw.mockClear();
     const result = await Promise.all([
       send({ body: 'Ghi nhớ liên hệ Thu' }), send({ body: 'Ghi nhớ trả lời ngắn gọn' }, OTHER, OTHER_DM),
     ]);
     expect(result.map(item => item.status)).toEqual([201, 201]);
+    const writeLocks = db.$queryRaw.mock.calls.filter(([, key]) => key === 'team_bot_memory');
+    const lockStatement = "SELECT 1 FROM pg_advisory_xact_lock(hashtext('rooms.settings'), hashtext(?))";
+    expect(writeLocks.map(([sql]) => sql.join('?'))).toEqual([lockStatement, lockStatement]);
     await send({ body: 'Ghi nhớ liên hệ Thu' });
     expect(botReplies().at(-1)?.body).toContain('đã nhớ điều này rồi');
     await bossSays('Xem bộ nhớ');
+    expect(db.$queryRaw.mock.lastCall?.[0].join('?')).toBe(
+      "SELECT 1 FROM pg_advisory_xact_lock_shared(hashtext('rooms.settings'), hashtext(?))");
     const listing = botReplies(BOSS_DM).at(-1)!.body!;
     expect(listing).toContain('Cách trả lời: ngắn gọn');
     const index = /(\d+)\. liên hệ Thu/u.exec(listing)![1];
@@ -417,6 +427,18 @@ describe('BE-TEAM-13 part B BOT_DM', () => {
     expect(shared).toBeNull();
     expect(messages).toEqual([]); expect(published).toEqual([]); expect(toolRunner).not.toHaveBeenCalled();
     expect(logged.join('\n')).not.toContain('ca trực tối');
+  });
+
+  it('TEAM-01/20: an account deactivated before acquiring its row lock cannot save shared memory', async () => {
+    db.$queryRaw.mockImplementationOnce(async (sql, id) => {
+      expect(sql.join('?')).toBe('SELECT id FROM users WHERE id = ? FOR SHARE');
+      expect(id).toBe(MANAGER);
+      users.get(MANAGER)!.isActive = false;
+      return [{ id }];
+    });
+    expect((await send({ body: 'Ghi nhớ ca trực tối' })).status).toBe(404);
+    expect(db.setting.upsert).not.toHaveBeenCalled();
+    expect(published).toEqual([]);
   });
 
   it('TEAM-20/SCOPE-02: a shared note cannot expand another manager’s building scope', async () => {
@@ -465,11 +487,12 @@ describe('BE-TEAM-13 part B BOT_DM', () => {
     const lock = db.$queryRaw.getMockImplementation()!;
     let release!: () => void;
     const paused = new Promise<void>(resolve => { release = resolve; });
-    db.$queryRaw.mockImplementationOnce(async (...args) => { await paused; return lock(...args); });
+    let waitingForLock = false;
+    db.$queryRaw.mockImplementationOnce(async (...args) => { waitingForLock = true; await paused; return lock(...args); });
     const question = seed({ threadId: OTHER_DM, senderId: OTHER, body: 'Ca nào?' });
     const answering = assistant.answerDm(OTHER, question.id);
     try {
-      await vi.waitFor(() => expect(db.$queryRaw).toHaveBeenCalledTimes(2));
+      await vi.waitFor(() => expect(waitingForLock).toBe(true));
       expect(toolRunner).not.toHaveBeenCalled();
       shared!.notes['1'] = 'ca trực tối';
     } finally { release(); await answering; }
@@ -493,6 +516,20 @@ describe('BE-TEAM-13 part B BOT_DM', () => {
     } finally { release(); await answering; }
     expect(messages.filter(message => message.kind === 'TASK_PROPOSAL')).toEqual([]);
     expect(botReplies(BOSS_DM).at(-1)).toMatchObject({ body: expect.stringContaining('Bộ nhớ chung vừa được cập nhật'), payload: { replyTo: question.id } });
+  });
+
+  it.each([DM, GROUP])('TEAM-22: a first rename invalidates an in-flight answer using the default name (thread %i)', async threadId => {
+    const question = seed({ threadId, body: threadId === GROUP ? '@bot bạn tên gì?' : 'Bạn tên gì?' });
+    toolRunner.mockImplementationOnce(async () => {
+      expect((await rename('Rio')).status).toBe(200);
+      return response('Mình tên Bot Rooms.');
+    });
+    if (threadId === GROUP) await assistant.answer(MANAGER, question.id);
+    else await assistant.answerDm(MANAGER, question.id);
+    expect(toolRunner).toHaveBeenCalledOnce();
+    expect(botReplies(threadId)).toMatchObject([{
+      body: expect.stringContaining('Bộ nhớ chung vừa được cập nhật'), payload: { replyTo: question.id },
+    }]);
   });
 
   it('TEAM-20: clearing shared memory also invalidates a queued question in another account’s DM', async () => {

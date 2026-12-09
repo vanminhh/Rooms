@@ -125,12 +125,12 @@ describe('BE-TEAM-13 recent exchanges', () => {
     expect(await f.read()).toEqual([{ role: 'user', content: row.body }, { role: 'assistant', content: 'Đúng liên kết' }]);
   });
 
-  it('TEAM-08: scans only the latest 50 human texts before filtering commands', async () => {
+  it('TEAM-08: ordinary messages cannot crowd out a recent bot exchange', async () => {
     const f = fixture();
-    const row = f.add(); f.reply(row, 'Nằm ngoài giới hạn quét');
+    const row = f.add(); f.reply(row, 'Vẫn trong 60 phút');
     for (let i = 0; i < 50; i++) f.add({ body: `Tin thường ${i}` });
-    expect(await f.read()).toEqual([]);
-    expect(f.db.teamMessage.findMany).toHaveBeenCalledOnce();
+    expect(await f.read()).toEqual([{ role: 'user', content: row.body }, { role: 'assistant', content: 'Vẫn trong 60 phút' }]);
+    expect(f.db.teamMessage.findMany).toHaveBeenCalledTimes(3);
   });
 
   it('TEAM-15: accepts the caller\'s command predicate for private text exchanges', async () => {

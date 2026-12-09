@@ -124,6 +124,12 @@ function ContractTasks({ data }: { data: DashboardView }) {
   </>
 }
 
+function pendingRequestList(data: DashboardView) {
+  return data.pendingRequests?.publicInquiryCount
+    ? '/ql/yeu-cau?tab=public&status=PENDING&mine=true'
+    : '/ql/yeu-cau?status=PENDING'
+}
+
 function RequestCards({ data, isBoss }: { data: DashboardView; isBoss: boolean }) {
   const tr = useStaffText()
   const groups = [
@@ -139,7 +145,9 @@ function RequestCards({ data, isBoss }: { data: DashboardView; isBoss: boolean }
     {group.items.length > 0 && <ul>{group.items.map(item => <li key={item.id}>
       <Link to={`/ql/yeu-cau?${filters}&requestId=${item.id}`}>{item.title}</Link>
     </li>)}</ul>}
-    <Link className="dashboard-card-link" to={`/ql/yeu-cau?${filters}`}>{tr("Xem danh sách")}</Link>
+    {filters === 'status=PENDING' && !!data.pendingRequests?.publicInquiryCount &&
+      <p>{tr('Yêu cầu của khách')} · {data.pendingRequests.publicInquiryCount}</p>}
+    <Link className="dashboard-card-link" to={filters === 'status=PENDING' ? pendingRequestList(data) : `/ql/yeu-cau?${filters}`}>{tr("Xem danh sách")}</Link>
   </section>] : [])
 
   if (cards.length === 0) return null
@@ -181,7 +189,7 @@ export function StaffHomePage() {
           <DashboardShortcut to={newViewingsHref} icon="calendar" count={data.newViewings.count} label={tr("Lịch hẹn mới")} />
           {pendingPrices && <DashboardShortcut to="/ql/duyet-gia" icon="tag" count={pendingPrices.count} label={tr("Giá chờ duyệt")} />}
           {data.unpaidDeposits && <DashboardShortcut to="/ql/hop-dong" icon="wallet" count={data.unpaidDeposits.count} label={tr("Cọc chưa thu")} />}
-          {data.pendingRequests && <DashboardShortcut to="/ql/yeu-cau?status=PENDING" icon="clipboard" count={data.pendingRequests.count} label={tr("Yêu cầu chờ xử lý")} />}
+          {data.pendingRequests && <DashboardShortcut to={pendingRequestList(data)} icon="clipboard" count={data.pendingRequests.count} label={tr("Yêu cầu chờ xử lý")} />}
         </div>
       </div>}
       <section className="dashboard-section" aria-labelledby="staff-today-tasks">

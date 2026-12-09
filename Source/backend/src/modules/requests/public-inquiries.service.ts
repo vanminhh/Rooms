@@ -9,6 +9,7 @@ import { RateLimiter } from '../auth/rate-limiter.js';
 import { createPublicInquiryGroupMessage } from '../team-chat/public-inquiry-notice.js';
 import { TeamChatEvents } from '../team-chat/team-chat.events.js';
 import type { CreatePublicInquiryDto, PublicInquiriesQuery } from './public-inquiries.dto.js';
+import { publicInquiryScope } from './public-inquiry-scope.js';
 
 const recipientSelect = { id: true, fullName: true } as const;
 const inboxSelect = {
@@ -63,8 +64,7 @@ export class PublicInquiriesService {
 
   async list(actor: AuthUser, query: PublicInquiriesQuery) {
     const where: Prisma.PublicInquiryWhereInput = {
-      recipientId: actor.role === 'BOSS' && query.mine !== 'true' ? undefined : actor.id,
-      buildingId: query.buildingId, status: query.status, id: query.id,
+      ...publicInquiryScope(actor, query.buildingId, query.mine === 'true'), status: query.status, id: query.id,
     };
     const { page, limit, skip, take } = pageParams(query);
     const [rows, total] = await this.db.$transaction([

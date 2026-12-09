@@ -308,3 +308,5 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Load reflect-metadata before importing decorated request DTOs in standalone Vitest files (INQ-01).
 - Update the viewing HTTP dashboard fixture as well as notification fixtures when adding a dashboard table (INQ-02, VIEW-06).
 - Count all explicitly labelled inquiry references, including bare numbers, before resolving a handoff command to one customer (INQ-04).
+- Apply the context limit after finding the sender's bot commands so ordinary group messages cannot hide recent exchanges (TEAM-08/20).
+- After a 404 link navigates to the lazy-loaded home page, wait for the hero before asserting its text; the URL settles before the page renders (UI-20).

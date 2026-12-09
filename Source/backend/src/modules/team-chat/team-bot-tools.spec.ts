@@ -317,7 +317,7 @@ describe('BE-TEAM-06 part B immediate completion', () => {
     const f = setup(sender); const current = f.seed();
     const done = vi.spyOn(f.service, 'markDone');
     expect(JSON.parse(await f.run('mark_task_done', { taskId: current.id }) as string)).toEqual({ taskId: current.id, done: true, groupPosted: true });
-    expect(done).toHaveBeenCalledExactlyOnceWith(f.member, current.id, 'BOT');
+    expect(done).toHaveBeenCalledExactlyOnceWith(f.member, current.id, 'BOT', undefined);
     expect(f.rows()[0].doneAt).toEqual(NOW); expect(f.messages()).toHaveLength(1); expect(f.events).toHaveLength(1);
     expect(f.messages()[0]).toMatchObject({ kind: 'BOT', senderId: null, proposalState: null,
       body: 'Đã xong: Sửa vòi P302 (@Quản lý Cầu Giấy)',

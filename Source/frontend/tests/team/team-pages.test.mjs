@@ -32,6 +32,17 @@ const button = (app, label) => buttonByText(app.container, label)
 const aria = (app, label) => find(app.container, el => el.getAttribute('aria-label') === label)[0]
 const click = (app, node) => { assert.ok(node); dispatch(app.container, node, 'click') }
 const input = app => byName(app.container, 'teamMessage')
+
+test('INQ-03/04: group notices link the recipient to the original customer inquiry', async t => {
+  const notice = recipientId => ({ type: 'public_inquiry', inquiryId: recipientId + 40, recipientId })
+  const app = await boot(t, { histories: { 10: [
+    msg(3, 'Yêu cầu tư vấn #42', { kind: 'BOT', payload: notice(manager.id) }),
+    msg(2, 'Yêu cầu tư vấn #41', { kind: 'BOT', payload: notice(boss.id) }),
+  ] } })
+  const link = id => find(app.container, el => el.getAttribute('href') === '/ql/yeu-cau?tab=public&inquiryId=' + id)
+  await until(() => link(42).length, 'recipient link from the bot notice')
+  assert.equal(link(41).length, 0)
+})
 function submit(app, field) {
   let form = field
   while (form && form.tagName !== 'FORM') form = form.parentNode
@@ -271,6 +282,10 @@ test('TEAM-22: a manager already reading the group sees the new name on old mess
   app.edge.emit('bot-name')
   await until(() => authors().includes('Rio') && button(app, 'Rio'), 'shared name updated on the open page')
   assert.ok(!authors().includes('Bot Rooms'))
+  const fresh = msg(42, 'Tin mới của bot', { kind: 'BOT', senderName: null })
+  app.live.histories[10].unshift(fresh)
+  app.edge.emit('message', fresh)
+  await until(() => authors().filter(author => author === 'Rio').length === 2, 'new and existing bot messages use the same name')
   fill(app.container, input(app), '@')
   await until(() => find(app.container, el => el.getAttribute('role') === 'option' && el.textContent.includes('@Rio')).length, 'shared alias')
   assert.equal(Boolean(aria(app, 'Đổi tên bot')), false)
@@ -419,7 +434,7 @@ test('TEAM-11/13/14: Boss filters independently from own badge, sees locked assi
 })
 
 test('TEAM-11/13/14: a manager creates for self, marks done and undoes, then confirms stop', async t => {
-  const rows = [task(1, 'Việc của Huy')]
+  const rows = [task(1, 'Việc của Huy', { publicInquiryId: 42 })]
   const app = await boot(t, { path: '/ql/viec?assigneeId=3', tasks: rows, rules: [
     { prefix: '/staff/tasks/1/done', method: 'POST', handler: () => { rows[0].doneToday = true; return ok({ task: rows[0] }) } },
     { prefix: '/staff/tasks/1/undone', method: 'POST', handler: () => { rows[0].doneToday = false; return ok({ task: rows[0] }) } },
@@ -427,6 +442,7 @@ test('TEAM-11/13/14: a manager creates for self, marks done and undoes, then con
     { prefix: '/staff/tasks', method: 'POST', handler: () => ok({ task: task(2, 'Tên mới') }) },
   ] })
   await until(() => button(app, 'Xong'), 'manager task')
+  assert.equal(find(app.container, el => el.getAttribute('href') === '/ql/yeu-cau?tab=public&inquiryId=42').length, 1)
   assert.equal(byName(app.container, 'assigneeFilter'), undefined)
   click(app, button(app, 'Giao việc'))
   await until(() => byName(app.container, 'title'), 'create form')
