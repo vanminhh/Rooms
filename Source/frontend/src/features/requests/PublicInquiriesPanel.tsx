@@ -17,7 +17,7 @@ interface PublicInquiry {
   email: string | null
   topic: 'rent' | 'technical' | 'contract' | 'feedback' | null
   message: string | null
-  building: { name: string } | null
+  building: { name: string; code: string } | null
   recipient: { fullName: string }
   taskId: number | null
   createdAt: string
@@ -85,7 +85,7 @@ export function PublicInquiriesPanel({ buildingId }: { buildingId?: number }) {
     <FormError>{handle.error?.message}</FormError>
     {rows && !rows.length && <p className="service-inquiries-empty">{focused ? unavailable : tr('Chưa có yêu cầu phù hợp.')}</p>}
     {rows && <div className="service-inquiries-grid">{rows.map(row => <article key={row.id} className="service-inquiry-card">
-      <header><p>#{row.id} · {row.building?.name || tr('Chưa chọn tòa')}</p><span className="service-inquiry-status">{tr(row.status === 'HANDLED' ? 'Đã xử lý' : 'Chờ xử lý')}</span></header>
+      <header><p>#{row.id} · {(row.building ? `${row.building.name} (${row.building.code})` : tr('Chưa chọn tòa'))} · {lang === 'en' ? 'No room selected' : 'Chưa chọn phòng'}</p><span className="service-inquiry-status">{tr(row.status === 'HANDLED' ? 'Đã xử lý' : 'Chờ xử lý')}</span></header>
       <h3>{tr(row.source === 'CONTACT' ? 'Yêu cầu tư vấn' : 'Đăng ký xem phòng nhanh')}</h3>
       <p><strong>{row.customerName}</strong> · <a href={`tel:${row.phone}`}>{row.phone}</a></p>
       {row.email && <p>{row.email}</p>}

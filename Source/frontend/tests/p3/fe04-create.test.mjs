@@ -26,6 +26,7 @@ test('FE-P3-04/D-41/CON-01: reviewed prefill, approved price default, server end
     await submit(app)
     await until(() => app.router.state.location.pathname === '/ql/hop-dong/31', 'saved detail')
     const body = JSON.parse(app.calls.find(c => c.method === 'POST').body)
+    assert.equal(body.rent, 2_500_000)
     assert.equal(body.deposit, 2_500_000)
     assert.equal(body.viewingId, 11)
     assert.deepEqual(body.vehicles, [])

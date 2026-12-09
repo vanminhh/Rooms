@@ -10,6 +10,7 @@ describe('BE-P3-10: staff contract reads', () => {
   let app: INestApplication;
   const roles = new Map<number, Role>([[1, 'BOSS'], [2, 'MANAGER'], [3, 'TENANT'], [4, 'GUEST'], [5, 'MANAGER']]);
   const db = {
+    auditLog: { findMany: vi.fn(async () => [{ before: { rent: 2_700_000 }, after: { rent: 2_500_000 }, actor: { fullName: "Manager" }, createdAt: new Date("2026-11-17T03:00:00Z") }]) },
     user: { findUnique: vi.fn(async ({ where }: { where: { id: number } }) => {
       const role = roles.get(where.id);
       return role ? { id: where.id, role, isActive: true, mustChangePassword: false } : null;
@@ -304,6 +305,7 @@ describe('BE-P3-10: staff contract reads', () => {
     const response = await get('/123', 2);
     expect(response.status).toBe(200);
     expect(response.body.data).toMatchObject({
+      rentHistory: [{ listedRent: 2_700_000, agreedRent: 2_500_000, changedBy: 'Manager', changedAt: '2026-11-17T03:00:00.000Z' }],
       id: 123, signedAt: '2026-11-17T04:00:00.000Z', movedInAt: null,
       nextContractId: null, renewalStartDate: '2027-02-28',
       occupants: [{

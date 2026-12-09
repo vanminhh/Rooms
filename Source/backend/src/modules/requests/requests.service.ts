@@ -209,14 +209,18 @@ export class RequestsService {
   async list(where: Prisma.RequestWhereInput, query: PaginationQuery, tenantView = false) {
     const { page, limit, skip, take } = pageParams(query);
     const total = await this.db.request.count({ where });
-    const rows = skip >= total ? [] : await this.db.request.findMany({ where, include: { contract: { select: rentFields } },
+    const rows = skip >= total ? [] : await this.db.request.findMany({ where, include: {
+      contract: { select: { ...rentFields, building: { select: { name: true, code: true } }, room: { select: { code: true } } } },
+      createdBy: { select: { fullName: true, phone: true } },
+    },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip, take });
-    return paginated(rows.map(({ contract, ...row }) => {
+    return paginated(rows.map(({ contract, createdBy, ...row }) => {
+      const result = { ...view(row, tenantView), ...(tenantView ? {} : { building: contract.building, room: contract.room, requester: createdBy }) };
       if (row.type === 'MOVE_OUT' && row.status === 'PENDING') {
         const payload = row.payload as Prisma.JsonObject;
-        return { ...view(row, tenantView), payload: { ...payload, ...moveOutWarning(contract, plannedMoveOut(payload)) } };
+        return { ...result, payload: { ...payload, ...moveOutWarning(contract, plannedMoveOut(payload)) } };
       }
-      return view(row, tenantView);
+      return result;
     }), page, limit, total);
   }
 

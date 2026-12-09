@@ -314,3 +314,5 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Check that the roster heading disappears when a direct chat opens. The staff shell keeps its search dialog mounted (TEAM-23).
 - Keep a private thread's participants and kind immutable. A row can still satisfy a shape CHECK after being reassigned, exposing its existing history to another account (TEAM-23).
 - After switching chat tabs, wait for the composer in the target thread before interacting with its file picker. The previous tab's picker can still be mounted during the transition (TEAM-18/23).
+
+- CON-03: Submit the rent displayed at confirmation even when it equals the loaded listing price, so a concurrent listing update cannot replace the agreed amount.

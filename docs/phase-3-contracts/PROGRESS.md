@@ -164,3 +164,9 @@ Mới nhất ở trên. Mỗi dòng: `ngày · phần · task vừa xong · kế
 - 16/11/2026 · P3-0 · chủ dự án trả lời Q-P3-1 (giữ việc "gọi khách" tới khi bấm "Đã gọi", D-39), Q-P3-2 (không cần ảnh đồng hồ, D-38), Q-P3-3 (ghi đã trả lại cọc ở Phase 4), Q-P3-4 (thiếu `CCCD_KEY` thì không khởi động); spec 00, 02, 13, 14, 15 và file task P3-1, P3-2, P3-4, P3-6 đã cập nhật; mở Q-16 cho Phase 4 · chỉ tài liệu · còn: `CCCD_KEY`, mẫu hợp đồng
 
 - 16/11/2026 · kế hoạch · chủ dự án chốt D-35..D-37 (đủ vòng cọc, trang in thay PDF, scan riêng tư) và Q-15 mở; spec 00, 01, 02, 14, 16, 20, 30 đã sửa; chia 8 file task (47 task) · chưa có code · chờ chủ dự án commit, tạo `CCCD_KEY`, trả lời Q-P3-1..4
+
+## 2026-12-09 · CON-01/03 agreed rent at creation
+
+Boss and in-scope managers can set higher or lower monthly rent on the direct and viewing-prefilled create forms. Authorized staff see the listed and agreed prices, operator and Hanoi timestamp on the contract detail. The price override and audit commit together. Legacy clients default to the approved room price; default deposit remains the listed price. No schema change.
+Verification: contract suites passed (95 backend, 76 frontend); both builds and both linters passed (three backend warnings). Repository-wide frontend tests reported failures including PRC-03/UI-13. Review found a stale-price issue; fixed by always submitting the displayed agreed amount. Manual acceptance pending.
+Full backend run started before the fixture updates: 3,868 passed, 7 failed, 87 skipped (8 failing suites). The final targeted contract run passed all 95.

@@ -65,3 +65,5 @@ For REQ-09, the first PUT creates the review. To edit it, send the same body wit
 - [ ] Incident RESOLVED on day 1 is CLOSED by cron on day 4.
 - [ ] A review on an incident that is not CLOSED, a second review, an edit on day 8, and a review by another tenant are all refused (REQ-09).
 - [ ] A 1-star review leaves the incident CLOSED and its `cost` unchanged (REQ-09).
+
+- **REQ-staff-contact** Staff request cards show the contract building and room and the request creator's name and callable phone while collapsed. Public inquiries show submitted contact details and identify an unselected room. Service inquiries show the recorded room and submitted contact.

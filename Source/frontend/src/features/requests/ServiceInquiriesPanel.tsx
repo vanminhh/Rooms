@@ -44,7 +44,7 @@ function ServiceInquiryList({ buildingId }: { buildingId?: number }) {
     {query.data && <>
       {query.data.data.length === 0 && <p className="service-inquiries-empty">{t('services.inquiry.empty')}</p>}
       <div className="service-inquiries-grid">{query.data.data.map(row => <article key={row.id} className="service-inquiry-card">
-        <header><p>DV{row.id} · {row.building.name} · {row.roomLabel}</p><span className={`service-inquiry-status service-inquiry-status--${row.status.toLowerCase()}`}>{t(`services.inquiry.${row.status}`)}</span></header>
+        <header><p>DV{row.id} · {row.building.name} ({row.building.code}) · {lang === 'en' ? 'Room' : 'Phòng'} {row.roomLabel}</p><span className={`service-inquiry-status service-inquiry-status--${row.status.toLowerCase()}`}>{t(`services.inquiry.${row.status}`)}</span></header>
         <h3>{t(`services.${row.serviceKey}.title`)}</h3>
         <p><strong>{row.customerName}</strong> · <a href={`tel:${row.phone}`}>{row.phone}</a></p>
         <p className="service-inquiry-note">{row.note}</p>

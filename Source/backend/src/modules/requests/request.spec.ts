@@ -44,3 +44,17 @@ it.each(['vi', 'en'])('REQ-08: status notification for a long title is safe and 
   expect(Array.from(message.title)).toHaveLength(150);
   expect(message.title.endsWith(locale === 'vi' ? 'Hoàn thành' : 'Resolved')).toBe(true);
 });
+it('REQ-staff-contact shows the request creator and contract location only on staff cards', async () => {
+  const building = { name: 'Ha Dong', code: 'HD01' };
+  const room = { code: '101' };
+  const createdBy = { fullName: 'Resident A', phone: '0900000000' };
+  const row = { type: 'INCIDENT', contract: { building, room }, createdBy };
+  const db = { request: { count: vi.fn().mockResolvedValue(1), findMany: vi.fn().mockResolvedValue([row]) } };
+  const service = new RequestsService(db as never, {} as never, {} as never, {} as never, {} as never, {} as never);
+  const staff = await service.list({}, {});
+  expect(staff.data[0]).toMatchObject({ building, room, requester: createdBy });
+  const tenant = await service.list({ createdById: 1 }, {}, true);
+  for (const field of ['building', 'room', 'requester', 'createdBy', 'contract']) {
+    expect(tenant.data[0]).not.toHaveProperty(field);
+  }
+});

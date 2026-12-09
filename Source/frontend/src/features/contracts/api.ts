@@ -40,7 +40,7 @@ export function createContract(input: CreateContractInput) {
   return apiRequest<ContractSummary>('/contracts', { method: 'POST', body: {
     roomId: input.roomId,
     signer: { fullName: signer.fullName, phone: signer.phone, email: signer.email, dateOfBirth: signer.dateOfBirth, idNumber: signer.idNumber },
-    startDate: input.startDate, termMonths: input.termMonths, deposit: input.deposit,
+    startDate: input.startDate, termMonths: input.termMonths, rent: input.rent, deposit: input.deposit,
     serviceIds: input.serviceIds, vehicles: input.vehicles, terms: input.terms, viewingId: input.viewingId,
     confirmedGuestAccountId: input.confirmedGuestAccountId, confirmDifferentViewingOwner: input.confirmDifferentViewingOwner,
   } })

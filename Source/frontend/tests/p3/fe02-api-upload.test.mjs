@@ -50,7 +50,7 @@ const cases = [
   }), 'POST', '/contracts', {
     roomId: 8, signer: { fullName: 'Test signer', phone: '0900000991', email: 'signer@example.test', dateOfBirth: '2000-01-01', idNumber: '000123456789' },
     startDate: '2027-01-31', termMonths: 3, deposit: 0, serviceIds: [4, 6], terms: 'Terms', viewingId: 11,
-    confirmedGuestAccountId: 15, confirmDifferentViewingOwner: true,
+    confirmedGuestAccountId: 15, confirmDifferentViewingOwner: true, rent: 1,
   }],
   ['CON detail', () => api.getContract(31), 'GET', '/contracts/31'],
   ['CON-06/FILE-02', () => api.signContract(31, { ...asset, url: 'https://example.test/private', signature: 'not-metadata' }), 'POST', '/contracts/31/sign', asset],

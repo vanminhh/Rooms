@@ -188,8 +188,18 @@ export class ContractsService {
       throw new NotFoundException(ErrorCode.NOT_FOUND);
     }
     const { previousContractId, nextContract, ...detail } = contract;
+    const changes = await this.prisma.auditLog.findMany({
+      where: { entity: 'contract', entityId: id, action: 'contract.set_rent' },
+      select: { before: true, after: true, actor: { select: { fullName: true } }, createdAt: true },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    });
+    const rentHistory = changes.flatMap(({ before, after, actor, createdAt }) => {
+      if (!before || typeof before !== 'object' || Array.isArray(before) || typeof before.rent !== 'number' ||
+          !after || typeof after !== 'object' || Array.isArray(after) || typeof after.rent !== 'number') return [];
+      return [{ listedRent: before.rent, agreedRent: after.rent, changedBy: actor?.fullName ?? null, changedAt: createdAt }];
+    });
     return {
-      ...await this.contractDetail(detail), previousContractId, nextContractId: nextContract?.id ?? null,
+      ...await this.contractDetail(detail), rentHistory, previousContractId, nextContractId: nextContract?.id ?? null,
       renewalStartDate: detail.status === 'ACTIVE' && !nextContract ? formatDateOnly(addDays(detail.endDate, 1)) : null,
     };
   }
@@ -276,8 +286,9 @@ export class ContractsService {
         throw new NotFoundException(ErrorCode.NOT_FOUND);
       }
       assertViewingScope(actor, room);
-      const rent = room.price;
-      if (rent === null) throw new ConflictException(ErrorCode.PRICE_NOT_APPROVED);
+      if (room.price === null) throw new ConflictException(ErrorCode.PRICE_NOT_APPROVED);
+
+      const rent = dto.rent ?? room.price;
 
       // D-45: a waiting renewal reserves the room even after the source contract ends.
       const eligible = await tx.room.findFirst({ where: { id: room.id, ...publicRoomWhere(today) }, select: { id: true } });
@@ -302,7 +313,7 @@ export class ContractsService {
         data: {
           code: `tmp-${randomBytes(12).toString('base64url')}`,
           buildingId: room.buildingId, roomId: room.id, tenantId, startDate, endDate, termMonths: dto.termMonths,
-          rent, deposit: dto.deposit ?? rent, status: 'HOLD', terms: dto.terms, createdById: actor.id,
+          rent, deposit: dto.deposit ?? room.price, status: 'HOLD', terms: dto.terms, createdById: actor.id,
           services: { create: dto.serviceIds.map(serviceId => ({ serviceId })) },
           occupants: { create: {
             fullName, phone, dateOfBirth, isSigner: true, moveInDate: startDate,
@@ -328,6 +339,9 @@ export class ContractsService {
           data: { status: 'WON', contractId: id, handledById: actor.id },
         });
         if (count !== 1) throw new ConflictException(ErrorCode.CONFLICT_STATE);
+      }
+      if (rent !== room.price) {
+        await this.audit.log(actor.id, 'contract.set_rent', 'contract', id, { rent: room.price }, { rent }, ip, tx);
       }
       const cancelled = await tx.viewing.updateManyAndReturn({
         where: { roomId: room.id, status: { in: ['NEW', 'CONFIRMED'] } },

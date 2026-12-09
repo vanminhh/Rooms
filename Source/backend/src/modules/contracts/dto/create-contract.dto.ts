@@ -68,6 +68,12 @@ export class CreateContractDto {
   @Max(INT_MAX, { message: 'Tiền cọc vượt giới hạn lưu trữ' })
   deposit?: number;
 
+  @ValidateIf(present)
+  @IsInt()
+  @Min(1)
+  @Max(INT_MAX)
+  rent?: number;
+
   @IsArray({ message: 'Danh sách dịch vụ không hợp lệ' })
   @ArrayUnique({ message: 'Danh sách dịch vụ có mục trùng' })
   @IsInt({ each: true, message: 'Dịch vụ không hợp lệ' })

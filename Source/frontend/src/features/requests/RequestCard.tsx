@@ -34,6 +34,8 @@ export function RequestCard({ row, boss, expanded }: { row: StaffRequest; boss: 
     if (ok) setChoice(null)
   }
   return <details open={expanded || undefined}><summary><strong>{row.title} · #{row.id}</strong>
+    {row.building && <small>{row.building.name} ({row.building.code}){row.room && <> · {tr('Phòng')} {row.room.code}</>}</small>}
+    {row.requester && <small>{row.requester.fullName} · <a href={`tel:${row.requester.phone}`}>{row.requester.phone}</a></small>}
     <StatusBadge tone={requestTones[row.status]}>{tr(requestTypes[row.type])} · {tr(requestStatuses[row.status])}</StatusBadge></summary>
     <RequestDetails row={row} />
     {row.type === 'RENEW' && row.status === 'APPROVED' && <Link to={row.payload.contractId ? `/ql/hop-dong/${row.payload.contractId}` : renewalUrl}>{row.payload.contractId ? tr('Xem hợp đồng gia hạn') : tr('Lập hợp đồng gia hạn')}</Link>}

@@ -1,4 +1,5 @@
 import { useStaffText } from '../../shared/i18n/staff'
+import { formatMoney } from '../../shared/formatters'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
@@ -38,6 +39,12 @@ function ContractDetail({ id, scope }: { id: number; scope: string }) {
     {query.isError && <><FormError>{query.error.message}</FormError><RoomsButton onClick={() => void query.refetch()}>{tr("Thử lại")}</RoomsButton></>}
     {contract && query.isSuccess && <div className="contracts-list">
       <ContractSummaryCard contract={contract} />
+      {!!contract.rentHistory?.length && <section className="contracts-card">
+        <h2>{tr("Lịch sử chỉnh giá thuê")}</h2>
+        {contract.rentHistory.map(change => <p key={change.changedAt}>
+          {formatMoney(change.listedRent)} → {formatMoney(change.agreedRent)} · {change.changedBy ?? tr("Tài khoản đã xóa")} · {new Date(change.changedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
+        </p>)}
+      </section>}
       <div className="contracts-actions contracts-detail-toolbar">
         {user?.role === 'MANAGER' && contract.status === 'ACTIVE' && <>
           <RoomsButton variant="outline" aria-haspopup="dialog" onClick={() => setVerifyEmail(true)}>{tr('Xác minh email')}</RoomsButton>

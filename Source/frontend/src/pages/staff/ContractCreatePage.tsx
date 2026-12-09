@@ -23,7 +23,7 @@ import { applyApiError } from '../../shared/form-errors'
 import { formatDate, formatMoney } from '../../shared/formatters'
 import '../../features/contracts/contracts.css'
 
-const fields = ['signer.fullName', 'signer.phone', 'signer.email', 'signer.dateOfBirth', 'signer.idNumber', 'startDate', 'termMonths', 'deposit', 'serviceIds', 'terms'] as const
+const fields = ['signer.fullName', 'signer.phone', 'signer.email', 'signer.dateOfBirth', 'signer.idNumber', 'startDate', 'termMonths', 'rent', 'deposit', 'serviceIds', 'terms'] as const
 type Confirmation = { input: CreateContractInput; title: string; description: string }
 
 function CreateForm({ room, viewing, scope, onLock }: { room: RoomView; viewing?: ViewingContractPrefill; scope: string; onLock(locked: boolean): void }) {
@@ -39,7 +39,7 @@ function CreateForm({ room, viewing, scope, onLock }: { room: RoomView; viewing?
     resolver: zodResolver(createContractSchema),
     mode: 'onChange',
     defaultValues: { signer: { fullName: viewing?.signer.fullName ?? '', phone: viewing?.signer.phone ?? '', email: viewing?.signer.email ?? '', dateOfBirth: '', idNumber: '' },
-      startDate: todayHanoi(), termMonths: 3, deposit: room.price ?? 0, serviceIds: [], vehicles: [], terms: '' },
+      startDate: todayHanoi(), termMonths: 3, rent: room.price ?? 0, deposit: room.price ?? 0, serviceIds: [], vehicles: [], terms: '' },
   })
   const [startDate, termMonths, deposit, selectedServices] = useWatch({ control, name: ['startDate', 'termMonths', 'deposit', 'serviceIds'] })
   const dates = useQuery({ queryKey: ['contracts', 'dates', scope, startDate, termMonths], queryFn: () => getContractDates(startDate, termMonths),
@@ -107,6 +107,7 @@ function CreateForm({ room, viewing, scope, onLock }: { room: RoomView; viewing?
         <div className="contracts-form-grid">
           <TextField label={tr("Ngày vào ở")} {...register('startDate')} error={errors.startDate?.message ?? dateErrors?.startDate} type="date" min={todayHanoi()} />
           <TextField label={tr("Thời hạn (tháng)")} {...register('termMonths', { valueAsNumber: true })} error={errors.termMonths?.message ?? dateErrors?.termMonths} type="number" min="3" step="1" />
+          <TextField label={tr("Giá thuê thỏa thuận (đồng/tháng)")} {...register('rent', { valueAsNumber: true })} error={errors.rent ? tr("Giá thuê phải là số nguyên từ 1 đến 2.147.483.647 đồng") : undefined} type="number" min="1" max="2147483647" step="1" />
           <TextField label={tr("Tiền cọc (đồng)")} {...register('deposit', { valueAsNumber: true })} error={errors.deposit?.message} type="number" min="0" step="1" />
         </div>
         {Number.isInteger(deposit) && deposit >= 0 && <p>{tr("Tiền cọc:")} {formatMoney(deposit)}</p>}

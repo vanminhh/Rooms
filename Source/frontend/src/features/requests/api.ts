@@ -15,6 +15,9 @@ export interface StaffRequest {
   status: RequestStatus
   contractId: number
   title: string
+  building?: { name: string; code: string }
+  room?: { code: string }
+  requester?: { fullName: string; phone: string }
   description: string | null
   decisionNote: string | null
   cost: number | null

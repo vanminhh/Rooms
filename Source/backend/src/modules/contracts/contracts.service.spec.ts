@@ -155,6 +155,15 @@ afterEach(() => {
 });
 
 describe('CON-01..03: create HOLD', () => {
+  it.each([2_300_000, 2_700_000])('CON-03: manager sets rent %i and records both prices without changing the deposit', async rent => {
+    const f = fixture();
+    const result = await f.create({ ...request, rent });
+    expect(result).toMatchObject({ rent, deposit: 2_500_000 });
+    expect(f.db.audit).toContainEqual(expect.objectContaining({
+      actorId: actor.id, entityId: result.id, action: 'contract.set_rent', before: { rent: 2_500_000 }, after: { rent },
+    }));
+  });
+
   it('CON-01 / CON-14: registers each vehicle on the new contract using the Hanoi registration date', async () => {
     const f = fixture();
     const result = await f.create({ ...request, vehicles: [
@@ -210,6 +219,7 @@ describe('CON-01..03: create HOLD', () => {
     await expectCode(g.create(), 'ROOM_NOT_AVAILABLE');
     expect(g.tx.room.findFirst).toHaveBeenCalledWith(expect.objectContaining({
       where: { id: 11, isActive: true, underMaintenance: false, price: { not: null },
+        NOT: { building: { code: { in: ['CG01', 'DD01', 'HM01'] } }, code: { in: ['101', '102'] } },
         contracts: { none: { status: { in: ['HOLD', 'ACTIVE'] } } }, building: {
         isActive: true, AND: ['ELECTRIC', 'WATER'].map(kind => ({
           ratePlans: { some: { kind, status: 'APPROVED', effectiveFrom: { lte: new Date('2026-11-17') } } },

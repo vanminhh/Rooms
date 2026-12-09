@@ -98,6 +98,7 @@ export interface SettlementView {
 export interface ContractDetail extends ContractSummary {
   room: ContractSummary['room'] & { floor?: number; areaM2?: number; maxOccupants?: number }
   building: ContractSummary['building'] & { address?: string }
+  rentHistory?: { listedRent: number; agreedRent: number; changedBy: string | null; changedAt: string }[]
   parkingServices?: ParkingOption[]
   previousContractId?: number | null
   nextContractId?: number | null
@@ -124,6 +125,7 @@ export interface ContractListQuery {
 }
 
 export interface CreateContractInput {
+  rent?: number
   vehicles?: CreateVehicleInput[]
   roomId: number
   signer: { fullName: string; phone: string; email?: string; dateOfBirth?: string; idNumber?: string }

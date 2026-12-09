@@ -265,3 +265,14 @@ test('CON-22/Q-15: print line markers render centered, bold and two-column text 
     assert.ok(!app.container.textContent.includes('BẢN NHÁP'))
   } finally { await app.stop() }
 })
+
+test('CON-03: staff can see the recorded rent adjustment on contract detail', async () => {
+  const app = await detail({ ...detailFixture(), rentHistory: [{
+    listedRent: 4_000_000, agreedRent: 3_800_000, changedBy: 'Quản lý Lan', changedAt: '2026-12-09T03:00:00Z',
+  }] })
+  try {
+    const text = app.container.textContent
+    assert.match(text, /Lịch sử chỉnh giá thuê/)
+    assert.match(text, /4.000.000.*→.*3.800.000.*Quản lý Lan/)
+  } finally { await app.stop() }
+})

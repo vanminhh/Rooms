@@ -116,3 +116,5 @@ Làm các mốc theo thứ tự từ trên xuống. Ký hiệu: ✅ xong (đã c
 - 25/11/2026 - Đối chiếu log dev 17:19 và 22:58. QA-P5-04 đạt; requests exit=1 chưa có output chi tiết; cleanup exit=1 do 141 bản ghi ngoài nhật ký. P5-9 vẫn mở.
 - 25/11/2026 - Lượt dev riêng lúc 23:10:02: requests đạt 3/3. Đã đối chiếu rooms-p5-requests.txt. QA-P5-01..04 đạt. Toàn bộ 141 bản ghi ngoài nhật ký trong báo cáo cleanup mang mã lượt chạy từ 03–06/11; chờ quyết định của chủ dự án.
 - 26/11/2026 - Chủ dự án chốt Phase 5. QA-P5-05 được chấp nhận với ngoại lệ 141 bản ghi thử cũ. Cleanup toàn DB vẫn ghi exit 1; theo dõi riêng sau M9.
+
+- 09/12/2026 - REQ-staff-contact: staff cards show the building, room, requester and callable phone across the three request tabs. Public inquiries indicate that a room has not been selected.

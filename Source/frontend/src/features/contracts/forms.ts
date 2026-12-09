@@ -10,6 +10,7 @@ export const createContractSchema = z.object({
   }),
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày vào ở không hợp lệ'),
   termMonths: z.number().int('Thời hạn phải là số tháng nguyên').min(3, 'Thời hạn tối thiểu 3 tháng'),
+  rent: z.number().int().positive().max(2147483647),
   deposit: z.number().int('Tiền cọc phải là số nguyên đồng').min(0, 'Tiền cọc không được âm').max(2147483647, 'Tiền cọc vượt giới hạn lưu trữ'),
   serviceIds: z.array(z.number().int().positive()),
   vehicles: z.array(z.object({
