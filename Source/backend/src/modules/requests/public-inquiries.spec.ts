@@ -19,7 +19,7 @@ function fixture() {
     publicInquiry: { findUnique: vi.fn().mockResolvedValue(null), create: vi.fn().mockResolvedValue({ id: 5, ...input, building: null }),
       findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0),
       updateMany: vi.fn().mockResolvedValue({ count: 0 }), findFirst: vi.fn().mockResolvedValue(null) },
-    user: { findFirst: vi.fn().mockResolvedValue(boss) },
+    user: { findFirst: vi.fn().mockResolvedValue(boss), findUnique: vi.fn().mockResolvedValue(null) },
     building: { findFirst: vi.fn().mockResolvedValue({ id: 9, manager }) },
     teamThread: { findFirst: vi.fn().mockResolvedValue({ id: 7 }) },
     teamMessage: { create: vi.fn().mockResolvedValue({ id: 6, threadId: 7, kind: 'BOT', createdAt: new Date(), senderId: null }) },
@@ -41,8 +41,9 @@ describe('Public inquiry intake', () => {
       .toEqual(['email', 'message', 'phone', 'recipientId']);
   });
 
-  it('INQ-01/TEAM-07: a request without a building goes to Boss and publishes after commit', async () => {
+  it.each([false, true])('INQ-01/03: a request goes to Boss and is acknowledged for account match=%s', async hasAccount => {
     const { service, tx, publish } = fixture();
+    tx.user.findUnique.mockResolvedValue(hasAccount ? { id: 9 } : null);
     await expect(service.create(input, 'ip')).resolves.toEqual({ received: true });
     expect(tx.publicInquiry.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ buildingId: null, recipientId: 1 }) }));
     expect(tx.teamMessage.create).toHaveBeenCalledOnce();
@@ -70,6 +71,7 @@ describe('Public inquiry intake', () => {
     await expect(service.create(input, 'ip')).resolves.toEqual({ received: true });
     await expect(service.create({ ...input, phone: '0900000001' }, 'ip')).rejects.toThrow('CONFLICT_STATE');
     expect(tx.publicInquiry.create).not.toHaveBeenCalled();
+    expect(tx.user.findUnique).not.toHaveBeenCalled();
     expect(publish).not.toHaveBeenCalled();
   });
 

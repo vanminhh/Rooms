@@ -1,5 +1,10 @@
 # Phase 8 · Nhóm nội bộ, bot giao việc và nhắc việc – progress
 
+## 09/12/2026 · INQ-03 · Trạng thái tài khoản trong tin nhóm
+
+- Khi tiếp nhận đăng ký xem phòng nhanh hoặc yêu cầu tư vấn, Rooms đối chiếu số điện thoại với tài khoản hiện có. Tin nhóm mới ghi “Đã có tài khoản” hoặc “Chưa có tài khoản” ngay cạnh số điện thoại. Trạng thái chỉ xuất hiện trong thông báo nội bộ.
+- Hồi quy hai mô-đun `requests` và `team-chat` đạt 534/534. Build backend đạt. Lint có 0 lỗi và 4 cảnh báo cũ ở kiểm thử dashboard và giá phòng.
+
 ## 09/12/2026 · TEAM-20/22 · Bộ nhớ và tên bot dùng chung
 
 - Quản lý thêm ghi nhớ chung từ khung chat riêng. Boss sửa, xóa và đặt tên bot. Cả hai vai trò dùng cùng ghi nhớ khi hỏi trong nhóm hoặc khung riêng. Bot lấy tối đa 10 lượt trong 60 phút của người hỏi ở hội thoại hiện tại.

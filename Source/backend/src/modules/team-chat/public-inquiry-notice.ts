@@ -16,9 +16,11 @@ const topics: Record<string, string> = {
 export async function createPublicInquiryGroupMessage(tx: Prisma.TransactionClient, inquiry: Inquiry,
   recipient: { id: number; fullName: string }): Promise<Extract<TeamChatEvent, { type: 'message' }>> {
   const threadId = await groupThreadId(tx);
+  const account = await tx.user.findUnique({ where: { phone: inquiry.phone }, select: { id: true } });
+  const accountStatus = account ? 'Đã có tài khoản' : 'Chưa có tài khoản';
   const lines = [
     inquiry.source === 'QUICK_VIEWING' ? `Đăng ký xem phòng nhanh #${inquiry.id}` : `Yêu cầu tư vấn #${inquiry.id}`,
-    `Khách: ${inquiry.customerName} · ${inquiry.phone}`,
+    `Khách: ${inquiry.customerName} · ${inquiry.phone} · ${accountStatus}`,
     `Tòa: ${inquiry.building?.name ?? 'Chưa chọn tòa'}`,
     `Phụ trách: @${recipient.fullName}`,
   ];
