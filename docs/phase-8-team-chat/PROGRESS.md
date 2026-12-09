@@ -1,5 +1,10 @@
 # Phase 8 · Nhóm nội bộ, bot giao việc và nhắc việc – progress
 
+## 09/12/2026 · TEAM-18 · Tự hiển thị ảnh
+
+- Ảnh trong nhóm và tin nhắn riêng tự tải khi mở lịch sử. Ảnh lỗi có nút thử lại, ảnh hết hạn vẫn hiện thông báo.
+
+
 ## 09/12/2026 · TEAM-22/23 · Tiêu đề chat riêng
 
 - Mở chat riêng với bot để thấy tên, nhãn Bot và nút Sửa dành cho Boss. Chat với quản lý hiện từng tòa đang hoạt động do người đó phụ trách.

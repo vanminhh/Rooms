@@ -87,7 +87,7 @@ function GroupWorkspace({ scope, userId, boss, connection }: { scope: string; us
         {active.kind === 'BOT_DM' ? <span className="team-peer-badge">Bot</span>
           : active.kind === 'STAFF_DM' && active.peer.buildingNames?.map((name, index) => <span key={index} className="team-peer-badge">{name}</span>)}
         {boss && active.kind === 'BOT_DM' && <RoomsButton variant="outline" className="team-rename-bot" aria-label="Đổi tên bot"
-          aria-haspopup="dialog" onClick={() => setDialog('rename')}>Sửa</RoomsButton>}
+          title="Đổi tên bot" aria-haspopup="dialog" onClick={() => setDialog('rename')}><StaffIcon name="edit" /></RoomsButton>}
       </header>}
       <FormError>{open.error?.message}</FormError>
       <TeamThread key={active.id} thread={active} botName={dm?.botName} threadsUpdatedAt={list.dataUpdatedAt}

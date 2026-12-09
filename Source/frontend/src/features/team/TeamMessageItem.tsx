@@ -23,17 +23,26 @@ function BotText({ text }: { text: string }) {
 
 function TeamPhoto({ id, position }: { id: number; position?: number }) {
   const [photo, setPhoto] = useState<{ url: string; expiresAt: string } | null>(null)
-  const request = useMutation({ gcTime: 0, mutationFn: () => getPhoto(id, undefined, position) })
+  const [attempt, setAttempt] = useState(0)
+  const [error, setError] = useState(false)
   useEffect(() => {
-    if (!photo) return
-    const timeout = window.setTimeout(() => setPhoto(null), Math.max(0, Math.min(300_000, Date.parse(photo.expiresAt) - Date.now())))
-    return () => window.clearTimeout(timeout)
-  }, [photo])
-  return photo ? <img className="team-photo" src={photo.url} alt={position ? `Ảnh đính kèm ${position}` : 'Ảnh đính kèm'} referrerPolicy="no-referrer" onError={() => setPhoto(null)} /> : <>
-    <RoomsButton variant="outline" disabled={request.isPending}
-      onClick={() => request.mutate(undefined, { onSuccess: setPhoto })}>{position ? `Xem ảnh ${position}` : 'Xem ảnh'}</RoomsButton>
-    <FormError>{request.error?.message}</FormError>
-  </>
+    const controller = new AbortController()
+    let timeout: number | undefined
+    void getPhoto(id, controller.signal, position).then(result => {
+      if (controller.signal.aborted) return
+      setPhoto(result)
+      const remaining = Date.parse(result.expiresAt) - Date.now()
+      if (Number.isFinite(remaining) && remaining > 0) {
+        timeout = window.setTimeout(() => setAttempt(value => value + 1), Math.min(300_000, remaining))
+      }
+    }).catch(() => {
+      if (!controller.signal.aborted) setError(true)
+    })
+    return () => { controller.abort(); window.clearTimeout(timeout) }
+  }, [id, position, attempt])
+  if (error) return <RoomsButton variant="outline" onClick={() => { setError(false); setPhoto(null); setAttempt(value => value + 1) }}>Không tải được ảnh · Thử lại</RoomsButton>
+  if (!photo) return <span className="team-muted">Đang tải ảnh…</span>
+  return <img className="team-photo" src={photo.url} alt={position ? `Ảnh đính kèm ${position}` : 'Ảnh đính kèm'} referrerPolicy="no-referrer" onError={() => setError(true)} />
 }
 
 function Proposal({ message, userId, boss, scope }: ItemProps) {

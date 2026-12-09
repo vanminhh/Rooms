@@ -287,18 +287,29 @@ test('TEAM-18/23: history displays each photo separately and does not request an
     images: [{ position: 1, expired: true }, { position: 2, expired: false }, { position: 3, expired: false }] })
   const app = await boot(t, { threads: [group, dm, directWith(30, boss)], histories: { 30: [picture] }, rules: [
     { prefix: team + '/messages/88/images/2', handler: () => ok({ url: '/signed/slot-2', expiresAt: new Date(Date.now() + 15000).toISOString() }) },
+    { prefix: team + '/messages/88/images/3', handler: () => ok({ url: '/signed/slot-3', expiresAt: new Date(Date.now() + 15000).toISOString() }) },
   ] })
   await until(() => button(app, boss.fullName), 'direct tab')
   click(app, button(app, boss.fullName))
-  await until(() => button(app, 'Xem ảnh 2'), 'attachment controls')
+  await until(() => find(app.container, el => el.tagName === 'IMG' && el.getAttribute('src') === '/signed/slot-3').length, 'attachments loaded')
   assert.ok(text(app).includes('Ảnh 1 đã hết hạn'))
-  assert.equal(button(app, 'Xem ảnh 1'), undefined)
-  assert.ok(button(app, 'Xem ảnh 3'))
-  click(app, button(app, 'Xem ảnh 2'))
   await until(() => find(app.container, el => el.tagName === 'IMG' && el.getAttribute('src') === '/signed/slot-2').length, 'second image')
   assert.equal(callsTo(app, team + '/messages/88/images/1').length, 0)
   assert.equal(callsTo(app, team + '/messages/88/images/2').length, 1)
-  assert.equal(callsTo(app, team + '/messages/88/images/3').length, 0)
+  assert.equal(callsTo(app, team + '/messages/88/images/3').length, 1)
+})
+
+test('TEAM-18: an image that fails to load can be retried', async t => {
+  let attempts = 0
+  const app = await boot(t, { histories: { 10: [msg(5, null, { hasImage: true })] }, rules: [
+    { prefix: team + '/messages/5/image', handler: () => ++attempts === 1
+      ? fail(503, 'SERVICE_UNAVAILABLE', 'Không tải được ảnh')
+      : ok({ url: '/signed/retry', expiresAt: new Date(Date.now() + 15000).toISOString() }) },
+  ] })
+  await until(() => button(app, 'Không tải được ảnh · Thử lại'), 'retry button')
+  click(app, button(app, 'Không tải được ảnh · Thử lại'))
+  await until(() => find(app.container, el => el.tagName === 'IMG' && el.getAttribute('src') === '/signed/retry').length, 'retried image')
+  assert.equal(attempts, 2)
 })
 
 test('TEAM-18/23: switching tabs cancels a private upload before a message is sent', async t => {
@@ -780,15 +791,13 @@ test('TEAM-11/13/14: a manager creates for self, marks done and undoes, then con
   assert.equal(callsTo(app, '/staff/tasks/1/stop', 'POST').length, 1)
 })
 
-test('TEAM-03/18: signed photo is fetched on demand and a rejected group send preserves the draft', async t => {
+test('TEAM-03/18: signed photo appears automatically and a rejected group send preserves the draft', async t => {
   const app = await boot(t, { histories: { 10: [msg(5, null, { hasImage: true })] }, rules: [
     { prefix: team + '/messages/5/image', handler: () => ok({ url: '/signed/example', expiresAt: new Date(Date.now() + 15000).toISOString() }) },
     { prefix: team + '/messages', method: 'POST', handler: () => fail(409, 'CONFLICT_STATE', 'Tin chưa được gửi') },
   ] })
-  await until(() => button(app, 'Xem ảnh') && input(app), 'photo button and group composer')
-  assert.equal(callsTo(app, team + '/messages/5/image').length, 0)
-  click(app, button(app, 'Xem ảnh'))
   await until(() => find(app.container, el => el.tagName === 'IMG' && el.getAttribute('src') === '/signed/example').length, 'private image')
+  assert.equal(callsTo(app, team + '/messages/5/image').length, 1)
   const pick = find(app.container, el => el.tagName === 'INPUT' && el.type === 'file')[0]
   assert.ok(pick)
   pick.files = [{ name: 'big.jpg', type: 'image/jpeg', size: 5 * 1024 * 1024 + 1 }]

@@ -63,6 +63,18 @@ export function TeamThread({ thread, threadsUpdatedAt, scope, userId, boss, conn
     previous.current = { height: list.scrollHeight, first, last }
   }, [first, last])
 
+  useEffect(() => {
+    const list = scroll.current
+    const log = list?.querySelector('.team-log')
+    if (!list || !log || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      if (pinned.current) list.scrollTop = list.scrollHeight
+      previous.current.height = list.scrollHeight
+    })
+    observer.observe(log)
+    return () => observer.disconnect()
+  }, [historyDenied])
+
   const lastRead = useRef(0)
   const { mutate: mark, error: readError } = useMutation({
     mutationFn: (messageId: number) => readThread(thread.id, thread.kind === 'STAFF_DM' ? messageId : undefined),
