@@ -35,10 +35,11 @@ Reuse: the socket gateway pattern in `chatbot/manager-chat.gateway.ts` + `manage
 | [x] | BE-TEAM-09 | Job `task-reminders` 08:00 + start-up catch-up (TEAM-16) | Text grouping/2000-character cap, atomic daily claim + private reminder inserts, post-commit events and AppModule registration implemented; pure text/job/bootstrap/provider regressions. Review 09/12/2026: jobs+team-chat+chatbot+prisma.service 634/634, lint 0 errors, build and `tsc -p tsconfig.build.json` pass. |
 | [x] | BE-TEAM-11 | Page guides for `/ql/nhom` and `/ql/viec` in `chatbot/page-guides.ts` (CHAT-40) | Vietnamese wording and shared staff guides implemented; page list and manager/Boss access, query-string and tenant/public exclusion regression added. Review 09/12/2026: wording matches TEAM-01/08/11..16/19 and A-50/A-52; chatbot+team-chat 566/566, lint 0 errors, build and `tsc -p tsconfig.build.json` pass. Button names are an [ASSUMPTION] for CP-6. |
 | [x] | BE-TEAM-10 | Module in `AppModule` (+ `prisma.service.spec.ts`), full suite, lint, type check | Run 09/12/2026 on `6c523d5`: `npm run test` 184/185 files, 3863/3864 tests; the one failure is the known CON-02 baseline (Issues log), outside team chat. `npm run lint` 0 errors (4 old warnings). `npm run build` and `tsc --noEmit -p tsconfig.build.json` exit 0. Owner accepted CON-02 as a known exception on 09/12/2026; it is to be fixed as a separate contracts task. |
-| [x] | BE-TEAM-15 | Explicit long-term memory in the owner's private bot thread (TEAM-20) | Owner-only save, recall, list, edit and forget verified. Migration `20261209000000_team_dm_memory` replayed in embedded PostgreSQL. The owner applies it during deployment. |
+| [x] | BE-TEAM-15 | Shared internal bot memory (TEAM-20) | Managers add shared notes. The Boss edits or removes notes. Every internal account can recall them in its own DM or the group. |
 | [ ] | QA-TEAM-01 | Manual walk with Boss + manager sessions and the real key | owner walk |
 | [x] | BE-TEAM-16 | Resolve selected GROUP mentions against active membership (TEAM-21) | Persist verified account spans and return them in history and socket events. |
-| [x] | BE-TEAM-17 | Personal bot nickname and self-mention rule (TEAM-21/22) | Own DM preference, sender-specific group commands and validated recipients. |
+| [x] | BE-TEAM-17 | Team bot nickname and self-mention rule (TEAM-21/22) | Only the Boss changes the shared handle. Every staff account receives the same name and validated group mentions. |
+| [x] | BE-INQ-04 | Boss hands a pending public inquiry to a manager through a confirmed chat task (INQ-04, TEAM-10/15). | Group and private message entry points passed HTTP checks. Confirmation, conflict rollback and cancellation verified. |
 
 ## Issues log
 

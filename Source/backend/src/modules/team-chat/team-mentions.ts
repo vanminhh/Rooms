@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import type { SendTeamMessageDto } from './dto/team-chat.dto.js';
 import { BOT_COMMAND } from './team-bot-prompt.js';
-import { dmBotName } from './team-dm-memory.js';
+import { readTeamMemory } from './team-dm-memory.js';
 import { TEAM_MEMBER_WHERE } from './team-membership.js';
 
 export function isGroupBotCommand(body: string | null, payload: unknown): boolean {
@@ -43,12 +43,11 @@ async function groupMentionPayload(tx: Prisma.TransactionClient, { body, mention
   return { type: 'mentions', mentions: spans };
 }
 
-// Resolve a personal handle once, when the message is written. Later renames cannot change its meaning.
+// Resolve the team's handle once so later renames cannot change a stored message's meaning.
 export async function groupMessagePayload(tx: Prisma.TransactionClient, dto: SendTeamMessageDto, senderId: number) {
   const tags = await groupMentionPayload(tx, dto, senderId);
   if (!dto.body?.startsWith('@') || tags?.mentions[0]?.start === 0 || BOT_COMMAND.test(dto.body)) return tags;
-  const dm = await tx.teamThread.findFirst({ where: { kind: 'BOT_DM', userId: senderId }, select: { botMemory: true } });
-  const name = dmBotName(dm?.botMemory);
+  const { name } = await readTeamMemory(tx);
   if (!name) return tags;
   const text = dto.body.slice(1).normalize('NFC');
   const prefix = text.slice(0, name.length);

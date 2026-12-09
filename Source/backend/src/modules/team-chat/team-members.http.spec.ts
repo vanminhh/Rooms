@@ -84,6 +84,7 @@ const groupLines = () => messages.filter(row => row.kind === 'BOT' && row.thread
 // Only persistence is faked. Guards, DTOs, services, transaction boundaries and the event bus are real.
 // No auditLog delegate: an A-48 violation fails instead of being swallowed by the fake.
 const db = {
+  setting: { findUnique: vi.fn(async () => null) },
   user: {
     findUnique: vi.fn(async ({ where }: { where: { id: number } }) => users.get(where.id) ?? null),
     findFirst: vi.fn(async ({ where }: { where: unknown }) => [...users.values()].find(user => matches(user, where)) ?? null),

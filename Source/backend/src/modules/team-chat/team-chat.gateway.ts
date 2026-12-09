@@ -10,6 +10,7 @@ import { TeamChatEvents, type TeamChatEvent, type TeamMessageView } from './team
 import { TeamChatService } from './team-chat.service.js';
 
 interface ServerEvents {
+  'bot-name': () => void;
   message: (data: TeamMessageView) => void;
   proposal: (data: TeamMessageView) => void;
   read: (data: { threadId: number }) => void;
@@ -97,6 +98,10 @@ export class TeamChatGateway implements OnGatewayInit<TeamNamespace>, OnModuleDe
       if (event.type === 'read' && socket.data.userId !== event.userId) return;
       try {
         if (await this.authenticate(socket) !== socket.data.userId) throw new UnauthorizedException();
+        if (event.type === 'bot-name') {
+          if (socket.connected) socket.emit('bot-name');
+          return;
+        }
         await this.service.assertCanSee(socket.data.userId, event.threadId);
         if (!socket.connected) return;
         if (event.type === 'message') socket.emit('message', { ...event.message, mine: event.senderId === socket.data.userId });

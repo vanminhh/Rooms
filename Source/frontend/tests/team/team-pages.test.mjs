@@ -223,8 +223,11 @@ test('TEAM-21: a touch tap survives textarea blur, a swipe does not select and t
   assert.deepEqual(data(callsTo(app, team + '/messages', 'POST')[0]), { body: '@Chủ An', mentions: [{ userId: boss.id, start: 0 }] })
 })
 
-test('TEAM-22: renaming the private tab updates its author and the group bot option, and clearing restores the default', async t => {
-  const app = await boot(t, { histories: { 20: [msg(41, 'Chào bạn', { kind: 'BOT', senderName: null, threadId: 20 })] }, rules: [
+test('TEAM-22: the Boss renames the bot for the tab, existing group and private bylines, and the group picker', async t => {
+  const app = await boot(t, { user: boss, histories: {
+    10: [msg(40, 'Tin nhóm cũ', { kind: 'BOT', senderName: null })],
+    20: [msg(41, 'Chào bạn', { kind: 'BOT', senderName: null, threadId: 20 })],
+  }, rules: [
     { prefix: team + '/threads/20/bot-name', method: 'PATCH', handler: c => {
       const { name } = data(c)
       const updated = { botName: name, title: name ?? 'Bot nhắc việc' }
@@ -239,6 +242,7 @@ test('TEAM-22: renaming the private tab updates its author and the group bot opt
   await until(nameInput, 'name editor')
   fill(app.container, nameInput(), 'Mây Nhỏ'); submit(app, nameInput())
   await until(() => button(app, 'Mây Nhỏ'), 'renamed tab')
+  await until(() => find(app.container, el => el.tagName === 'STRONG' && el.textContent === 'Mây Nhỏ').length, 'old group bot byline')
   const field = input(app)
   fill(app.container, field, '@may n')
   const namedOption = () => find(app.container, el => el.getAttribute('role') === 'option' && el.textContent.includes('@Mây Nhỏ'))[0]
@@ -254,6 +258,22 @@ test('TEAM-22: renaming the private tab updates its author and the group bot opt
   assert.equal(nameInput().value, 'Mây Nhỏ')
   fill(app.container, nameInput(), ''); submit(app, nameInput())
   await until(() => button(app, 'Bot nhắc việc'), 'default tab')
+})
+
+test('TEAM-22: a manager already reading the group sees the new name on old messages and @ after a Boss rename', async t => {
+  const app = await boot(t, { histories: { 10: [
+    msg(40, 'Tin nhóm cũ', { kind: 'BOT', senderName: null }), msg(41, 'Tin của quản lý'),
+  ] } })
+  const authors = () => find(app.container, el => el.tagName === 'STRONG').map(el => el.textContent)
+  await until(() => authors().includes('Bot Rooms'), 'original bot name')
+  assert.equal(Boolean(aria(app, 'Đổi tên bot')), false)
+  Object.assign(app.live.threads.find(th => th.kind === 'BOT_DM'), { botName: 'Rio', title: 'Rio' })
+  app.edge.emit('bot-name')
+  await until(() => authors().includes('Rio') && button(app, 'Rio'), 'shared name updated on the open page')
+  assert.ok(!authors().includes('Bot Rooms'))
+  fill(app.container, input(app), '@')
+  await until(() => find(app.container, el => el.getAttribute('role') === 'option' && el.textContent.includes('@Rio')).length, 'shared alias')
+  assert.equal(Boolean(aria(app, 'Đổi tên bot')), false)
 })
 
 test('TEAM-03/04/05/07/18: group history, cursor, read mark, photo expiry, scoped viewing link and socket updates', async t => {

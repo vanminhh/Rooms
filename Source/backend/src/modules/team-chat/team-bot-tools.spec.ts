@@ -82,12 +82,14 @@ function fixture(senderId = BOSS) {
   function lock(sql: TemplateStringsArray, id?: number) {
     expect(inTransaction).toBe(true);
     const text = sql.join('');
+    if (text.includes('rooms.settings')) return [];
     if (text.includes('pg_advisory_xact_lock_shared')) { trace.push('mapping'); return []; }
     if (text.includes('FROM tasks')) { trace.push(`task:${id}`); return rows.filter(row => row.id === id).map(row => ({ id: row.id })); }
     trace.push(`user:${id}`);
     return users.has(id!) ? [{ id }] : [];
   }
   const db = {
+    setting: { findUnique: vi.fn(async () => null) },
     user: { findFirst: vi.fn(async ({ where }: { where: unknown }) => {
       expect(inTransaction).toBe(true); trace.push('member');
       return [...users.values()].find(user => matches(user, where)) ?? null;

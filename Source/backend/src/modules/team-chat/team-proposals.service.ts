@@ -42,12 +42,16 @@ export class TeamProposalsService {
 
       let line: string;
       if (p.action === 'CREATE') {
-        const { data, assignee } = await this.tasks.checkCreate(tx, actor, {
+        const { data, member, assignee } = await this.tasks.checkCreate(tx, actor, {
           assigneeId: p.assigneeId, title: p.title, repeat: p.repeat,
           buildingId: p.buildingId ?? undefined, dueDate: p.dueDate ?? undefined,
         });
+        if (p.inquiryId !== undefined && (member.role !== 'BOSS' || assignee.role !== 'MANAGER')) {
+          throw new ForbiddenException(ErrorCode.FORBIDDEN);
+        }
         await this.claim(tx, id, 'CONFIRMED');
-        try { await tx.task.create({ data: { ...data, sourceMessageId: id } }); }
+        let task: { id: number };
+        try { task = await tx.task.create({ data: { ...data, sourceMessageId: id }, select: { id: true } }); }
         catch (error) {
           if (isUniqueOn(error, 'tasks_source_message_id_key', 'source_message_id', 'sourceMessageId')) {
             throw new ConflictException(ErrorCode.CONFLICT_STATE);
@@ -55,6 +59,15 @@ export class TeamProposalsService {
           throw error;
         }
         line = `Đã giao: ${p.title} cho @${assignee.fullName}`;
+        if (p.inquiryId !== undefined) {
+          // Claim the inquiry as well as the card. Two different cards may refer to the same request.
+          const linked = await tx.publicInquiry.updateMany({
+            where: { id: p.inquiryId, recipientId: member.id, status: 'PENDING', taskId: null },
+            data: { recipientId: assignee.id, taskId: task.id },
+          });
+          if (linked.count !== 1) throw new ConflictException(ErrorCode.CONFLICT_STATE);
+          line += ` · Yêu cầu khách #${p.inquiryId}`;
+        }
       } else {
         const { data, task } = await this.tasks.checkChange(tx, actor, p.taskId, p.stop ? {} : p.changes, p.stop === true);
         await this.claim(tx, id, 'CONFIRMED');

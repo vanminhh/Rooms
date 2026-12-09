@@ -40,12 +40,12 @@ function GroupWorkspace({ scope, userId, boss, connection }: { scope: string; us
     {active && <div className="team-surface">
       <div className="team-switch" role="group" aria-label="Chọn hội thoại">{threads.map(t => <Fragment key={t.id}>
         <FilterChip selected={t.id === active.id} count={t.unread || undefined} onClick={() => { setSelected(t.kind); setDialog(null) }}>{t.title}</FilterChip>
-        {t.kind === 'BOT_DM' && <RoomsButton variant="outline" className="team-rename-bot" aria-label="Đổi tên bot" title="Đổi tên bot"
+        {boss && t.kind === 'BOT_DM' && <RoomsButton variant="outline" className="team-rename-bot" aria-label="Đổi tên bot" title="Đổi tên bot"
           aria-haspopup="dialog" onClick={() => setDialog('rename')}><StaffIcon name="edit" /></RoomsButton>}
       </Fragment>)}</div>
       <TeamThread key={active.id} thread={active} botName={dm?.botName} threadsUpdatedAt={list.dataUpdatedAt} {...{ scope, userId, boss, connection }} />
     </div>}
-    {dialog === 'rename' && dm && <TeamBotNameDialog scope={scope} thread={dm} onClose={() => setDialog(null)} />}
+    {boss && dialog === 'rename' && dm && <TeamBotNameDialog scope={scope} thread={dm} onClose={() => setDialog(null)} />}
     {active?.kind === 'GROUP' && (dialog === 'list' || dialog === 'manage') && <TeamMembersDialog scope={scope} manage={boss && dialog === 'manage'} onClose={() => setDialog(null)} />}
   </div>
 }

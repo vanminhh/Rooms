@@ -58,6 +58,7 @@ function matches(row: MessageRow, where: Where) {
 }
 
 const db = {
+  setting: { findUnique: vi.fn(async () => null) },
   user: {
     findMany: vi.fn(async ({ where }: { where: { id: { in: number[] }; isActive: boolean; role: { in: Role[] };
       OR: Array<{ role?: Role; teamGroupMembership?: { is: { isActive: boolean } } }> } }) =>
@@ -77,8 +78,9 @@ const db = {
     return user?.role === 'MANAGER' && user.isActive && where.isActive && groupMembers.has(user.id) ? { userId: user.id, isActive: true } : null;
   }) },
   teamThread: {
-    findFirst: vi.fn(({ where }: { where: { kind: string; userId?: number } }) =>
-      threads.find(t => t.kind === where.kind && (where.userId === undefined || t.userId === where.userId)) ?? null),
+    findFirst: vi.fn(({ where }: { where: { kind: string; userId?: number; user?: { role: Role; isActive: boolean } } }) =>
+      threads.find(t => t.kind === where.kind && (where.userId === undefined || t.userId === where.userId) &&
+        (!where.user || (users.get(t.userId!)?.role === where.user.role && users.get(t.userId!)?.isActive === where.user.isActive))) ?? null),
     findUnique: vi.fn(({ where }: { where: { id: number } }) => threads.find(t => t.id === where.id) ?? null),
     findUniqueOrThrow: vi.fn(({ where }: { where: { id: number } }) => threads.find(t => t.id === where.id)!),
     create: vi.fn(({ data }: { data: { kind: 'GROUP' | 'BOT_DM'; userId?: number } }) => {
@@ -257,7 +259,7 @@ describe('TEAM routes over HTTP', () => {
     } finally { answer.mockRestore(); }
   });
 
-  it('TEAM-21/22: a person and a personal bot can share a name, including in the same message', async () => {
+  it('TEAM-21/22: a person and the shared bot can have the same name, including in the same message', async () => {
     threads.push({ id: 115, kind: 'BOT_DM', userId: BOSS, botMemory: { '1': 'Tên của bot: Rio' } });
     users.get(MANAGER)!.fullName = 'Rio';
     const answer = vi.spyOn(app.get(TeamAssistantService), 'answerLater').mockImplementation(() => {});

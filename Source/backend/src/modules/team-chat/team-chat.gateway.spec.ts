@@ -111,6 +111,13 @@ describe('TEAM-04 team Socket.IO gateway in process', () => {
 
   const emitted = (event: string, data: unknown) => `42/team,${JSON.stringify([event, data])}`;
 
+  it('TEAM-22: bot-name refresh reaches active DM owners even outside GROUP', async () => {
+    const manager = await connect(await tokenFor(MANAGER));
+    groupMembers.delete(MANAGER);
+    events.publish({ type: 'bot-name' });
+    expect(await poll(manager.sid)).toEqual(['42/team,["bot-name"]']);
+  });
+
   it('TEAM-01/04: refuses no token, a bad or stale token, a tenant, an inactive account and a pending password change', async () => {
     const stale = await tokenFor(MANAGER);
     users.get(MANAGER)!.passwordHash = 'changed';

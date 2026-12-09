@@ -15,7 +15,7 @@ type ProposalFields = {
 };
 export type TaskChanges = { title?: string; buildingId?: number | null; dueDate?: string | null };
 export type TaskProposalPayload = ProposalFields & { type: 'proposal'; senderId: number; replyTo?: number } & (
-  { action: 'CREATE' } |
+  { action: 'CREATE'; inquiryId?: number } |
   { action: 'CHANGE'; taskId: number; changes: TaskChanges; stop?: true;
     before: { title: string; buildingId: number | null; buildingCode: string | null; dueDate: string | null } }
 );
@@ -30,6 +30,7 @@ const deadline = (date: string | null): string => date === null ? 'Không có' :
 export function taskProposalText(payload: TaskProposalPayload): string {
   if (payload.action === 'CREATE') {
     return ['Đề xuất giao việc', `Giao cho: @${payload.assigneeName}`,
+      ...(payload.inquiryId === undefined ? [] : [`Chuyển yêu cầu khách #${payload.inquiryId} cho người nhận việc`]),
       ...(payload.buildingCode === null ? [] : [`Tòa: ${payload.buildingCode}`]),
       `Việc: ${payload.title}`, `Lặp lại: ${payload.repeat === 'DAILY' ? 'Hằng ngày' : 'Một lần'}`,
       `Hạn: ${deadline(payload.dueDate)}`].join('\n');

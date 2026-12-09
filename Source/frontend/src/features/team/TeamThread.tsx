@@ -96,7 +96,7 @@ export function TeamThread({ thread, threadsUpdatedAt, scope, userId, boss, conn
         const firstOfDay = i === 0 || staffChatStamp(messages[i - 1].createdAt, day)?.day !== stamp?.day
         return <Fragment key={message.id}>
           {firstOfDay && <li className="team-day">{stamp?.heading}</li>}
-          <TeamMessageItem {...{ message, scope, userId, boss, day, doneTasks }} botName={thread.kind === 'BOT_DM' ? botName : undefined} />
+          <TeamMessageItem {...{ message, scope, userId, boss, day, doneTasks, botName }} />
         </Fragment>
       })}</ol>
       <FormError>{history.error?.message || readError?.message}</FormError>

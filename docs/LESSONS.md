@@ -307,3 +307,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - For a mobile mention picker, focus the composer, tap a suggestion and scroll the list in touch emulation. Check which account is sent and where the keyboard focus ends up [TEAM-21, 09/12/2026].
 - Load reflect-metadata before importing decorated request DTOs in standalone Vitest files (INQ-01).
 - Update the viewing HTTP dashboard fixture as well as notification fixtures when adding a dashboard table (INQ-02, VIEW-06).
+- Count all explicitly labelled inquiry references, including bare numbers, before resolving a handoff command to one customer (INQ-04).

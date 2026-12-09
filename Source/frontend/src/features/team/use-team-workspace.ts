@@ -76,6 +76,7 @@ function useTeamSocket(scope: string, enabled: boolean) {
     socket.on('message', change)
     socket.on('proposal', change)
     socket.on('read', threads)
+    socket.on('bot-name', threads)
     socket.on('disconnect', offline)
     socket.on('connect_error', offline)
     if (getAccessToken()) socket.connect()

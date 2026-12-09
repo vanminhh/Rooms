@@ -89,6 +89,7 @@ const taskRecord = (row: TaskRow) => ({
   ...row, assignee: users.get(row.assigneeId)!, building: buildings.find(building => building.id === row.buildingId) ?? null, completions: [],
 });
 const db = {
+  setting: { findUnique: vi.fn(async () => null) },
   user: {
     findUnique: vi.fn(({ where }: { where: { id: number } }) => users.get(where.id) ?? null),
     findFirst: vi.fn(({ where }: { where: unknown }) => [...users.values()].find(user => matches(user, where)) ?? null),
@@ -212,7 +213,7 @@ afterEach(async () => {
 
 describe('BE-TEAM-06 part A TeamAssistantService with the real ChatbotService', () => {
   it('TEAM-08/TEAM-17: sends exactly one current command, date and role, with no group history or viewing data', async () => {
-    const { assistant, toolRunner, post } = fixture();
+    const { assistant, toolRunner } = fixture();
     const row = command();
     await assistant.answer(MANAGER, row.id);
     expect(toolRunner).toHaveBeenCalledOnce();
@@ -220,7 +221,7 @@ describe('BE-TEAM-06 part A TeamAssistantService with the real ChatbotService', 
     expect(toolRunner.mock.calls[0][0].system).toEqual(teamBotSystem('08/12/2026', 'MANAGER'));
     expect(JSON.stringify(toolRunner.mock.calls[0][0])).not.toContain(OLD_PRIVATE_TEXT);
     expect(toolRunner.mock.calls[0][0].tools.map(tool => tool.name)).toEqual(['find_assignee', 'find_task', 'propose_task', 'propose_task_change', 'mark_task_done', 'read_group_messages', 'page_guide']);
-    expect(post).toHaveBeenCalledExactlyOnceWith(REPLY, { replyTo: row.id });
+    expect(botReplies()).toMatchObject([{ body: REPLY, payload: { replyTo: row.id } }]);
     expect(logged.join('\n')).not.toContain(COMMAND);
   });
 
@@ -234,20 +235,20 @@ describe('BE-TEAM-06 part A TeamAssistantService with the real ChatbotService', 
   });
 
   it('TEAM-08: a missing Anthropic client posts the exact busy message and retains the human command', async () => {
-    const { assistant, toolRunner, post } = fixture(true);
+    const { assistant, toolRunner } = fixture(true);
     const row = command();
     await expect(assistant.answer(MANAGER, row.id)).resolves.toBeUndefined();
     expect(toolRunner).not.toHaveBeenCalled();
-    expect(post).toHaveBeenCalledExactlyOnceWith(TEAM_BOT_BUSY, { replyTo: row.id });
+    expect(botReplies()).toMatchObject([{ body: TEAM_BOT_BUSY, payload: { replyTo: row.id } }]);
     expect(messages.find(message => message.id === row.id)!.body).toBe(COMMAND);
   });
 
   it('TEAM-08/TEAM-17: provider errors post the busy message without logging command or provider text', async () => {
-    const { assistant, toolRunner, post } = fixture();
+    const { assistant, toolRunner } = fixture();
     toolRunner.mockRejectedValueOnce(new Error(`provider failure containing ${COMMAND}`));
     const row = command();
     await expect(assistant.answer(MANAGER, row.id)).resolves.toBeUndefined();
-    expect(post).toHaveBeenCalledExactlyOnceWith(TEAM_BOT_BUSY, { replyTo: row.id });
+    expect(botReplies()).toMatchObject([{ body: TEAM_BOT_BUSY, payload: { replyTo: row.id } }]);
     expect(logged.join('\n')).not.toContain(COMMAND);
     expect(logged.join('\n')).not.toContain('provider failure containing');
   });
@@ -256,11 +257,11 @@ describe('BE-TEAM-06 part A TeamAssistantService with the real ChatbotService', 
     ['over 2000 characters', 'a'.repeat(2001)],
     ['a NUL character', `Không hợp lệ${String.fromCharCode(0)}${COMMAND}`],
   ])('TEAM-08/TEAM-17: a provider reply with %s posts a storable busy notice', async (_kind, reply) => {
-    const { assistant, toolRunner, post } = fixture();
+    const { assistant, toolRunner } = fixture();
     const row = command();
     toolRunner.mockResolvedValueOnce(response(reply));
     await assistant.answer(MANAGER, row.id);
-    expect(post).toHaveBeenCalledExactlyOnceWith(TEAM_BOT_BUSY, { replyTo: row.id });
+    expect(botReplies()).toMatchObject([{ body: TEAM_BOT_BUSY, payload: { replyTo: row.id } }]);
     expect(botReplies().map(message => message.body)).toEqual([TEAM_BOT_BUSY]);
     expect(messages.find(message => message.id === row.id)!.body).toBe(COMMAND);
     expect(logged.join('\n')).not.toContain(COMMAND);
@@ -293,47 +294,46 @@ describe('BE-TEAM-06 part A TeamAssistantService with the real ChatbotService', 
   });
 
   it('TEAM-01: a sender locked before processing never reaches Claude and produces no reply', async () => {
-    const { assistant, toolRunner, post } = fixture();
+    const { assistant, toolRunner } = fixture();
     const row = command(); users.get(MANAGER)!.isActive = false;
     await assistant.answer(MANAGER, row.id);
-    expect(toolRunner).not.toHaveBeenCalled(); expect(post).not.toHaveBeenCalled();
+    expect(toolRunner).not.toHaveBeenCalled(); expect(botReplies()).toHaveLength(0);
   });
 
   it('TEAM-01: losing membership while the provider is working prevents the group reply', async () => {
-    const { assistant, toolRunner, post } = fixture();
+    const { assistant, toolRunner } = fixture();
     toolRunner.mockImplementationOnce(async () => { users.get(MANAGER)!.isActive = false; return response(); });
     await assistant.answer(MANAGER, command().id);
-    expect(toolRunner).toHaveBeenCalledOnce(); expect(post).not.toHaveBeenCalled();
+    expect(toolRunner).toHaveBeenCalledOnce(); expect(botReplies()).toHaveLength(0);
   });
 
   it('TEAM-01/19: a removed group member never reaches Claude or posts a reply', async () => {
-    const { assistant, toolRunner, post } = fixture();
+    const { assistant, toolRunner } = fixture();
     const row = command();
     groupMembers.delete(MANAGER);
     await assistant.answer(MANAGER, row.id);
     expect(users.get(MANAGER)!.isActive).toBe(true);
     expect(toolRunner).not.toHaveBeenCalled();
-    expect(post).not.toHaveBeenCalled();
+    expect(botReplies()).toHaveLength(0);
     expect(logged.join('\n')).not.toContain(COMMAND);
   });
 
   it('TEAM-19: removal during image download prevents the model call', async () => {
-    const { assistant, toolRunner, post } = fixture();
+    const { assistant, toolRunner } = fixture();
     vi.mocked(fetch).mockImplementationOnce(async () => {
       groupMembers.delete(MANAGER);
       return new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/png' } });
     });
     await assistant.answer(MANAGER, command({ imageAssetId: 'team-asset-1' }).id);
     expect(toolRunner).not.toHaveBeenCalled();
-    expect(post).not.toHaveBeenCalled();
+    expect(botReplies()).toHaveLength(0);
   });
 
   it('TEAM-19: removal while the provider is working suppresses its reply', async () => {
-    const { assistant, toolRunner, post } = fixture();
+    const { assistant, toolRunner } = fixture();
     toolRunner.mockImplementationOnce(async () => { groupMembers.delete(MANAGER); return response(); });
     await assistant.answer(MANAGER, command().id);
     expect(toolRunner).toHaveBeenCalledOnce();
-    expect(post).not.toHaveBeenCalled();
     expect(botReplies()).toHaveLength(0);
   });
 
@@ -342,7 +342,7 @@ describe('BE-TEAM-06 part A TeamAssistantService with the real ChatbotService', 
     ['propose_task', { assigneeId: MANAGER, title: 'Sửa vòi P302', repeat: 'NONE' }],
     ['propose_task_change', { taskId: 1, title: 'Sửa cửa P302' }], ['mark_task_done', { taskId: 1 }],
   ] as const)('TEAM-19: %s cannot act for a sender removed while Claude was working', async (name, input) => {
-    const { assistant, toolRunner, post } = fixture();
+    const { assistant, toolRunner } = fixture();
     const current = task({ createdById: MANAGER });
     const row = command();
     const before = messages.length;
@@ -354,7 +354,7 @@ describe('BE-TEAM-06 part A TeamAssistantService with the real ChatbotService', 
     });
     await assistant.answer(MANAGER, row.id);
     expect(toolRunner).toHaveBeenCalledOnce();
-    expect(post).not.toHaveBeenCalled(); expect(messages).toHaveLength(before);
+    expect(botReplies()).toHaveLength(0); expect(messages).toHaveLength(before);
     expect(current.doneAt).toBeNull(); expect(current.title).toBe('Sửa vòi P302');
     expect(db.user.findMany).not.toHaveBeenCalled(); expect(db.task.findMany).not.toHaveBeenCalled();
     expect(logged.join('\n')).not.toContain(COMMAND);
@@ -398,13 +398,13 @@ describe('BE-TEAM-06 part A TeamAssistantService with the real ChatbotService', 
   });
 
   it('TEAM-01: losing membership during image download prevents the model call', async () => {
-    const { assistant, toolRunner, post } = fixture();
+    const { assistant, toolRunner } = fixture();
     vi.mocked(fetch).mockImplementationOnce(async () => {
       users.get(MANAGER)!.isActive = false;
       return new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/webp' } });
     });
     await assistant.answer(MANAGER, command({ imageAssetId: 'team-asset-1' }).id);
-    expect(toolRunner).not.toHaveBeenCalled(); expect(post).not.toHaveBeenCalled();
+    expect(toolRunner).not.toHaveBeenCalled(); expect(botReplies()).toHaveLength(0);
   });
 
   it('TEAM-08/TEAM-17: unexpected reply-storage errors are absorbed without logging the command', async () => {
@@ -484,7 +484,7 @@ describe('TEAM-09 assistant replies after a write tool', () => {
     expect(replies).toHaveLength(1);
     expect(replies[0]).toMatchObject({ kind: 'BOT', senderId: null, body: modelReply, payload: { replyTo: source.id } });
     expect(botReplies().map(row => row.body)).toEqual([modelReply]);
-    expect(post).toHaveBeenCalledTimes(2); expect(post).toHaveBeenNthCalledWith(2, modelReply, { replyTo: source.id });
+    expect(post).toHaveBeenCalledOnce();
     expect(publish).toHaveBeenCalledOnce();
     expect(logged.join('\n')).not.toContain(body);
   });

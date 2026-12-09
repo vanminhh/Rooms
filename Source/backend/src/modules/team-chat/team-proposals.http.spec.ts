@@ -38,6 +38,7 @@ let users: Map<number, UserRow>;
 let buildings: BuildingRow[];
 let messages: TeamMessageRow[];
 let tasks: Task[];
+let inquiries: { id: number; recipientId: number; taskId: number | null; status: 'PENDING' | 'HANDLED' }[];
 let inTransaction = false;
 let isolation: string | undefined;
 let queue = Promise.resolve();
@@ -159,6 +160,14 @@ const db = {
         body: data.body ?? null, payload: json(data.payload), proposalState: data.proposalState ?? null }));
     }),
   },
+  publicInquiry: {
+    updateMany: vi.fn(async ({ where, data }: { where: unknown; data: { recipientId: number; taskId: number } }) => {
+      expect(inTransaction).toBe(true);
+      const found = inquiries.filter(row => matches(row, where));
+      for (const row of found) Object.assign(row, data);
+      return { count: found.length };
+    }),
+  },
   task: {
     findUnique: vi.fn(async ({ where }: { where: { id: number } }) => {
       const row = tasks.find(row => row.id === where.id); return row ? taskRecord(row) : null;
@@ -186,14 +195,14 @@ const db = {
     let release!: () => void;
     queue = new Promise<void>(resolve => { release = resolve; });
     await previous;
-    const before = structuredClone({ messages, tasks });
+    const before = structuredClone({ messages, tasks, inquiries });
     inTransaction = true; isolation = options?.isolationLevel;
     trace.push(isolation === 'RepeatableRead' ? 'begin:RR' : 'begin');
     try {
       const result = await work(db);
       rememberCommit(); trace.push('commit'); return result;
     } catch (error) {
-      messages = before.messages; tasks = before.tasks;
+      messages = before.messages; tasks = before.tasks; inquiries = before.inquiries;
       trace.push('rollback'); throw error;
     } finally { inTransaction = false; isolation = undefined; release(); }
   }),
@@ -230,7 +239,7 @@ describe('BE-TEAM-07 proposals over HTTP', () => {
       [BOSS, 'BOSS', 'Boss'], [MANAGER, 'MANAGER', 'Quản lý Cầu Giấy'], [OTHER, 'MANAGER', 'Quản lý Đống Đa'], [TENANT, 'TENANT', 'Khách thuê'],
     ] as const).map(([id, role, fullName]) => [id, { id, role, fullName, isActive: true, mustChangePassword: false, passwordHash: `proposal-hash-${id}` }]));
     buildings = [{ id: 10, code: 'CG01', managerId: MANAGER, isActive: true }, { id: 11, code: 'CG02', managerId: MANAGER, isActive: true }];
-    messages = []; tasks = []; inTransaction = false; isolation = undefined; queue = Promise.resolve();
+    messages = []; tasks = []; inquiries = []; inTransaction = false; isolation = undefined; queue = Promise.resolve();
     committed.clear(); trace.length = 0; published.length = 0; logged.length = 0;
   });
   afterEach(() => vi.useRealTimers());
@@ -276,6 +285,47 @@ describe('BE-TEAM-07 proposals over HTTP', () => {
     const responses = await Promise.all([act(BOSS, 'confirm', card.id), act(BOSS, 'confirm', card.id)]);
     expect(responses.map(result => result.status).sort((a, b) => a - b)).toEqual([200, 409]);
     expect(tasks).toHaveLength(1); expect(notices()).toHaveLength(1);
+  });
+
+  it('INQ-04: two Boss proposals for one inquiry transfer the original and create only the winning task', async () => {
+    inquiries.push({ id: 73, recipientId: BOSS, taskId: null, status: 'PENDING' });
+    const cards = [MANAGER, OTHER].map(assigneeId => createCard(BOSS, { inquiryId: 73, assigneeId, buildingId: null, buildingCode: null }));
+    cards[0].threadId = BOSS_PRIVATE;
+    expect(cards[0].body).toContain('#73');
+    const results = await Promise.all(cards.map(card => act(BOSS, 'confirm', card.id)));
+    expect(results.map(r => r.status).sort((a, b) => a - b)).toEqual([200, 409]);
+    expect(tasks).toHaveLength(1);
+    expect(inquiries[0]).toEqual({ id: 73, recipientId: tasks[0].assigneeId, taskId: tasks[0].id, status: 'PENDING' });
+    expect(cards.map(card => cardById(card.id).proposalState)).toEqual(expect.arrayContaining(['CONFIRMED', 'PENDING']));
+    expect(db.teamGroupMember.findFirst).not.toHaveBeenCalled();
+  });
+
+  it.each(['handled', 'wrong owner', 'already linked'] as const)('INQ-04: rolls back task and card when inquiry is %s', async kind => {
+    inquiries.push({ id: 74, recipientId: kind === 'wrong owner' ? OTHER : BOSS,
+      taskId: kind === 'already linked' ? 99 : null, status: kind === 'handled' ? 'HANDLED' : 'PENDING' });
+    const card = createCard(BOSS, { inquiryId: 74 });
+    expect((await act(BOSS, 'confirm', card.id)).status).toBe(409);
+    expect(cardById(card.id).proposalState).toBe('PENDING');
+    expect(tasks).toHaveLength(0); expect(published).toHaveLength(0);
+  });
+
+  it('INQ-04: only Boss can transfer and the recipient must be a manager', async () => {
+    inquiries.push({ id: 75, recipientId: BOSS, taskId: null, status: 'PENDING' });
+    for (const actor of [BOSS, MANAGER]) {
+      const card = createCard(actor, { inquiryId: 75, assigneeId: actor, buildingId: null, buildingCode: null });
+      expect((await act(actor, 'confirm', card.id)).status).toBe(403);
+      expect(cardById(card.id).proposalState).toBe('PENDING');
+    }
+    expect(tasks).toHaveLength(0);
+    expect(inquiries[0].recipientId).toBe(BOSS);
+  });
+
+  it('INQ-04: cancelling a handoff leaves the Boss responsible', async () => {
+    inquiries.push({ id: 76, recipientId: BOSS, taskId: null, status: 'PENDING' });
+    const card = createCard(BOSS, { inquiryId: 76 });
+    expect((await act(BOSS, 'cancel', card.id)).status).toBe(200);
+    expect(inquiries[0]).toEqual({ id: 76, recipientId: BOSS, taskId: null, status: 'PENDING' });
+    expect(tasks).toHaveLength(0);
   });
 
   it.each(['confirm', 'cancel'] as const)('A-43: another member or the Boss gets 404 on %s', async action => {
