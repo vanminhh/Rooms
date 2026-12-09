@@ -99,7 +99,7 @@ export class DashboardService {
     }
     const overlaps = viewingOverlapIds(await viewingHolds(this.prisma, undefined, undefined, await viewingBossId(this.prisma)));
     return {
-      newViewings: await this.newViewings(user, query.buildingId, overlaps, bossOnly),
+      newViewings: await this.newViewings(user, query.buildingId, overlaps),
       overlappingViewings: await this.overlappingViewings(user, query.buildingId, overlaps, bossOnly),
       depositCancelledViewings: await this.depositCancelledViewings(user, query.buildingId, bossOnly),
       unpaidDeposits: await this.unpaidDeposits(user, query.buildingId, bossOnly),
@@ -191,22 +191,19 @@ export class DashboardService {
   }
 
   // VIEW-07 (Q-P6-2 = A): every NEW viewing counts, whatever its visit date.
-  private async newViewings(user: AuthUser, buildingId: number | undefined, overlaps: Set<number>, bossOnly: Prisma.BuildingWhereInput): Promise<DashboardView['newViewings']> {
+  private async newViewings(user: AuthUser, buildingId: number | undefined, overlaps: Set<number>): Promise<DashboardView['newViewings']> {
     const room: Prisma.RoomWhereInput =
       user.buildingIds === null
-        ? { building: { id: buildingId, ...bossOnly } }
+        ? { buildingId }
         : { buildingId: buildingId ?? { in: user.buildingIds } };
 
-    // shortcut: loads the id, date and slot of every NEW viewing in scope to pick the first 5 by slot start in JS; fine for a few thousand rows, upgrade to raw ORDER BY CASE if slower.
-    const rows = await this.prisma.viewing.findMany({
-      where: { status: 'NEW', room },
-      select: { id: true, visitAt: true, visitDate: true, timeSlot: true },
-    });
-    rows.sort(bySlot);
-    const firstIds = rows.slice(0, ITEM_LIMIT).map((row) => row.id);
-    const items = await this.prisma.viewing.findMany({ where: { id: { in: firstIds } }, include: VIEWING_INCLUDE });
-    items.sort(bySlot);
-    return { count: rows.length, items: items.map((row) => toView(row, overlaps.has(row.id))) };
+    const where = { status: 'NEW' as const, room };
+    const [count, items] = await this.prisma.$transaction(tx => Promise.all([
+      tx.viewing.count({ where }),
+      tx.viewing.findMany({ where, include: VIEWING_INCLUDE,
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], take: ITEM_LIMIT }),
+    ]), { isolationLevel: 'RepeatableRead' });
+    return { count, items: items.map((row) => toView(row, overlaps.has(row.id))) };
   }
 
   private async overlappingViewings(user: AuthUser, buildingId: number | undefined, overlaps: Set<number>, bossOnly: Prisma.BuildingWhereInput): Promise<DashboardView['overlappingViewings']> {

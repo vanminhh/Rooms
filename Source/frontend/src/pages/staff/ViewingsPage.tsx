@@ -21,11 +21,16 @@ import '../../features/viewings/viewings.css'
 
 const LIST_LIMIT = 100
 
-// The BE sorts by visit date then slot (VIEW-03), so grouping by first appearance keeps that order.
+// Group adjacent dates to preserve the booking order.
 function groupByDate(rows: ViewingView[]): [string, ViewingView[]][] {
-  const days = new Map<string, ViewingView[]>()
-  for (const row of rows) days.set(viewingDay(row), [...(days.get(viewingDay(row)) ?? []), row])
-  return [...days]
+  const groups: [string, ViewingView[]][] = []
+  for (const row of rows) {
+    const date = viewingDay(row)
+    const last = groups[groups.length - 1]
+    if (last && last[0] === date) last[1].push(row)
+    else groups.push([date, [row]])
+  }
+  return groups
 }
 
 function ViewingList({ selection, status, from, to }: { selection: BuildingSelection; status: ViewingStatus | ''; from: string; to: string }) {
@@ -48,7 +53,7 @@ function ViewingList({ selection, status, from, to }: { selection: BuildingSelec
     {viewings.length === 0
       ? <p className="rooms-empty">{tr(from || to ? "Chưa có lịch hẹn nào trong khoảng ngày này" : "Không có lịch hẹn phù hợp.")}</p>
       : <div className="viewings-days">
-        {groupByDate(viewings).map(([date, rows]) => <section key={date} className="viewings-day" aria-label={formatDate(date)}>
+        {groupByDate(viewings).map(([date, rows]) => <section key={rows[0].id} className="viewings-day" aria-label={formatDate(date)}>
           <header className="viewings-day-heading"><h3>{formatDate(date)}</h3>
             <small>{(rows.length === 1 ? tr('1 lịch hẹn') : tr('{count} lịch hẹn').replace('{count}', String(rows.length)))}{meta.total > meta.limit && <> · {tr('trên trang này')}</>}</small>
           </header>

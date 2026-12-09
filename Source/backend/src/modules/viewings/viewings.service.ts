@@ -61,10 +61,6 @@ export function toView(row: ViewingRecord, overlap = false): ViewingView {
   };
 }
 
-export function byViewingStart(a: ViewingRecord, b: ViewingRecord): number {
-  return viewingStart(a).getTime() - viewingStart(b).getTime() || a.id - b.id;
-}
-
 @Injectable()
 export class ViewingsService {
   private readonly logger = new Logger(ViewingsService.name);
@@ -135,9 +131,14 @@ export class ViewingsService {
         { visitAt: null, visitDate: { gte: from, lte: to } },
       ];
     }
-    // Sort the mixed exact/legacy set before pagination; a page boundary must not change time order.
     const rows = await this.prisma.viewing.findMany({ where, include: VIEWING_INCLUDE });
-    rows.sort(byViewingStart);
+    rows.sort((a, b) => {
+      const aPending = a.status === 'NEW';
+      const bPending = b.status === 'NEW';
+      if (aPending !== bPending) return aPending ? -1 : 1;
+      const ageOrder = a.createdAt.getTime() - b.createdAt.getTime() || a.id - b.id;
+      return aPending ? ageOrder : -ageOrder;
+    });
     const overlaps = viewingOverlapIds(await viewingHolds(this.prisma, undefined, undefined, await viewingBossId(this.prisma)));
     return paginated(rows.slice(skip, skip + limit).map(row => toView(row, overlaps.has(row.id))), page, limit, rows.length);
   }

@@ -138,7 +138,7 @@ function makePrisma(
         if (where.visitAt?.not === null) return []; // These historical fixtures have only legacy slots.
         const rows = viewingRows.filter((r) => matchWhere(r, where));
         if (select) return rows.map((r) => ({ id: r.id, visitDate: r.visitDate, timeSlot: r.timeSlot }));
-        if (orderBy) rows.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id - b.id);
+        if (orderBy) rows.sort((a, b) => (orderBy[0].createdAt === 'desc' ? -1 : 1) * (a.createdAt.getTime() - b.createdAt.getTime() || a.id - b.id));
         return rows.slice(0, take).map((r) => ({ ...r, room: roomInclude(r.roomId) }));
       }),
     },
@@ -171,16 +171,16 @@ describe('CP-5 (BE-P2-33) · DashboardService.get — newViewings (VIEW-07, SCOP
     expect(res.newViewings.items.map((v) => v.id)).toEqual([1]);
   });
 
-  it('VIEW-07/SCOPE-04: Boss counts only NEW viewings of buildings with no active manager (managerId null or manager inactive); an actively-managed building is excluded', async () => {
+  it('VIEW-07/SCOPE-04: Boss counts NEW viewings in all buildings', async () => {
     const rows: ViewingRow[] = [];
-    addRow(rows, { id: 1, roomId: 101, visitDate: TODAY_STR }); // building 10, active manager -> excluded
+    addRow(rows, { id: 1, roomId: 101, visitDate: TODAY_STR }); // building 10, active manager -> included
     addRow(rows, { id: 2, roomId: 201, visitDate: TODAY_STR }); // building 20, managerId null -> included
     addRow(rows, { id: 3, roomId: 301, visitDate: TODAY_STR }); // building 30, manager inactive -> included
     const prisma = makePrisma(rows);
     const service = new DashboardService(prisma);
     const res = await service.get(BOSS, {} as DashboardQueryDto);
-    expect(res.newViewings.count).toBe(2);
-    expect(res.newViewings.items.map((v) => v.id).sort()).toEqual([2, 3]);
+    expect(res.newViewings.count).toBe(3);
+    expect(res.newViewings.items.map((v) => v.id).sort((a, b) => a - b)).toEqual([1, 2, 3]);
   });
 
   it('VIEW-13: a locked building (managerId cleared) puts its NEW viewings in the Boss card and removes them from the former manager (who no longer has it in scope)', async () => {
@@ -195,7 +195,7 @@ describe('CP-5 (BE-P2-33) · DashboardService.get — newViewings (VIEW-07, SCOP
     expect(formerManager.newViewings.items).toEqual([]);
   });
 
-  it('Q-P6-2 = A: a NEW viewing whose visit_date is in the past (yesterday, today-30) still counts and still appears in items (earliest first by visitDate asc)', async () => {
+  it('Q-P6-2 = A: a NEW viewing whose visit_date is in the past (yesterday, today-30) still counts and still appears in items (oldest booking first)', async () => {
     const rows: ViewingRow[] = [];
     addRow(rows, { id: 1, roomId: 101, visitDate: TODAY_STR });
     addRow(rows, { id: 2, roomId: 101, visitDate: YESTERDAY });
@@ -204,7 +204,7 @@ describe('CP-5 (BE-P2-33) · DashboardService.get — newViewings (VIEW-07, SCOP
     const service = new DashboardService(prisma);
     const res = await service.get(MANAGER_10, {} as DashboardQueryDto);
     expect(res.newViewings.count).toBe(3);
-    expect(res.newViewings.items.map((v) => v.id)).toEqual([3, 2, 1]); // oldest visitDate first
+    expect(res.newViewings.items.map((v) => v.id)).toEqual([1, 2, 3]); // oldest booking first
   });
 
   it('boundary: no NEW viewings at all → count 0, items []', async () => {
@@ -233,19 +233,19 @@ describe('CP-5 (BE-P2-33) · DashboardService.get — newViewings (VIEW-07, SCOP
     const res = await service.get(MANAGER_10, {} as DashboardQueryDto);
     expect(res.newViewings.count).toBe(6);
     expect(res.newViewings.items).toHaveLength(5);
-    expect(res.newViewings.items.map((v) => v.id)).toEqual([1, 2, 3, 4, 5]); // the 5 earliest visitDates
+    expect(res.newViewings.items.map((v) => v.id)).toEqual([1, 2, 3, 4, 5]); // oldest pending bookings
   });
 });
 
 describe('CP-5 (BE-P2-33) · DashboardService.get — Boss ?buildingId narrows, never widens (PLAN §2.3)', () => {
-  it('a building WITH an active manager that has NEW viewings → count 0, items [] (not 403): ?buildingId only narrows the Boss card, it never adds a managed building to it', async () => {
+  it('VIEW-07: Boss sees managed building when selected', async () => {
     const rows: ViewingRow[] = [];
     addRow(rows, { id: 1, roomId: 101, visitDate: TODAY_STR }); // building 10, active manager
     const prisma = makePrisma(rows);
     const service = new DashboardService(prisma);
     const res = await service.get(BOSS, { buildingId: 10 } as DashboardQueryDto);
-    expect(res.newViewings.count).toBe(0);
-    expect(res.newViewings.items).toEqual([]);
+    expect(res.newViewings.count).toBe(1);
+    expect(res.newViewings.items.map(row => row.id)).toEqual([1]);
   });
 
   it('same building, after its manager becomes inactive → its NEW viewings now appear under ?buildingId', async () => {

@@ -85,7 +85,7 @@ describe('CP-5 (BE-P2-33) · GET /dashboard HTTP contract (VIEW-07, SCOPE-04, PR
       ),
     },
     viewing: {
-      count: vi.fn(async () => 0), // This fixture contains only NEW viewings.
+      count: vi.fn(async ({ where }: any) => viewingRows.filter(row => row.status === where.status && matchRoomWhere(where.room, row.roomId)).length),
       findMany: vi.fn(async ({ where, select }: any) => {
         if (where.visitAt?.not === null) return []; // Legacy fixture holds no exact hour.
         const rows = viewingRows.filter(
