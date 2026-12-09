@@ -1,22 +1,19 @@
-# PLAN — Team group, bot tasks and reminders (D-55, TEAM-01..18)
+# PLAN — Team group, bot tasks and reminders (D-55, TEAM-01..19)
 
-Phase 8. Spec: `docs/spec/22-team-chat.md` (owner-approved, commit `be77d49`), D-55 + A-43..A-49 in `docs/spec/00-overview.md`.
-CP-1 (`SPEC-TEAM-01`) is already done. This plan covers CP-2..CP-7; one CP = one session, the owner verifies and commits.
-
-Language: plan in English, every user-visible string in Vietnamese exactly as in the spec (staff app, LOC-01, no English).
+Đặc tả hiện hành là `docs/spec/22-team-chat.md` (D-55, TEAM-01..19) và hai dòng `/ql/nhom`, `/ql/viec` trong `docs/spec/30-frontend.md`. CP-2 đến CP-5 ghi lại thiết kế backend ban đầu. CP-6 và CP-7 bên dưới dùng hợp đồng HTTP, socket đã triển khai và lời hướng dẫn của hai trang trong `Source/backend/src/modules/chatbot/page-guides.ts` (CHAT-40).
 
 ## 1. Goal and scope
 
 **In scope**
 
-- One internal group (Boss + active managers), derived membership, never stored (TEAM-01).
+- One internal GROUP for the Boss and the active managers the Boss has added. All active team accounts retain access to their own tasks and BOT_DM (TEAM-01, TEAM-19).
 - Storage `team_threads` / `team_messages` / `team_read_marks` / `tasks` / `task_completions` (TEAM-02, TEAM-12).
 - REST send/history/read + socket.io namespace `/team` for push only (TEAM-03..05), no message limit (TEAM-06).
 - One private photo per message, signed view URL, 90-day destroy job (TEAM-18).
-- Bot: viewing post (TEAM-07), `@bot` command with optional photo (TEAM-08), 5 tools (TEAM-09), cards with confirm/cancel/expire (TEAM-10).
+- Bot viewing posts (TEAM-07), `@bot` commands, page guides and group requests (TEAM-08), role-scoped tools (TEAM-09) and proposal cards (TEAM-10, TEAM-15).
 - Tasks: rights (TEAM-11), fields and kinds (TEAM-12), changes + one bot line per page change (TEAM-13).
-- Pages `/ql/nhom` and `/ql/viec` with unread badges (TEAM-14).
-- BOT_DM read-only thread (TEAM-15) and the 08:00 reminder job (TEAM-16).
+- Pages `/ql/nhom` and `/ql/viec`, with a thread unread count and a count of the caller's unfinished work respectively (TEAM-05, TEAM-14).
+- Private text conversation with the bot for the Boss and each active manager, including a group-post draft for the Boss (TEAM-15). The 08:00 reminder goes to managers with open tasks (TEAM-16).
 - Privacy: no logging of text/images/titles, no `audit_logs` row (TEAM-17, A-48).
 - Page guides for the two new pages (BE-TEAM-11, CHAT-40).
 
@@ -69,7 +66,7 @@ Laziness principle, copied from CHAT-50: **sending and every write go through RE
 
 | Reused | File:symbol | How |
 |---|---|---|
-| Socket gateway shape, engine `no-store`, per-delivery recheck, ordered delivery queue | `chatbot/manager-chat.gateway.ts:ManagerChatGateway` (`afterInit`, `authenticate`, `currentActor`, `push`) | copy structure, namespace `/team`, rooms `team:<threadId>` |
+| Socket gateway shape, engine `no-store`, per-delivery recheck, ordered delivery queue | `chatbot/manager-chat.gateway.ts:ManagerChatGateway` | see the implemented `/team` events below |
 | rxjs event bus | `chatbot/manager-chat.events.ts:ManagerChatEvents` | new `TeamChatEvents` with the same `Subject`/`publish` shape |
 | Access recheck helper | `chatbot/manager-chat.visibility.ts:staffChatWhere` | pattern only; team membership is simpler (role + `is_active`) |
 | Advisory locks | `chatbot/manager-chat-locks.ts:lockChatAccount` | `lockTeamTask(tx, taskId)`, `lockTeamProposal(tx, messageId)` with `pg_advisory_xact_lock(hashtext('rooms.team-task'), id)` |
@@ -84,7 +81,7 @@ Laziness principle, copied from CHAT-50: **sending and every write go through RE
 | Manager/active recheck under a row lock | `buildings/manager-assignment.ts:assertAssignableManager` (`SELECT … FOR UPDATE` then role/`is_active`) | pattern for `lockTeamMember(tx, userId)` (the 2-building cap must **not** be reused) |
 | Page guides | `chatbot/page-guides.ts:PAGE_GUIDES`, `GUIDE_AREAS` (`staff`, `boss`) | two rows: `/ql/nhom`, `/ql/viec` |
 | FE socket hook + chat panel + inbox layout | `frontend/src/features/public/use-manager-chat-socket.ts:useManagerChatSocket` (5 s connect timeout, offline → refetch), `ManagerChatPanel.tsx`, `pages/staff/StaffChatInboxPage.tsx`, `features/public/staff-chat.ts:STAFF_CHAT_ROUTE` | `use-team-socket.ts`, `TeamThreadPanel.tsx`, `TeamGroupPage.tsx` |
-| Menu badge | `layouts/StaffLayout.tsx:40,73` (`useStaffChat` → `unread`, `badge`) | `useTeamUnread` → badges on "Nhóm" and "Việc" |
+| Menu badges | `layouts/StaffLayout.tsx` | use the two independent counts in FE-TEAM-07 |
 
 ### Files
 
@@ -139,7 +136,7 @@ enum TaskRepeat { NONE DAILY }
 |---|---|---|
 | `id` | Int PK autoincrement | DB-01 |
 | `kind` | `TeamThreadKind` | |
-| `user_id` | Int? → `users.id` **ON DELETE RESTRICT** | manager of a BOT_DM, null for the GROUP |
+| `user_id` | Int? → `users.id` **ON DELETE RESTRICT** | owner of a BOT_DM, null for the GROUP |
 | `created_at`, `updated_at` | Timestamptz | |
 
 `@@index([userId])`. Uniqueness in `constraints.sql` (partial indexes, so Prisma keeps no compound key — LESSONS QA-P3-02: the seed uses `findFirst` + `create`, never `upsert`):
@@ -240,7 +237,10 @@ All under `/api/v1`, roles BOSS + MANAGER plus TEAM-01, `{ data }` envelope, `Ca
 | `GET /staff/team/threads` | — | `{ threads: TeamThreadView[] }` | `NOT_FOUND` (non-member) |
 | `GET /staff/team/threads/:id/messages` | `beforeId?: int` | `{ messages: TeamMessageView[]; hasMore: boolean }` (≤ 50, newest first) | `NOT_FOUND` |
 | `POST /staff/team/messages` | `{ body?: string; image?: TeamPhotoRef }` | `{ message: TeamMessageView }` | `VALIDATION_FAILED`, `NOT_FOUND` |
+| `POST /staff/team/threads/:id/messages` | `{ body: string }` (own BOT_DM) | `{ message: TeamMessageView }` | `VALIDATION_FAILED`, `NOT_FOUND` (GROUP or another user's DM) |
 | `POST /staff/team/threads/:id/read` | — | `{ ok: true }` | `NOT_FOUND` |
+| `GET /staff/team/members` | — | `{ members, candidates? }` (each row has `userId`, `fullName`, `role`; only the Boss receives `candidates`) | `NOT_FOUND` (outside GROUP) |
+| `POST /staff/team/members/:userId`, `POST /staff/team/members/:userId/remove` | — | `{ ok: true }` | `FORBIDDEN` (manager), `CONFLICT_STATE`, `VALIDATION_FAILED` |
 | `POST /staff/team/photo-sign` | — | `SignedTeamPhotoUpload` | `NOT_FOUND`, `UPLOAD_NOT_CONFIGURED` |
 | `GET /staff/team/messages/:id/image` | — | `{ url: string; expiresAt: string }` (≤ 5 min) | `NOT_FOUND` (also after `image_deleted_at`) |
 | `POST /staff/team/proposals/:id/confirm` | — | `{ message: TeamMessageView }` | `NOT_FOUND` (other user), `CONFLICT_STATE`, `FORBIDDEN` (TEAM-11 at confirm time), `VALIDATION_FAILED` |
@@ -254,48 +254,19 @@ All under `/api/v1`, roles BOSS + MANAGER plus TEAM-01, `{ data }` envelope, `Ca
 
 `GET /staff/tasks` is **not** a paginated list: the FE must build the URL with `URLSearchParams`, not `listPath` (LESSONS CON-23).
 
-Types (signatures only):
+Kiểu dữ liệu CP-6 dùng trực tiếp từ `Source/backend/src/modules/team-chat/`:
 
-```ts
-interface TeamThreadView { id: number; kind: 'GROUP' | 'BOT_DM'; title: string; unread: number; lastMessageAt: string | null }
-interface TeamMessageView {
-  id: number; kind: 'TEXT' | 'BOT' | 'TASK_PROPOSAL'; mine: boolean; senderName: string | null;
-  body: string | null; hasImage: boolean; imageExpired: boolean; createdAt: string;
-  payload: TeamPayload | null; proposalState: 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED' | null;
-  canConfirm: boolean; canUndo: boolean; mentions: string[];
-}
-type TeamPayload =
-  | { type: 'viewing'; viewingId: number; link: string }
-  | { type: 'proposal'; action: 'CREATE' | 'CHANGE'; assigneeName: string; assigneeId: number; title: string;
-      repeat: 'NONE' | 'DAILY'; buildingCode?: string; dueDate?: string | null; taskId?: number;
-      stop?: true; before?: { title?: string; buildingCode?: string | null; dueDate?: string | null } }
-  | { type: 'task_done'; taskId: number; title: string; assigneeName: string; onDate: string | null }
-  | { type: 'task_change'; taskId: number; action: 'CREATED' | 'UPDATED' | 'STOPPED' | 'DONE' | 'UNDONE'; title: string };
-interface TeamPhotoRef { assetId: string; publicId: string; version: number; format: string }
-interface TaskView {
-  id: number; title: string; assigneeId: number; assigneeName: string; buildingId: number | null; buildingCode: string | null;
-  repeat: 'NONE' | 'DAILY'; dueDate: string | null; doneAt: string | null; doneToday: boolean;
-  isActive: boolean; overdue: boolean; canDone: boolean; canEdit: boolean;
-}
-class CreateTaskDto { assigneeId: number; buildingId?: number; title: string; repeat: 'NONE' | 'DAILY'; dueDate?: string }
-class UpdateTaskDto { title?: string; buildingId?: number | null; dueDate?: string | null }
-class SendTeamMessageDto { body?: string; image?: TeamPhotoRef }
-```
+| Dữ liệu | Nguồn và trường cần dùng |
+|---|---|
+| Thread | `team-chat.service.ts` trả `id`, `kind`, `title`, `unread`, `lastMessageAt` cho từng thread mà tài khoản còn quyền xem. |
+| Tin nhắn | `team-chat.events.ts` và `team-message-view.ts` định nghĩa `TeamMessageView`. Ngày gửi ở `createdAt`, trạng thái thẻ ở `proposalState`, ảnh ở `hasImage` / `imageExpired`. Lịch hẹn và nhắc việc có đường dẫn trong `body`, kể cả khi `payload` trống. |
+| Thẻ và thông báo hoàn tất | `team-text.ts` định nghĩa `TaskProposalPayload`, `GroupPostPayload`, `TaskDonePayload`. Người gửi lệnh ở `payload.senderId`, người báo xong ở `payload.reportedById`. Tin BOT đã đăng lên GROUP mang `{ type: 'group_post', proposalId }` và hiển thị như tin thường. |
+| Việc | `tasks.service.ts` trả `TaskView`, gồm `assigneeId`, `group`, `doneToday`, `canDone`, `canEdit`. Tạo và sửa theo `dto/tasks.dto.ts`. |
+| Ảnh | `dto/team-chat.dto.ts` dùng `ManagerChatPhotoDto` gồm `assetId`, `publicId`, `version`, `format`. |
 
-### Membership and access (TEAM-01, TEAM-15)
+### Membership and access (TEAM-01, TEAM-15, TEAM-19)
 
-`team-membership.ts`, the single place:
-
-```ts
-function teamMemberWhere(): Prisma.UserWhereInput            // { isActive: true, OR: [{ role: 'BOSS' }, { role: 'MANAGER' }] }
-async function assertTeamMember(tx, actor): Promise<void>     // re-reads the row; not a member → NotFoundException
-async function assertThreadAccess(tx, actor, threadId)        // GROUP → member; BOT_DM → member AND userId === actor.id
-async function lockTeamMember(tx, userId)                     // SELECT … FOR SHARE, then role/isActive recheck
-```
-
-- **Per request**: every controller handler calls the service, which opens its transaction and calls `assertTeamMember` / `assertThreadAccess` **inside** it before reading or writing. The JWT guard can run before a deactivation commits (LESSONS BE-CHAT-54..57), so the role/`is_active` recheck is never taken from the token.
-- **Per socket delivery**: the gateway copies `ManagerChatGateway.currentActor` (re-verify the access JWT on every push) and then calls `assertThreadAccess`; `NotFoundException` → `socket.leave(room)`, `UnauthorizedException` → `disconnect(true)`. Room membership is only a candidate list.
-- Writing in a BOT_DM → `FORBIDDEN` (A-49); `POST /staff/team/messages` always targets the single GROUP thread, so there is no thread id to abuse.
+`team-membership.ts` kiểm tra tài khoản trong giao dịch và trước từng push. Boss và quản lý đang hoạt động có trang Việc và được ghi chữ trong BOT_DM của mình (TEAM-15 thay A-49). GROUP và danh sách thành viên dành cho Boss và các quản lý Boss đã thêm. Khi quyền GROUP bị thu hồi, backend trả `NOT_FOUND` và dừng gửi push của nhóm đến tài khoản đó. Chỉ Boss thay đổi thành viên.
 
 ### Socket `/team` (TEAM-04)
 
@@ -303,15 +274,13 @@ async function lockTeamMember(tx, userId)                     // SELECT … FOR 
 
 | Dir | Event | Payload |
 |---|---|---|
-| C→S | `join` / `leave` | `{ threadId: number }` → `ack { ok: true } \| { error: 'NOT_FOUND' \| 'VALIDATION_FAILED' \| 'UNAUTHENTICATED' }` |
-| S→C | `message` | `TeamMessageView & { threadId }` (`mine` and `canConfirm`/`canUndo` recomputed per recipient) |
-| S→C | `proposal` | `{ threadId, messageId, proposalState }` |
-| S→C | `read` | `{ threadId, userId, lastReadAt }` |
-| S→C | `thread` | `TeamThreadView` (badge refresh, sent to every connected member) |
+| S→C | `message` | `TeamMessageView` with `threadId` and `mine` computed per recipient |
+| S→C | `proposal` | Updated `TeamMessageView` with the same message `id` and the new `proposalState` |
+| S→C | `read` | `{ threadId }`, delivered to the reader's sessions |
 
-Deliveries are serialised per thread with the `pending` map of `manager-chat.gateway.ts` so read marks cannot arrive before their message. Events are published **only after** the transaction commits. FE: no connection within 5 s or a disconnect → `refetchInterval: 15_000` + reconnect, exactly as `useManagerChatSocket`.
+`team-chat.gateway.ts` xếp thứ tự các sự kiện sau khi ghi và kiểm tra quyền trước mỗi lần gửi. Client chỉ lắng nghe ba sự kiện trên. Mọi thao tác gửi tin, cập nhật trạng thái và đánh dấu đã đọc dùng REST. Mất kết nối thì tải lại mỗi 15 giây và tự kết nối lại (TEAM-04).
 
-### Bot in the group
+### Bot in the group (original CP-4 design)
 
 **Viewing post (TEAM-07).** `team-chat.service.postViewing(viewingId)`, called from `viewings.service.ts` after the transaction: `book()` right after the existing `await this.notifyNew(row)` call, and `create()` after its `$transaction` (today `create()` sends no notification at all; the VIEW-19 email stays untouched). Wrapped in try/catch with `logger.warn('TEAM-07: group post failed for viewing <id>; booking retained')` — no content in the log. The whole body is built by the BE from the viewing row + `responsibleStaffIds`; nothing about a viewing ever reaches Claude. Vietnamese body:
 
@@ -325,13 +294,13 @@ Phụ trách: @<tên người phụ trách>
 /ql/lich-hen?id=<viewingId>
 ```
 
-`payload = { type: 'viewing', viewingId, link }`, `mentions = ['@<tên>']`.
+The implemented TEAM-07 post includes the link and the responsible person's name in `body` (see FE-TEAM-03).
 
 **`@bot` (TEAM-08).** In `team-chat.service.send()`, after the commit and after publishing the human message: `if (/^@bot\b/i.test(body.trim())) this.bot.answerLater(row)`, which is `void this.answer(row).catch(() => logger.warn('TEAM-08: bot reply failed'))`. `answer()` itself never throws: a missing key or a provider failure (`CHAT_UNAVAILABLE` from `ask`) posts
 
 > `Trợ lý đang bận, vui lòng thử lại hoặc làm ở trang Việc.`
 
-What goes to Claude: the system prompt (today's Hà Nội date, the sender's role, the rule "only tasks"), and **one** user message = the image block (if any) + the message text. No history, no viewing data, no tenant/guest data (TEAM-17). The image is fetched by the BE through its own 5-minute signed URL (`signedContractAssetUrl`) with a 5 s timeout and a 5 MB cap, and sent as a base64 block like `modelMessages` (CHAT-11); media type comes from the response `content-type`, and if the download fails the bot answers from the text alone. Limits: 6 model calls, 25 s (TEAM-08 = CHAT-21). A request that is not about tasks gets one short Vietnamese line about what the bot can do — including "ảnh này là gì?" on a photo.
+TEAM-08 hiện cho phép hỏi tiếp trong tối đa 10 lượt của chính người hỏi trong 60 phút, chỉ ảnh của tin hiện tại được gửi để hiểu việc. Trong GROUP, bot xử lý việc, hướng dẫn dùng trang, nhắn chung hoặc đọc tin nhóm khi thành viên yêu cầu. Số liệu tòa nhà được hỏi trong DM riêng theo quyền (TEAM-08/15/17).
 
 **Tools (TEAM-09), validated by the BE, never by the model.** Same shape as `staffChatTools`: `betaTool` + a `guarded` wrapper that maps `Forbidden`/`NotFound` to a neutral Vietnamese sentence and logs only an error name.
 
@@ -350,7 +319,7 @@ Ambiguity (several or no match) → the bot asks which one and writes nothing; i
 1. `lockTeamProposal(tx, messageId)`.
 2. Lazy expiry: `updateMany({ where: { id, proposalState: 'PENDING', createdAt: { lt: now - 24h } }, data: { proposalState: 'EXPIRED' } })` — also run on every history read, so a stale card is shown as EXPIRED without a cron.
 3. Conditional confirm: `updateMany({ where: { id, proposalState: 'PENDING', createdAt: { gte: now - 24h } }, data: { proposalState: 'CONFIRMED' } })`; 0 rows → `CONFLICT_STATE`.
-4. Sender check: `payload.senderId !== actor.id` → `NOT_FOUND` (A-43), so only the `@bot` sender ever sees or presses "Xác nhận"/"Hủy" (`canConfirm` in the view).
+4. Sender check: `payload.senderId !== actor.id` → `NOT_FOUND` (A-43). Only the sender sees “Xác nhận” and “Hủy”.
 5. Re-check TEAM-11 / TEAM-13 rights **now** (membership, assignee still active, building still active and in scope) → `FORBIDDEN`.
 6. Apply in the same transaction: create the task with `sourceMessageId = messageId` (unique; Prisma `P2002` → `CONFLICT_STATE`), or apply the change/stop to the task **as it is now** with a conditional `updateMany({ where: { id, isActive: true } })`.
 7. After commit: post the BOT line `Đã giao: <việc> cho @<tên>` or `Đã cập nhật: <việc>` (or `Đã dừng: <việc>`), and publish `proposal` + `message`.
@@ -361,9 +330,7 @@ Ambiguity (several or no match) → the bot asks which one and writes nothing; i
 
 Writes that come from the group use the TEAM-09/TEAM-10 wording instead (`origin = 'BOT'`), so a confirmed card produces exactly one line.
 
-**"Hoàn tác".** The button under a `task_done` notice calls `POST /staff/tasks/:id/undone` — no extra route. Rights: assignee or Boss, same Hà Nội day (TEAM-13); this is exactly "the person who reported it and the Boss", because only those two can tick done. `canUndo` in the view is false on another Hà Nội day, and the FE hides the button then.
-
-**Mentions `@<tên>`.** BOT and TASK_PROPOSAL messages carry `mentions: string[]` built by the BE; the FE wraps exactly those substrings in a highlighted span. Human TEXT messages are not parsed; only a leading `@bot` is highlighted. No mention table, no notification row.
+**“Hoàn tác”.** The button under a `task_done` notice calls `POST /staff/tasks/:id/undone`. TEAM-10 makes it visible to the reporter (`reportedById`) and the Boss on the same Hà Nội day. Task-page controls use `TaskView` (TEAM-13).
 
 ### Reminder job (TEAM-16) and image purge (TEAM-18)
 
@@ -415,10 +382,10 @@ Tasks: `BE-TEAM-02`, `BE-TEAM-03`, `BE-TEAM-12`, `BE-TEAM-04`. Files: `team-memb
 - TEAM-03 history: 60 messages, default page → the 50 newest + `hasMore: true`; `beforeId` returns the previous page; grouping by Hà Nội day is checked on a message at 23:30 and one at 00:10 (different days).
 - TEAM-06: 100 sends in a row all succeed (no limit; CHAT-59 must not apply).
 - TEAM-05: the mark only moves forward (a stale request with an older instant leaves it unchanged); unread excludes my own messages; `GET /threads` counts match.
-- TEAM-15: `POST` into a BOT_DM → `FORBIDDEN`; another manager's BOT_DM → `NOT_FOUND`; the Boss has no BOT_DM in `GET /threads`.
+- TEAM-15 initially tested a read-only BOT_DM for managers. The owner replaced A-49. FE-TEAM-05 and CP-7 cover the private conversations now available to all team accounts.
 - TEAM-18 image: `photo-sign` returns `type: 'authenticated'`, folder `team/<threadId>`, tag `rooms-team-<threadId>`; a `publicId` outside the folder → `VALIDATION_FAILED`; reusing an `image_asset_id` → `VALIDATION_FAILED`; `GET …/image` expires in ≤ 300 s; no `CLOUDINARY_URL` → `UPLOAD_NOT_CONFIGURED`; a non-member → `NOT_FOUND`.
 - TEAM-18 purge: an image 91 days old → `destroyAuthenticatedAsset` called once, `image_deleted_at` set, message and body kept, the view shows `imageExpired: true` and `GET …/image` → `NOT_FOUND`; exactly 90 days (00:00 and 23:59 Hà Nội) → **not** destroyed; a Cloudinary failure → `image_deleted_at` stays null, no crash, log without content; a second run destroys nothing again (`claimDailyRun`).
-- TEAM-04 socket: valid handshake connects; `join` the GROUP → `ack { ok: true }`; a sent message arrives as `message` with `mine` per recipient; `read` and `thread` events arrive; no token / bad token / `isActive = false` / old credential version → disconnect, no room joined; a deactivated manager in a room receives **no** push and is removed from it; a rolled-back transaction emits nothing; reconnect re-joins without duplicate listeners; Engine.IO answers `Cache-Control: no-store`.
+- TEAM-04 socket: verify the authenticated handshake, `message`, `proposal` and `read` after commit, access rechecks, reconnection without duplicate listeners, and Engine.IO `Cache-Control: no-store`. The implemented event payloads are listed under Socket `/team`.
 - Every new route answers `Cache-Control: no-store`.
 - TEAM-17: a logger spy sees no message body, no image id and no task title.
 
@@ -468,63 +435,55 @@ Tasks: `BE-TEAM-09`, `BE-TEAM-11`, `BE-TEAM-10`. Files: `jobs/team.job.ts`, `job
 - BE-TEAM-11: `page-guides.spec.ts` lists `/ql/nhom` and `/ql/viec` in area `staff`; the Vietnamese wording is shown to the owner at the checkpoint.
 - `prisma.service.spec.ts`: the AppModule module and controller lists include `TeamChatModule`, `TeamChatController` and `TasksController` (LESSONS BE-P2-10, GL-04).
 
-### CP-6 — FE: `/ql/nhom` and `/ql/viec`
+### CP-6 — Frontend `/ql/nhom` và `/ql/viec`
 
-Tasks: `FE-TEAM-01..08`. Files: `features/team/*`, `pages/staff/TeamGroupPage.tsx`, `pages/staff/TasksPage.tsx`, `app/routes.tsx`, `layouts/StaffLayout.tsx`, `tests/team/*.test.mjs`, plus every existing route/menu assertion (LESSONS FE-EX-03, FE-P3-01).
+`FE-TEAM-01..08` dùng `Source/frontend/src/features/team/`, hai trang staff, router, menu staff và bộ test frontend. Dùng UI kit hiện có. Đặc tả 22 ghi tiếng Việt cho tính năng này, còn LOC-01/UI-01 quy định tiếng Việt và tiếng Anh cho khu staff. Giữ lựa chọn ngôn ngữ của khung staff và đối chiếu các nhãn tiếng Việt “Thành viên”, “Giao việc”, “Xong”, “Hoàn tác”, “Dừng” với CHAT-40. Dialog hỗ trợ Escape và trả focus về nút mở (KIT-05).
 
-**Done when**: `npm run test:components` green (rerun a failing file alone before calling it a regression — LESSONS 13/11/2026); `npm run lint`; `npm run build` run on its own.
+| Task | Triển khai và kiểm thử |
+|---|---|
+| FE-TEAM-01 · TEAM-03/05/10/13/15/19 | Kiểm tra method, URL, body và kết quả cho GROUP, BOT_DM, ảnh, đọc, đề xuất, thành viên và việc theo bảng HTTP. `GET /staff/tasks` chỉ nhận các bộ lọc `assigneeId`, `view`. Cache theo tài khoản và thread. |
+| FE-TEAM-02 · TEAM-04/05 | Nhận `message`, `proposal`, `read` trên `/team`. Tin REST và push cùng `id` hiện một lần. Khi mất socket, vẫn gửi qua REST, tải lại sau mỗi 15 giây và đồng bộ khi kết nối lại. Chỉ đánh dấu thread đang xem. |
+| FE-TEAM-03 · TEAM-01/03/07/18/19 | Chỉ hiện tab “Nhóm Rooms” khi `GET /threads` trả GROUP. Ghép các trang `beforeId` theo thứ tự cũ đến mới và theo ngày Hà Nội. Cho gửi chữ (1–2000 ký tự sau trim, không NUL), một ảnh hoặc cả hai. Kiểm tra JPG/PNG/WebP ≤ 5 MB, cạnh dài ≤ 1568 px, URL ảnh riêng và “Ảnh đã hết hạn”. Tin lịch hẹn hiển thị nguyên số điện thoại, người phụ trách và liên kết `/ql/lich-hen?id=<id>` từ `body`. |
+| FE-TEAM-03 · TEAM-19 | Mọi thành viên GROUP mở danh sách bằng “Thành viên”. Chỉ Boss thấy nút biểu tượng người có dấu cộng cạnh đó để thêm quản lý từ `candidates` hoặc gỡ quản lý trong `members`. Boss luôn trong nhóm. Sau thay đổi, tải lại danh sách và các thread. Quản lý bị gỡ mất tab và lịch sử GROUP trên màn hình, vẫn dùng DM và Việc. Khi được thêm lại, quản lý đọc được cả lịch sử cũ. |
+| FE-TEAM-04 · TEAM-09/10/13 | Thẻ giao hiện người nhận, tòa nếu có, việc, lặp lại và hạn. Thẻ sửa hiện giá trị cũ/mới, thẻ dừng hiện “Dừng việc”. Chỉ người có `payload.senderId` trùng tài khoản và thẻ `PENDING` thấy “Xác nhận”/“Hủy”. Hiển thị trạng thái xác nhận, hủy hoặc hết hạn sau 24 giờ. Thông báo `task_done` chỉ có “Hoàn tác” cho `reportedById` hoặc Boss trong cùng ngày Hà Nội. Kiểm tra `CONFLICT_STATE` và tải lại trạng thái (UI-05). |
+| FE-TEAM-05 · TEAM-08/15/16 | “Bot nhắc việc” cho cả Boss và mọi quản lý còn hoạt động, kể cả ngoài GROUP. Gửi `{ body }` vào DM riêng, chỉ chữ 1–2000 ký tự sau trim, không NUL và không cần `@bot`. Bot trả lời về số liệu theo quyền, cách dùng trang và tra việc. Thay đổi việc thực hiện ở GROUP hoặc trang Việc. Nhắc 08:00 và link `/ql/viec` dành cho quản lý có việc mở. |
+| FE-TEAM-05 · TEAM-10/15 | Trong DM Boss, thẻ `TASK_PROPOSAL` có `payload.type = 'group_post'` hiển thị `payload.text` và nút cho chính Boss. Xác nhận đăng đúng một tin BOT lên GROUP với hậu tố ` (Boss nhờ)`. Hủy hoặc hết hạn 24 giờ chỉ đổi trạng thái thẻ. Quản lý có thể nhờ `@bot` nhắn chung ngay trong GROUP. |
+| FE-TEAM-06 · TEAM-11..14 | Hiển thị `group` do BE trả về dưới “Hôm nay”, “Quá hạn”, “Sắp tới”. Kiểm tra việc hằng ngày, việc một lần không hạn, ngày hoàn tất và ranh giới nửa đêm Hà Nội. Dùng `canDone`, `canEdit`, `doneToday` cho nút xong/hoàn tác, sửa, dừng. Boss lọc theo người và giao cho mình hoặc bất kỳ quản lý đang hoạt động (kể cả ngoài GROUP). Quản lý chỉ xem và tự giao việc. Giữ nhãn tài khoản đã khóa, một dòng bot cho mỗi thay đổi từ trang, và lỗi/xung đột do BE trả về. |
+| FE-TEAM-07 · TEAM-05/14 | Gắn hai route vào khu staff, kiểm tra điều hướng của Boss/quản lý và chặn khách/người thuê. “Nhóm” cộng `unread` của tất cả thread được trả về. “Việc” đếm việc **của chính tài khoản** thuộc `overdue` cộng `today` chưa `doneToday`. Kiểm tra bộ lọc người của Boss, đánh dấu đã đọc, xong/hoàn tác và số về 0. |
+| FE-TEAM-08 | Từ `Source/frontend` chạy `npm run test:components`, `npm run lint` và `npm run build`. Đưa test CP-6 vào danh sách thực sự được `test:components` chạy và cập nhật các test menu/router hiện có. |
 
-**Tests**:
+### CP-7 — QA và nghiệm thu trên trình duyệt
 
-- FE-TEAM-01: exact URLs and query strings, `GET /staff/tasks` built with `URLSearchParams` (no `page`/`limit`), query keys scoped by account (LESSONS FE-P3-03).
-- FE-TEAM-02: socket offline → 15 s refetch and an unobtrusive offline state; sending still works through REST; reconnect refetches once.
-- FE-TEAM-03: history grouped by Hà Nội day, oldest to newest; the composer disables an empty send, `maxLength` counts the DB characters (LESSONS CHAT-52); one photo, shrunk to ≤ 1568 px, JPG/PNG/WebP ≤ 5 MB, a bigger file refused in the browser; `Ảnh đã hết hạn` instead of a destroyed image; the viewing post renders its `/ql/lich-hen?id=` link and highlights `@<tên>`.
-- FE-TEAM-04: a card shows "Giao cho", "Tòa", "Việc", "Lặp lại", "Hạn"; "Xác nhận"/"Hủy" only for the sender; the other members see the state label; after confirm the bot line appears without a reload; `CONFLICT_STATE` shows `error.message` (UI-05); "Hoàn tác" appears under a done notice only for the reporter/Boss and only today.
-- FE-TEAM-05: tab "Bot nhắc việc" has no composer; a Boss does not see the tab.
-- FE-TEAM-06: "Hôm nay" / "Quá hạn" / "Sắp tới"; done/undone buttons; the Boss sees the person filter and "Giao việc" with any assignee; a manager's form has only themself; edit and "Dừng" with a confirmation; a server `CONFLICT_STATE` is shown and the list refetched.
-- FE-TEAM-07: routes `/ql/nhom` and `/ql/viec` are added at the end of the staff children with their page stubs; menu items "Nhóm" and "Việc" with unread badges; a TENANT or GUEST on these URLs is redirected by the guard.
-- LOC-01: Vietnamese only, no language switch on these pages; UI only from `src/components/` plus the existing chat panel CSS; Escape closes dialogs and focus returns to the opener (KIT-05).
+`QA-TEAM-01` kiểm tra luồng với backend thật. `QA-TEAM-02` kiểm tra hai phiên Boss và quản lý trên desktop và 360 px. Ghi kết quả quan sát vào `docs/phase-8-team-chat/p8-qa-checklist.md`, cập nhật tiến độ và các task tương ứng.
 
-### CP-7 — QA, reviewer, manual walk
+| Kịch bản | Kết quả để nghiệm thu |
+|---|---|
+| Thành viên (TEAM-01/05/19) | Boss thêm, gỡ rồi thêm lại quản lý bằng nút dấu cộng. Cả hai thấy danh sách khi cùng ở GROUP và thấy một dòng bot cho mỗi thay đổi mà họ có quyền đọc. Lúc ở ngoài, quản lý vẫn dùng được DM và Việc, không xem hoặc nhận push GROUP. Khi quay lại đọc được lịch sử. Tài khoản bị khóa mất toàn bộ quyền. |
+| Nhóm và Việc (TEAM-07..14/18) | Kiểm tra lịch hẹn khách đặt và nhân viên đặt, đường dẫn và số điện thoại. Dùng ảnh sửa vòi để giao việc hằng ngày, xác nhận đúng một lần, kiểm tra xác nhận lặp, hủy/hết hạn và phạm vi tự giao của quản lý. Kiểm tra ảnh hết hạn và câu hỏi ngoài phạm vi ảnh. Báo xong và hoàn tác cùng ngày. Một thay đổi từ trang Việc hiện đúng một dòng trong nhóm và cập nhật badge của người nhận. |
+| Hội thoại riêng (TEAM-08/15/16) | Mỗi phiên chỉ xem và gửi chữ vào DM của mình. So sánh câu hỏi số liệu trong GROUP và DM theo quyền người hỏi. Boss xác nhận một bản nháp, thấy hậu tố “(Boss nhờ)” đúng một lần trong GROUP. Hủy hoặc quá hạn giữ bản nháp khỏi GROUP. Đối chiếu nhắc 08:00 cho quản lý có việc, quản lý không có việc và lần khởi động lại trong ngày. |
+| Hiển thị và đồng bộ (TEAM-04/05/14, KIT-05) | Đối chiếu hai badge giữa các phiên, gồm khi Boss lọc việc người khác. Ngắt socket, gửi bằng REST và kiểm tra đồng bộ lại. Ở 360 px kiểm tra tab, ô nhập, thẻ, biểu tượng quản lý và hộp thoại thành viên bằng bàn phím. |
 
-Tasks: `QA-TEAM-01`, `QA-TEAM-02`. Files: `docs/phase-8-team-chat/p8-qa-checklist.md`, `PROGRESS.md`, both `feature_team-chat.md`.
+Chạy bộ kiểm tra từ đúng thư mục ứng dụng và ghi số thực tế cho `npm run test` (BE), `npm run test:components` (FE), lint hai app, build FE, `npx tsc --noEmit -p tsconfig.build.json` (BE) và DB checker trong đợt QA. Ghi riêng ngoại lệ nền CON-02 chủ dự án đã chấp nhận ở BE-TEAM-10 nếu vẫn gặp. Kèm toàn văn nhận xét reviewer và kết quả đi thử với Anthropic/Cloudinary thật, phân biệt phần tự động với những bước chủ dự án đã thực hiện.
 
-**Done when**: full backend `npm run test`, full frontend `npm run test:components`, both lints, `npm run build` (FE) and `tsc --noEmit` (BE), DB checker — all with the real printed counts; reviewer run once on the uncommitted changes with its full report in the checkpoint; the owner's manual walk with two sessions (Boss + manager), a real `ANTHROPIC_API_KEY` and a real Cloudinary key, at desktop and 360 px.
+## 6. Quyết định chủ dự án đã chốt ngày 08/12/2026
 
-**Walk = the spec's acceptance list** (TEAM-07 guest + manual booking live in both sessions; the Cầu Giấy DAILY card, double confirm → `CONFLICT_STATE`; the broken-tap photo card vs. "ảnh này là gì?"; "@bot xong việc …" + "Hoàn tác"; a manager's card for someone else → `FORBIDDEN`; a tick on `/ql/viec` posting one line; the 08:00 job once per manager and nothing twice after a restart; an expired image showing "Ảnh đã hết hạn"; a deactivated manager getting `NOT_FOUND` and no push).
+- Q1 (TEAM-18). Job xóa ảnh đã quá hạn chạy lúc 03:50 giờ Hà Nội.
+- Q2 (TEAM-13). Giữ việc của quản lý bị khóa. Boss thấy tên kèm “(tài khoản đã khóa)” và có thể dừng hoặc giao lại thành việc mới.
+- Q3 (TEAM-14). Badge “Việc” tính việc quá hạn cộng việc hôm nay chưa xong của chính tài khoản đang đăng nhập. Hai số đếm ở menu được kiểm thử riêng trong FE-TEAM-07.
 
-## 6. Open questions for the owner
-
-**Answered by the owner 08/12/2026: Q1 a (03:50), Q2 a (keep, Boss sees "(tài khoản đã khóa)"), Q3 a (overdue + due today not done).** Recorded in `docs/spec/22-team-chat.md` TEAM-12, TEAM-14, TEAM-18 and `01-architecture.md`.
-
-**Q1 — What time at night should the image purge run?** (`01-architecture.md` says "time set in the plan"; blocks CP-5, and the cron expression is written in CP-3's job file.)
-- a) ★ **03:50** — right after the existing chat purge at 03:30, so the two Cloudinary jobs never overlap.
-- b) 02:30 — quieter hour, but further from the other jobs' log window.
-- c) Inside the 03:30 chat-purge run — one job less, but one failure then delays both cleanups.
-
-**Q2 — What happens to the open tasks of a manager who is deactivated, locked or deleted?** (TEAM-01 removes their access; the spec does not say what becomes of their tasks. Blocks CP-5 and the Boss's "Việc" list.)
-- a) ★ Keep them as they are; the Boss's list still shows them with the note `(tài khoản đã khóa)` so the Boss can stop them or give them again. Nothing automatic, nothing lost.
-- b) Stop them automatically (`is_active = false`) when the account is deactivated, with one bot line in the group per task.
-- c) Hide them from every list until the account is active again (the work is silently forgotten — not recommended).
-
-**Q3 — What does the unread badge on the menu item "Việc" count?** (TEAM-05/TEAM-14 ask for a badge on both items, but "Việc" is a page, not a thread.)
-- a) ★ Open tasks that need attention today: `Quá hạn` + due today not yet done (the number drops to 0 when the day's work is done).
-- b) Only `Quá hạn` tasks (a smaller, sharper number).
-- c) The unread count of the "Bot nhắc việc" thread (then the badge is really about the reminder, and "Nhóm" + "Việc" can show the same 1).
-
-## 7. `[ASSUMPTION]`s used (technical, no business rule)
+## 7. `[ASSUMPTION]`s from the original backend design
 
 - **A1** An account that is locked or deleted has `users.is_active = false`, so membership (TEAM-01) is `role ∈ {BOSS, MANAGER} AND is_active`, rechecked inside every transaction and on every socket delivery.
 - **A2** `POST /staff/team/messages` takes `{ body?, image?: TeamPhotoRef }` (`assetId`, `publicId`, `version`, `format`) instead of the bare `imageAssetId` of TEAM-03's shorthand, so the BE can verify the asset against Cloudinary metadata as CHAT-55 does (LESSONS BE-P3-04). Only the asset id is stored.
 - **A3** The link ids of a BOT / TASK_PROPOSAL message (viewing, task, completion) live in `team_messages.payload`; the only new FK of that kind is `tasks.source_message_id`.
-- **A4** `task_completions` has no `done_by_id`: "Hoàn tác" rights = assignee or Boss on the same Hà Nội day, which is exactly the set "the person who reported it and the Boss" (only those two can tick done).
+- **A4** `task_completions` has no `done_by_id`. On the task page TEAM-13 uses the assignee or Boss. On the group notice TEAM-10 uses `payload.reportedById` or Boss.
 - **A5** The `@bot` photo is downloaded by the BE through its own 5-minute signed URL (5 s timeout, ≤ 5 MB) and sent to Claude as a base64 block like CHAT-11; the media type comes from the response `content-type`, and a failed download means the bot answers from the text alone.
 - **A6** A read mark is `now()` at request time with a forward-only predicate; unread = messages after the mark that are not mine.
 - **A7** `ChatbotService.ask`'s `tools` parameter is widened to the SDK's runnable-tool type so the team tools can be passed; no behaviour change for the other three bots.
 - **A8** A card's 24 h expiry is applied lazily by a conditional `updateMany` on every history read and confirm attempt (A-43), with no cron.
 - **A9** Both jobs live in one `TeamJobs` class, and `DailyJob` gains `'task_reminders'` and `'team_photo_purge'`.
 - **A10** Team photos use folder `team/<groupThreadId>` and tag `rooms-team-<groupThreadId>`, added through a `scope: 'chat' | 'team' = 'chat'` argument on `signChatPhoto` / `verifyChatPhoto` / `listChatPhotoAssets`; no existing caller or spec changes.
-- **A11** Payload and view shapes (`TeamMessageView`, `TaskView`, `TeamPayload`) are this plan's technical decision; the FE renders what the BE returns (UI-06).
+- **A11** CP-6 uses the published REST types listed under HTTP contracts (UI-06).
 - **A12** `GET /staff/team/threads` returns at most 2 rows (the GROUP and the caller's BOT_DM), so no pagination.
 
 ## 8. Dependencies

@@ -33,6 +33,8 @@ import { TenantHomePage } from '../pages/tenant/TenantHomePage'
 import { TenantAccountPage } from '../pages/tenant/TenantAccountPage'
 import { StaffHomePage } from '../pages/staff/StaffHomePage'
 import { StaffChatInboxPage } from '../pages/staff/StaffChatInboxPage'
+import { TeamGroupPage } from '../pages/staff/TeamGroupPage'
+import { TasksPage } from '../pages/staff/TasksPage'
 import { StaffAccountPage } from '../pages/staff/StaffAccountPage'
 import { BuildingsPage } from '../pages/staff/BuildingsPage'
 import { BuildingDetailPage } from '../pages/staff/BuildingDetailPage'
@@ -129,6 +131,8 @@ export const routes: RouteObject[] = [
         { path: 'yeu-cau', element: <RequestsPage /> },
         { path: 'thong-bao', element: <AnnouncementsPage /> },
         { path: 'bao-cao', element: <ReportsPage /> },
+        { path: 'nhom', element: <TeamGroupPage /> },
+        { path: 'viec', element: <TasksPage /> },
         // Boss-only pages: the guard blocks a manager who types the URL, not only the menu (AUTH-06, UI-08).
         { element: <RequireAuth allow={['BOSS']} />, children: [
           { path: 'nhat-ky', element: <AuditPage /> },

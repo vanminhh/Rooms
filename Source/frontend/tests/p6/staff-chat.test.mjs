@@ -45,7 +45,7 @@ function socketEdge(t, joinFailures) {
       disconnect() { this.active = false; this.connected = false; listeners.get('disconnect')?.(); return this },
       removeAllListeners: () => listeners.clear(),
     }
-    sessions.push({
+    if (_url.endsWith('/chat')) sessions.push({
       socket, joined, auth: options.auth,
       emit: (name, payload) => listeners.get(name)?.(payload),
       online() { socket.connected = true; listeners.get('connect')?.() },
@@ -63,6 +63,8 @@ async function boot(t, { path = '/ql/tin-nhan', user = staff, rows = threads, ru
   const edge = socketEdge(t, joinFailures)
   const calls = fakeFetch([
     ...rules,
+    { prefix: '/staff/team/threads', handler: () => ok({ threads: [] }) },
+    { prefix: '/staff/tasks', handler: () => ok({ tasks: [] }) },
     { prefix: `${PATH}/8/messages`, method: 'GET', handler: () => ok({ messages: live.messages, hasMore: false }) },
     { prefix: `${PATH}/8/messages`, method: 'POST', handler: call => {
       const sent = message(10, JSON.parse(call.body).body, true)
@@ -328,15 +330,14 @@ test('CHAT-57/61: reading the final item on page two returns to the remaining un
 })
 
 test('CHAT-54: staff retries a timed-out room join while the namespace remains connected', async t => {
-  let retry
+  const intervals = []
   t.mock.method(window, 'setInterval', (callback, delay) => {
     assert.equal(delay, 15_000)
-    retry = callback
-    return 0
+    return intervals.push(callback)
   })
   const app = await boot(t, { path: '/ql/tin-nhan?c=8', joinFailures: 1 })
   try {
-    await until(() => composer(app) && retry, 'thread with retry interval')
+    await until(() => composer(app) && intervals.length, 'thread with retry interval')
     const edge = app.edge.latest()
     edge.online()
     await until(() => text(app).includes('cập nhật mỗi 15 giây'), 'offline thread fallback')
@@ -344,7 +345,7 @@ test('CHAT-54: staff retries a timed-out room join while the namespace remains c
     app.live.rows[1].unread = 1
     edge.emit('conversation', { id: 12 })
     await until(() => find(app.container, node => node.getAttribute('aria-label') === '1 hội thoại chưa đọc').length, 'inbox receives updates during join failure')
-    retry()
+    intervals.forEach(tick => tick())
     assert.deepEqual(edge.joined.map(call => call.payload.conversationId), [8, 8])
     await until(() => !text(app).includes('cập nhật mỗi 15 giây'), 'thread joins successfully on retry')
   } finally { await app.stop() }

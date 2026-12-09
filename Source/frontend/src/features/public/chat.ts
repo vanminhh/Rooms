@@ -23,16 +23,30 @@ export function pickImageError(file: { type: string; size: number }): 'chat.imag
 }
 
 // Long edge at most 1568 px, JPEG 0.85: a few hundred kB, well under the BE cap of 1.5 MB.
-export async function prepareImage(file: Blob): Promise<ChatImage> {
+async function chatImageCanvas(file: Blob) {
   const bitmap = await createImageBitmap(file)
   const scale = Math.min(1, CHAT_IMAGE_EDGE / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
-  canvas.width = Math.round(bitmap.width * scale)
-  canvas.height = Math.round(bitmap.height * scale)
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale))
   canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
   bitmap.close()
+  return canvas
+}
+
+export async function prepareImage(file: Blob): Promise<ChatImage> {
+  const canvas = await chatImageCanvas(file)
   const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
   return { mediaType: 'image/jpeg', data: dataUrl.slice(dataUrl.indexOf(',') + 1) }
+}
+
+// TEAM-18 uploads the resized photo as a private file.
+export async function prepareChatPhoto(file: File): Promise<File> {
+  const canvas = await chatImageCanvas(file)
+  const image = await new Promise<Blob>((resolve, reject) => canvas.toBlob(
+    blob => blob ? resolve(blob) : reject(new Error('Không thể xử lý ảnh.')), 'image/jpeg', 0.85,
+  ))
+  return new File([image], 'anh-nhom.jpg', { type: image.type })
 }
 
 export const imageSrc = (image: ChatImage) => `data:${image.mediaType};base64,${image.data}`

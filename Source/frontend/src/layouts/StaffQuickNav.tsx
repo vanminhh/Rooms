@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { RoomsNavItem } from '../components'
 
 const paths = {
+  personAdd: 'M15 20v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M13 7a3.5 3.5 0 1 1-7 0a3.5 3.5 0 1 1 7 0 M19 7v6m-3-3h6',
   add: 'M12 5v14 M5 12h14',
   back: 'M20 12H4m7-7-7 7 7 7',
   photo: 'M3 4h18v16H3z M3 16l5-5 4 4 3-3 6 6 M16 8h.01',

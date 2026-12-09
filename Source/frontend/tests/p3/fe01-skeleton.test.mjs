@@ -42,6 +42,8 @@ function loadRoutes() {
 const { guardRedirect } = loadModule(draftFirst('src/app/guards.ts'))
 const { t } = loadModule(draftFirst('src/shared/i18n/core.ts'))
 const routeCases = [
+  ['/ql/nhom', 'TeamGroupPage', 'StaffLayout', ['MANAGER', 'BOSS']],
+  ['/ql/viec', 'TasksPage', 'StaffLayout', ['MANAGER', 'BOSS']],
   ['/ql/tin-nhan', 'StaffChatInboxPage', 'StaffLayout', ['MANAGER', 'BOSS']],
   ['/ql/hop-dong', 'ContractsPage', 'StaffLayout', ['MANAGER', 'BOSS']],
   ['/ql/hop-dong/moi', 'ContractCreatePage', 'StaffLayout', ['MANAGER', 'BOSS']],
@@ -94,6 +96,7 @@ function loadLayout(name, role, initialLanguage = 'vi') {
     '../app/auth-context': { useAuth: () => ({ user: { role } }), authScopeKey: () => 'staff' },
     '../features/public/staff-chat': loadModule(draftFirst('src/features/public/staff-chat.ts')),
     '../features/public/use-staff-chat': { useStaffChat: () => ({ connection: 'offline', unread: 0 }) },
+    '../features/team/use-team-workspace': { useTeamWorkspace: () => ({ connection: 'offline', open: 0, unread: 0 }) },
     '../shared/i18n/vi': loadModule(draftFirst('src/shared/i18n/vi.ts')),
     '../features/auth/useSignOut': { useSignOut: () => ({ signOut() {}, signingOut: false }) },
     '../features/notifications/NotificationBell': { NotificationBell: function NotificationBell() { return null } }, // NOTI-11, tested in tests/p4

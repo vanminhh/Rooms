@@ -598,3 +598,29 @@ Không có đề xuất bổ sung cần xử lý trước checkpoint này.
 - **[ASSUMPTION]** The CP-6 button labels remain "Xong", "Hoàn tác", "Dừng", "Giao việc" and "Thành viên". Keep these guides in sync if FE changes a label. The Boss's member-management icon follows `30-frontend.md`. That file already had an owner change before this task and was not edited here.
 - Owner checks from `Source/backend`: `npm run test -- src/modules/chatbot/page-guides.spec.ts`; `npm run lint`; `npx tsc --noEmit -p tsconfig.build.json`. From the repository root, use `npm --prefix .\Source\backend run test -- src/modules/chatbot/page-guides.spec.ts` to load the backend Vitest configuration. Review the two guides' Vietnamese wording before changing BE-TEAM-11 from `[~]` to `[x]`; at CP-6, compare the named controls with the actual pages.
 - Suggested commit: `feat(chatbot): guide team and task pages (BE-TEAM-11, CHAT-40/41, TEAM-14)`.
+
+### Review checks (09/12/2026, BE-TEAM-11, commit 6c523d5)
+
+- From Source/backend: `npm run test -- src/modules/chatbot src/modules/team-chat` → 19/19 files, 566/566 tests. `npm run lint` → 0 errors (4 old warnings outside the change). `npm run build` exit 0. `npx tsc --noEmit -p tsconfig.build.json` exit 0.
+- Wording checked against TEAM-01/08/11/12/13/14/15/16/19, A-50, A-52; no blocking finding. [ASSUMPTION] the button names "Xong", "Hoàn tác", "Dừng", "Giao việc", "Thành viên" are the real FE labels; CP-6 must keep them or update page-guides.ts.
+
+## 09/12/2026 · BE-TEAM-10 full backend checks (on 6c523d5)
+
+- AppModule registration of TeamChatModule and TaskReminderJob with the matching `prisma.service.spec.ts` expectations were already committed (BE-TEAM-09).
+- `npm run test` (Source/backend): 185 files, 184 passed, 1 failed; 3864 tests, 3863 passed, 1 failed; 189.9 s. The failure is `contracts.service.spec.ts` "CON-02: null price is distinguished from room ineligibility", the known baseline in the feature Issues log (expects a room predicate without the sample-room `NOT` filter); no team-chat file involved.
+- `npm run lint`: 0 errors, 4 old warnings (dashboard/pricing specs). `npm run build`: exit 0. `npx tsc --noEmit -p tsconfig.build.json`: exit 0.
+- Not part of Done when: `npx tsc --noEmit` over tests/seed still reports the old 71 errors (one in `team-chat.http.spec.ts:185`, `isActive` passed to `signAccessToken`, from CP-3 `efc7797`). e2e and DB checker not rerun here.
+- Owner accepted the CON-02 failure as a known exception on 09/12/2026 (fix later as a separate contracts task); BE-TEAM-10 set `[x]`. The team backend is closed; next QA-TEAM-01.
+
+## 09/12/2026 · CP-6 · Trang Nhóm và Việc
+
+- Đã nối `/ql/nhom` và `/ql/viec` vào menu nhân sự. Hai số đếm lần lượt là tin chưa đọc của các hội thoại được phép xem và số việc cần làm của chính tài khoản. Trang Nhóm dùng quyền và danh sách thread từ backend. Quản lý rời GROUP vẫn có khung riêng và vẫn dùng trang Việc.
+- GROUP hỗ trợ ảnh riêng, lịch sử phân trang, thẻ đề xuất, hoàn tác trong ngày và danh sách thành viên. Boss có thể duyệt bản nháp đăng bài từ khung riêng. Trang Việc có ba nhóm theo hạn, các thao tác tạo/sửa/dừng/xong/hoàn tác và bộ lọc người nhận cho Boss.
+- Đường dẫn từ tin lịch hẹn lấy đúng một lịch bằng tham số `id` của `GET /viewings`. API vẫn áp dụng phạm vi tòa của người gọi. Đã kiểm tra lịch ngoài khoảng ngày mặc định và trường hợp quản lý tòa khác mở cùng id.
+- Sau rà soát đã sửa ba tình huống khi mạng chập chờn. Bản nháp còn khi lỗi mạng tạm thời, dữ liệu mất quyền được gỡ kể cả sau lỗi 503, socket báo trong lần tải đầu vẫn cập nhật đủ lịch sử. Nếu đánh dấu đã đọc lỗi tạm thời, lần đồng bộ tiếp theo sẽ thử lại.
+- Xác minh riêng đạt **19/19** ở `Source/frontend` với `node --test --test-concurrency=1 tests/team/*.test.mjs`. Bộ HTTP lịch hẹn đạt **35/35**. Lint và build frontend thành công. Backend build và TypeScript production thành công, lint có 0 lỗi và 4 cảnh báo cũ. DB checker trên PGlite đạt **202/202**.
+- Từ `Source/backend`, `npm run test -- --maxWorkers=2` đạt **3864/3865** trong 185 file. Ca đỏ duy nhất là CON-02 tại `contracts.service.spec.ts:211`, cùng lỗi hợp đồng đã được chủ dự án ghi nhận trước CP-6.
+- Chạy lại riêng `npm run test -- --maxWorkers=1 src/jobs src/modules/team-chat` từ `Source/backend` đạt **493/493** trong **19/19** file. Từ gốc repo có thể dùng `npm --prefix ./Source/backend run test -- --maxWorkers=1 src/jobs src/modules/team-chat` để nạp cùng cấu hình Vitest.
+- Toàn bộ danh sách của `npm run test:components` đạt **1272/1296** khi đối chiếu từng ca. Số này gồm 1190 ca ngoài `auth-login-flow.test.mjs` và kết quả chạy lại riêng đủ 106 ca trong file đó (102 qua, 4 đỏ). Bộ test đăng nhập đã được chỉnh để tìm đúng form trong trang và dọn màn hình sau mỗi ca. Cả 24 ca đỏ còn lại cũng thất bại ở `6c523d5`. FE-TEAM-08 chờ xử lý các ca cũ hoặc chủ dự án chấp nhận ngoại lệ.
+- Nhãn “Thành viên”, “Giao việc”, “Xong”, “Hoàn tác”, “Dừng” khớp CHAT-40. Hai trang dùng tiếng Việt theo đặc tả module. Toàn văn rà soát, kết quả hai phiên Edge với dữ liệu mẫu và các bước cần staging nằm trong [biên bản QA](p8-qa-checklist.md). Reviewer kết luận **DUYỆT** sau khi kiểm tra lại.
+- Suggested commit: `feat(team): add staff group chat and task pages (FE-TEAM-01..08, TEAM-03/04/10/14/15/19)`.

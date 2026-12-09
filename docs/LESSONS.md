@@ -296,3 +296,5 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Authorize before committing a task change; a later GROUP removal must not turn a committed completion into an out-of-scope result or suppress its done notice (TEAM-09/19, 08/12/2026).
 - Build fixed date/time output from Hanoi-offset UTC fields; vi-VN locale separators vary across Node/ICU versions and do not guarantee dd/MM (A-53, 08/12/2026).
 - Run backend tests from Source/backend or via npm --prefix Source/backend run test; plain Vitest at the repo root misses globals/provider env overrides and can fail before collecting tests (TEAM-16, 09/12/2026).
+- Recheck history after a socket push overlaps its first fetch. Keep drafts on a temporary network error and discard access-denied data before the next retry (TEAM-04/19, 09/12/2026).
+- In router tests, find the form inside the routed page and check its absence as a boolean. The header has its own search form, and printing a full React DOM node on assertion failure can exhaust the worker (CP-6, 09/12/2026).

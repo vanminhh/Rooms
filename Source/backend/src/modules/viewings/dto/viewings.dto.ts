@@ -72,6 +72,13 @@ export class ConfirmViewingDto {
 export class ViewingsQueryDto extends PaginationQuery {
   @Type(() => Number)
   @IsOptional()
+  @IsInt({ message: 'Mã lịch hẹn không hợp lệ' })
+  @Min(1, { message: 'Mã lịch hẹn không hợp lệ' })
+  @Max(INT32_MAX, { message: 'Mã lịch hẹn không hợp lệ' })
+  id?: number;
+
+  @Type(() => Number)
+  @IsOptional()
   @IsInt({ message: 'Mã tòa không hợp lệ' })
   @Min(1, { message: 'Mã tòa không hợp lệ' })
   @Max(INT32_MAX, { message: 'Mã tòa không hợp lệ' })

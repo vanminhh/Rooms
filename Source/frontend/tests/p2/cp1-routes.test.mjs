@@ -64,12 +64,15 @@ function compileRoutes() {
     '../pages/public/PublicRoomsPage': stub('PublicRoomsPage'),
     '../pages/public/PublicAreasPage': stub('PublicAreasPage'),
     '../pages/public/PublicServicesPage': stub('PublicServicesPage'),
+    '../pages/public/PublicContactPage': stub('PublicContactPage'),
     '../pages/public/PublicBuildingPage': stub('PublicBuildingPage'),
     '../pages/public/PublicRoomPage': stub('PublicRoomPage'),
     '../pages/public/NotFoundPage': stub('NotFoundPage'),
     '../pages/tenant/TenantHomePage': stub('TenantHomePage'),
     '../pages/staff/StaffHomePage': stub('StaffHomePage'),
     '../pages/staff/StaffChatInboxPage': stub('StaffChatInboxPage'),
+    '../pages/staff/TeamGroupPage': stub('TeamGroupPage'),
+    '../pages/staff/TasksPage': stub('TasksPage'),
     '../pages/tenant/TenantAccountPage': stub('TenantAccountPage'),
     '../pages/staff/StaffAccountPage': stub('StaffAccountPage'),
     '../pages/staff/BuildingsPage': stub('BuildingsPage'),
@@ -205,7 +208,7 @@ test('FE-P5-01/CHAT-61: direct URLs are reachable only by the intended roles', (
   const homes = { TENANT: '/thue', BOSS: '/ql', MANAGER: '/ql', GUEST: '/toi' }
   for (const [area, group, paths, allowed] of [
     [tenant, tenant.children[0], ['thong-bao', 'yeu-cau', 'yeu-cau/:id'], ['TENANT']],
-    [staff, staff.children[0], ['thong-bao', 'yeu-cau', 'bao-cao', 'tin-nhan'], ['MANAGER', 'BOSS']],
+    [staff, staff.children[0], ['thong-bao', 'yeu-cau', 'bao-cao', 'tin-nhan', 'nhom', 'viec'], ['MANAGER', 'BOSS']],
     [staff, boss, ['nhat-ky', 'cai-dat', 'tai-khoan-nguoi-dung'], ['BOSS']], // + ACC-01
   ]) {
     for (const path of paths) {

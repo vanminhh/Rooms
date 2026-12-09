@@ -33,8 +33,8 @@ Reuse: the socket gateway pattern in `chatbot/manager-chat.gateway.ts` + `manage
 | [x] | BE-TEAM-14 | Group membership (owner 08/12/2026): table `team_group_members` + migration adding the active managers (owner OK before applying); GROUP history, send, read, photo, `@bot` and socket pushes check group membership; Boss-only add/remove routes with one BOT line each; removed managers keep tasks, "Việc", BOT_DM and reminders (TEAM-01, TEAM-19, A-52) | Stage A committed as `8d67098`; owner applied `20261208020000_team_group_members` with migrate deploy, generated client 6.19.3 and reported DB checker 202/202. Stage B helpers, REST membership service/routes, assistant/tool rechecks and HTTP/socket regressions implemented; owner test/lint/type check rerun pending. |
 | [x] | BE-TEAM-08 | Tasks REST: list views, create, edit, done/undone/stop, daily completions; each page change posts one bot line in the group (TEAM-12, TEAM-13) | Part A committed as `d0cab53`. Part B (edit/done/undone/stop) in progress; owner checks pending. |
 | [x] | BE-TEAM-09 | Job `task-reminders` 08:00 + start-up catch-up (TEAM-16) | Text grouping/2000-character cap, atomic daily claim + private reminder inserts, post-commit events and AppModule registration implemented; pure text/job/bootstrap/provider regressions. Review 09/12/2026: jobs+team-chat+chatbot+prisma.service 634/634, lint 0 errors, build and `tsc -p tsconfig.build.json` pass. |
-| [~] | BE-TEAM-11 | Page guides for `/ql/nhom` and `/ql/viec` in `chatbot/page-guides.ts` (CHAT-40) | Vietnamese wording and shared staff guides implemented; page list and manager/Boss access, query-string and tenant/public exclusion regression added. Owner wording review and test/lint/type check pending; keep `[~]` until accepted. |
-| [ ] | BE-TEAM-10 | Module in `AppModule` (+ `prisma.service.spec.ts`), full suite, lint, type check | `npm run test`, `npm run lint`, `tsc --noEmit -p tsconfig.build.json` |
+| [x] | BE-TEAM-11 | Page guides for `/ql/nhom` and `/ql/viec` in `chatbot/page-guides.ts` (CHAT-40) | Vietnamese wording and shared staff guides implemented; page list and manager/Boss access, query-string and tenant/public exclusion regression added. Review 09/12/2026: wording matches TEAM-01/08/11..16/19 and A-50/A-52; chatbot+team-chat 566/566, lint 0 errors, build and `tsc -p tsconfig.build.json` pass. Button names are an [ASSUMPTION] for CP-6. |
+| [x] | BE-TEAM-10 | Module in `AppModule` (+ `prisma.service.spec.ts`), full suite, lint, type check | Run 09/12/2026 on `6c523d5`: `npm run test` 184/185 files, 3863/3864 tests; the one failure is the known CON-02 baseline (Issues log), outside team chat. `npm run lint` 0 errors (4 old warnings). `npm run build` and `tsc --noEmit -p tsconfig.build.json` exit 0. Owner accepted CON-02 as a known exception on 09/12/2026; it is to be fixed as a separate contracts task. |
 | [ ] | QA-TEAM-01 | Manual walk with Boss + manager sessions and the real key | owner walk |
 
 ## Issues log
@@ -43,4 +43,4 @@ Reuse: the socket gateway pattern in `chatbot/manager-chat.gateway.ts` + `manage
 
 ## Questions for the owner
 
-- (none open; A-44/A-46 replaced and A-48/A-49 confirmed by the owner 08/12/2026)
+- (none open; BE-TEAM-10 CON-02 exception accepted by the owner 09/12/2026)

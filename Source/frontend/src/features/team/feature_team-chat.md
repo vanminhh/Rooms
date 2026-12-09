@@ -6,20 +6,20 @@ UI from the kit only (`src/components/`); Vietnamese only (LOC-01, staff app). R
 
 | Status | ID | Task | Done when |
 |---|---|---|---|
-| [ ] | FE-TEAM-01 | API client + query keys for team threads, messages, proposals and tasks | unit test of URLs (exact query, LESSONS `listPath`) |
-| [ ] | FE-TEAM-02 | Socket hook `/team` with 15 s refetch fallback (TEAM-04) | hook test |
-| [ ] | FE-TEAM-03 | `/ql/nhom` tab "Nhóm Rooms": history, composer (1–2000 and/or one photo, shrunk to 1568 px), day groups, bot messages, viewing link, "Ảnh đã hết hạn" (TEAM-03, TEAM-07, TEAM-18) | page test |
-| [ ] | FE-TEAM-04 | Cards (new task, change, stop) with "Xác nhận"/"Hủy" for the sender only, state labels; "Hoàn tác" under done notices (TEAM-10, TEAM-13) | page test |
-| [ ] | FE-TEAM-05 | Tab "Bot nhắc việc" (managers only, read-only) (TEAM-15) | page test |
-| [ ] | FE-TEAM-06 | `/ql/viec`: Hôm nay / Quá hạn / Sắp tới, tick done/undone, Boss filter + "Giao việc", edit, "Dừng" (TEAM-11..14) | page test |
-| [ ] | FE-TEAM-07 | Menu items "Nhóm", "Việc" with unread badges; routes + route test stubs (LESSONS FE-EX-03, FE-P3-01) | route and menu tests |
-| [ ] | FE-TEAM-08 | `npm run test`, `npm run lint`, `npm run build`, `npm run test:components` | all green |
-| [ ] | QA-TEAM-02 | Browser walk at desktop and 360 px with two sessions | owner walk |
+| [x] | FE-TEAM-01 | Scoped API client for threads, messages, members, proposals and tasks | Exact HTTP request and query key checks |
+| [x] | FE-TEAM-02 | Account-wide socket `/team` with 15 s fallback (TEAM-04) | Socket and recovery checks |
+| [x] | FE-TEAM-03 | GROUP history, composer, private photos, viewing links and membership controls (TEAM-03/07/18/19) | Page and scope checks |
+| [x] | FE-TEAM-04 | Task and group-post cards with sender-only confirmation/cancellation. Same-day undo for the reporter and Boss (TEAM-10/13/15) | Page checks |
+| [x] | FE-TEAM-05 | Private text conversation for every active Boss and manager. Boss can confirm a draft for the GROUP here (TEAM-15/19) | DM, removed manager and draft checks |
+| [x] | FE-TEAM-06 | Task groups, Boss person filter, create/edit/stop/done/undo (TEAM-11..14) | Page checks |
+| [x] | FE-TEAM-07 | Staff routes and menu badges for unread messages and the caller's outstanding work (TEAM-05/14) | Route and menu checks |
+| [!] | FE-TEAM-08 | `npm run test` runs `test:components` including the team suite. Lint and production build | All green |
+| [~] | QA-TEAM-02 | Browser walk at desktop and 360 px with two sessions | owner walk |
 
 ## Issues log
 
-- (none)
+- FE-TEAM-08 is waiting for a green full frontend suite or the owner's acceptance of the baseline failures. The dedicated team suite, lint and production build pass. Counts and comparisons are in the [phase progress](../../../../../docs/phase-8-team-chat/PROGRESS.md).
 
 ## Questions for the owner
 
-- (none open)
+- QA-TEAM-02 awaits the owner's staging walk. See the [two-role checklist](../../../../../docs/phase-8-team-chat/p8-qa-checklist.md).

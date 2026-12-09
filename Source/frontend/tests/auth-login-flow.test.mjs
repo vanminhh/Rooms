@@ -4,9 +4,8 @@ import { readFileSync, existsSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import test, { after } from 'node:test'
-import ts from 'typescript'
-import { draftRoot, mainRoot } from './draft-root.mjs'
+import test, { after, afterEach } from 'node:test'
+import { draftRoot, mainRoot, runTestModule } from './draft-root.mjs'
 
 // TanStack Query keeps 5-minute garbage-collection timers alive; end the process once the tests are done.
 // The exit code stays whatever node:test set (1 when a test failed).
@@ -155,16 +154,13 @@ function loadFresh() {
     if (cache.has(file)) return cache.get(file).exports
     const module = { exports: {} }
     cache.set(file, module)
-    const code = ts.transpileModule(readFileSync(file, 'utf8'), {
-      fileName: file,
-      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
-    }).outputText
-    Function('require', 'exports', 'module', code)(id => requireFrom(dirname(file), id), module.exports, module)
+    runTestModule(file, module, id => requireFrom(dirname(file), id))
     return module.exports
   }
   let kit
   function requireFrom(dir, id) {
     if (!id.startsWith('.')) return nodeRequire(id)
+    if (id.endsWith('?url')) return id.slice(0, -4)
     if (id.endsWith('.css')) return {}
     if (/(^|\/)components$/.test(id)) {
       // The kit index also pulls in three.js / motion scenes; load only the real modules used by these flows.
@@ -205,6 +201,8 @@ function makeFetch({ session = null, contact = { phone: '0900000001', zaloUrl: '
     else if (path === '/auth/refresh') result = session ? { status: 200, body: { data: { accessToken: 'tok-0' } } } : err(401, 'UNAUTHENTICATED', 'Chưa đăng nhập')
     else if (path === '/auth/me' && cfg.meStatus) result = err(cfg.meStatus, 'INTERNAL_ERROR', 'Có lỗi xảy ra, vui lòng thử lại sau')
     else if (path === '/auth/logout') result = { status: 200, body: { data: null } }
+    else if (path === '/staff/team/threads') result = { status: 200, body: { data: { threads: [] } } }
+    else if (path.split('?')[0] === '/staff/tasks') result = { status: 200, body: { data: { tasks: [] } } }
     else if (path === '/auth/me') result = session && init.headers?.Authorization === 'Bearer tok-0' ? { status: 200, body: { data: cfg.meOverride ?? ME[session] } } : err(401, 'UNAUTHENTICATED', 'Chưa đăng nhập')
     else if (path === '/public/contact') result = contact === 'error' ? err(500, 'INTERNAL_ERROR', 'Có lỗi xảy ra, vui lòng thử lại sau') : { status: 200, body: { data: contact } }
     // FE-P2-14: the public homepage also loads the vacancy catalog and its filters.
@@ -234,6 +232,11 @@ async function until(cond, what, ms = 3000) {
 const walk = (node, out = []) => { out.push(node); node.childNodes.forEach(c => walk(c, out)); return out }
 const find = (root, pred) => walk(root).filter(n => n.nodeType === 1 && pred(n))
 
+const mountedApps = new Set()
+afterEach(async () => {
+  for (const stop of mountedApps) await stop()
+})
+
 async function mount(url, fetchOptions = {}, { strict = false } = {}) {
   const api = makeFetch(fetchOptions)
   globalThis.fetch = api.fn
@@ -260,15 +263,30 @@ async function mount(url, fetchOptions = {}, { strict = false } = {}) {
   const path = () => router.state.location.pathname + router.state.location.search
   const text = () => container.textContent
   const type = (el, value) => { el.value = value; dispatch(el, 'input') }
+  const routeForm = () => {
+    const main = find(container, n => n.tagName === 'MAIN')[0]
+    return main && find(main, n => n.tagName === 'FORM')[0]
+  }
+  const control = predicate => {
+    const activeForm = routeForm()
+    return activeForm && find(activeForm, predicate)[0]
+  }
   const form = {
-    phone: () => find(container, n => n.tagName === 'INPUT' && n.type === 'tel')[0],
-    password: () => find(container, n => n.tagName === 'INPUT' && (n.type === 'password' || n.type === 'text') && n.autocomplete !== 'username' && n.type !== 'tel')[0],
-    remember: () => find(container, n => n.tagName === 'INPUT' && n.type === 'checkbox')[0],
-    form: () => find(container, n => n.tagName === 'FORM')[0],
-    submitButton: () => find(container, n => n.tagName === 'BUTTON' && n.attributes.type === 'submit')[0],
+    phone: () => control(n => n.tagName === 'INPUT' && n.type === 'tel'),
+    password: () => control(n => n.tagName === 'INPUT' && (n.type === 'password' || n.type === 'text') && n.autocomplete !== 'username'),
+    remember: () => control(n => n.tagName === 'INPUT' && n.type === 'checkbox'),
+    form: routeForm,
+    submitButton: () => control(n => n.tagName === 'BUTTON' && n.attributes.type === 'submit'),
     alerts: () => find(container, n => n.attributes.role === 'alert').map(n => n.textContent),
   }
-  const stop = async () => { root.unmount(); await wait(10) }
+  const stop = async () => {
+    mountedApps.delete(stop)
+    root.unmount()
+    router.dispose()
+    fakeDocument.body.removeChild(container)
+    await wait(10)
+  }
+  mountedApps.add(stop)
   return { api, router, history, container, dispatch, path, text, type, form, stop }
 }
 async function fillAndSubmit(app, { phone, password, remember = false }) {
@@ -505,7 +523,7 @@ test('AUTH-05/T1: a tenant who must change the password and opens /dang-nhap end
 test('T1: while the session boots the login route shows only the spinner "Đang tải", never the form', async () => {
   const app = await mount('/dang-nhap', { delay: 80 })
   await wait(20)
-  assert.equal(app.form.form(), undefined)
+  assert.ok(!app.form.form(), 'the login form is hidden during startup')
   assert.ok(find(app.container, n => n.attributes['aria-label'] === 'Đang tải').length > 0 || app.text().includes('Đang tải'))
   await until(() => app.form.form(), 'form after boot')
   await app.stop()
@@ -753,7 +771,7 @@ test('FE-LOGIN-10, FE-P3-01, Q2-A: TenantLayout menu includes "Hợp đồng" al
 })
 
 test('UI-13/KIT-15/CHAT-61: staff rail opens the four sections and Tin nhắn for both staff roles', async () => {
-  const rail = [['Tổng quan', '/ql'], ['Nhà & phòng', '/ql/toa-nha'], ['Khách thuê', '/ql/lich-hen'], ['Thu tiền', '/ql/hoa-don'], ['Quản trị', '/ql/bao-cao'], ['Tin nhắn', '/ql/tin-nhan']]
+  const rail = [['Tổng quan', '/ql'], ['Nhà & phòng', '/ql/toa-nha'], ['Khách thuê', '/ql/lich-hen'], ['Thu tiền', '/ql/hoa-don'], ['Quản trị', '/ql/bao-cao'], ['Tin nhắn', '/ql/tin-nhan'], ['Nhóm', '/ql/nhom'], ['Việc', '/ql/viec']]
   for (const session of ['manager', 'managerEmpty', 'bossThree', 'boss']) {
     const app = await mount('/ql', { session })
     try {
@@ -1079,7 +1097,7 @@ test('AUTH-07: /quen-mat-khau: title, one phone field, submit posts { phone }, t
   await sendForgot(app, '0900000004')
   await until(() => statusBlocks(app).includes(SENT), 'sentence')
   assert.deepEqual(forgotCalls(app).map(c => c.body), [{ phone: '0900000004' }])
-  assert.equal(app.form.form(), undefined, 'form is gone')
+  assert.ok(!app.form.form(), 'form is gone')
   assert.deepEqual(statusBlocks(app), [SENT])
   await until(() => app.text().includes('Điện thoại: 0900000001'), 'Boss contact')
   await app.stop()
@@ -1208,7 +1226,7 @@ test('AUTH-07: invalid token -> alert shows exactly the API sentence, link "Gử
 test('AUTH-07: before any failure the token page shows no "Gửi lại liên kết" link', async () => {
   const app = await mount('/quen-mat-khau?token=sai', { extra: resetExtra })
   await until(() => app.form.form(), 'form')
-  assert.equal(linkByText(app, 'Gửi lại liên kết'), undefined)
+  assert.ok(!linkByText(app, 'Gửi lại liên kết'))
   await app.stop()
 })
 
@@ -1222,7 +1240,7 @@ test('CP-5 decision (b): "Gửi lại liên kết" appears only when the error h
     const app = await mount('/quen-mat-khau?token=hople', { extra: path => path === '/auth/reset-password' ? response : undefined })
     await fillReset(app)
     await until(() => app.form.alerts().length > 0, `FormError (${label})`)
-    assert.equal(linkByText(app, 'Gửi lại liên kết'), undefined, label)
+    assert.ok(!linkByText(app, 'Gửi lại liên kết'), label)
     assert.equal(app.path(), '/quen-mat-khau?token=hople', label)
     await app.stop()
   }

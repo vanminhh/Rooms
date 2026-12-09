@@ -268,6 +268,7 @@ function loadLayout(file, { auth = { status: 'ready', user: null }, pathname = '
     '../app/auth-context': { useAuth: () => auth, authScopeKey: () => 'staff' },
     '../features/public/staff-chat': loadModule(draftFirst('src/features/public/staff-chat.ts')),
     '../features/public/use-staff-chat': { useStaffChat: () => ({ connection: 'offline', unread: 0 }) },
+    '../features/team/use-team-workspace': { useTeamWorkspace: () => ({ connection: 'offline', open: 0, unread: 0 }) },
     '../shared/i18n/vi': loadModule(draftFirst('src/shared/i18n/vi.ts')),
     '../shared/i18n/staff': { useStaffText: () => text => text },
     '../shared/i18n': { I18nProvider: () => null, useI18n: () => ({ lang: 'vi', setLang() {}, t: key => loadModule(draftFirst('src/shared/i18n/index.ts')).t(key, undefined, 'vi') }) },
@@ -418,6 +419,8 @@ const staffMenu = boss => [
     ...(boss ? [{ label: 'Nhật ký', href: '/ql/nhat-ky' }, { label: 'Cài đặt', href: '/ql/cai-dat' }] : []),
   ] },
   { label: 'Tin nhắn', href: '/ql/tin-nhan' }, // CHAT-61
+  { label: 'Nhóm', href: '/ql/nhom' },
+  { label: 'Việc', href: '/ql/viec' },
   { label: 'Tài khoản của tôi', href: '/ql/tai-khoan' }, // D-52
 ]
 
@@ -631,6 +634,8 @@ test('AUTH-06 / T3 / FE-P2-01: routes wire guards and layouts (tenant area TENAN
     '../pages/tenant/TenantHomePage': stub('TenantHomePage'),
     '../pages/staff/StaffHomePage': stub('StaffHomePage'),
     '../pages/staff/StaffChatInboxPage': stub('StaffChatInboxPage'),
+    '../pages/staff/TeamGroupPage': stub('TeamGroupPage'),
+    '../pages/staff/TasksPage': stub('TasksPage'),
     '../pages/tenant/TenantAccountPage': stub('TenantAccountPage'),
     '../pages/staff/StaffAccountPage': stub('StaffAccountPage'),
     '../pages/staff/BuildingsPage': stub('BuildingsPage'),

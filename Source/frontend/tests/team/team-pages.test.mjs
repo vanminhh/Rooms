@@ -1,0 +1,412 @@
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import test, { after } from 'node:test'
+import { alerts, buttonByText, byName, dispatch, draftFirst, fail, fakeFetch, fill, find, isDisabled, loadModule, mount, ok, until } from '../p2/public-dom.mjs'
+
+const require = createRequire(import.meta.url)
+const h = require('react').createElement
+const { QueryClient, QueryClientProvider } = require('@tanstack/react-query')
+const { MemoryRouter, Route, Routes } = require('react-router')
+const mod = path => loadModule(draftFirst('src/' + path))
+const { StaffLayout } = mod('layouts/StaffLayout.tsx')
+const { TeamGroupPage } = mod('pages/staff/TeamGroupPage.tsx')
+const { TasksPage } = mod('pages/staff/TasksPage.tsx')
+const { ViewingsPage } = mod('pages/staff/ViewingsPage.tsx')
+const { AuthContext } = mod('app/auth-context.ts')
+const { I18nProvider } = mod('shared/i18n/index.ts')
+const { setAccessToken } = mod('shared/api.ts')
+
+const boss = { id: 1, fullName: 'Chủ An', role: 'BOSS', buildings: [] }
+const manager = { id: 2, fullName: 'Huy Lâm', role: 'MANAGER', buildings: [{ id: 5, code: 'CG01', name: 'Cầu Giấy' }] }
+const people = [boss, manager].map(user => ({ userId: user.id, role: user.role, fullName: user.fullName }))
+const candidate = { userId: 3, role: 'MANAGER', fullName: 'Mai Lan' }
+const now = new Date().toISOString()
+const group = { id: 10, kind: 'GROUP', title: 'Nhóm Rooms', unread: 0, lastMessageAt: now }
+const dm = { id: 20, kind: 'BOT_DM', title: 'Bot nhắc việc', unread: 0, lastMessageAt: now }
+const msg = (id, body, extra = {}) => ({ id, body, threadId: 10, kind: 'TEXT', mine: false, senderName: 'Huy Lâm', hasImage: false, imageExpired: false, createdAt: now, payload: null, proposalState: null, ...extra })
+const task = (id, title, extra = {}) => ({ id, title, assigneeId: 2, assigneeName: manager.fullName, buildingId: null, buildingCode: null, dueDate: null, repeat: 'NONE', doneAt: null, doneToday: false, isActive: true, overdue: false, group: 'today', canDone: true, canEdit: true, ...extra })
+const team = '/staff/team'
+const text = app => app.container.textContent
+const button = (app, label) => buttonByText(app.container, label)
+const aria = (app, label) => find(app.container, el => el.getAttribute('aria-label') === label)[0]
+const click = (app, node) => { assert.ok(node); dispatch(app.container, node, 'click') }
+const input = app => byName(app.container, 'teamMessage')
+function submit(app, field) {
+  let form = field
+  while (form && form.tagName !== 'FORM') form = form.parentNode
+  assert.ok(form)
+  dispatch(app.container, form, 'submit')
+}
+const callsTo = (app, path, method = 'GET') => app.calls.filter(c => c.method === method && c.url.split('?')[0] === '/api/v1' + path)
+const data = call => JSON.parse(call.body)
+const option = (el, value) => find(el, node => node.tagName === 'OPTION' && node.textContent.includes(value))[0]
+const select = (app, el, value) => { el.value = value; dispatch(app.container, el, 'change') }
+after(() => { setTimeout(() => process.exit(process.exitCode ?? 0), 200).unref() })
+
+async function boot(t, { path = '/ql/nhom', user = manager, threads = [group, dm], tasks = [], histories = {}, rules = [] } = {}) {
+  const sockets = new Map()
+  t.mock.method(require('socket.io-client'), 'io', (url, opts) => {
+    const listeners = new Map()
+    const socket = { active: false, connected: false, on(name, fn) { listeners.set(name, fn); return this },
+      connect() { this.active = true; return this }, disconnect() { this.active = false; return this },
+      removeAllListeners() { listeners.clear() } }
+    sockets.set(url, { socket, auth: opts.auth, emit: (name, value) => listeners.get(name)?.(value) })
+    return socket
+  })
+  const live = { threads: threads.map(r => ({ ...r })), tasks, histories }
+  const calls = fakeFetch([...rules,
+    ...threads.flatMap(th => [
+      { prefix: team + '/threads/' + th.id + '/messages', method: 'GET', handler: () => ok({ messages: live.histories[th.id] ?? [], hasMore: false }) },
+      { prefix: team + '/threads/' + th.id + '/read', method: 'POST', handler: () => {
+        live.threads.find(r => r.id === th.id).unread = 0
+        return ok({ ok: true })
+      } },
+    ]),
+    { prefix: team + '/threads', method: 'GET', handler: () => ok({ threads: live.threads }) },
+    { prefix: team + '/members', method: 'GET', handler: () => ok({ members: people, ...(user.role === 'BOSS' && { candidates: [candidate] }) }) },
+    { prefix: '/staff/tasks', method: 'GET', handler: c => {
+      const q = new URL(c.url, 'http://rooms.local').searchParams
+      return ok({ tasks: live.tasks.filter(r => (!q.has('view') || q.get('view') === r.group) && (!q.has('assigneeId') || Number(q.get('assigneeId')) === r.assigneeId)) })
+    } },
+    { prefix: '/buildings', method: 'GET', handler: () => ok([{ id: 5, code: 'CG01', name: 'Cầu Giấy', managerId: 2, isActive: true }], { page: 1, limit: 100, total: 1 }) },
+    { prefix: '/staff/chat/conversations', handler: () => ok([], { page: 1, limit: 1, total: 0, unreadCount: 0 }) },
+    { prefix: '/me/notifications', handler: () => ok([], { page: 1, limit: 10, total: 0, unreadCount: 0 }) },
+  ])
+  setAccessToken('team-test-token')
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+  const routes = h(Routes, null, h(Route, { path: '/ql', element: h(StaffLayout) },
+    h(Route, { path: 'nhom', element: h(TeamGroupPage) }), h(Route, { path: 'viec', element: h(TasksPage) }),
+    h(Route, { path: 'lich-hen', element: h(ViewingsPage) })))
+  const router = h(MemoryRouter, { initialEntries: [path] }, routes)
+  const view = await mount(h(QueryClientProvider, { client }, h(I18nProvider, { locale: 'vi' },
+    h(AuthContext.Provider, { value: { status: 'ready', user } }, router))))
+  t.after(async () => { await view.stop(); client.clear(); setAccessToken(null) })
+  return { ...view, live, calls, get edge() { return sockets.get('/team') }, sockets }
+}
+
+test('TEAM-03/04/05/07/18: group history, cursor, read mark, photo expiry, scoped viewing link and socket updates', async t => {
+  const first = msg(51, 'Lịch hẹn mới\nPhụ trách: @Huy Lâm\nXem: /ql/lich-hen?id=72', { kind: 'BOT' })
+  const expired = msg(50, null, { hasImage: true, imageExpired: true })
+  let fresh = [first, expired]
+  const app = await boot(t, { threads: [{ ...group, unread: 2 }, { ...dm, unread: 3 }], rules: [
+    { prefix: team + '/threads/10/messages', method: 'GET', handler: c => c.url.includes('?beforeId=50')
+      ? ok({ messages: [msg(49, 'Tin đầu tiên')], hasMore: false }) : ok({ messages: fresh, hasMore: true }) },
+  ] })
+  await until(() => input(app) && callsTo(app, team + '/threads/10/read', 'POST').length, 'group history and read mark')
+  assert.equal(callsTo(app, team + '/threads/10/read', 'POST')[0].body, undefined)
+  await until(() => aria(app, '3 tin chưa đọc'), 'only private unread remains')
+  assert.ok(find(app.container, el => el.getAttribute('href') === '/ql/lich-hen?id=72').length)
+  assert.ok(find(app.container, el => el.tagName === 'STRONG' && el.textContent === '@Huy Lâm').length)
+  assert.ok(text(app).includes('Ảnh đã hết hạn'))
+  assert.equal(button(app, 'Xem ảnh'), undefined)
+  click(app, button(app, 'Xem tin cũ hơn'))
+  await until(() => text(app).includes('Tin đầu tiên'), 'older page')
+  assert.ok(text(app).indexOf('Tin đầu tiên') < text(app).indexOf('Lịch hẹn mới'))
+  assert.ok(app.calls.some(c => c.url.endsWith('/messages?beforeId=50')))
+  assert.ok(app.sockets.has('/chat'))
+  app.edge.auth(value => assert.deepEqual(value, { token: 'team-test-token' }))
+  fresh = [msg(52, 'Tin vừa đến'), ...fresh]
+  app.edge.emit('message', { threadId: 10, kind: 'TEXT' })
+  await until(() => text(app).includes('Tin vừa đến'), 'socket invalidates history')
+  app.edge.emit('disconnect')
+  await until(() => text(app).includes('15 giây'), 'polling status')
+  app.edge.emit('connect')
+  await until(() => !text(app).includes('15 giây'), 'reconnected')
+})
+
+test('TEAM-03/15/19: removed manager keeps text-only private conversation, validates drafts and sends without @bot', async t => {
+  const app = await boot(t, { threads: [dm], rules: [
+    { prefix: team + '/threads/20/messages', method: 'POST', handler: () => ok({ message: msg(6, 'Việc hôm nay', { threadId: 20 }) }) },
+  ] })
+  await until(() => aria(app, 'Câu hỏi riêng'), 'personal composer')
+  assert.equal(aria(app, 'Đính kèm ảnh'), undefined)
+  assert.equal(button(app, 'Thành viên'), undefined)
+  assert.equal(button(app, 'Nhóm Rooms'), undefined)
+  assert.equal(callsTo(app, team + '/threads/10/messages').length, 0)
+  for (const value of ['   ', 'x\0x', '😀'.repeat(2001)]) {
+    fill(app.container, input(app), value)
+    await until(() => isDisabled(button(app, 'Gửi')), 'invalid draft')
+    submit(app, input(app))
+  }
+  fill(app.container, input(app), '  Việc hôm nay  ')
+  await until(() => !isDisabled(button(app, 'Gửi')), 'valid draft')
+  submit(app, input(app))
+  await until(() => callsTo(app, team + '/threads/20/messages', 'POST').length, 'private post')
+  assert.deepEqual(data(callsTo(app, team + '/threads/20/messages', 'POST')[0]), { body: 'Việc hôm nay' })
+  assert.equal(callsTo(app, team + '/messages', 'POST').length, 0)
+  assert.ok(find(app.container, el => el.getAttribute('href') === '/ql/viec').length)
+})
+
+test('TEAM-10/15: only the sender can decide a pending card, including the Boss draft in BOT_DM', async t => {
+  const card = (id, owner, text, extra = {}) => msg(id, text, { kind: 'TASK_PROPOSAL', payload: { type: 'proposal', senderId: owner }, proposalState: 'PENDING', ...extra })
+  const draft = card(11, 1, 'Nội dung nháp', { threadId: 20, payload: { type: 'group_post', senderId: 1 } })
+  const app = await boot(t, { user: boss, histories: { 10: [
+    card(8, 2, 'Thẻ của quản lý'), card(7, 1, 'Thẻ cũ', { createdAt: new Date(Date.now() - 86_400_010).toISOString() })], 20: [draft] }, rules: [
+    { prefix: team + '/proposals/11/confirm', method: 'POST', handler: () => { draft.proposalState = 'CONFIRMED'; return ok({ message: draft }) } },
+  ] })
+  await until(() => text(app).includes('Thẻ của quản lý') && text(app).includes('Đã hết hạn'), 'old and foreign cards')
+  assert.equal(button(app, 'Xác nhận'), undefined)
+  assert.equal(button(app, 'Hủy'), undefined)
+  click(app, button(app, 'Bot nhắc việc'))
+  await until(() => button(app, 'Xác nhận'), 'own DM draft')
+  assert.ok(text(app).includes('Đề xuất đăng vào nhóm'))
+  click(app, button(app, 'Xác nhận'))
+  await until(() => text(app).includes('Đã xác nhận') && !button(app, 'Hủy'), 'published card state')
+  assert.equal(callsTo(app, team + '/proposals/11/confirm', 'POST').length, 1)
+  assert.equal(callsTo(app, team + '/messages', 'POST').length, 0)
+})
+
+test('TEAM-10/13: done notice undo is limited to the reporter or Boss and the same Hà Nội day', async t => {
+  const date = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10)
+  const done = (id, by, day) => msg(id, 'Đã xong', { kind: 'BOT', payload: { type: 'task_done', reportedById: by, taskId: id, onDate: day } })
+  const rows = [done(8, 2, date), done(7, 1, date), done(6, 2, '2020-01-01'), done(5, 2, null)]
+  const completed = rows.map(r => task(r.id, 'Việc ' + r.id, { doneToday: true }))
+  const app = await boot(t, { histories: { 10: rows }, tasks: completed, rules: [
+    { prefix: '/staff/tasks/5/undone', method: 'POST', handler: () => { completed[3].doneToday = false; return ok({ task: completed[3] }) } },
+  ] })
+  const undos = () => find(app.container, el => el.tagName === 'BUTTON' && el.textContent === 'Hoàn tác')
+  await until(() => undos().length === 2, 'one daily and one one-time undo')
+  click(app, undos()[0])
+  await until(() => undos().length === 1 && callsTo(app, '/staff/tasks/5/undone', 'POST').length === 1, 'undo sent once')
+})
+
+test('TEAM-19/A-52: Boss adds then confirms removal of a manager; roster reflects responses', async t => {
+  const roster = { members: [...people], candidates: [candidate] }
+  const app = await boot(t, { user: boss, rules: [
+    { prefix: team + '/members/3/remove', method: 'POST', handler: () => { roster.members.pop(); roster.candidates.push(candidate); return ok({ ok: true }) } },
+    { prefix: team + '/members/3', method: 'POST', handler: () => { roster.members.push(roster.candidates.pop()); return ok({ ok: true }) } },
+    { prefix: team + '/members', method: 'GET', handler: () => ok(roster) },
+  ] })
+  await until(() => aria(app, 'Quản lý thành viên'), 'Boss control')
+  click(app, aria(app, 'Quản lý thành viên'))
+  await until(() => aria(app, 'Thêm Mai Lan vào nhóm'), 'candidate')
+  click(app, aria(app, 'Thêm Mai Lan vào nhóm'))
+  await until(() => aria(app, 'Xóa Mai Lan khỏi nhóm'), 'added member')
+  assert.equal(aria(app, 'Xóa Chủ An khỏi nhóm'), undefined)
+  click(app, aria(app, 'Xóa Mai Lan khỏi nhóm'))
+  await until(() => button(app, 'Xóa khỏi nhóm'), 'removal confirmation')
+  assert.equal(callsTo(app, team + '/members/3/remove', 'POST').length, 0)
+  click(app, button(app, 'Xóa khỏi nhóm'))
+  await until(() => aria(app, 'Thêm Mai Lan vào nhóm'), 'candidate restored')
+})
+
+test('TEAM-04/19: a manager sees the roster without controls and loses group history on membership refresh', async t => {
+  const app = await boot(t, { histories: { 10: [msg(1, 'Chỉ dành cho nhóm')] } })
+  await until(() => button(app, 'Thành viên'), 'member control')
+  assert.equal(aria(app, 'Quản lý thành viên'), undefined)
+  click(app, button(app, 'Thành viên'))
+  await until(() => text(app).includes('Trong nhóm (2)'), 'read-only roster')
+  assert.equal(aria(app, 'Xóa Huy Lâm khỏi nhóm'), undefined)
+  app.live.threads = [dm]
+  app.edge.emit('connect')
+  await until(() => aria(app, 'Câu hỏi riêng') && !text(app).includes('Chỉ dành cho nhóm'), 'fallback to own private thread')
+  assert.equal(text(app).includes('Trong nhóm (2)'), false)
+})
+
+test('TEAM-11/13/14: Boss filters independently from own badge, sees locked assignee and can clear just the deadline', async t => {
+  const rows = [task(1, 'Việc của Boss', { assigneeId: 1, assigneeName: boss.fullName }), task(2, 'Trễ hạn', { overdue: true, group: 'overdue', dueDate: '2026-01-01' }),
+    task(3, 'Việc sắp tới', { group: 'upcoming', assigneeId: 4, assigneeName: 'Hà (tài khoản đã khóa)' }),
+    task(4, 'Đã hoàn thành', { assigneeId: 1, doneToday: true, assigneeName: boss.fullName })]
+  const app = await boot(t, { path: '/ql/viec?view=overdue', user: boss, tasks: rows, rules: [
+    { prefix: '/staff/tasks/2', method: 'PATCH', handler: () => ok({ task: rows[1] }) },
+  ] })
+  await until(() => text(app).includes('Trễ hạn') && aria(app, '1 việc cần làm') && byName(app.container, 'assigneeFilter'), 'filtered page and own badge')
+  assert.equal(text(app).includes('Việc của Boss'), false)
+  assert.ok(option(byName(app.container, 'assigneeFilter'), 'tài khoản đã khóa'))
+  select(app, byName(app.container, 'assigneeFilter'), '2')
+  await until(() => app.calls.some(c => c.url.endsWith('/staff/tasks?assigneeId=2&view=overdue')) && button(app, 'Sửa'), 'exact combined query and filtered row')
+  click(app, button(app, 'Sửa'))
+  await until(() => byName(app.container, 'dueDate'), 'edit form')
+  assert.equal(byName(app.container, 'assigneeId'), undefined)
+  const dateField = byName(app.container, 'dueDate')
+  fill(app.container, dateField, '')
+  dispatch(app.container, dateField, 'change')
+  submit(app, dateField)
+  await until(() => callsTo(app, '/staff/tasks/2', 'PATCH').length, 'patch')
+  assert.deepEqual(data(callsTo(app, '/staff/tasks/2', 'PATCH')[0]), { dueDate: null })
+})
+
+test('TEAM-11/13/14: a manager creates for self, marks done and undoes, then confirms stop', async t => {
+  const rows = [task(1, 'Việc của Huy')]
+  const app = await boot(t, { path: '/ql/viec?assigneeId=3', tasks: rows, rules: [
+    { prefix: '/staff/tasks/1/done', method: 'POST', handler: () => { rows[0].doneToday = true; return ok({ task: rows[0] }) } },
+    { prefix: '/staff/tasks/1/undone', method: 'POST', handler: () => { rows[0].doneToday = false; return ok({ task: rows[0] }) } },
+    { prefix: '/staff/tasks/1/stop', method: 'POST', handler: () => ok({ task: rows.pop() }) },
+    { prefix: '/staff/tasks', method: 'POST', handler: () => ok({ task: task(2, 'Tên mới') }) },
+  ] })
+  await until(() => button(app, 'Xong'), 'manager task')
+  assert.equal(byName(app.container, 'assigneeFilter'), undefined)
+  click(app, button(app, 'Giao việc'))
+  await until(() => byName(app.container, 'title'), 'create form')
+  assert.equal(byName(app.container, 'assigneeId'), undefined)
+  const title = byName(app.container, 'title')
+  fill(app.container, title, '  Tên mới  ')
+  submit(app, title)
+  await until(() => callsTo(app, '/staff/tasks', 'POST').length && !byName(app.container, 'title'), 'created')
+  assert.deepEqual(data(callsTo(app, '/staff/tasks', 'POST')[0]), { title: 'Tên mới', repeat: 'NONE', assigneeId: 2 })
+  click(app, button(app, 'Xong'))
+  await until(() => button(app, 'Hoàn tác'), 'DONE')
+  click(app, button(app, 'Hoàn tác'))
+  await until(() => button(app, 'Xong'), 'undone')
+  click(app, button(app, 'Dừng'))
+  await until(() => button(app, 'Dừng việc'), 'stop confirmation')
+  assert.equal(callsTo(app, '/staff/tasks/1/stop', 'POST').length, 0)
+  click(app, button(app, 'Dừng việc'))
+  await until(() => !text(app).includes('Việc của Huy'), 'stopped task removed')
+  assert.equal(callsTo(app, '/staff/tasks/1/stop', 'POST').length, 1)
+})
+
+test('TEAM-03/18: signed photo is fetched on demand and a rejected group send preserves the draft', async t => {
+  const app = await boot(t, { histories: { 10: [msg(5, null, { hasImage: true })] }, rules: [
+    { prefix: team + '/messages/5/image', handler: () => ok({ url: '/signed/example', expiresAt: new Date(Date.now() + 15000).toISOString() }) },
+    { prefix: team + '/messages', method: 'POST', handler: () => fail(409, 'CONFLICT_STATE', 'Tin chưa được gửi') },
+  ] })
+  await until(() => button(app, 'Xem ảnh') && input(app), 'photo button and group composer')
+  assert.equal(callsTo(app, team + '/messages/5/image').length, 0)
+  click(app, button(app, 'Xem ảnh'))
+  await until(() => find(app.container, el => el.tagName === 'IMG' && el.getAttribute('src') === '/signed/example').length, 'private image')
+  const pick = find(app.container, el => el.tagName === 'INPUT' && el.type === 'file')[0]
+  assert.ok(pick)
+  pick.files = [{ name: 'big.jpg', type: 'image/jpeg', size: 5 * 1024 * 1024 + 1 }]
+  dispatch(app.container, pick, 'change')
+  await until(() => text(app).includes('Ảnh vượt quá 5 MB'), 'oversize error')
+  fill(app.container, input(app), '  @bot thử  ')
+  await until(() => !isDisabled(button(app, 'Gửi')), 'valid text')
+  submit(app, input(app))
+  await until(() => callsTo(app, team + '/messages', 'POST').length && alerts(app.container).some(a => a.includes('Tin chưa được gửi')), 'group error')
+  assert.equal(input(app).value, '  @bot thử  ')
+  assert.deepEqual(data(callsTo(app, team + '/messages', 'POST')[0]), { body: '@bot thử' })
+})
+
+test('TEAM-04/19: a temporary thread-list failure keeps the draft and an access denial clears it', async t => {
+  let failure = 0
+  const app = await boot(t, { rules: [
+    { prefix: team + '/threads/10/messages', method: 'GET', handler: () => ok({ messages: [msg(1, 'Lịch sử đang xem')], hasMore: false }) },
+    { prefix: team + '/threads', method: 'GET', handler: () => failure
+      ? fail(failure, failure === 503 ? 'SERVICE_UNAVAILABLE' : 'NOT_FOUND', failure === 503 ? 'Thử lại sau' : 'Không tìm thấy')
+      : ok({ threads: [group, dm] }) },
+  ] })
+  await until(() => input(app), 'group composer')
+  fill(app.container, input(app), 'Bản nháp chưa gửi')
+  failure = 503
+  app.edge.emit('read', { threadId: 10 })
+  await until(() => text(app).includes('Thử lại sau'), 'network error')
+  assert.equal(input(app).value, 'Bản nháp chưa gửi')
+  assert.ok(text(app).includes('Lịch sử đang xem'))
+  failure = 0
+  click(app, button(app, 'Thử lại'))
+  await until(() => !text(app).includes('Thử lại sau'), 'connection recovered')
+  assert.equal(input(app).value, 'Bản nháp chưa gửi')
+  failure = 404
+  app.edge.emit('read', { threadId: 10 })
+  await until(() => !input(app) && !text(app).includes('Lịch sử đang xem'), 'denial removes content')
+  failure = 503
+  click(app, button(app, 'Thử lại'))
+  await until(() => text(app).includes('Thử lại sau'), 'temporary error after denial')
+  assert.equal(button(app, 'Thành viên'), undefined)
+  assert.equal(input(app), undefined)
+  failure = 0
+  click(app, button(app, 'Thử lại'))
+  await until(() => input(app) && text(app).includes('Lịch sử đang xem'), 'new authorized list restores group')
+  assert.equal(input(app).value, '')
+})
+
+test('TEAM-04: simultaneous first history GET and socket events show the new message and decided card once', async t => {
+  const card = msg(1, 'Thẻ cần quyết định', { kind: 'TASK_PROPOSAL', payload: { type: 'proposal', senderId: 2 }, proposalState: 'PENDING' })
+  let release, requests = 0
+  const next = [msg(2, 'Tin đúng lúc tải'), { ...card, proposalState: 'CANCELLED' }]
+  const app = await boot(t, { rules: [
+    { prefix: team + '/threads/10/messages', method: 'GET', handler: async () => {
+      if (++requests > 1) return ok({ messages: next, hasMore: false })
+      await new Promise(resolve => { release = resolve })
+      return ok({ messages: [card], hasMore: false })
+    } },
+  ] })
+  await until(() => release && app.edge, 'first server snapshot')
+  app.edge.emit('connect')
+  app.edge.emit('message', next[0])
+  app.edge.emit('proposal', next[1])
+  release()
+  await until(() => text(app).includes('Tin đúng lúc tải') && text(app).includes('Đã hủy'), 'fresh snapshot')
+  assert.equal(find(app.container, el => el.getAttribute('class') === 'team-text' && el.textContent === 'Tin đúng lúc tải').length, 1)
+  assert.equal(button(app, 'Xác nhận'), undefined)
+})
+
+test('TEAM-19: denied history stays hidden while the membership refresh is unavailable', async t => {
+  let allowed = true
+  const app = await boot(t, { rules: [
+    { prefix: team + '/threads/10/messages', method: 'GET', handler: () => allowed
+      ? ok({ messages: [msg(1, 'Nội dung nội bộ')], hasMore: false }) : fail(404, 'NOT_FOUND', 'Đã mất quyền') },
+    { prefix: team + '/threads/20/messages', method: 'GET', handler: () => ok({ messages: [], hasMore: false }) },
+    { prefix: team + '/threads', method: 'GET', handler: () => allowed
+      ? ok({ threads: [group, dm] }) : fail(503, 'SERVICE_UNAVAILABLE', 'Tạm thời mất kết nối') },
+  ] })
+  await until(() => text(app).includes('Nội dung nội bộ'), 'authorized group')
+  allowed = false
+  app.edge.emit('message', { threadId: 10, kind: 'TEXT' })
+  await until(() => text(app).includes('Tạm thời mất kết nối') && aria(app, 'Câu hỏi riêng'), 'removed thread and degraded roster')
+  assert.equal(text(app).includes('Nội dung nội bộ'), false)
+  assert.equal(button(app, 'Thành viên'), undefined)
+  allowed = true
+  click(app, button(app, 'Thử lại'))
+  await until(() => text(app).includes('Nội dung nội bộ'), 'authorized again')
+})
+
+test('TEAM-05: a failed read retries on the next thread refresh while the same message remains visible', async t => {
+  let reads = 0
+  const th = { ...group, unread: 1 }
+  const app = await boot(t, { threads: [th, dm], histories: { 10: [msg(1, 'Tin đang đọc')] }, rules: [
+    { prefix: team + '/threads/10/read', method: 'POST', handler: () => {
+      if (++reads === 1) return fail(503, 'SERVICE_UNAVAILABLE', 'Tạm lỗi')
+      app.live.threads[0].unread = 0
+      return ok({ ok: true })
+    } },
+  ] })
+  await until(() => text(app).includes('Tạm lỗi'), 'failed read visible')
+  app.edge.emit('read', { threadId: 10 })
+  await until(() => reads === 2 && !aria(app, '1 tin chưa đọc'), 'read retried and badge cleared')
+})
+
+test('TEAM-07/SCOPE-02: the bot link opens just the selected viewing even outside the calendar window', async t => {
+  const viewing = { id: 72, roomId: 101, roomCode: 'P302', buildingId: 5, buildingName: 'Cầu Giấy', guestName: 'Khách lịch riêng',
+    guestPhone: '0900000000', visitAt: '2026-01-02T04:00:00.000Z', status: 'CONFIRMED', statusLabel: 'Đã xác nhận', source: 'WEB' }
+  const app = await boot(t, { histories: { 10: [msg(5, 'Xem: /ql/lich-hen?id=72', { kind: 'BOT' })] }, rules: [
+    { prefix: '/viewings?', handler: () => ok([viewing], { page: 1, limit: 1, total: 1 }) },
+  ] })
+  const open = () => find(app.container, el => el.getAttribute('href') === '/ql/lich-hen?id=72')[0]
+  await until(open, 'deep link')
+  click(app, open())
+  await until(() => text(app).includes('Khách lịch riêng'), 'scheduled viewing')
+  const params = new URL(callsTo(app, '/viewings')[0].url, 'http://rooms.local').searchParams
+  assert.deepEqual(Object.fromEntries(params), { page: '1', limit: '1', id: '72' })
+  assert.ok(button(app, 'Tất cả lịch hẹn'))
+})
+
+test('TEAM-10: cancel after another session decided a card shows the conflict and the latest state', async t => {
+  const card = msg(8, 'Thẻ của tôi', { kind: 'TASK_PROPOSAL', payload: { type: 'proposal', senderId: 2 }, proposalState: 'PENDING' })
+  const app = await boot(t, { histories: { 10: [card] }, rules: [
+    { prefix: team + '/proposals/8/cancel', method: 'POST', handler: () => {
+      card.proposalState = 'CONFIRMED'
+      return fail(409, 'CONFLICT_STATE', 'Thẻ đã được xử lý')
+    } },
+  ] })
+  await until(() => button(app, 'Hủy'), 'my pending card')
+  click(app, button(app, 'Hủy'))
+  await until(() => text(app).includes('Đã xác nhận') && text(app).includes('Thẻ đã được xử lý'), 'conflict and current state')
+  assert.equal(button(app, 'Xác nhận'), undefined)
+  assert.equal(callsTo(app, team + '/proposals/8/cancel', 'POST').length, 1)
+})
+
+test('TEAM-11/19: Boss assigns a task to an active manager outside GROUP', async t => {
+  const app = await boot(t, { path: '/ql/viec', user: boss, rules: [
+    { prefix: '/staff/tasks', method: 'POST', handler: () => ok({ task: task(2, 'Kiểm tra đèn') }) },
+  ] })
+  click(app, button(app, 'Giao việc'))
+  await until(() => byName(app.container, 'assigneeId') && option(byName(app.container, 'assigneeId'), candidate.fullName), 'candidate on the task form')
+  select(app, byName(app.container, 'assigneeId'), String(candidate.userId))
+  const title = byName(app.container, 'title')
+  fill(app.container, title, 'Kiểm tra đèn')
+  submit(app, title)
+  await until(() => callsTo(app, '/staff/tasks', 'POST').length, 'Boss assigned outside group')
+  assert.equal(data(callsTo(app, '/staff/tasks', 'POST')[0]).assigneeId, candidate.userId)
+})

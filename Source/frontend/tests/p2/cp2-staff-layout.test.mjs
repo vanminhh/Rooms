@@ -100,6 +100,7 @@ function loadStaffLayout(user) {
     '../app/auth-context': { useAuth: () => ({ user }), authScopeKey: () => 'staff' },
     '../features/public/staff-chat': loadModule(draftFirst('src/features/public/staff-chat.ts')),
     '../features/public/use-staff-chat': { useStaffChat: () => ({ connection: 'offline', unread: 0 }) },
+    '../features/team/use-team-workspace': { useTeamWorkspace: () => ({ connection: 'offline', open: 0, unread: 0 }) },
     '../shared/i18n/vi': loadModule(draftFirst('src/shared/i18n/vi.ts')),
     '../shared/i18n': { useI18n: () => ({ lang: 'vi', t: key => key }) },
     '../shared/i18n/staff': { useStaffText: () => text => text },
@@ -146,6 +147,8 @@ const BOSS_MENU = [
     { label: 'Cài đặt', href: '/ql/cai-dat' },
   ] },
   { label: 'Tin nhắn', href: '/ql/tin-nhan' }, // CHAT-61
+  { label: 'Nhóm', href: '/ql/nhom' },
+  { label: 'Việc', href: '/ql/viec' },
   { label: 'Tài khoản của tôi', href: '/ql/tai-khoan' }, // D-52
 ]
 const MANAGER_MENU = BOSS_MENU.map(item => item.links ? { ...item, links: item.links.filter(link => !BOSS_ONLY.includes(link.label)) } : item)
@@ -153,13 +156,13 @@ const flat = menu => menu.flatMap(item => item.links ?? [item])
 
 test('FE-P2-02/FE-P3-01/FE-P4-01/KIT-15/CHAT-61: Boss sees the inbox alongside the 4 navigation groups', () => {
   assert.deepEqual(loadStaffLayout({ role: 'BOSS', buildings: [] }), BOSS_MENU)
-  assert.equal(BOSS_MENU.length, 7)
-  assert.equal(flat(BOSS_MENU).length, 20)
+  assert.equal(BOSS_MENU.length, 9)
+  assert.equal(flat(BOSS_MENU).length, 22)
 })
 
 test('FE-P2-02/FE-P3-01/FE-P4-01/KIT-15/CHAT-61: a manager sees inbox and the same menu minus the 6 Boss-only links', () => {
   assert.deepEqual(loadStaffLayout({ role: 'MANAGER', buildings: [] }), MANAGER_MENU)
-  assert.equal(flat(MANAGER_MENU).length, 14)
+  assert.equal(flat(MANAGER_MENU).length, 16)
   assert.ok(!flat(MANAGER_MENU).some(item => BOSS_ONLY.includes(item.label)))
 })
 

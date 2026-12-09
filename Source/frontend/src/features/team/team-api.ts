@@ -1,0 +1,99 @@
+import { apiRequest } from '../../shared/api'
+import { uploadToCloudinary, type SignedChatUpload } from '../rooms/upload'
+import type { RoomImageAsset } from '../rooms/api'
+
+export type ThreadKind = 'GROUP' | 'BOT_DM'
+export type TaskGroup = 'today' | 'overdue' | 'upcoming'
+export interface Thread { id: number; kind: ThreadKind; title: string; unread: number; lastMessageAt: string | null }
+export interface TeamPerson { userId: number; fullName: string; role: 'BOSS' | 'MANAGER' }
+export interface Roster { members: TeamPerson[]; candidates?: TeamPerson[] }
+export type ProposalState = 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED'
+export interface TeamMessage {
+  id: number
+  threadId: number
+  kind: 'TEXT' | 'BOT' | 'TASK_PROPOSAL'
+  mine: boolean
+  senderName: string | null
+  body: string | null
+  hasImage: boolean
+  imageExpired: boolean
+  proposalState: ProposalState | null
+  payload: { type?: string; senderId?: number; reportedById?: number; taskId?: number; onDate?: string | null } | null
+  createdAt: string
+}
+export interface TaskInput {
+  title: string
+  assigneeId: number
+  repeat: 'NONE' | 'DAILY'
+  buildingId?: number
+  dueDate?: string
+}
+export interface TaskChange { title?: string; buildingId?: number | null; dueDate?: string | null }
+export interface Task {
+  id: number; title: string; assigneeId: number; assigneeName: string
+  buildingId: number | null; buildingCode: string | null; dueDate: string | null; repeat: TaskInput['repeat']
+  doneAt: string | null; doneToday: boolean; isActive: boolean; overdue: boolean; group: TaskGroup
+  canDone: boolean; canEdit: boolean
+}
+export interface TaskFilter { assigneeId?: number; view?: TaskGroup }
+export type TaskAction = 'done' | 'undone' | 'stop'
+
+const team = '/staff/team'
+const tasks = '/staff/tasks'
+export const teamKeys = {
+  root: (scope: string) => ['team', scope] as const,
+  threads: (scope: string) => ['team', scope, 'threads'] as const,
+  messages: (scope: string, id: number) => ['team', scope, 'messages', id] as const,
+  members: (scope: string) => ['team', scope, 'members'] as const,
+  tasks: (scope: string) => ['team', scope, 'tasks'] as const,
+  list: (scope: string, filter: TaskFilter) => ['team', scope, 'tasks', filter] as const,
+}
+
+export function getThreads(signal?: AbortSignal) {
+  return apiRequest<{ threads: Thread[] }>(`${team}/threads`, { signal })
+}
+export function getHistory(threadId: number, beforeId?: number, signal?: AbortSignal) {
+  const path = `${team}/threads/${threadId}/messages`
+  return apiRequest<{ messages: TeamMessage[]; hasMore: boolean }>(beforeId === undefined ? path : `${path}?beforeId=${beforeId}`, { signal })
+}
+export function readThread(threadId: number) {
+  return apiRequest<{ ok: true }>(`${team}/threads/${threadId}/read`, { method: 'POST' })
+}
+export function sendGroup(body: string, image?: RoomImageAsset, signal?: AbortSignal) {
+  return apiRequest<{ message: TeamMessage }>(`${team}/messages`, { method: 'POST', body: { ...(body ? { body } : {}), image }, signal })
+}
+export function sendDm(threadId: number, body: string, signal?: AbortSignal) {
+  return apiRequest<{ message: TeamMessage }>(`${team}/threads/${threadId}/messages`, { method: 'POST', body: { body }, signal })
+}
+export async function uploadGroupPhoto(file: File, signal: AbortSignal) {
+  const signature = await apiRequest<SignedChatUpload>(`${team}/photo-sign`, { method: 'POST', signal })
+  signal.throwIfAborted()
+  return uploadToCloudinary(signature, file, signal)
+}
+export function getPhoto(messageId: number, signal?: AbortSignal) {
+  return apiRequest<{ url: string; expiresAt: string }>(`${team}/messages/${messageId}/image`, { signal })
+}
+export function decideProposal(id: number, decision: 'confirm' | 'cancel') {
+  return apiRequest<{ message: TeamMessage }>(`${team}/proposals/${id}/${decision}`, { method: 'POST' })
+}
+export function getMembers(signal?: AbortSignal) {
+  return apiRequest<Roster>(`${team}/members`, { signal })
+}
+export function changeMember(id: number, action: 'add' | 'remove') {
+  return apiRequest<{ ok: true }>(`${team}/members/${id}${action === 'remove' ? '/remove' : ''}`, { method: 'POST' })
+}
+export function listTasks(filter: TaskFilter = {}, signal?: AbortSignal) {
+  const query = new URLSearchParams()
+  if (filter.assigneeId !== undefined) query.set('assigneeId', String(filter.assigneeId))
+  if (filter.view) query.set('view', filter.view)
+  return apiRequest<{ tasks: Task[] }>(query.size ? `${tasks}?${query}` : tasks, { signal })
+}
+export function createTask(input: TaskInput) {
+  return apiRequest<{ task: Task }>(tasks, { method: 'POST', body: input })
+}
+export function editTask(id: number, changes: TaskChange) {
+  return apiRequest<{ task: Task }>(`${tasks}/${id}`, { method: 'PATCH', body: changes })
+}
+export function changeTask(id: number, action: TaskAction) {
+  return apiRequest<{ task: Task }>(`${tasks}/${id}/${action}`, { method: 'POST' })
+}

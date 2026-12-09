@@ -123,6 +123,7 @@ export class ViewingsService {
     const { page, limit, skip } = pageParams(query);
     if (query.buildingId !== undefined && actor.buildingIds !== null && !actor.buildingIds.includes(query.buildingId)) throw new ForbiddenException(ErrorCode.OUT_OF_SCOPE);
     const where: Prisma.ViewingWhereInput = {
+      ...(query.id === undefined ? {} : { id: query.id }),
       room: { ...scopeWhere(actor), ...(query.buildingId === undefined ? {} : { buildingId: query.buildingId }) },
       status: query.status,
     };

@@ -22,6 +22,7 @@ export interface OwnViewingView extends ViewingTime {
 }
 export interface ViewingDay { date: string; hours: string[] }
 export interface ViewingListQuery {
+  id?: number
   buildingId?: BuildingSelection; status?: ViewingStatus; from?: string; to?: string; page?: number; limit?: number
 }
 export function listViewings(query: ViewingListQuery = {}) {

@@ -1,0 +1,95 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { FormError, RoomsButton, StatusBadge } from '../../components'
+import { staffChatStamp } from '../public/staff-chat-display'
+import { changeTask, decideProposal, getPhoto, teamKeys, type ProposalState, type TeamMessage } from './team-api'
+
+const states: Record<ProposalState, string> = {
+  PENDING: 'Chờ xác nhận', CONFIRMED: 'Đã xác nhận', CANCELLED: 'Đã hủy', EXPIRED: 'Đã hết hạn',
+}
+const DAY = 86_400_000
+const hanoiDate = (instant: number) => new Date(instant + 7 * 3_600_000).toISOString().slice(0, 10)
+
+function BotText({ text }: { text: string }) {
+  const parts = text.split(/(\/ql\/lich-hen\?id=\d+|\/ql\/viec\b|Phụ trách: @[^\n]+)/g)
+  return <div className="team-text">{parts.map((part, index) => {
+    if (/^\/ql\/lich-hen\?id=[1-9]\d*$/.test(part)) return <Link key={index} to={part}>Mở lịch hẹn</Link>
+    if (part === '/ql/viec') return <Link key={index} to={part}>trang Việc</Link>
+    if (part.startsWith('Phụ trách: @')) return <span key={index}>Phụ trách: <strong>{part.slice('Phụ trách: '.length)}</strong></span>
+    return part
+  })}</div>
+}
+
+function TeamPhoto({ id }: { id: number }) {
+  const [photo, setPhoto] = useState<{ url: string; expiresAt: string } | null>(null)
+  const request = useMutation({ gcTime: 0, mutationFn: () => getPhoto(id) })
+  useEffect(() => {
+    if (!photo) return
+    const timeout = window.setTimeout(() => setPhoto(null), Math.max(0, Math.min(300_000, Date.parse(photo.expiresAt) - Date.now())))
+    return () => window.clearTimeout(timeout)
+  }, [photo])
+  return photo ? <img className="team-photo" src={photo.url} alt="Ảnh đính kèm" referrerPolicy="no-referrer" onError={() => setPhoto(null)} /> : <>
+    <RoomsButton variant="outline" disabled={request.isPending}
+      onClick={() => request.mutate(undefined, { onSuccess: setPhoto })}>Xem ảnh</RoomsButton>
+    <FormError>{request.error?.message}</FormError>
+  </>
+}
+
+function Proposal({ message, userId, boss, scope }: ItemProps) {
+  const client = useQueryClient()
+  const [expired, setExpired] = useState(() => Date.now() > Date.parse(message.createdAt) + DAY)
+  useEffect(() => {
+    if (expired || message.proposalState !== 'PENDING') return
+    const remaining = Date.parse(message.createdAt) + DAY + 1 - Date.now()
+    const timer = window.setTimeout(() => setExpired(true), Math.max(0, remaining))
+    return () => window.clearTimeout(timer)
+  }, [expired, message.createdAt, message.proposalState])
+  const decide = useMutation({
+    mutationFn: (action: 'confirm' | 'cancel') => decideProposal(message.id, action),
+    onSettled: () => client.invalidateQueries({ queryKey: teamKeys.root(scope) }),
+  })
+  const state = expired && message.proposalState === 'PENDING' ? 'EXPIRED' : message.proposalState
+  const draft = message.payload?.type === 'group_post'
+  const owner = message.payload?.senderId === userId && (draft ? boss : message.payload?.type === 'proposal')
+  return <div className="team-proposal">
+    <div className="team-proposal-head">{draft && <strong>Đề xuất đăng vào nhóm</strong>}
+      {state && <StatusBadge tone={state === 'CONFIRMED' ? 'available' : 'reserved'}>{states[state]}</StatusBadge>}</div>
+    <div className="team-text">{message.body}</div>
+    {owner && state === 'PENDING' && <div className="team-actions">
+      <RoomsButton disabled={decide.isPending} onClick={() => decide.mutate('confirm')}>Xác nhận</RoomsButton>
+      <RoomsButton variant="outline" disabled={decide.isPending} onClick={() => decide.mutate('cancel')}>Hủy</RoomsButton>
+    </div>}
+    <FormError>{decide.error?.message}</FormError>
+  </div>
+}
+
+interface ItemProps { message: TeamMessage; scope: string; userId: number; boss: boolean; day: number; doneTasks?: ReadonlySet<number> }
+
+export function TeamMessageItem(props: ItemProps) {
+  const { message, userId, boss, scope, day, doneTasks } = props
+  const stamp = staffChatStamp(message.createdAt, day)
+  const client = useQueryClient()
+  const undo = useMutation({
+    mutationFn: (taskId: number) => changeTask(taskId, 'undone'),
+    onSettled: () => client.invalidateQueries({ queryKey: teamKeys.root(scope) }),
+  })
+  const p = message.payload
+  const taskId = p?.type === 'task_done' ? p.taskId : undefined
+  const date = p?.onDate ?? (stamp && hanoiDate(Date.parse(message.createdAt)))
+  const canUndo = !!taskId && doneTasks?.has(taskId) && (p?.reportedById === userId || boss) && date === hanoiDate(day)
+  const author = message.kind !== 'TEXT' ? 'Bot Rooms' : message.mine ? 'Bạn' : message.senderName
+  let content: ReactNode
+  if (message.kind === 'TASK_PROPOSAL') content = <Proposal {...props} />
+  else if (message.kind === 'BOT') content = <BotText text={message.body ?? ''} />
+  else content = <div className="team-text">{message.body}</div>
+  return <li className="team-message" data-mine={message.mine || undefined} data-kind={message.kind}>
+    <div className="team-bubble">
+      <div className="team-byline"><strong>{author}</strong><time dateTime={message.createdAt} title={stamp?.full}>{stamp?.clock}</time></div>
+      {content}
+      {message.imageExpired ? <span className="team-muted">Ảnh đã hết hạn</span> : message.hasImage && <TeamPhoto id={message.id} />}
+      {canUndo && <RoomsButton variant="outline" disabled={undo.isPending} onClick={() => undo.mutate(taskId)}>Hoàn tác</RoomsButton>}
+      <FormError>{undo.error?.message}</FormError>
+    </div>
+  </li>
+}

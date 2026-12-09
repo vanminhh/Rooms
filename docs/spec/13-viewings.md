@@ -59,7 +59,7 @@ flowchart TD
 | GET/POST | `/me/viewings` | guest, tenant – own list; book (VIEW-01) |
 | GET | `/me/viewings/:id` | owner (VIEW-20) |
 | POST | `/me/viewings/:id/cancel` | owner (VIEW-18) |
-| GET | `/viewings?buildingId&status&from&to` | staff |
+| GET | `/viewings?id&buildingId&status&from&to` | staff. Optional `id` opens a single TEAM-07 appointment within the caller's current building scope. |
 | POST | `/viewings` | staff (manual, VIEW-03) |
 | PATCH | `/viewings/:id` | staff – status, note, time (VIEW-04, VIEW-09) |
 | POST | `/viewings/:id/confirm` `{ via: "PHONE" | "EMAIL" }` | staff – VIEW-15 |

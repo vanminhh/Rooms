@@ -28,6 +28,20 @@ describe('BE-EX-19..23 /me and staff HTTP contract', () => {
   async function auth(id: number) { return `Bearer ${await tokens.signAccessToken({ id } as any)}`; }
   const body = { roomId: 101, visitAt: HOUR };
 
+  it('TEAM-07/SCOPE-02: the group link selects exactly one viewing and still enforces building scope', async () => {
+    const row = db.add({ roomId: 101 });
+    db.add({ roomId: 101 });
+    const path = `/api/v1/viewings?id=${row.id}`;
+    for (const actor of [1, 2]) {
+      const result = await request(app.getHttpServer()).get(path).set('Authorization', await auth(actor)).expect(200);
+      expect(result.body.data.map((viewing: { id: number }) => viewing.id)).toEqual([row.id]);
+      expect(result.body.meta.total).toBe(1);
+    }
+    const other = await request(app.getHttpServer()).get(path).set('Authorization', await auth(3)).expect(200);
+    expect(other.body.data).toEqual([]);
+    await request(app.getHttpServer()).get('/api/v1/viewings?id=0').set('Authorization', await auth(1)).expect(400);
+  });
+
   it.each(['/me/viewings', '/me/viewings/1', '/me/rooms/101/viewing-times?from=2026-11-16&to=2026-11-16'])('SCOPE-01: GET %s requires authentication', async path => {
     await request(app.getHttpServer()).get(`/api/v1${path}`).expect(401);
   });

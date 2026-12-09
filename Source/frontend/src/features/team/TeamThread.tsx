@@ -1,0 +1,107 @@
+import { Fragment, useEffect, useLayoutEffect, useRef } from 'react'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { FormError, RoomsButton, Spinner } from '../../components'
+import { accessDenied } from '../public/manager-chat'
+import { staffChatStamp, useStaffChatDay } from '../public/staff-chat-display'
+import { getHistory, readThread, teamKeys, type Thread } from './team-api'
+import { tasksQuery, TEAM_REFRESH_MS, type TeamConnection } from './use-team-workspace'
+import { TeamComposer } from './TeamComposer'
+import { TeamMessageItem } from './TeamMessageItem'
+
+export function TeamThread({ thread, threadsUpdatedAt, scope, userId, boss, connection }: {
+  thread: Thread; threadsUpdatedAt: number; scope: string; userId: number; boss: boolean; connection: TeamConnection
+}) {
+  const client = useQueryClient()
+  const history = useInfiniteQuery({
+    queryKey: teamKeys.messages(scope, thread.id),
+    queryFn: async ({ pageParam, signal }) => {
+      try {
+        return { ...await getHistory(thread.id, pageParam, signal), accessError: null }
+      } catch (error) {
+        if (signal.aborted || !(error instanceof Error) || !accessDenied(error)) throw error
+        // Replace this page's cached messages until the server authorizes a fresh read.
+        return { messages: [], hasMore: false, accessError: error }
+      }
+    },
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: page => page.hasMore ? page.messages.at(-1)?.id : undefined,
+    refetchInterval: connection === 'online' ? false : TEAM_REFRESH_MS,
+    gcTime: 0, retry: false,
+  })
+  const day = useStaffChatDay()
+  const historyDenied = history.data?.pages.find(page => page.accessError)?.accessError
+  const messages = historyDenied ? [] : (history.data?.pages.flatMap(p => p.messages) ?? []).reverse()
+  const tasks = useQuery({ ...tasksQuery(scope, boss ? {} : { assigneeId: userId }),
+    enabled: messages.some(m => m.payload?.type === 'task_done') })
+  const doneTasks = new Set(tasks.data?.tasks.filter(t => t.doneToday).map(t => t.id))
+  const scroll = useRef<HTMLDivElement>(null)
+  const pinned = useRef(true)
+  const previous = useRef({ height: 0, first: 0, last: 0 })
+  const first = messages[0]?.id ?? 0
+  const newest = messages.at(-1)
+  const last = newest?.id ?? 0
+  const reconciled = useRef(0)
+  const { refetch: refreshHistory } = history
+  useEffect(() => {
+    if (historyDenied || !history.isSuccess || history.isFetching || !thread.lastMessageAt || reconciled.current === threadsUpdatedAt) return
+    if (newest && Date.parse(newest.createdAt) >= Date.parse(thread.lastMessageAt)) return
+    reconciled.current = threadsUpdatedAt
+    void refreshHistory()
+  }, [historyDenied, history.isSuccess, history.isFetching, thread.lastMessageAt, threadsUpdatedAt, newest, refreshHistory])
+  useLayoutEffect(() => {
+    const list = scroll.current
+    if (!list || !last) return
+    if (!previous.current.last || (last !== previous.current.last && pinned.current)) list.scrollTop = list.scrollHeight
+    else if (first < previous.current.first) list.scrollTop += list.scrollHeight - previous.current.height
+    previous.current = { height: list.scrollHeight, first, last }
+  }, [first, last])
+
+  const lastRead = useRef(0)
+  const { mutate: mark, error: readError } = useMutation({
+    mutationFn: () => readThread(thread.id),
+    onSuccess: () => { void client.invalidateQueries({ queryKey: teamKeys.threads(scope) }) },
+    onError: () => { lastRead.current = 0 },
+  })
+  const threadId = thread.id
+  const denied = !!historyDenied || accessDenied(readError)
+  useEffect(() => {
+    if (!denied) return
+    const key = teamKeys.threads(scope)
+    client.setQueryData<{ threads: Thread[] }>(key, list => list && { threads: list.threads.filter(t => t.id !== threadId) })
+    void client.invalidateQueries({ queryKey: key })
+  }, [denied, client, scope, threadId])
+  useEffect(() => {
+    if (history.isError || denied || !last || !thread.unread || history.isFetching || newest?.createdAt !== thread.lastMessageAt) return
+    const visible = () => {
+      if (document.visibilityState === 'hidden' || lastRead.current >= last) return
+      lastRead.current = last
+      mark()
+    }
+    visible()
+    document.addEventListener('visibilitychange', visible)
+    return () => document.removeEventListener('visibilitychange', visible)
+  }, [denied, history.isError, history.isFetching, last, mark, newest?.createdAt, thread.lastMessageAt, thread.unread, threadId, threadsUpdatedAt])
+  if (denied) return <FormError>{historyDenied?.message ?? readError?.message}</FormError>
+  return <section className="team-thread" aria-label={thread.title}>
+    {connection === 'offline' && <p className="team-connection" role="status">Đang kết nối lại · Tin nhắn cập nhật mỗi 15 giây.</p>}
+    <div className="team-scroll" ref={scroll} onScroll={e => {
+      const el = e.currentTarget
+      pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
+    }}>
+      {history.isPending && <Spinner block label="Đang tải tin nhắn" />}
+      {history.hasNextPage && <RoomsButton variant="outline" disabled={history.isFetching} onClick={() => void history.fetchNextPage()}>Xem tin cũ hơn</RoomsButton>}
+      {history.isSuccess && !messages.length && <p className="team-empty">{thread.kind === 'GROUP' ? 'Chưa có tin nhắn trong nhóm.' : 'Bạn chưa có tin nhắn với bot.'}</p>}
+      <ol className="team-log" aria-live="polite" aria-label="Lịch sử tin nhắn">{messages.map((message, i) => {
+        const stamp = staffChatStamp(message.createdAt, day)
+        const firstOfDay = i === 0 || staffChatStamp(messages[i - 1].createdAt, day)?.day !== stamp?.day
+        return <Fragment key={message.id}>
+          {firstOfDay && <li className="team-day">{stamp?.heading}</li>}
+          <TeamMessageItem {...{ message, scope, userId, boss, day, doneTasks }} />
+        </Fragment>
+      })}</ol>
+      <FormError>{history.error?.message || readError?.message}</FormError>
+      {history.isError && <RoomsButton variant="outline" onClick={() => void history.refetch()}>Tải lại tin nhắn</RoomsButton>}
+    </div>
+    {history.data && <TeamComposer scope={scope} thread={thread} />}
+  </section>
+}

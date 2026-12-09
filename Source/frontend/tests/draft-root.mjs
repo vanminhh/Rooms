@@ -43,6 +43,7 @@ export function draftFirst(relPath) {
 // ---------- tiny TS/TSX -> CommonJS loader, with the same draft-first/main-fallback resolution for relative imports ----------
 const nodeRequire = createRequire(import.meta.url)
 const moduleCache = new Map()
+const compiledModules = new Map()
 
 function resolveFile(candidate) {
   for (const ext of ['.ts', '.tsx']) if (existsSync(candidate + ext)) return candidate + ext
@@ -73,18 +74,28 @@ function requireFrom(fromDir, id) {
 
 function compile(absPath) {
   if (moduleCache.has(absPath)) return moduleCache.get(absPath)
+  const mod = { exports: {} }
+  moduleCache.set(absPath, mod.exports) // set before running: a circular import gets the (still-filling) exports object, not a loop
+  runTestModule(absPath, mod, id => requireFrom(dirname(absPath), id))
+  return mod.exports
+}
+
+// Compile a source file once per worker. Each caller still provides its own module state and resolver.
+function moduleFactory(absPath) {
+  if (compiledModules.has(absPath)) return compiledModules.get(absPath)
   const code = ts.transpileModule(readFileSync(absPath, 'utf8'), {
     fileName: absPath,
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   }).outputText
-  const mod = { exports: {} }
-  moduleCache.set(absPath, mod.exports) // set before running: a circular import gets the (still-filling) exports object, not a loop
+  const factory = Function('require', 'exports', 'module', 'importAssets', code.replaceAll('import.meta.glob(', 'importAssets('))
+  compiledModules.set(absPath, factory)
+  return factory
+}
+
+export function runTestModule(absPath, mod, requireFromFile) {
   const importAssets = pattern => Object.fromEntries(globSync(pattern, { cwd: dirname(absPath) })
     .map(path => [path.replaceAll('\\', '/'), path.replaceAll('\\', '/')]))
-  Function('require', 'exports', 'module', 'importAssets', code.replaceAll('import.meta.glob(', 'importAssets('))(
-    id => requireFrom(dirname(absPath), id), mod.exports, mod, importAssets,
-  )
-  return mod.exports
+  moduleFactory(absPath)(requireFromFile, mod.exports, mod, importAssets)
 }
 
 // Loads and runs a .ts/.tsx module from an absolute path (e.g. from `draftFirst(...)`), transpiling it on the

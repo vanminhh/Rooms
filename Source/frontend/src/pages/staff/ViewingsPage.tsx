@@ -3,6 +3,7 @@ import { viewingDay } from '../../features/viewings/time'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
+import { authScopeKey, useAuth } from '../../app/auth-context'
 import { EditDialog, FormError, RoomsButton, SectionHeading, Spinner, TextField } from '../../components'
 import { StaffIcon } from '../../layouts/StaffQuickNav'
 import { useBuildingSelection } from '../../features/buildings/building-selection'
@@ -65,8 +66,30 @@ function ViewingList({ selection, status, from, to }: { selection: BuildingSelec
 // Staff viewings (VIEW-03, VIEW-04, VIEW-09): by date range (default today to +30 days), by status, add by hand.
 export function ViewingsPage() {
   const [params] = useSearchParams()
+  if (params.has('id')) return <LinkedViewing value={params.get('id') ?? ''} />
   const newOnly = params.get('status') === 'NEW'
   return <ViewingsScreen key={newOnly ? 'new' : 'scheduled'} newOnly={newOnly} />
+}
+
+// TEAM-07: open the single viewing mentioned in the GROUP, within the caller's current scope.
+function LinkedViewing({ value }: { value: string }) {
+  const { user } = useAuth()
+  const tr = useStaffText()
+  const [, setParams] = useSearchParams()
+  const id = Number(value)
+  const valid = /^[1-9]\d*$/.test(value) && id <= 2_147_483_647
+  const query = useQuery({
+    queryKey: ['viewings', 'linked', authScopeKey(user), id], enabled: valid,
+    queryFn: () => listViewings({ id, limit: 1 }), retry: false, gcTime: 0,
+  })
+  const viewing = query.data?.data[0]
+  return <>
+    <header className="tenant-section-head"><h2>{tr('Lịch hẹn')}</h2>
+      <RoomsButton variant="outline" onClick={() => setParams({})}>{tr('Tất cả lịch hẹn')}</RoomsButton></header>
+    {valid && query.isPending ? <Spinner block label={tr('Đang tải lịch hẹn')} />
+      : query.isError ? <FormError>{query.error.message}</FormError>
+      : viewing?.id === id ? <ViewingCard viewing={viewing} /> : <p className="rooms-empty">{tr('Không có lịch hẹn phù hợp.')}</p>}
+  </>
 }
 
 function ViewingsScreen({ newOnly }: { newOnly: boolean }) {
