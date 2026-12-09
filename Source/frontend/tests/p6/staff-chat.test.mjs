@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import test, { after } from 'node:test'
-import { alerts, buttonByText, byName, check, dispatch, draftFirst, fail, fakeFetch, fill, find, loadModule, mount, ok, queryOf, until } from '../p2/public-dom.mjs'
+import { alerts, buttonByText, byName, dispatch, draftFirst, fail, fakeFetch, fill, find, loadModule, mount, ok, queryOf, until } from '../p2/public-dom.mjs'
 
 after(() => { setTimeout(() => process.exit(process.exitCode ?? 0), 200).unref() })
 const require = createRequire(import.meta.url)
@@ -23,6 +23,7 @@ const threads = [
 ]
 const staff = { id: 9, role: 'MANAGER', buildings: [{ id: 5, code: 'CG', name: 'Tòa Cầu Giấy' }] }
 const message = (id, body, mine = false) => ({ id, body, mine, kind: 'TEXT', senderName: mine ? 'Quản lý' : 'Mai Vũ', hasImage: false, createdAt: TIME })
+const chip = (app, key) => find(app.container, node => node.tagName === 'BUTTON' && node.getAttribute('name') === 'staffChat-' + key)[0]
 const composer = app => byName(app.container, 'managerMessage')
 const anchor = (app, href) => find(app.container, node => node.tagName === 'A' && node.getAttribute('href') === href)[0]
 const text = app => app.container.textContent
@@ -132,8 +133,8 @@ test('CHAT-61: building and unread filters reach the list with the exact API que
     select.value = '5'
     dispatch(app.container, select, 'change')
     await until(() => callsTo(app, PATH).some(call => queryOf(call.url).get('buildingId') === '5'), 'building request')
-    const checkbox = byName(app.container, 'staffChatUnread')
-    check(app.container, checkbox, true)
+    const checkbox = chip(app, 'unread')
+    dispatch(app.container, checkbox, 'click')
     await until(() => callsTo(app, PATH).some(call => queryOf(call.url).get('unread') === 'true'), 'unread request')
     const last = callsTo(app, PATH).findLast(call => queryOf(call.url).get('unread') === 'true')
     assert.deepEqual(Object.fromEntries(queryOf(last.url)), { page: '1', limit: '20', buildingId: '5', unread: 'true' })
@@ -301,7 +302,7 @@ test('CHAT-57/61: marking read removes the row from Chưa đọc without closing
   const app = await boot(t)
   try {
     await until(() => anchor(app, '/ql/tin-nhan?c=8'), 'unread thread in list')
-    check(app.container, byName(app.container, 'staffChatUnread'), true)
+    dispatch(app.container, chip(app, 'unread'), 'click')
     await until(() => anchor(app, '/ql/tin-nhan?c=8') && !anchor(app, '/ql/tin-nhan?c=12'), 'unread filter applied')
     dispatch(app.container, anchor(app, '/ql/tin-nhan?c=8'), 'click')
     await until(() => composer(app) && !anchor(app, '/ql/tin-nhan?c=8'), 'read row removed from inbox')
@@ -315,7 +316,7 @@ test('CHAT-57/61: reading the final item on page two returns to the remaining un
   const app = await boot(t, { rows })
   try {
     await until(() => anchor(app, '/ql/tin-nhan?c=100'), 'first page')
-    check(app.container, byName(app.container, 'staffChatUnread'), true)
+    dispatch(app.container, chip(app, 'unread'), 'click')
     await until(() => callsTo(app, PATH).some(call => queryOf(call.url).get('unread') === 'true') && buttonByText(app.container, 'Trang sau'), 'filtered pages')
     dispatch(app.container, buttonByText(app.container, 'Trang sau'), 'click')
     await until(() => anchor(app, '/ql/tin-nhan?c=8') && text(app).includes('Trang 2 / 2'), 'last unread page')
@@ -325,7 +326,7 @@ test('CHAT-57/61: reading the final item on page two returns to the remaining un
     dispatch(app.container, back, 'click')
     await until(() => !composer(app) && text(app).includes('20 cuộc trò chuyện'), 'back to remaining unread items')
     assert.equal(Boolean(anchor(app, '/ql/tin-nhan?c=8')), false)
-    assert.ok(byName(app.container, 'staffChatUnread').checked)
+    assert.equal(chip(app, 'unread').getAttribute('aria-pressed'), 'true')
   } finally { await app.stop() }
 })
 
@@ -381,4 +382,31 @@ test('CHAT-55/62: staff requests the signed image only on view and a late result
     await new Promise(resolve => setTimeout(resolve, 20))
     assert.equal(find(app.container, node => node.tagName === 'IMG' && node.getAttribute('src') === url).length, 0)
   } finally { resolveImage(ok(null)); await app.stop() }
+})
+
+test('CHAT-61: read and prospective customer chips filter across inbox pages', async t => {
+  const guest = { ...threads[0], id: 400, buildingId: null, buildingName: null, roomCode: null, unread: 0 }
+  const rows = [...Array.from({ length: 21 }, (_, i) => ({ ...threads[0], id: 200 + i, unread: 1 })), guest]
+  const app = await boot(t, { rows })
+  try {
+    await until(() => anchor(app, '/ql/tin-nhan?c=200'), 'first page')
+    for (const view of ['read', 'guest']) {
+      dispatch(app.container, chip(app, view), 'click')
+      await until(() => anchor(app, '/ql/tin-nhan?c=400') && !anchor(app, '/ql/tin-nhan?c=200'), 'filtered list')
+    }
+  } finally { await app.stop() }
+})
+test('CHAT-61: name search ignores Vietnamese accents and respects unread status across pages', async t => {
+  const rows = [...Array.from({ length: 21 }, (_, i) => ({ ...threads[0], id: 200 + i })),
+    { ...threads[1], id: 401, tenantName: 'Đặng Anh' }]
+  const app = await boot(t, { rows })
+  try {
+    await until(() => anchor(app, '/ql/tin-nhan?c=200'), 'first page')
+    fill(app.container, byName(app.container, 'staffChatName'), ' DANG anh ')
+    await until(() => anchor(app, '/ql/tin-nhan?c=401') && !anchor(app, '/ql/tin-nhan?c=200'), 'matching name')
+    dispatch(app.container, chip(app, 'unread'), 'click')
+    await until(() => text(app).includes('Không tìm thấy hội thoại phù hợp.'), 'empty intersection')
+    fill(app.container, byName(app.container, 'staffChatName'), '')
+    await until(() => anchor(app, '/ql/tin-nhan?c=200'), 'cleared search')
+  } finally { await app.stop() }
 })

@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router'
 import { useAuth } from '../../app/auth-context'
-import { Checkbox, ElevatedCard, FormError, RoomsButton, Spinner } from '../../components'
+import { FilterChip, ElevatedCard, FormError, RoomsButton, Spinner, TextField } from '../../components'
 import { SelectField } from '../../features/buildings/fields'
 import { ManagerThread } from '../../features/public/ManagerChatPanel'
 import { accessDenied, MANAGER_HISTORY_REFETCH_MS } from '../../features/public/manager-chat'
@@ -18,6 +18,13 @@ import '../../features/public/chat-widget.css'
 import './staff-chat.css'
 
 const PAGE_SIZE = 20
+const foldName = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('đ', 'd').trim().replace(/\s+/g, ' ')
+const views = [
+  { key: 'all', label: 'Tất cả' },
+  { key: 'unread', label: 'Chưa đọc' },
+  { key: 'read', label: 'Đã đọc' },
+  { key: 'guest', label: 'Khách chưa thuê' },
+] as const
 
 export function StaffChatInboxPage() {
   const { scope, connection } = useOutletContext<StaffChatContext>()
@@ -35,10 +42,11 @@ function Inbox({ scope, connection }: StaffChatContext) {
   const backRef = useRef<HTMLAnchorElement>(null)
   const previousId = useRef<number | null>(null)
   const [buildingId, setBuildingId] = useState<number>()
-  const [unread, setUnread] = useState(false)
+  const [name, setName] = useState('')
+  const [view, setView] = useState<(typeof views)[number]['key']>('all')
   const [page, setPage] = useState(1)
   const today = useStaffChatDay()
-  const filters = { page, limit: PAGE_SIZE, buildingId, unread }
+  const filters = { page, limit: PAGE_SIZE, buildingId, unread: view === 'unread' }
   const inbox = useQuery({
     queryKey: [...staffInboxKey(scope), filters], queryFn: ({ signal }) => getStaffChatInbox(filters, signal),
     retry: false, gcTime: 0, refetchInterval: MANAGER_HISTORY_REFETCH_MS,
@@ -48,10 +56,22 @@ function Inbox({ scope, connection }: StaffChatContext) {
     retry: false, gcTime: 0, refetchInterval: MANAGER_HISTORY_REFETCH_MS,
   })
   const denied = accessDenied(inbox.error) || accessDenied(directory.error)
-  const rows = inbox.isSuccess && !denied ? inbox.data.data : []
-  const totalPages = Math.max(1, Math.ceil((inbox.data?.meta.total ?? 0) / PAGE_SIZE))
+  const term = foldName(name)
+  const local = Boolean(term) || view === 'read' || view === 'guest'
+  const filtered = local ? (directory.data ?? []).filter(row =>
+    (buildingId === undefined || row.buildingId === buildingId) &&
+    (!term || foldName(row.tenantName).includes(term)) &&
+    (view !== 'read' || row.unread === 0) &&
+    (view !== 'unread' || row.unread > 0) &&
+    (view !== 'guest' || row.buildingId === null)) : []
+  const list = local ? directory : inbox
+  const total = local ? filtered.length : inbox.data?.meta.total ?? 0
+  const rows = list.isSuccess && !denied
+    ? local ? filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) : inbox.data?.data ?? []
+    : []
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   // Reading the last unread conversation on a page can remove that entire page.
-  if (inbox.isSuccess && page > totalPages) setPage(totalPages)
+  if (list.isSuccess && page > totalPages) setPage(totalPages)
   const entry = denied ? undefined : directory.data?.find(row => row.id === selectedId)
   const listed = inbox.data?.data.find(row => row.id === selectedId)
   // Both queries can refetch independently after a reassignment. Drop the lease
@@ -82,9 +102,14 @@ function Inbox({ scope, connection }: StaffChatContext) {
     <ElevatedCard className="staff-chat-grid" data-thread-open={threadOpen || undefined}>
       <aside ref={inboxRef} className="staff-chat-inbox" aria-labelledby="staff-inbox-title">
         <header className="staff-chat-list-heading"><h2 id="staff-inbox-title" tabIndex={-1}>{copy.inbox}</h2>
-          {inbox.isSuccess && !denied && <span className="staff-chat-count">{copy.count(inbox.data.meta.total)}</span>}
+          {list.isSuccess && !denied && <span className="staff-chat-count">{copy.count(total)}</span>}
         </header>
         <div className="staff-chat-filters">
+          <div className="staff-chat-search">
+            <StaffIcon name="search" />
+            <TextField type="search" name="staffChatName" label="Tìm hội thoại theo tên" placeholder="Tìm theo tên…"
+              value={name} onChange={event => { setName(event.target.value); setPage(1) }} />
+          </div>
           <SelectField name="staffChatBuilding" label={copy.building} value={buildingId ?? ''} onChange={event => {
             setBuildingId(event.target.value ? Number(event.target.value) : undefined)
             setPage(1)
@@ -92,23 +117,27 @@ function Inbox({ scope, connection }: StaffChatContext) {
             <option value="">{copy.allBuildings}</option>
             {[...buildings].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </SelectField>
-          <Checkbox name="staffChatUnread" label={copy.unread} checked={unread} onChange={event => {
-            setUnread(event.target.checked)
-            setPage(1)
-          }} />
+          <div className="staff-chat-chips" role="group" aria-label="Lọc hội thoại">
+            {views.map(({ key, label }) =>
+              <FilterChip key={key} name={'staffChat-' + key} selected={view === key}
+                onClick={() => { setView(key); setPage(1) }}>
+                {label}
+                {key === 'unread' && directory.isSuccess && !denied && ' (' + directory.data.filter(row => row.unread > 0 && (buildingId === undefined || row.buildingId === buildingId)).length + ')'}
+              </FilterChip>)}
+          </div>
         </div>
-        {inbox.isPending && <Spinner block label={copy.loading} />}
-        {inbox.isError && <><FormError>{inbox.error.message}</FormError>
-          <RoomsButton variant="outline" onClick={() => void inbox.refetch()}>{copy.retry}</RoomsButton></>}
-        {inbox.isSuccess && !rows.length && <p className="staff-chat-empty">{copy.empty}</p>}
+        {list.isPending && <Spinner block label={copy.loading} />}
+        {(list.isError || denied) && <><FormError>{(list.error ?? inbox.error ?? directory.error)?.message}</FormError>
+          <RoomsButton variant="outline" onClick={() => void client.invalidateQueries({ queryKey: staffInboxKey(scope) })}>{copy.retry}</RoomsButton></>}
+        {list.isSuccess && !denied && !rows.length && <p className="staff-chat-empty">{term ? 'Không tìm thấy hội thoại phù hợp.' : copy.empty}</p>}
         <ul className="staff-chat-list">
           {rows.map(row => <InboxRow key={row.id} row={row} active={selectedId === row.id} today={today}
             refresh={() => void client.invalidateQueries({ queryKey: staffInboxKey(scope) })} />)}
         </ul>
         {(page > 1 || totalPages > 1) && <div className="staff-chat-pages">
-          <RoomsButton variant="outline" disabled={page <= 1 || inbox.isFetching} onClick={() => setPage(page - 1)}>{copy.previous}</RoomsButton>
+          <RoomsButton variant="outline" disabled={page <= 1 || list.isFetching} onClick={() => setPage(page - 1)}>{copy.previous}</RoomsButton>
           <span>{copy.page(page, totalPages)}</span>
-          <RoomsButton variant="outline" disabled={page >= totalPages || inbox.isFetching} onClick={() => setPage(page + 1)}>{copy.next}</RoomsButton>
+          <RoomsButton variant="outline" disabled={page >= totalPages || list.isFetching} onClick={() => setPage(page + 1)}>{copy.next}</RoomsButton>
         </div>}
       </aside>
       <div className="staff-chat-thread" ref={threadRef}>

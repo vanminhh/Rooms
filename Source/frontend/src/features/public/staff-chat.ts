@@ -47,14 +47,12 @@ export async function getStaffChatInbox({ page, limit, buildingId, unread }: Sta
 
 // The inbox API has no single-conversation metadata route or building facets.
 // Resolve both from the unfiltered pages in the caller's server-authorized scope.
-export async function getStaffChatDirectory(signal?: AbortSignal): Promise<StaffConversationDetails[]> {
-  const directory: StaffConversationDetails[] = []
+export async function getStaffChatDirectory(signal?: AbortSignal): Promise<StaffConversation[]> {
+  const directory: StaffConversation[] = []
   const limit = 100
   for (let page = 1; ; page++) {
     const { data, meta } = await getStaffChatInbox({ page, limit }, signal)
-    for (const { id, buildingId, buildingName, roomCode, tenantName, unread, canChat, purgeAt, contract } of data) {
-      directory.push({ id, buildingId, buildingName, roomCode, tenantName, unread, canChat, purgeAt, contract })
-    }
+    directory.push(...data)
     if (page * limit >= meta.total || data.length === 0) return directory
   }
 }

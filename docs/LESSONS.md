@@ -299,3 +299,5 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Recheck history after a socket push overlaps its first fetch. Keep drafts on a temporary network error and discard access-denied data before the next retry (TEAM-04/19, 09/12/2026).
 - In router tests, find the form inside the routed page and check its absence as a boolean. The header has its own search form, and printing a full React DOM node on assertion failure can exhaust the worker (CP-6, 09/12/2026).
 - Verify deployed SPA routes by opening them in a browser. A rewrite can return HTTP 200 for a path that the deployed router displays as “Không tìm thấy trang” (FE-TEAM-07/08, 09/12/2026).
+
+- Use a button selector for filter chips in frontend DOM tests. The byName helper only matches input, select and textarea [CHAT-61, 09/12/2026].

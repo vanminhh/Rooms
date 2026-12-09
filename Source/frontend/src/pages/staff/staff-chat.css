@@ -31,8 +31,8 @@
     & .staff-chat-heading img { width: 23px; height: 23px; object-fit: contain; }
 
     & .staff-chat-grid {
-      display: grid; grid-template-columns: minmax(230px,35%) minmax(0,1fr);
-      height: clamp(430px,calc(100dvh - var(--staff-bar) - 204px),770px);
+      display: grid; grid-template-columns: minmax(232px,32%) minmax(0,1fr);
+      height: clamp(430px,calc(100dvh - var(--staff-bar) - 184px),810px);
       padding: 0; overflow: hidden; border: 1px solid var(--chat-line); border-radius: 10px; background: var(--chat-thread); box-shadow: none;
     }
     & :is(.staff-chat-inbox,.staff-chat-thread) { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -42,10 +42,14 @@
     & .staff-chat-count { padding: 3px 9px; border-radius: 99px; color: #65471e; background: #f5e9d2; font-size: var(--rooms-type-caption); }
     & .staff-chat-filters { display: flex; align-items: end; flex-wrap: wrap; gap: 6px 10px; padding: 3px 16px 14px; }
     & .staff-chat-filters > .rooms-field { flex: 1 1 115px; min-width: 0; }
+    & .staff-chat-search { position: relative; width: 100%; }
+    & .staff-chat-search > svg { position: absolute; inset-inline-start: 11px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--chat-muted); pointer-events: none; z-index: 1; }
+    & .staff-chat-search input { width: 100%; min-height: 40px; padding-inline-start: 34px; background: white; font-size: var(--rooms-type-control); }
     & .staff-chat-filters .rooms-field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     & .staff-chat-filters select { min-height: 40px; padding-block: 7px; background-color: #fff; border: 1px solid var(--chat-line); }
-    & .staff-chat-filters .rooms-checkbox label { display: flex; align-items: center; gap: 6px; min-height: 40px; font-size: var(--rooms-type-caption); white-space: nowrap; }
-    & .staff-chat-filters input[type=checkbox] { accent-color: var(--chat-ink); }
+    & .staff-chat-chips { display: flex; flex-wrap: wrap; gap: 5px; width: 100%; }
+    & .staff-chat-chips button { min-height: 30px; padding: 4px 8px; font-size: var(--rooms-type-caption); }
+    & .staff-chat-chips button[aria-pressed=true] { color: white; background: var(--chat-ink); }
     & .staff-chat-list { flex: 1; min-height: 0; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
     & .staff-chat-list a {
       display: grid; grid-template-columns: auto minmax(0,1fr) auto; grid-template-areas: 'avatar name time' 'avatar room room' '. preview unread';
