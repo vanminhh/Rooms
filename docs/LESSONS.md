@@ -310,3 +310,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - Count all explicitly labelled inquiry references, including bare numbers, before resolving a handoff command to one customer (INQ-04).
 - Apply the context limit after finding the sender's bot commands so ordinary group messages cannot hide recent exchanges (TEAM-08/20).
 - After a 404 link navigates to the lazy-loaded home page, wait for the hero before asserting its text; the URL settles before the page renders (UI-20).
+- Scope public dialog colors to the receipt design: public pages override the default kit ink and paper colors. Check short viewports as well as phone width (INQ-01).

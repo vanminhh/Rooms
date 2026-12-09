@@ -7,6 +7,7 @@ import { ElevatedCard, FilterChip, RoomsButton, TextField } from '../../componen
 import { publicContactEmail, usePublicContact } from '../../features/auth/usePublicContact'
 import { publicBuildingLocations } from '../../features/public/building-locations'
 import { usePublicInquiry } from '../../features/public/usePublicInquiry'
+import { InquiryReceipt } from '../../features/public/InquiryReceipt'
 import { useI18n } from '../../shared/i18n'
 import '../../features/public/public-contact.css'
 
@@ -80,7 +81,7 @@ function ContactInquiryForm() {
       buildingCode: values.buildingCode || undefined, email: values.email || undefined, message: values.message || undefined,
     })
   }
-  return <form id="tu-van" className="public-contact-form" aria-labelledby="contact-form-title" noValidate onChange={inquiry.clearFeedback} onSubmit={handleSubmit(submit)}>
+  return <><form id="tu-van" className="public-contact-form" aria-labelledby="contact-form-title" noValidate onChange={inquiry.clearFeedback} onSubmit={handleSubmit(submit)}>
     <div><h2 id="contact-form-title">{t('contact.form.title')}</h2><p>{t('contact.form.intro')}</p></div>
     <div className="public-contact-form-fields">
       <TextField disabled={inquiry.status === 'sending'} {...register('fullName')} label={t('contact.form.name')} placeholder={t('home.invitation.name')} autoComplete="name" maxLength={100} required error={errors.fullName?.message} />
@@ -96,9 +97,8 @@ function ContactInquiryForm() {
       <label className="rooms-field public-contact-message"><span className="rooms-field-label">{t('contact.form.message')}</span><textarea disabled={inquiry.status === 'sending'} {...register('message')} className="rooms-field-input" rows={5} maxLength={2000} placeholder={t('contact.form.messagePlaceholder')} /></label>
     </div>
     <div className="public-contact-form-actions"><RoomsButton type="submit" disabled={inquiry.status === 'sending' || inquiry.status === 'sent'}>{t(inquiry.status === 'sending' ? 'inquiry.sending' : 'inquiry.send')} <span aria-hidden="true">→</span></RoomsButton><span>{t('contact.form.privacy')}</span></div>
-    <p className="public-contact-status" role="status">{inquiry.status === 'sent' && t('inquiry.received')}</p>
     {inquiry.status === 'error' && <p className="public-contact-status" role="alert">{inquiry.error}</p>}
-  </form>
+  </form>{inquiry.receipt && <InquiryReceipt inquiry={inquiry.receipt} onClose={inquiry.dismiss} />}</>
 }
 
 function ContactIcon({ kind }: { kind: Topic | 'support' | 'email' | 'pin' | 'phone' }) {

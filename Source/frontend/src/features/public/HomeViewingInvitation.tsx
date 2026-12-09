@@ -4,6 +4,7 @@ import { useI18n } from '../../shared/i18n'
 import { publicContactEmail, usePublicContact } from '../auth/usePublicContact'
 import { publicBuildingLocations } from './building-locations'
 import { usePublicInquiry } from './usePublicInquiry'
+import { InquiryReceipt } from './InquiryReceipt'
 import './home-viewing-invitation.css'
 
 export function HomeViewingInvitation() {
@@ -55,9 +56,9 @@ export function HomeViewingInvitation() {
           </select>
         </label>
         <RoomsButton type="submit" magnetic={false} disabled={inquiry.status === 'sending' || inquiry.status === 'sent'}>{t(inquiry.status === 'sending' ? 'inquiry.sending' : 'inquiry.send')}</RoomsButton>
-        <small role="status">{inquiry.status === 'sent' && t('inquiry.received')}</small>
         {inquiry.status === 'error' && <small role="alert">{inquiry.error}</small>}
       </form>
     </div>
+    {inquiry.receipt && <InquiryReceipt inquiry={inquiry.receipt} onClose={inquiry.dismiss} />}
   </section>
 }

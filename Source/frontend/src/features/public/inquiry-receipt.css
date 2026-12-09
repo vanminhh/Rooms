@@ -1,0 +1,43 @@
+.public-inquiry-receipt .rooms-edit-dialog {
+  --rooms-line: color-mix(in srgb, var(--rooms-receipt-gold) 24%, var(--rooms-receipt-paper));
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100dvh - 20px);
+  border-radius: 16px;
+  background: var(--rooms-receipt-paper);
+  color: var(--rooms-receipt-ink);
+  text-align: center;
+}
+.public-inquiry-receipt .rooms-edit-dialog::backdrop { background: color-mix(in srgb, var(--rooms-text) 50%, transparent); backdrop-filter: blur(3px); }
+.public-inquiry-receipt .rooms-edit-dialog-head { display: block; padding: 30px 24px 0; border: 0; }
+.public-inquiry-receipt .rooms-edit-dialog-head::before {
+  content: '✓'; display: grid; place-items: center; width: 46px; height: 46px;
+  margin: 0 auto 22px; border: 6px solid color-mix(in srgb, var(--rooms-line) 70%, var(--rooms-white)); border-radius: 50%;
+  background: var(--rooms-receipt-ink); color: var(--rooms-white); font: 600 19px/1 sans-serif;
+}
+.public-inquiry-receipt .rooms-edit-dialog .rooms-dialog-title { font: 600 clamp(18px, 4.6vw, 21px)/1.25 Taviraj, Georgia, serif; color: inherit; }
+.public-inquiry-receipt .rooms-edit-dialog-head button { position: absolute; top: 6px; right: 6px; border: 0; background: transparent; }
+.public-inquiry-receipt[data-source="CONTACT"] .rooms-edit-dialog-head button { display: none; }
+.public-inquiry-receipt .rooms-edit-dialog-body { padding: 0 26px 28px; }
+.public-inquiry-receipt p { font-size: 14px; line-height: 1.6; margin: 12px 0 20px; }
+.public-inquiry-receipt dl { border: 1px solid var(--rooms-line); border-radius: 9px; padding: 6px 12px; background: color-mix(in srgb, var(--rooms-receipt-paper) 45%, var(--rooms-white)); font-size: 13px; }
+.public-inquiry-receipt dl div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; }
+.public-inquiry-receipt dl div + div { border-top: 1px solid var(--rooms-line); }
+.public-inquiry-receipt dt { text-align: left; flex-shrink: 0; }
+.public-inquiry-receipt dd { margin: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+.inquiry-receipt-actions { display: flex; align-items: stretch; justify-content: center; gap: 10px; margin-top: 20px; }
+.inquiry-receipt-actions .rooms-button { flex: 1 1 auto; justify-content: center; padding: 10px; }
+.public-inquiry-receipt[data-source="CONTACT"] .inquiry-receipt-actions .rooms-button { flex: 1 1 0; }
+.public-inquiry-receipt .inquiry-receipt-actions .rooms-button--outline { border-color: var(--rooms-line); }
+.public-inquiry-receipt[data-source="QUICK_VIEWING"] .rooms-dialog-title::after {
+  content: '◆'; display: block; font: 9px/1 sans-serif; color: var(--rooms-receipt-gold); margin-top: 10px;
+}
+
+.rooms-theme .public-inquiry-receipt .inquiry-receipt-actions .rooms-button--primary { background: var(--rooms-receipt-ink); color: var(--rooms-white); }
+.inquiry-receipt-actions .rooms-button { border-radius: var(--rooms-radius-input); }
+@media (max-height: 520px) {
+  .public-inquiry-receipt .rooms-edit-dialog-head { padding-top: 16px; }
+  .public-inquiry-receipt .rooms-edit-dialog-head::before { margin-bottom: 10px; }
+  .public-inquiry-receipt .rooms-edit-dialog-body { padding-bottom: 16px; }
+}
+
+.public-inquiry-receipt[data-source="QUICK_VIEWING"] p strong:last-child { color: var(--rooms-gold-text); }

@@ -1,6 +1,9 @@
 .rooms-theme {
   --rooms-page-background: #f7f2e8;
   --rooms-sand: #f8f2e6;
+  --rooms-receipt-paper: #fcf9ee;
+  --rooms-receipt-ink: #173f38;
+  --rooms-receipt-gold: #aa8449;
   --rooms-paper: #fcf8ee;
   --rooms-white: #fff;
   --rooms-unread-background: #815a28;

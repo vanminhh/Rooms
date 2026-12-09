@@ -2,13 +2,13 @@ import { useRef, useState } from 'react'
 import { apiRequest } from '../../shared/api'
 import { useI18n } from '../../shared/i18n'
 
-type Inquiry = {
+export type Inquiry = {
   source: 'CONTACT' | 'QUICK_VIEWING'
   customerName: string
   phone: string
   buildingCode?: string
   email?: string
-  topic?: string
+  topic?: 'rent' | 'technical' | 'contract' | 'feedback'
   message?: string
 }
 
@@ -18,6 +18,7 @@ export function usePublicInquiry() {
   const busy = useRef(false)
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const [error, setError] = useState('')
+  const [receipt, setReceipt] = useState<Inquiry | null>(null)
 
   async function send(inquiry: Inquiry) {
     if (busy.current || status === 'sent') return
@@ -31,6 +32,7 @@ export function usePublicInquiry() {
       })
       if (!result?.received) throw new Error(t('inquiry.error'))
       setStatus('sent')
+      setReceipt(inquiry)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t('inquiry.error'))
       setStatus('error')
@@ -39,5 +41,5 @@ export function usePublicInquiry() {
     }
   }
 
-  return { send, status, error, clearFeedback: () => { if (!busy.current) setStatus('idle') } }
+  return { send, status, error, receipt, dismiss: () => setReceipt(null), clearFeedback: () => { if (!busy.current) setStatus('idle') } }
 }

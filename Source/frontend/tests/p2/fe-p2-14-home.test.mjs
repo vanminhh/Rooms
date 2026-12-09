@@ -576,7 +576,13 @@ test('INQ-01: quick viewing sends the selected building code and acknowledges re
     byName(form, 'building').value = 'DD01'
     dispatch(app.container, form, 'submit')
     dispatch(app.container, form, 'submit')
-    await until(() => form.textContent.includes('Rooms đã nhận yêu cầu'), 'received')
+    const receipt = () => find(app.container, n => n.tagName === 'DIALOG' && n.textContent.includes('Đăng ký xem phòng thành công'))[0]
+    await until(receipt, 'viewing confirmation dialog')
+    assert.match(receipt().textContent, /Đống Đa/)
+    assert.match(receipt().textContent, /0912345678/)
+    assert.ok(find(receipt(), n => n.getAttribute('href') === '/phong').length)
+    dispatch(app.container, find(receipt(), n => n.tagName === 'BUTTON' && n.textContent === 'Hoàn tất')[0], 'click')
+    await until(() => !receipt(), 'dismissed')
     const calls = app.calls.filter(c => c.method === 'POST')
     assert.equal(calls.length, 1)
     assert.equal(calls[0].url, '/api/v1/public/inquiries')
