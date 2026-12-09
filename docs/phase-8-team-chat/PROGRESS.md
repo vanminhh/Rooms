@@ -1,5 +1,11 @@
 # Phase 8 · Nhóm nội bộ, bot giao việc và nhắc việc – progress
 
+## 09/12/2026 · TEAM-15/22 · Mở chat riêng từ tên bot
+
+- Trong Nhóm Rooms, bấm tên bot trên một tin nhắn sẽ chọn khung bot riêng đã có của tài khoản đang xem. Tên hiển thị dùng tên bot chung hiện tại, kể cả với tin cũ.
+- Kiểm tra cả Boss và quản lý mở chat riêng từ tên bot sau khi đổi tên. Test Nội bộ đạt **48/48**. Lint các tệp giao diện sửa, kiểm tra kiểu ứng dụng và build frontend đều đạt.
+- Thử bằng cách bấm tên **Rio** hoặc tên bot đang dùng trên một tin nhắn nhóm và kiểm tra tab bot được chọn. Commit đề xuất `TEAM-15 TEAM-22 open the private bot chat from its group byline`.
+
 ## 09/12/2026 · TEAM-23 · Nhắn riêng nội bộ và gửi nhiều ảnh
 
 - Boss và quản lý mở hội thoại từ tên người gửi, tên được gắn thẻ hoặc danh sách **Thành viên**. API giữ một hội thoại cho mỗi cặp. Nhân sự đang hoạt động đã rời nhóm vẫn có danh bạ để mở chat. Danh sách và thao tác quản lý Nhóm Rooms vẫn dùng quyền TEAM-19.

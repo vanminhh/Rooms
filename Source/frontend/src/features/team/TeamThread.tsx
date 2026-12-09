@@ -8,9 +8,10 @@ import { tasksQuery, TEAM_REFRESH_MS, type TeamConnection } from './use-team-wor
 import { TeamComposer } from './TeamComposer'
 import { TeamMessageItem } from './TeamMessageItem'
 
-export function TeamThread({ thread, threadsUpdatedAt, scope, userId, boss, connection, botName, onOpenPerson }: {
+export function TeamThread({ thread, threadsUpdatedAt, scope, userId, boss, connection, botName, onOpenPerson, onOpenBot }: {
   thread: Thread; threadsUpdatedAt: number; scope: string; userId: number; boss: boolean; connection: TeamConnection; botName?: string | null
   onOpenPerson?: (userId: number) => void
+  onOpenBot?: () => void
 }) {
   const client = useQueryClient()
   const history = useInfiniteQuery({
@@ -110,7 +111,7 @@ export function TeamThread({ thread, threadsUpdatedAt, scope, userId, boss, conn
         const firstOfDay = i === 0 || staffChatStamp(messages[i - 1].createdAt, day)?.day !== stamp?.day
         return <Fragment key={message.id}>
           {firstOfDay && <li className="team-day">{stamp?.heading}</li>}
-          <TeamMessageItem {...{ message, scope, userId, boss, day, doneTasks, botName, onOpenPerson }} />
+          <TeamMessageItem {...{ message, scope, userId, boss, day, doneTasks, botName, onOpenPerson, onOpenBot }} />
         </Fragment>
       })}</ol>
       <FormError>{history.error?.message || readError?.message}</FormError>

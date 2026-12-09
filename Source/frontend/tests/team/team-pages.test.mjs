@@ -553,15 +553,17 @@ test('TEAM-22: the Boss renames the bot for the tab, existing group and private 
   submit(app, field)
   await until(() => callsTo(app, team + '/messages', 'POST').length, 'sent alias')
   assert.deepEqual(data(callsTo(app, team + '/messages', 'POST')[0]), { body: '@Mây Nhỏ' })
-  click(app, button(app, 'Mây Nhỏ'))
-  await until(() => find(app.container, el => el.tagName === 'STRONG' && el.textContent === 'Mây Nhỏ').length, 'private bot author')
+  click(app, aria(app, 'Mở chat riêng với Mây Nhỏ'))
+  await until(() => aria(app, 'Câu hỏi riêng') && text(app).includes('Chào bạn'), 'bot byline opens the Boss’s private history')
+  assert.equal(button(app, 'Mây Nhỏ').getAttribute('aria-pressed'), 'true')
+  assert.equal(aria(app, 'Mở chat riêng với Mây Nhỏ'), undefined)
   click(app, aria(app, 'Đổi tên bot')); await until(nameInput, 'reopen')
   assert.equal(nameInput().value, 'Mây Nhỏ')
   fill(app.container, nameInput(), ''); submit(app, nameInput())
   await until(() => button(app, 'Bot nhắc việc'), 'default tab')
 })
 
-test('TEAM-22: a manager already reading the group sees the new name on old messages and @ after a Boss rename', async t => {
+test('TEAM-15/22: a manager sees the renamed bot on old messages and @, and its name opens their own bot chat', async t => {
   const app = await boot(t, { histories: { 10: [
     msg(40, 'Tin nhóm cũ', { kind: 'BOT', senderName: null }), msg(41, 'Tin của quản lý'),
   ] } })
@@ -579,6 +581,11 @@ test('TEAM-22: a manager already reading the group sees the new name on old mess
   fill(app.container, input(app), '@')
   await until(() => find(app.container, el => el.getAttribute('role') === 'option' && el.textContent.includes('@Rio')).length, 'shared alias')
   assert.equal(Boolean(aria(app, 'Đổi tên bot')), false)
+  click(app, aria(app, 'Mở chat riêng với Rio'))
+  await until(() => aria(app, 'Câu hỏi riêng'), 'bot byline opens the manager’s own bot chat')
+  assert.equal(button(app, 'Rio').getAttribute('aria-pressed'), 'true')
+  assert.ok(callsTo(app, team + '/threads/20/messages').length)
+  assert.ok(!app.calls.some(c => c.url.includes('/threads/direct/')))
 })
 
 test('TEAM-03/04/05/07/18: group history, cursor, read mark, photo expiry, scoped viewing link and socket updates', async t => {

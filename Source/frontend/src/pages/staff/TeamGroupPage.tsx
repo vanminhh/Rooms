@@ -88,7 +88,8 @@ function GroupWorkspace({ scope, userId, boss, connection }: { scope: string; us
       </Fragment>)}</div>
       <FormError>{open.error?.message}</FormError>
       <TeamThread key={active.id} thread={active} botName={dm?.botName} threadsUpdatedAt={list.dataUpdatedAt}
-        onOpenPerson={onOpenPerson} {...{ scope, userId, boss, connection }} />
+        onOpenPerson={onOpenPerson} onOpenBot={active.kind === 'GROUP' && dm ? () => selectTab(dm.id) : undefined}
+        {...{ scope, userId, boss, connection }} />
     </div>}
     {boss && dialog === 'rename' && dm && <TeamBotNameDialog scope={scope} thread={dm} onClose={() => setDialog(null)} />}
     {((dialog === 'list' && canListPeople) || (dialog === 'manage' && canManageGroup)) && <TeamMembersDialog scope={scope} userId={userId}

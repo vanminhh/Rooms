@@ -67,6 +67,7 @@ function Proposal({ message, userId, boss, scope }: ItemProps) {
 interface ItemProps {
   message: TeamMessage; scope: string; userId: number; boss: boolean; day: number; doneTasks?: ReadonlySet<number>; botName?: string | null
   onOpenPerson?: (id: number) => void
+  onOpenBot?: () => void
 }
 
 function PersonalMentions({ message, userId, onOpenPerson }: Pick<ItemProps, 'message' | 'userId' | 'onOpenPerson'>) {
@@ -87,7 +88,7 @@ function PersonalMentions({ message, userId, onOpenPerson }: Pick<ItemProps, 'me
 }
 
 export function TeamMessageItem(props: ItemProps) {
-  const { message, userId, boss, scope, day, doneTasks } = props
+  const { message, userId, boss, scope, day, doneTasks, onOpenPerson, onOpenBot } = props
   const stamp = staffChatStamp(message.createdAt, day)
   const client = useQueryClient()
   const undo = useMutation({
@@ -99,15 +100,18 @@ export function TeamMessageItem(props: ItemProps) {
   const taskId = p?.type === 'task_done' ? p.taskId : undefined
   const date = p?.onDate ?? (stamp && hanoiDate(Date.parse(message.createdAt)))
   const canUndo = !!taskId && doneTasks?.has(taskId) && (p?.reportedById === userId || boss) && date === hanoiDate(day)
-  const author = message.kind !== 'TEXT' ? props.botName ?? 'Bot Rooms' : message.mine ? 'Bạn' : message.senderName
+  const byBot = message.kind !== 'TEXT'
+  const author = byBot ? props.botName ?? 'Bot Rooms' : message.mine ? 'Bạn' : message.senderName
   let content: ReactNode
   if (message.kind === 'TASK_PROPOSAL') content = <Proposal {...props} />
   else if (message.kind === 'BOT') content = <BotText text={message.body ?? ''} />
-  else content = <PersonalMentions message={message} userId={userId} onOpenPerson={props.onOpenPerson} />
-  const peerId = message.kind === 'TEXT' && !message.mine && message.senderId !== userId ? message.senderId : null
+  else content = <PersonalMentions message={message} userId={userId} onOpenPerson={onOpenPerson} />
+  const peerId = !message.mine && message.senderId !== userId ? message.senderId : null
+  const openAuthor = byBot ? onOpenBot : onOpenPerson && peerId ? () => onOpenPerson(peerId) : undefined
   return <li className="team-message" data-mine={message.mine || undefined} data-kind={message.kind}>
-    <div className="team-byline">{props.onOpenPerson && peerId && author ? <button type="button" className="team-person-link" aria-label={`Nhắn với ${author}`}
-      onClick={() => props.onOpenPerson?.(peerId)}><strong>{author}</strong></button> : <strong>{author}</strong>}
+    <div className="team-byline">{openAuthor && author ? <button type="button" className="team-person-link"
+      aria-label={byBot ? `Mở chat riêng với ${author}` : `Nhắn với ${author}`}
+      onClick={openAuthor}><strong>{author}</strong></button> : <strong>{author}</strong>}
       <time dateTime={message.createdAt} title={stamp?.full}>{stamp?.clock}</time></div>
     <div className="team-bubble">
       {content}
