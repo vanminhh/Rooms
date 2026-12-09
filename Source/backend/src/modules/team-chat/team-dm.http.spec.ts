@@ -241,6 +241,18 @@ describe('BE-TEAM-13 part B BOT_DM', () => {
     }));
     expect(toolRunner).not.toHaveBeenCalled();
   });
+  it.each([GROUP, BOSS_DM])('INQ-04: collect missing assignment details in one reply and retain the inquiry in thread %i', async id => {
+    const say = (body: string) => id === GROUP ? call(BOSS, 'POST', '/messages', { body: '@bot ' + body }) :
+      send({ body }, BOSS, id);
+    await say('giao #42');
+    await vi.waitFor(() => expect(botReplies(id).at(-1)?.body).toContain('Yêu cầu #42 đang chờ thông tin giao việc'));
+    await say('Quản lý Cầu Giấy, hạn 12/12/2099, hằng ngày');
+    await vi.waitFor(() => expect(messages.find(m => m.kind === 'TASK_PROPOSAL')).toMatchObject({
+      threadId: id, payload: { inquiryId: 42, assigneeId: MANAGER, dueDate: '2099-12-12', repeat: 'DAILY' },
+    }));
+    expect(toolRunner).not.toHaveBeenCalled();
+  });
+
   const rename = (name: string | null, actor = BOSS, threadId = BOSS_DM) =>
     call(actor, 'PATCH', '/threads/' + threadId + '/bot-name', { name });
   const tab = async (actor: number) =>
@@ -338,7 +350,7 @@ describe('BE-TEAM-13 part B BOT_DM', () => {
     expect(logged.join('\n')).not.toContain('Họp giao ca');
   });
 
-  it('TEAM-08/20: ordinary messages stay in their own DM and the 60-minute window; first naming keeps recent exchanges', async () => {
+  it('TEAM-08/20: ordinary messages stay in their own DM and the 12-hour window; first naming keeps recent exchanges', async () => {
     await send({ body: 'Riêng tôi có một hẹn lúc 9h' }); await finished();
     await rename('Rio');
     await send({ body: 'Còn ngày mai?' });
@@ -349,7 +361,7 @@ describe('BE-TEAM-13 part B BOT_DM', () => {
     await send({ body: 'Có lịch hẹn nào?' }, OTHER, OTHER_DM);
     await vi.waitFor(() => expect(botReplies(OTHER_DM)).toHaveLength(1));
     expect(JSON.stringify(toolRunner.mock.lastCall![0].messages)).not.toContain('Riêng tôi');
-    vi.setSystemTime(new Date(NOW.getTime() + 61 * 60_000));
+    vi.setSystemTime(new Date(NOW.getTime() + 12 * 3_600_000 + 60_000));
     await send({ body: 'Còn lịch gì?' });
     await vi.waitFor(() => expect(botReplies()).toHaveLength(3));
     expect(toolRunner.mock.lastCall![0].messages).toHaveLength(1);
@@ -541,6 +553,25 @@ describe('BE-TEAM-13 part B BOT_DM', () => {
     expect(toolRunner).not.toHaveBeenCalled();
   });
 
+  it('TEAM-15/SCOPE-02: Rio reads a private image and refreshes building scope after download', async () => {
+    vi.stubEnv('CLOUDINARY_URL', 'cloudinary://test-key:test-secret@rooms-test');
+    const question = seed({ body: null, imageAssetId: 'private-image' });
+    const tools = vi.spyOn(staff, 'tools');
+    vi.stubGlobal('fetch', async () => {
+      buildings = [];
+      return new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/png' } });
+    });
+    try {
+      await assistant.answerDm(MANAGER, question.id);
+      expect(tools).toHaveBeenCalledWith(expect.objectContaining({ id: MANAGER, buildingIds: [] }));
+      expect(toolRunner.mock.calls[0][0].messages).toEqual([{ role: 'user', content: [
+        { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AQID' } },
+        { type: 'text', text: 'Bạn xem giúp mình ảnh này nhé.' },
+      ] }]);
+      expect(botReplies()[0]).toMatchObject({ threadId: DM, payload: { replyTo: question.id } });
+    } finally { tools.mockRestore(); vi.unstubAllGlobals(); }
+  });
+
   it.each([MANAGER, BOSS])('TEAM-15: owner %i writes in own BOT_DM, returns 201 and gets one replyTo answer there', async actor => {
     const threadId = actor === BOSS ? BOSS_DM : DM;
     const result = await send({ body: `  ${QUESTION}  ` }, actor, threadId);
@@ -671,16 +702,15 @@ describe('BE-TEAM-13 part B BOT_DM', () => {
     expect(botReplies().at(-1)?.payload).toEqual({ replyTo: current.id });
   });
 
-  it('TEAM-15: DM keeps the last 10 exchanges in 60 minutes', async () => {
-    const old = seed({ body: 'Quá 60 phút', createdAt: new Date(NOW.getTime() - 3_600_001) });
-    seed({ kind: 'BOT', senderId: null, body: 'Trả lời quá cũ', payload: { replyTo: old.id } });
-    for (let i = 0; i < 11; i++) {
-      const question = seed({ body: `Hỏi ${i}` }); seed({ kind: 'BOT', senderId: null, body: `Đáp ${i}`, payload: { replyTo: question.id } });
+  it('TEAM-15: DM keeps 20 recent exchanges, including questions from earlier the same day', async () => {
+    for (let i = 0; i < 21; i++) {
+      const question = seed({ body: `Hỏi ${i}`, createdAt: new Date(NOW.getTime() - 8 * 3_600_000) });
+      seed({ kind: 'BOT', senderId: null, body: `Đáp ${i}`, payload: { replyTo: question.id } });
     }
     const current = seed({ body: 'Hỏi tiếp' }); await assistant.answerDm(MANAGER, current.id);
     const context = toolRunner.mock.calls[0][0].messages;
-    expect(context).toHaveLength(21); expect(context[0]).toEqual({ role: 'user', content: 'Hỏi 1' });
-    expect(context.at(-1)).toEqual({ role: 'user', content: 'Hỏi tiếp' }); expect(JSON.stringify(context)).not.toContain('Quá 60 phút');
+    expect(context).toHaveLength(41); expect(context[0]).toEqual({ role: 'user', content: 'Hỏi 1' });
+    expect(context.at(-1)).toEqual({ role: 'user', content: 'Hỏi tiếp' });
   });
 
   it('TEAM-15: route returns 201 while the provider reply is pending', async () => {

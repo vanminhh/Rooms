@@ -105,7 +105,7 @@ export function TeamMessageItem(props: ItemProps) {
     onSettled: () => client.invalidateQueries({ queryKey: teamKeys.root(scope) }),
   })
   const p = message.payload
-  const inquiryId = message.kind === 'BOT' && p?.type === 'public_inquiry' && (boss || p.recipientId === userId) ? p.inquiryId : undefined
+  const inquiryId = message.kind === 'BOT' && (p?.type === 'public_inquiry' || p?.type === 'inquiry_assignment_reminder') && (boss || p.recipientId === userId) ? p.inquiryId : undefined
   const taskId = p?.type === 'task_done' ? p.taskId : undefined
   const date = p?.onDate ?? (stamp && hanoiDate(Date.parse(message.createdAt)))
   const canUndo = !!taskId && doneTasks?.has(taskId) && (p?.reportedById === userId || boss) && date === hanoiDate(day)

@@ -83,9 +83,9 @@ export function sendGroup(body: string, image?: RoomImageAsset, signal?: AbortSi
     method: 'POST', body: { ...(body ? { body } : {}), image, ...(mentions?.length ? { mentions } : {}) }, signal,
   })
 }
-export function sendDm(threadId: number, body: string, signal?: AbortSignal, images?: RoomImageAsset[]) {
+export function sendDm(threadId: number, body: string, signal?: AbortSignal, attachments?: { images?: RoomImageAsset[]; image?: RoomImageAsset }) {
   return apiRequest<{ message: TeamMessage }>(`${team}/threads/${threadId}/messages`, {
-    method: 'POST', body: { ...(body && { body }), ...(images?.length && { images }) }, signal,
+    method: 'POST', body: { ...(body && { body }), ...(attachments?.images?.length && { images: attachments.images }), ...(attachments?.image && { image: attachments.image }) }, signal,
   })
 }
 export async function uploadTeamPhoto(file: File, signal: AbortSignal, directThreadId?: number) {

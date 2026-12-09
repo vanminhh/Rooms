@@ -1,7 +1,9 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, ReactNode } from 'react'
-import { FormError, RoomsButton, Spinner, TextField } from '../../components'
+import { chatKeyDown, pastedPhotos } from './chat-input'
+import { TextAreaField } from '../buildings/fields'
+import { FormError, RoomsButton, Spinner } from '../../components'
 import { ApiError } from '../../shared/api'
 import { useI18n } from '../../shared/i18n'
 import { StaffIcon } from '../../layouts/StaffQuickNav'
@@ -98,7 +100,7 @@ export function ManagerThread({ id, unread, scope, audience, header, contactName
   const lifetime = useRef<AbortController>(null)
   const lastRead = useRef(0)
   const fileInput = useRef<HTMLInputElement>(null)
-  const messageInput = useRef<HTMLInputElement>(null)
+  const messageInput = useRef<HTMLTextAreaElement>(null)
   const messageList = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -163,6 +165,9 @@ export function ManagerThread({ id, unread, scope, audience, header, contactName
   function pickPhoto(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     event.target.value = ''
+    attachPhoto(file)
+  }
+  function attachPhoto(file?: File) {
     if (!file) return
     const error = pickImageError(file) ?? (file.size === 0 ? 'chat.imageBad' : null)
     setPhotoError(error ? t(error) : null)
@@ -208,7 +213,9 @@ export function ManagerThread({ id, unread, scope, audience, header, contactName
     </div>
     <FormError>{bodyError || photoError || send.error?.message}</FormError>
     {staff && <p className="staff-chat-retention">{t('chat.manager.retention')}</p>}
-    {(!staff || history.data) && (!readOnly ? <form className="chat-widget-form" onSubmit={submit}>
+    {(!staff || history.data) && (!readOnly ? <form className="chat-widget-form" onSubmit={submit} onKeyDown={chatKeyDown} onPaste={event => {
+        if (!send.isPending) void attachPhoto(pastedPhotos(event)[0])
+      }}>
       {photo && <div className="chat-widget-attached manager-chat-attachment">
         <span>{photo.file.name}</span><RoomsButton variant="outline" magnetic={false} disabled={send.isPending}
           onClick={() => { setPhoto(null); setPhotoError(null) }}>{t('chat.removeImage')}</RoomsButton>
@@ -217,7 +224,7 @@ export function ManagerThread({ id, unread, scope, audience, header, contactName
         <input ref={fileInput} type="file" accept={CHAT_IMAGE_TYPES.join(',')} hidden onChange={pickPhoto} />
         <RoomsButton variant="outline" magnetic={false} className="chat-widget-attach" aria-label={t('chat.attach')} title={t('chat.attach')} disabled={send.isPending}
           onClick={() => fileInput.current?.click()}>{staff ? <StaffIcon name="photo" /> : <span className="chat-folder" aria-hidden="true" />}</RoomsButton>
-        <TextField ref={messageInput} label={t('chat.manager.message')} name="managerMessage" value={draft}
+        <TextAreaField rows={1} ref={messageInput} label={t('chat.manager.message')} name="managerMessage" value={draft}
           autoComplete="off" placeholder={t('chat.manager.message')} disabled={send.isPending} onChange={event => setDraft(event.target.value)} />
         <RoomsButton type="submit" magnetic={false} disabled={!canSend}>{send.isPending ? <Spinner label={t('chat.manager.sending')} /> : <>{t('chat.send')}{staff && <StaffIcon name="send" />}</>}</RoomsButton>
       </div>

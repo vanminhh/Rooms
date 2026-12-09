@@ -33,7 +33,13 @@ function GroupWorkspace({ scope, userId, boss, connection }: { scope: string; us
   const active = threads.find(t => t.id === selected) ?? group ?? dm ?? threads[0]
   useEffect(() => {
     if (selected === null) return
-    tabStrip.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+    const strip = tabStrip.current
+    const tab = strip?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')
+    if (!strip || !tab) return
+    const bounds = strip.getBoundingClientRect()
+    const chip = tab.getBoundingClientRect()
+    if (chip.left < bounds.left) strip.scrollLeft += chip.left - bounds.left
+    else if (chip.right > bounds.right) strip.scrollLeft += chip.right - bounds.right
   }, [selected])
   const open = useMutation({
     mutationFn: openDirectThread,
@@ -82,13 +88,13 @@ function GroupWorkspace({ scope, userId, boss, connection }: { scope: string; us
           onClick={() => selectTab(t.id)}>{t.title}
           {t.kind === 'STAFF_DM' && t.unread > 0 && <span className="team-unread-dot" aria-hidden="true" />}
         </FilterChip>)}</div>
-      {active.kind !== 'GROUP' && <header className="team-private-heading">
+      <header className="team-private-heading">
         <strong>{active.title}</strong>
         {active.kind === 'BOT_DM' ? <span className="team-peer-badge">Bot</span>
           : active.kind === 'STAFF_DM' && active.peer.buildingNames?.map((name, index) => <span key={index} className="team-peer-badge">{name}</span>)}
         {boss && active.kind === 'BOT_DM' && <RoomsButton variant="outline" className="team-rename-bot" aria-label="Đổi tên bot"
           title="Đổi tên bot" aria-haspopup="dialog" onClick={() => setDialog('rename')}><StaffIcon name="edit" /></RoomsButton>}
-      </header>}
+      </header>
       <FormError>{open.error?.message}</FormError>
       <TeamThread key={active.id} thread={active} botName={dm?.botName} threadsUpdatedAt={list.dataUpdatedAt}
         onOpenPerson={onOpenPerson} onOpenBot={active.kind === 'GROUP' && dm ? () => selectTab(dm.id) : undefined}

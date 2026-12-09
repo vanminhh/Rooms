@@ -1,5 +1,11 @@
 # Phase 8 · Nhóm nội bộ, bot giao việc và nhắc việc – progress
 
+## 09/12/2026 · TEAM-08/15/20 · Nới trí nhớ tạm của Rio
+
+- Rio đọc tối đa 20 lượt hỏi–đáp từ 12 giờ gần nhất của người hỏi trong cùng hội thoại, áp dụng cho chat nhóm và chat riêng. Lệnh “Lưu cái đó vào memory” dùng cùng mốc 12 giờ để tìm tin được nhắc tới.
+- Bộ test backend Nội bộ đạt 502/502. Lint có kiểm tra kiểu trên các file mã nguồn đã sửa đạt.
+- Commit đề xuất `TEAM-08 TEAM-15 widen Rio context to 20 exchanges over 12 hours`.
+
 ## 09/12/2026 · TEAM-18 · Tự hiển thị ảnh
 
 - Ảnh trong nhóm và tin nhắn riêng tự tải khi mở lịch sử. Ảnh lỗi có nút thử lại, ảnh hết hạn vẫn hiện thông báo.
@@ -805,3 +811,12 @@ Không có đề xuất bổ sung cần xử lý trước checkpoint này.
 
 Rio private chat and staff chat can answer portfolio-wide questions about rent changes recorded at contract creation without asking for contract IDs. Results compare historical audit amounts and include the building, room, contract, signed difference and staff detail link. Boss sees the chain; managers see their assigned buildings. Targeted checks: 93 chat/DM and 28 contract tests passed. Review approved the query and scope and requested explicit guidance for the private chat, now included and covered by the DM test.
 Backend build passed; lint reported 0 errors and 3 warnings. Full backend run: 3,790 passed, 3 failed, 171 skipped; 6 suites failed.
+
+## 2026-12-09 · TEAM-03/08/15/18/23 and INQ-04 · Chat input and assignment follow-ups
+
+- Internal tabs scroll horizontally within their own strip. The conversation heading reserves the same height across group, staff and bot conversations. Chat composers submit on Enter and insert a line break at the caret on Ctrl+Enter, respecting IME composition and the tag picker.
+- Clipboard images use the existing private attachment pipeline. Rio accepts one photo with optional text and checks the account and current building scope after loading the image. Earlier images contribute text context only.
+- Group inquiry notices use customer inquiry IDs. Boss can give an inquiry by shorthand or supply the manager and optional date/repeat on the next turn. The confirmation card retains the inquiry ID. Rio receives the current state of earlier proposal cards. In private chat, explicit contract references use the scoped contract tool.
+- A minute job sends one group reminder for each pending, unlinked inquiry aged at least two hours. The query and message insert share one transaction. The PostgreSQL query passed a local in-memory run covering the exact threshold, already handled and assigned rows, and duplicate suppression.
+- Review flagged two issues before acceptance: stale building scope while loading a photo, and losing the inquiry ID or its date/repeat on a follow-up. Both fixes have regression tests. Production deployment and owner smoke check remain pending.
+- Verified locally: 573/573 backend jobs and team-chat tests, 115/115 frontend chat tests, and successful production builds for both apps. Frontend lint passed; backend lint has three pricing test warnings. The broader backend type-check including tests still reports errors in test fixtures and seed imports.

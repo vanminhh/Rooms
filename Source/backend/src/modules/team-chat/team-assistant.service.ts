@@ -64,12 +64,12 @@ export class TeamAssistantService {
         } });
         if (!message?.body || message.senderId !== senderId || message.kind !== 'TEXT' || message.thread.kind !== 'GROUP' ||
             !isGroupBotCommand(message.body, message.payload)) return null;
-        const handoff = await inquiryHandoff(tx, this.bot, member, message.threadId, messageId, message.body);
-        if (handoff) return { handoff };
         const memory = await readTeamMemory(tx, 'read');
         const context = await recentExchanges(tx, {
           threadId: message.threadId, senderId, beforeId: messageId, afterId: memory.afterId, now: new Date(), isCommand: isGroupBotCommand,
         });
+        const handoff = await inquiryHandoff(tx, this.bot, member, message.threadId, messageId, message.body, context, memory.name);
+        if (handoff) return { handoff };
         return { member, message, body: message.body, context, memory };
       });
       if (!snapshot) return;
@@ -120,28 +120,32 @@ export class TeamAssistantService {
       const snapshot = await this.db.$transaction(async tx => {
         const member = await assertTeamMember(tx, senderId);
         const message = await tx.teamMessage.findUnique({ where: { id: messageId }, select: {
-          threadId: true, body: true, senderId: true, kind: true,
+          threadId: true, body: true, imageAssetId: true, imageDeletedAt: true, senderId: true, kind: true,
           thread: { select: { kind: true, userId: true, memoryAfterId: true } },
         } });
         if (!message || message.senderId !== senderId || message.kind !== 'TEXT' || message.thread.kind !== 'BOT_DM' ||
-            message.thread.userId !== senderId || !message.body) return null;
+            message.thread.userId !== senderId || (!message.body && !message.imageAssetId)) return null;
+        const body = message.body ?? 'Bạn xem giúp mình ảnh này nhé.';
         const memory = await readTeamMemory(tx, 'read');
         const memoryAfterId = Math.max(memory.afterId, message.thread.memoryAfterId);
         if (messageId <= memoryAfterId) {
           return { obsolete: await this.bot.insertBot(tx, message.threadId, MEMORY_CHANGED, { replyTo: messageId }) } as const;
         }
-        const handoff = await inquiryHandoff(tx, this.bot, member, message.threadId, messageId, message.body);
-        if (handoff) return { handoff };
         const context = await recentExchanges(tx, { threadId: message.threadId, senderId, beforeId: messageId, afterId: memoryAfterId,
-          now: new Date(), isCommand: body => parseMemoryCommand(body) === null });
-        const inGroup = await isGroupMember(tx, member);
-        const buildingIds = await allowedBuildingIds(tx, member);
-        return { member, threadId: message.threadId, body: message.body, memory, context, inGroup, buildingIds };
+          now: new Date(), includePhotoOnly: true, isCommand: body => parseMemoryCommand(body) === null });
+        const handoff = await inquiryHandoff(tx, this.bot, member, message.threadId, messageId, body, context);
+        if (handoff) return { handoff };
+        return { threadId: message.threadId, body, imageAssetId: message.imageDeletedAt ? null : message.imageAssetId, memory, context };
       });
       if (!snapshot) return;
       if (snapshot.obsolete) { this.bot.publishMessage(snapshot.obsolete); return; }
       if (snapshot.handoff) { this.bot.publishMessage(snapshot.handoff); return; }
-      const { member, threadId, body, memory, context, inGroup, buildingIds } = snapshot;
+      const { threadId, body, memory, context } = snapshot;
+      const image = snapshot.imageAssetId ? await this.image(snapshot.imageAssetId) : undefined;
+      const { member, inGroup, buildingIds } = await this.db.$transaction(async tx => {
+        const member = await assertTeamMember(tx, senderId);
+        return { member, inGroup: await isGroupMember(tx, member), buildingIds: await allowedBuildingIds(tx, member) };
+      });
       if (member.role !== 'BOSS' && member.role !== 'MANAGER') return;
       const user: AuthUser = { id: member.id, role: member.role, mustChangePassword: false, buildingIds };
       let toolReplied = false;
@@ -154,7 +158,7 @@ export class TeamAssistantService {
       try {
         ({ reply } = await this.chat.ask({
           system: teamDmSystem(formatDateVn(todayHanoi()), member.role), tools,
-          messages: [...context, { role: 'user', content: questionContent(memory, body) }],
+          messages: [...context, { role: 'user', content: questionContent(memory, body, image) }],
           maxIterations: STAFF_CHAT_MAX_ITERATIONS, timeoutMs: STAFF_CHAT_TIMEOUT_MS,
         }));
       } catch (error) {

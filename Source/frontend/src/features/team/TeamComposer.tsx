@@ -6,6 +6,7 @@ import { ApiError } from '../../shared/api'
 import { CHAT_IMAGE_TYPES, pickImageError, prepareChatPhoto } from '../public/chat'
 import type { RoomImageAsset } from '../rooms/api'
 import { sendDm, sendGroup, teamKeys, uploadTeamPhoto, type Thread } from './team-api'
+import { chatKeyDown, pastedPhotos } from '../public/chat-input'
 import { GroupMentionField } from './GroupMentionField'
 import { mentionsForSend, type TeamDraft } from './team-mentions'
 
@@ -41,7 +42,7 @@ export function TeamComposer({ scope, thread, userId, botName }: { scope: string
           try {
             const file = await prepareChatPhoto(photo.file)
             signal.throwIfAborted()
-            asset = await uploadTeamPhoto(file, signal, direct ? thread.id : undefined)
+            asset = await uploadTeamPhoto(file, signal, group ? undefined : thread.id)
             signal.throwIfAborted()
             const uploaded = asset
             setPhotos(current => current.map(item => item.id === photo.id ? { ...item, asset: uploaded } : item))
@@ -54,7 +55,8 @@ export function TeamComposer({ scope, thread, userId, botName }: { scope: string
         assets.push(asset)
       }
       signal.throwIfAborted()
-      return group ? sendGroup(body, assets[0], signal, mentionsForSend(draft)) : sendDm(thread.id, body, signal, assets)
+      if (group) return sendGroup(body, assets[0], signal, mentionsForSend(draft))
+      return sendDm(thread.id, body, signal, direct ? { images: assets } : { image: assets[0] })
     },
     onSuccess: () => {
       setDraft({ text: '', mentions: [] })
@@ -95,7 +97,9 @@ export function TeamComposer({ scope, thread, userId, botName }: { scope: string
       send.mutate(lifetime.current.signal)
     }
   }
-  return <form onSubmit={submit} className="team-compose" aria-label={group ? 'Gửi tin vào nhóm' : direct ? 'Nhắn với ' + thread.title : 'Hỏi ' + thread.title}>
+  return <form onSubmit={submit} onKeyDown={chatKeyDown} onPaste={event => {
+    if (!send.isPending) selectPhotos(pastedPhotos(event))
+  }} className="team-compose" aria-label={group ? 'Gửi tin vào nhóm' : direct ? 'Nhắn với ' + thread.title : 'Hỏi ' + thread.title}>
     <FormError>{invalid || photoError || (send.error instanceof ApiError && send.error.fields?.mentions) || send.error?.message}</FormError>
     {direct && photos.length > 0 && <span className="team-muted" role="status">{photos.length}/5 ảnh</span>}
     {photos.length > 0 && <div className={direct ? 'team-attachments' : undefined}>
@@ -106,7 +110,7 @@ export function TeamComposer({ scope, thread, userId, botName }: { scope: string
         }}>Bỏ ảnh</RoomsButton></div>)}
     </div>}
     <div className="team-compose-row">
-      {(group || direct) && <>
+      <>
         <input ref={chooser} type="file" hidden multiple={direct} disabled={send.isPending} accept={CHAT_IMAGE_TYPES.join(',')} onChange={event => {
           const files = Array.from(event.target.files ?? [])
           event.target.value = ''
@@ -114,7 +118,7 @@ export function TeamComposer({ scope, thread, userId, botName }: { scope: string
         }} />
         <RoomsButton variant="outline" aria-label="Đính kèm ảnh" title="Đính kèm ảnh" disabled={send.isPending}
           onClick={() => chooser.current?.click()}><StaffIcon name="photo" /></RoomsButton>
-      </>}
+      </>
       {group ? <GroupMentionField scope={scope} userId={userId} botName={botName} draft={draft} onChange={setDraft} disabled={send.isPending} />
         : <textarea className="rooms-field-input" name="teamMessage" rows={1} aria-label={direct ? 'Tin nhắn riêng' : 'Câu hỏi riêng'}
           placeholder={direct ? `Nhắn cho ${thread.title}…` : 'Hỏi bot về công việc hoặc tòa nhà…'} value={draft.text} disabled={send.isPending}

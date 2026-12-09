@@ -155,7 +155,8 @@ export class TeamChatService {
 
   // TEAM-15: the owner writes in their own BOT_DM; the bot answers there.
   private async sendToBot(actor: AuthUser, threadId: number, dto: SendTeamDmDto) {
-    const command = parseMemoryCommand(dto.body);
+    const command = dto.body ? parseMemoryCommand(dto.body) : null;
+    const imageAssetId = dto.image ? await verifyChatPhoto(threadId, actor.id, dto.image, process.env, 'team') : undefined;
     const { message, receipts, nameChanged } = await this.db.$transaction(async tx => {
       // Hold the account active while a command waits for the shared write lock.
       if (command && command.kind !== 'list') {
@@ -166,7 +167,10 @@ export class TeamChatService {
       if (thread.kind !== 'BOT_DM') throw new NotFoundException();
       const memory = command ? await readTeamMemory(tx, command.kind === 'list' ? 'read' : 'write') : null;
       const row = await tx.teamMessage.create({
-        data: { threadId, kind: 'TEXT', senderId: member.id, body: dto.body }, select: TEAM_MESSAGE_SELECT,
+        data: { threadId, kind: 'TEXT', senderId: member.id, body: dto.body ?? null, imageAssetId }, select: TEAM_MESSAGE_SELECT,
+      }).catch((error: unknown) => {
+        if (isUsedPhoto(error)) throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { image: 'Ảnh này đã được dùng trong tin nhắn' } });
+        throw error;
       });
       const receipts: TeamMessageRow[] = [];
       let renamed = false;
@@ -211,6 +215,7 @@ export class TeamChatService {
   async signDirectPhoto(actor: AuthUser, threadId: number) {
     await this.db.$transaction(async tx => {
       const thread = await assertThreadAccess(tx, await assertTeamMember(tx, actor.id), threadId);
+      if (thread.kind === 'BOT_DM') return;
       if (thread.kind !== 'STAFF_DM') throw new NotFoundException();
       await assertDirectWriters(tx, actor.id, (thread.participantLowId === actor.id ? thread.participantHighId : thread.participantLowId)!);
     });

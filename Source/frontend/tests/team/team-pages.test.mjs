@@ -33,6 +33,31 @@ const aria = (app, label) => find(app.container, el => el.getAttribute('aria-lab
 const click = (app, node) => { assert.ok(node); dispatch(app.container, node, 'click') }
 const input = app => byName(app.container, 'teamMessage')
 
+test('TEAM-03/15/23: Enter submits, Ctrl+Enter replaces the selection with a newline, IME keeps Enter', () => {
+  const { chatKeyDown } = mod('features/public/chat-input.ts')
+  let submitted = 0, changed = 0
+  const field = { tagName: 'TEXTAREA', value: 'abcd', selectionStart: 1, selectionEnd: 3,
+    setRangeText(value, start, end) { this.value = this.value.slice(0, start) + value + this.value.slice(end) },
+    dispatchEvent(event) { assert.equal(event.type, 'input'); changed++ } }
+  const key = { key: 'Enter', target: field, nativeEvent: {}, preventDefault() {}, currentTarget: { requestSubmit() { submitted++ } } }
+  chatKeyDown(key)
+  chatKeyDown({ ...key, ctrlKey: true })
+  chatKeyDown({ ...key, nativeEvent: { isComposing: true } })
+  chatKeyDown({ ...key, defaultPrevented: true })
+  assert.deepEqual([field.value, submitted, changed], ['a\nd', 1, 1])
+})
+
+test('TEAM-15/18: paste a screenshot into Rio from clipboard items', async t => {
+  const app = await boot(t, { threads: [group, dm] })
+  await until(() => button(app, dm.title), 'Rio tab')
+  click(app, button(app, dm.title))
+  await until(() => aria(app, 'Câu hỏi riêng'), 'Rio composer')
+  const file = new File(['pixels'], 'capture.png', { type: 'image/png' })
+  dispatch(app.container, input(app), 'paste', { clipboardData: { files: [], items: [{ kind: 'file', getAsFile: () => file }] } })
+  await until(() => text(app).includes('capture.png'), 'pasted private attachment')
+  assert.ok(!isDisabled(button(app, 'Gửi')))
+})
+
 test('INQ-03/04: group notices link the recipient to the original customer inquiry', async t => {
   const notice = recipientId => ({ type: 'public_inquiry', inquiryId: recipientId + 40, recipientId })
   const app = await boot(t, { histories: { 10: [
@@ -646,12 +671,12 @@ test('TEAM-03/04/05/07/18: group history, cursor, read mark, photo expiry, scope
   await until(() => !text(app).includes('15 giây'), 'reconnected')
 })
 
-test('TEAM-03/15/19: removed manager keeps text-only private conversation, validates drafts and sends without @bot', async t => {
+test('TEAM-03/15/19: removed manager keeps private conversation, validates drafts and sends without @bot', async t => {
   const app = await boot(t, { threads: [dm], rules: [
     { prefix: team + '/threads/20/messages', method: 'POST', handler: () => ok({ message: msg(6, 'Việc hôm nay', { threadId: 20 }) }) },
   ] })
   await until(() => aria(app, 'Câu hỏi riêng'), 'personal composer')
-  assert.equal(aria(app, 'Đính kèm ảnh'), undefined)
+  assert.ok(aria(app, 'Đính kèm ảnh'))
   assert.ok(button(app, 'Thành viên'))
   assert.equal(button(app, 'Nhóm Rooms'), undefined)
   assert.equal(callsTo(app, team + '/threads/10/messages').length, 0)

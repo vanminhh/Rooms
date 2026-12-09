@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client';
-import { CONTEXT_EXCHANGES, CONTEXT_WINDOW_MS, recentExchanges } from './team-bot-context.js';
+import { recentExchanges } from './team-bot-context.js';
 import { isGroupBotCommand } from './team-mentions.js';
 
 const NOW = new Date('2026-12-08T02:00:00Z');
@@ -7,7 +7,7 @@ const GROUP = 100;
 const SENDER = 2;
 interface Row {
   id: number; threadId: number; senderId: number | null; kind: 'TEXT' | 'BOT' | 'TASK_PROPOSAL';
-  body: string | null; payload: Prisma.JsonValue; createdAt: Date;
+  proposalState?: 'CONFIRMED'; body: string | null; payload: Prisma.JsonValue; createdAt: Date;
 }
 function matches(row: unknown, where: unknown): boolean {
   if (where instanceof Date) return row instanceof Date && row.getTime() === where.getTime();
@@ -53,44 +53,41 @@ describe('BE-TEAM-13 recent exchanges', () => {
     const first = f.add({ body: '@bot giao việc sửa vòi' });
     f.reply(first, 'Giao cho ai?');
     const second = f.add({ body: '@bot anh Huy' });
-    f.reply(second, 'Thẻ giao việc cho anh Huy', { kind: 'TASK_PROPOSAL' });
+    f.reply(second, 'Thẻ giao việc cho anh Huy', { kind: 'TASK_PROPOSAL', proposalState: 'CONFIRMED' });
     f.reply(second, 'Thêm một chi tiết của thẻ');
     const current = f.add({ body: '@bot xác nhận ở đâu?' });
     expect(await f.read(current.id)).toEqual([
       { role: 'user', content: '@bot giao việc sửa vòi' }, { role: 'assistant', content: 'Giao cho ai?' },
-      { role: 'user', content: '@bot anh Huy' }, { role: 'assistant', content: 'Thẻ giao việc cho anh Huy\nThêm một chi tiết của thẻ' },
+      { role: 'user', content: '@bot anh Huy' }, { role: 'assistant', content: 'Thẻ giao việc cho anh Huy\nTrạng thái thẻ: CONFIRMED\nThêm một chi tiết của thẻ' },
     ]);
     expect(f.db.teamMessage.findMany.mock.calls[0][0]).toEqual({
-      where: { threadId: GROUP, senderId: SENDER, kind: 'TEXT', id: { lt: current.id }, createdAt: { gte: new Date('2026-12-08T01:00:00Z') } },
+      where: { threadId: GROUP, senderId: SENDER, kind: 'TEXT', id: { lt: current.id }, createdAt: { gte: new Date('2026-12-07T14:00:00Z') } },
       orderBy: { id: 'desc' }, take: 50, select: { id: true, body: true, payload: true },
     });
     expect(f.db.teamMessage.findMany.mock.calls[1][0]).toEqual({
       where: { threadId: GROUP, senderId: null, kind: { in: ['BOT', 'TASK_PROPOSAL'] }, id: { gt: first.id } },
-      orderBy: { id: 'asc' }, select: { body: true, payload: true },
+      orderBy: { id: 'asc' }, select: { body: true, payload: true, proposalState: true },
     });
   });
 
-  it('TEAM-08/15: context keeps 10 exchanges of 60 min', async () => {
-    expect(CONTEXT_EXCHANGES).toBe(10); expect(CONTEXT_WINDOW_MS).toBe(3_600_000);
+  it('TEAM-08/15: context keeps the latest 20 exchanges', async () => {
     const f = fixture();
-    const old = f.add({ body: '@bot quá 60 phút', createdAt: new Date(NOW.getTime() - 3_600_001) });
-    f.reply(old, 'Câu trả lời mới cho lệnh đã quá cũ');
-    for (let i = 0; i < 11; i++) {
+    for (let i = 0; i < 21; i++) {
       const row = f.add({ body: `@bot lượt ${i}` });
       f.reply(row, `Trả lời ${i}`);
     }
     const context = await f.read();
-    expect(context).toHaveLength(20);
+    expect(context).toHaveLength(40);
     expect(context[0]).toEqual({ role: 'user', content: '@bot lượt 1' });
-    expect(context.at(-1)).toEqual({ role: 'assistant', content: 'Trả lời 10' });
+    expect(context.at(-1)).toEqual({ role: 'assistant', content: 'Trả lời 20' });
     expect(JSON.stringify(context)).not.toContain('@bot lượt 0');
-    expect(JSON.stringify(context)).not.toContain('quá 60 phút');
-    expect(JSON.stringify(context)).not.toContain('lệnh đã quá cũ');
   });
 
-  it('TEAM-08: a command exactly 60 minutes old is included', async () => {
+  it('TEAM-08: includes the 12-hour boundary and excludes an older command even with a new reply', async () => {
     const f = fixture();
-    const row = f.add({ createdAt: new Date(NOW.getTime() - 3_600_000) });
+    const old = f.add({ body: '@bot quá 12 giờ', createdAt: new Date('2026-12-07T13:59:59.999Z') });
+    f.reply(old, 'Câu trả lời mới cho lệnh đã quá cũ');
+    const row = f.add({ createdAt: new Date('2026-12-07T14:00:00Z') });
     f.reply(row, 'Vẫn trong cửa sổ');
     expect(await f.read()).toEqual([{ role: 'user', content: row.body }, { role: 'assistant', content: 'Vẫn trong cửa sổ' }]);
   });
@@ -127,9 +124,9 @@ describe('BE-TEAM-13 recent exchanges', () => {
 
   it('TEAM-08: ordinary messages cannot crowd out a recent bot exchange', async () => {
     const f = fixture();
-    const row = f.add(); f.reply(row, 'Vẫn trong 60 phút');
+    const row = f.add(); f.reply(row, 'Vẫn trong 12 giờ');
     for (let i = 0; i < 50; i++) f.add({ body: `Tin thường ${i}` });
-    expect(await f.read()).toEqual([{ role: 'user', content: row.body }, { role: 'assistant', content: 'Vẫn trong 60 phút' }]);
+    expect(await f.read()).toEqual([{ role: 'user', content: row.body }, { role: 'assistant', content: 'Vẫn trong 12 giờ' }]);
     expect(f.db.teamMessage.findMany).toHaveBeenCalledTimes(3);
   });
 

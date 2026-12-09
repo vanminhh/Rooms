@@ -21,6 +21,7 @@ describe('INQ-04 — Boss inquiry handoff command', () => {
   it.each([
     ['@Trợ lý giao yêu cầu #42 cho quản lý Huy', 7],
     ['Chuyển yêu cầu #42 cho Nguyễn Huy', 12],
+    ['@Rio giao #42 cho Huy', 7],
     ['Phân công yêu cầu số 42 cho quản lý tòa CG01', 12],
   ])('posts a linked confirmation card to the originating thread for %s', async (body, thread) => {
     const { tx, bot, send } = fixture();
@@ -32,6 +33,18 @@ describe('INQ-04 — Boss inquiry handoff command', () => {
     expect(bot.postProposal).toHaveBeenCalledWith(tx, expect.stringContaining('#42'), expect.objectContaining({
       action: 'CREATE', inquiryId: 42, senderId: 1, assigneeId: 8, replyTo: 27,
     }), thread);
+  });
+
+  it('INQ-04: an abbreviated follow-up keeps the original inquiry, deadline and repeat', async () => {
+    const { tx, bot, send } = fixture();
+    await send('Giao #42');
+    const question = bot.insertBot.mock.calls[0][2] as string;
+    expect(question).toContain('Yêu cầu #42');
+    await inquiryHandoff(tx as unknown as Prisma.TransactionClient, bot as unknown as TeamBotService, boss, 7, 28,
+      '@Rio Huy, hạn 12/12/2099, hằng ngày', [{ role: 'assistant', content: question }], 'Rio');
+    expect(bot.postProposal).toHaveBeenCalledWith(tx, expect.any(String), expect.objectContaining({
+      inquiryId: 42, assigneeId: 8, repeat: 'DAILY', dueDate: '2099-12-12',
+    }), 7);
   });
 
   it('requires Boss and a single recipient and leaves an already assigned request alone', async () => {

@@ -318,3 +318,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - CON-03: Submit the rent displayed at confirmation even when it equals the loaded listing price, so a concurrent listing update cannot replace the agreed amount.
 
 - TEAM-15: Rio private chat shares staff read tools but has its own system prompt; verify both the tool registration and the private instructions.
+- TEAM-18: handle clipboard events with no file list, including ordinary text pasted over a selected mention.

@@ -368,6 +368,7 @@
   white-space: nowrap;
 }
 
+.chat-widget-pill textarea.rooms-field-input { min-height: 0; resize: none; }
 .chat-widget-pill .rooms-field-input {
   min-height: 40px;
   padding: 8px 4px;

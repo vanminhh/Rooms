@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react'
 import { Link } from 'react-router'
+import { chatKeyDown, pastedPhotos } from './chat-input'
+import { TextAreaField } from '../buildings/fields'
 import { FormError, RoomsButton, Spinner, TextField } from '../../components'
 import { usePublicMoney } from './display-currency'
 import { useI18n } from '../../shared/i18n'
@@ -171,6 +173,9 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
   async function pickImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     event.target.value = ''
+    await attachImage(file)
+  }
+  async function attachImage(file?: File) {
     if (!file) return
     const error = pickImageError(file)
     setImageError(error)
@@ -289,7 +294,9 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
           : errorKey && <p>{t(errorKey)}</p>}
         {mode === 'public' && errorKey && errorKey !== 'chat.failed' && phone && <p>{t('chat.phone', { phone })}</p>}
       </>}</FormError>
-      <form className="chat-widget-form" onSubmit={submit}>
+      <form className="chat-widget-form" onSubmit={submit} onKeyDown={chatKeyDown} onPaste={event => {
+        if (!chat.isPending) void attachImage(pastedPhotos(event)[0])
+      }}>
           {image && <div className="chat-widget-attached">
             <img src={imageSrc(image)} alt={t('chat.imageAlt')} />
             <RoomsButton variant="outline" magnetic={false} className="chat-widget-icon" aria-label={t('chat.removeImage')}
@@ -299,7 +306,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
             <input ref={fileRef} type="file" accept={CHAT_IMAGE_TYPES.join(',')} hidden onChange={pickImage} />
             <RoomsButton variant="outline" magnetic={false} className="chat-widget-attach" aria-label={t('chat.attach')}
               disabled={chat.isPending} onClick={() => fileRef.current?.click()}><AttachFolder /></RoomsButton>
-            <TextField label={t('chat.label')} name="chatQuestion" value={draft} maxLength={CHAT_MAX_CHARS} autoComplete="off"
+            <TextAreaField rows={1} label={t('chat.label')} name="chatQuestion" value={draft} maxLength={CHAT_MAX_CHARS} autoComplete="off"
               placeholder={t('chat.placeholder')} onChange={event => setDraft(event.target.value)} />
             {chat.isPending
               ? <RoomsButton key="stop" type="button" magnetic={false} className="chat-widget-round chat-widget-round--stop" aria-label={t('chat.stop')}

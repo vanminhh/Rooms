@@ -53,13 +53,20 @@ export class SendTeamMessageDto {
   image?: ManagerChatPhotoDto;
 }
 
-// TEAM-15: text only in the caller's own BOT_DM.
+// TEAM-15: text or one private image in the caller's own BOT_DM.
 export class SendTeamDmDto {
+  @ValidateIf((_dto, value) => value !== undefined)
+  @IsObject({ message: 'Ảnh không hợp lệ' })
+  @ValidateNested()
+  @Type(() => ManagerChatPhotoDto)
+  image?: ManagerChatPhotoDto;
+
+  @ValidateIf((dto: SendTeamDmDto) => dto.body !== undefined || !dto.image)
   @Transform(({ value }: { value: unknown }) => typeof value === 'string' ? value.trim() : value)
   @IsString({ message: BODY_MESSAGE })
   @Length(1, 2000, { message: BODY_MESSAGE })
   @NotContains(String.fromCharCode(0), { message: BODY_MESSAGE })
-  body!: string;
+  body?: string;
 }
 
 export class SendStaffDirectDto {
