@@ -64,16 +64,23 @@ function Proposal({ message, userId, boss, scope }: ItemProps) {
   </div>
 }
 
-interface ItemProps { message: TeamMessage; scope: string; userId: number; boss: boolean; day: number; doneTasks?: ReadonlySet<number>; botName?: string | null }
+interface ItemProps {
+  message: TeamMessage; scope: string; userId: number; boss: boolean; day: number; doneTasks?: ReadonlySet<number>; botName?: string | null
+  onOpenPerson?: (id: number) => void
+}
 
-function PersonalMentions({ message, userId }: Pick<ItemProps, 'message' | 'userId'>) {
+function PersonalMentions({ message, userId, onOpenPerson }: Pick<ItemProps, 'message' | 'userId' | 'onOpenPerson'>) {
   const body = message.body ?? ''
   const spans = message.payload?.type === 'mentions' ? message.payload.mentions : undefined
   const parts: ReactNode[] = []
   let cursor = 0
   for (const span of spans ?? []) {
-    if (span.userId !== userId || span.start < cursor || body[span.start] !== '@' || span.end <= span.start || span.end > body.length) continue
-    parts.push(body.slice(cursor, span.start), <strong className="team-personal-mention" key={span.start}>{body.slice(span.start, span.end)}</strong>)
+    if ((!onOpenPerson && span.userId !== userId) || span.start < cursor || body[span.start] !== '@' || span.end <= span.start || span.end > body.length) continue
+    const label = body.slice(span.start, span.end)
+    parts.push(body.slice(cursor, span.start), span.userId === userId
+      ? <strong className="team-personal-mention" key={span.start}>{label}</strong>
+      : <button type="button" className="team-person-link" key={span.start} aria-label={`Nhắn với ${label.slice(1)}`}
+          onClick={() => onOpenPerson?.(span.userId)}>{label}</button>)
     cursor = span.end
   }
   return <div className="team-text">{parts}{body.slice(cursor)}</div>
@@ -96,9 +103,12 @@ export function TeamMessageItem(props: ItemProps) {
   let content: ReactNode
   if (message.kind === 'TASK_PROPOSAL') content = <Proposal {...props} />
   else if (message.kind === 'BOT') content = <BotText text={message.body ?? ''} />
-  else content = <PersonalMentions message={message} userId={userId} />
+  else content = <PersonalMentions message={message} userId={userId} onOpenPerson={props.onOpenPerson} />
+  const peerId = message.kind === 'TEXT' && !message.mine && message.senderId !== userId ? message.senderId : null
   return <li className="team-message" data-mine={message.mine || undefined} data-kind={message.kind}>
-    <div className="team-byline"><strong>{author}</strong><time dateTime={message.createdAt} title={stamp?.full}>{stamp?.clock}</time></div>
+    <div className="team-byline">{props.onOpenPerson && peerId && author ? <button type="button" className="team-person-link" aria-label={`Nhắn với ${author}`}
+      onClick={() => props.onOpenPerson?.(peerId)}><strong>{author}</strong></button> : <strong>{author}</strong>}
+      <time dateTime={message.createdAt} title={stamp?.full}>{stamp?.clock}</time></div>
     <div className="team-bubble">
       {content}
       {inquiryId && <Link to={`/ql/yeu-cau?tab=public&inquiryId=${inquiryId}`}>Mở yêu cầu #{inquiryId}</Link>}

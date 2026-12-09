@@ -36,7 +36,7 @@ test('TEAM-03/05/10/11/13/15/18/19: REST contract for history, group, DM, member
     await api.editTask(47, clear)
     for (const action of ['done', 'undone', 'stop']) await api.changeTask(47, action)
     const expected = [
-      ['GET', '/staff/team/threads'], ['GET', '/staff/team/threads/8/messages'],
+      ['GET', '/staff/team/threads?includeDirect=true'], ['GET', '/staff/team/threads/8/messages'],
       ['GET', '/staff/team/threads/8/messages?beforeId=50'], ['POST', '/staff/team/threads/8/read'],
       ['POST', '/staff/team/messages', { body: 'Lời nhắc' }], ['POST', '/staff/team/messages', { image: asset }],
       ['POST', '/staff/team/messages', { body: 'Kiểm tra', image: asset }],

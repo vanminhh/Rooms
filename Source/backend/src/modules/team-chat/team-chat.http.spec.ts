@@ -306,7 +306,7 @@ describe('TEAM routes over HTTP', () => {
     expect(response.status).toBe(201);
     expect(response.headers['cache-control']).toBe('no-store');
     expect(response.body.data.message).toMatchObject({
-      threadId: GROUP, kind: 'TEXT', mine: true, senderName: 'Boss', body: 'a'.repeat(2000), hasImage: false, imageExpired: false,
+      threadId: GROUP, kind: 'TEXT', mine: true, senderId: BOSS, senderName: 'Boss', body: 'a'.repeat(2000), hasImage: false, imageExpired: false,
     });
     expect(messages).toHaveLength(81);
     expect(published.at(-1)).toMatchObject({ type: 'message', threadId: GROUP, senderId: BOSS });
@@ -330,7 +330,7 @@ describe('TEAM routes over HTTP', () => {
     expect(first.status).toBe(200);
     expect(first.headers['cache-control']).toBe('no-store');
     expect(first.body.data.messages).toHaveLength(50);
-    expect(first.body.data.messages[0]).toMatchObject({ id: 60, mine: false, senderName: 'Boss' });
+    expect(first.body.data.messages[0]).toMatchObject({ id: 60, mine: false, senderId: BOSS, senderName: 'Boss' });
     expect(first.body.data.hasMore).toBe(true);
     const second = await call(MANAGER, 'GET', `/threads/${GROUP}/messages?beforeId=11`);
     expect(second.body.data.messages.map((m: { id: number }) => m.id)).toEqual([10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);

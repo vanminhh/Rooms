@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { EditDialog, FormError, RoomsButton, TextField } from '../../components'
 import { ApiError } from '../../shared/api'
-import { renameTeamBot, teamKeys, type Thread } from './team-api'
+import { renameTeamBot, teamKeys, type Thread, type ThreadList } from './team-api'
 
 export function TeamBotNameDialog({ scope, thread, onClose }: { scope: string; thread: Thread; onClose: () => void }) {
   const [value, setValue] = useState(thread.botName ?? '')
@@ -11,8 +11,8 @@ export function TeamBotNameDialog({ scope, thread, onClose }: { scope: string; t
   const rename = useMutation({
     mutationFn: () => renameTeamBot(thread.id, name),
     onSuccess: updated => {
-      client.setQueryData<{ threads: Thread[] }>(teamKeys.threads(scope), old => old && ({
-        threads: old.threads.map(item => item.id === thread.id ? { ...item, ...updated } : item),
+      client.setQueryData<ThreadList>(teamKeys.threads(scope), old => old && ({
+        ...old, threads: old.threads.map(item => item.id === thread.id ? { ...item, ...updated } : item),
       }))
       void client.invalidateQueries({ queryKey: teamKeys.threads(scope) })
       onClose()

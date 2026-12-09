@@ -1,5 +1,12 @@
 # Phase 8 · Nhóm nội bộ, bot giao việc và nhắc việc – progress
 
+## 09/12/2026 · TEAM-23 · Tab trò chuyện giữa hai nhân sự
+
+- Đã nối giao diện với hợp đồng API dự kiến. Bấm tên người gửi hoặc một thẻ `@` có ID mở tab đúng tài khoản. Tin đầu tiên từ người khác thêm tab có chấm đỏ, đồng thời giữ bản nháp và hội thoại đang xem. Mốc đọc của tab riêng là ID tin cuối đã hiển thị khi người dùng ở cuối khung.
+- Phần kiểm tra giao diện dùng API và socket giả lập. Phiên bản API hiện hành chưa công bố hỗ trợ mở tab riêng. Backend đã trả thêm ID người gửi và từ chối loại hội thoại lạ khi phân quyền. Việc lưu cặp tài khoản, gửi tin thật và kiểm tra hai phiên còn chờ phần schema cùng quyết định về quyền và ảnh.
+- Rà soát phần chuẩn bị đã duyệt sau khi bổ sung tình huống API cũ, tin đến trong lúc soạn và tin đến khi đang đọc lịch sử. Phạm vi kiểm tra quyền giữa hai tài khoản sẽ được nghiệm thu ở checkpoint backend.
+- Kiểm thử `tests/team` của frontend đạt 39/39, bộ hồi quy frontend chạy với hai worker kết thúc mã 0. Kiểm thử `src/modules/team-chat` của backend đạt 480/480. Build và kiểm tra kiểu của hai ứng dụng đều đạt. Lint frontend đạt và lint backend ghi 4 cảnh báo đã có ở các bộ kiểm thử dashboard và giá phòng.
+
 ## 09/12/2026 · INQ-03 · Trạng thái tài khoản trong tin nhóm
 
 - Khi tiếp nhận đăng ký xem phòng nhanh hoặc yêu cầu tư vấn, Rooms đối chiếu số điện thoại với tài khoản hiện có. Tin nhóm mới ghi “Đã có tài khoản” hoặc “Chưa có tài khoản” ngay cạnh số điện thoại. Trạng thái chỉ xuất hiện trong thông báo nội bộ.

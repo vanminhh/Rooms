@@ -1,5 +1,5 @@
-import { Fragment, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useOutletContext } from 'react-router'
 import { authScopeKey, useAuth } from '../../app/auth-context'
 import { FilterChip, FormError, RoomsButton, Spinner } from '../../components'
@@ -9,7 +9,7 @@ import { TeamThread } from '../../features/team/TeamThread'
 import { TeamMembersDialog } from '../../features/team/TeamMembersDialog'
 import { TeamBotNameDialog } from '../../features/team/TeamBotNameDialog'
 import { threadsQuery, type TeamConnection } from '../../features/team/use-team-workspace'
-import type { ThreadKind } from '../../features/team/team-api'
+import { openDirectThread, teamKeys, type ThreadList } from '../../features/team/team-api'
 import '../../features/team/team.css'
 
 export function TeamGroupPage() {
@@ -22,11 +22,44 @@ export function TeamGroupPage() {
 
 function GroupWorkspace({ scope, userId, boss, connection }: { scope: string; userId: number; boss: boolean; connection: TeamConnection }) {
   const list = useQuery(threadsQuery(scope))
-  const [selected, setSelected] = useState<ThreadKind>('GROUP')
+  const client = useQueryClient()
+  const [selected, setSelected] = useState<number | null>(null)
+  const tabStrip = useRef<HTMLDivElement>(null)
+  const requestedPeer = useRef<number | null>(null)
   const [dialog, setDialog] = useState<'list' | 'manage' | 'rename' | null>(null)
   const threads = accessDenied(list.error) ? [] : list.data?.threads ?? []
   const dm = threads.find(t => t.kind === 'BOT_DM')
-  const active = threads.find(t => t.kind === selected) ?? threads[0]
+  const active = threads.find(t => t.id === selected) ?? threads.find(t => t.kind === 'GROUP') ?? dm ?? threads[0]
+  useEffect(() => {
+    if (selected === null) return
+    tabStrip.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [selected])
+  const open = useMutation({
+    mutationFn: openDirectThread,
+    onSuccess: async ({ thread }, peerId) => {
+      const key = teamKeys.threads(scope)
+      await client.cancelQueries({ queryKey: key, exact: true })
+      client.setQueryData<ThreadList>(key, old => {
+        if (!old?.directMessaging || old.threads.some(t => t.id === thread.id)) return old
+        return { ...old, threads: [...old.threads, thread] }
+      })
+      if (requestedPeer.current === peerId) setSelected(thread.id)
+      void client.invalidateQueries({ queryKey: key })
+    },
+  })
+  function selectTab(id: number) {
+    requestedPeer.current = null
+    setDialog(null)
+    setSelected(id)
+    open.reset()
+  }
+  function openPerson(peerId: number) {
+    const existing = threads.find(t => t.kind === 'STAFF_DM' && t.peer.userId === peerId)
+    if (existing) return selectTab(existing.id)
+    if (requestedPeer.current === peerId && open.isPending) return
+    requestedPeer.current = peerId
+    open.mutate(peerId)
+  }
   return <div className="team-page">
     <header className="team-heading"><h1>Nội bộ</h1>
       {active?.kind === 'GROUP' && <div className="team-actions">
@@ -38,12 +71,18 @@ function GroupWorkspace({ scope, userId, boss, connection }: { scope: string; us
     {list.isPending && <Spinner block label="Đang tải hội thoại" />}
     {list.isError && <><FormError>{list.error.message}</FormError><RoomsButton variant="outline" onClick={() => void list.refetch()}>Thử lại</RoomsButton></>}
     {active && <div className="team-surface">
-      <div className="team-switch" role="group" aria-label="Chọn hội thoại">{threads.map(t => <Fragment key={t.id}>
-        <FilterChip selected={t.id === active.id} count={t.unread || undefined} onClick={() => { setSelected(t.kind); setDialog(null) }}>{t.title}</FilterChip>
+      <div className="team-switch" ref={tabStrip} role="group" aria-label="Chọn hội thoại">{threads.map(t => <Fragment key={t.id}>
+        <FilterChip selected={t.id === active.id} count={t.kind === 'STAFF_DM' ? undefined : t.unread || undefined}
+          aria-label={t.kind === 'STAFF_DM' && t.unread > 0 ? `${t.title}, ${t.unread} tin chưa đọc` : undefined}
+          onClick={() => selectTab(t.id)}>{t.title}
+          {t.kind === 'STAFF_DM' && t.unread > 0 && <span className="team-unread-dot" aria-hidden="true" />}
+        </FilterChip>
         {boss && t.kind === 'BOT_DM' && <RoomsButton variant="outline" className="team-rename-bot" aria-label="Đổi tên bot" title="Đổi tên bot"
           aria-haspopup="dialog" onClick={() => setDialog('rename')}><StaffIcon name="edit" /></RoomsButton>}
       </Fragment>)}</div>
-      <TeamThread key={active.id} thread={active} botName={dm?.botName} threadsUpdatedAt={list.dataUpdatedAt} {...{ scope, userId, boss, connection }} />
+      <FormError>{open.error?.message}</FormError>
+      <TeamThread key={active.id} thread={active} botName={dm?.botName} threadsUpdatedAt={list.dataUpdatedAt}
+        onOpenPerson={list.data?.directMessaging ? openPerson : undefined} {...{ scope, userId, boss, connection }} />
     </div>}
     {boss && dialog === 'rename' && dm && <TeamBotNameDialog scope={scope} thread={dm} onClose={() => setDialog(null)} />}
     {active?.kind === 'GROUP' && (dialog === 'list' || dialog === 'manage') && <TeamMembersDialog scope={scope} manage={boss && dialog === 'manage'} onClose={() => setDialog(null)} />}

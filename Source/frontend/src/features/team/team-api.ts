@@ -3,9 +3,12 @@ import { t } from '../../shared/i18n/core'
 import { uploadToCloudinary, type SignedChatUpload } from '../rooms/upload'
 import type { RoomImageAsset } from '../rooms/api'
 
-export type ThreadKind = 'GROUP' | 'BOT_DM'
+export type ThreadKind = 'GROUP' | 'BOT_DM' | 'STAFF_DM'
 export type TaskGroup = 'today' | 'overdue' | 'upcoming'
-export interface Thread { id: number; kind: ThreadKind; title: string; botName?: string | null; unread: number; lastMessageAt: string | null }
+interface ThreadSummary { id: number; title: string; botName?: string | null; unread: number; lastMessageAt: string | null }
+export type DirectThread = ThreadSummary & { kind: 'STAFF_DM'; peer: { userId: number; fullName: string }; canSend: boolean }
+export type Thread = (ThreadSummary & { kind: 'GROUP' | 'BOT_DM' }) | DirectThread
+export interface ThreadList { threads: Thread[]; directMessaging?: boolean }
 export interface TeamPerson { userId: number; fullName: string; role: 'BOSS' | 'MANAGER' }
 export interface Roster { members: TeamPerson[]; candidates?: TeamPerson[] }
 export type ProposalState = 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED'
@@ -15,6 +18,7 @@ export interface TeamMessage {
   threadId: number
   kind: 'TEXT' | 'BOT' | 'TASK_PROPOSAL'
   mine: boolean
+  senderId: number | null
   senderName: string | null
   body: string | null
   hasImage: boolean
@@ -53,7 +57,10 @@ export const teamKeys = {
 }
 
 export function getThreads(signal?: AbortSignal) {
-  return apiRequest<{ threads: Thread[] }>(`${team}/threads`, { signal })
+  return apiRequest<ThreadList>(`${team}/threads?includeDirect=true`, { signal })
+}
+export function openDirectThread(userId: number) {
+  return apiRequest<{ thread: DirectThread }>(`${team}/threads/direct/${userId}`, { method: 'POST' })
 }
 export function renameTeamBot(threadId: number, name: string | null) {
   return apiRequest<{ botName: string | null; title: string }>(`${team}/threads/${threadId}/bot-name`, { method: 'PATCH', body: { name } })
@@ -62,8 +69,10 @@ export function getHistory(threadId: number, beforeId?: number, signal?: AbortSi
   const path = `${team}/threads/${threadId}/messages`
   return apiRequest<{ messages: TeamMessage[]; hasMore: boolean }>(beforeId === undefined ? path : `${path}?beforeId=${beforeId}`, { signal })
 }
-export function readThread(threadId: number) {
-  return apiRequest<{ ok: true }>(`${team}/threads/${threadId}/read`, { method: 'POST' })
+export function readThread(threadId: number, throughMessageId?: number) {
+  return apiRequest<{ ok: true }>(`${team}/threads/${threadId}/read`, {
+    method: 'POST', ...(throughMessageId === undefined ? {} : { body: { throughMessageId } }),
+  })
 }
 export function sendGroup(body: string, image?: RoomImageAsset, signal?: AbortSignal, mentions?: Pick<TeamMention, 'userId' | 'start'>[]) {
   return apiRequest<{ message: TeamMessage }>(`${team}/messages`, {

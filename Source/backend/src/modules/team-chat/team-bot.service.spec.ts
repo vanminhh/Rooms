@@ -52,7 +52,7 @@ describe('BE-TEAM-05 TeamBotService', () => {
     expect(publish).toHaveBeenCalledExactlyOnceWith({
       type: 'message', threadId: GROUP, senderId: null,
       message: {
-        id: 11, threadId: GROUP, kind: 'BOT', mine: false, senderName: null, body: BODY,
+        id: 11, threadId: GROUP, kind: 'BOT', mine: false, senderId: null, senderName: null, body: BODY,
         hasImage: false, imageExpired: false, payload: null, proposalState: null, createdAt: '2026-12-08T03:00:00.000Z',
       },
     });

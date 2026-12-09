@@ -74,7 +74,7 @@ async function boot(t, { path = '/ql/nhom', user = manager, threads = [group, dm
         return ok({ ok: true })
       } },
     ]),
-    { prefix: team + '/threads', method: 'GET', handler: () => ok({ threads: live.threads }) },
+    { prefix: team + '/threads', method: 'GET', handler: () => ok({ threads: live.threads, directMessaging: true }) },
     { prefix: team + '/members', method: 'GET', handler: () => ok({ members: people, ...(user.role === 'BOSS' && { candidates: [candidate] }) }) },
     { prefix: '/staff/tasks', method: 'GET', handler: c => {
       const q = new URL(c.url, 'http://rooms.local').searchParams
@@ -94,6 +94,103 @@ async function boot(t, { path = '/ql/nhom', user = manager, threads = [group, dm
     h(AuthContext.Provider, { value: { status: 'ready', user } }, router))))
   t.after(async () => { await view.stop(); client.clear(); setAccessToken(null) })
   return { ...view, live, calls, get edge() { return sockets.get('/team') }, sockets }
+}
+
+const directWith = (id, peer) => ({ id, kind: 'STAFF_DM', title: peer.fullName,
+  peer: { userId: peer.id, fullName: peer.fullName }, canSend: true, unread: 0, lastMessageAt: null })
+
+test('TEAM-23: group stays selected with its draft when the first incoming conversation sorts ahead of it', async t => {
+  const app = await boot(t)
+  await until(() => input(app), 'group composer')
+  fill(app.container, input(app), 'Mình đang soạn')
+  const incoming = { ...directWith(33, boss), unread: 1, lastMessageAt: now }
+  app.live.threads.unshift(incoming)
+  app.edge.emit('message', msg(45, 'Mới', { threadId: incoming.id, senderId: boss.id }))
+  await until(() => aria(app, boss.fullName + ', 1 tin chưa đọc'), 'unopened DM')
+  assert.equal(button(app, group.title).getAttribute('aria-pressed'), 'true')
+  assert.equal(input(app).value, 'Mình đang soạn')
+})
+
+test('TEAM-23: a server without direct messaging keeps the sender name and a verified mention as plain labels', async t => {
+  const message = msg(29, '@Lan ơi', { senderId: boss.id, senderName: boss.fullName,
+    payload: { type: 'mentions', mentions: [{ userId: 7, start: 0, end: 4 }] } })
+  const app = await boot(t, { histories: { 10: [message] }, rules: [
+    { prefix: team + '/threads?', method: 'GET', handler: () => ok({ threads: [group, dm] }) },
+  ] })
+  await until(() => text(app).includes(message.body), 'chat available on the previous API')
+  assert.equal(aria(app, 'Nhắn với ' + boss.fullName), undefined)
+  assert.equal(aria(app, 'Nhắn với Lan'), undefined)
+})
+
+test('TEAM-23: an incoming first DM adds its own unread dot without switching tabs; reading clears just that tab', async t => {
+  const first = { ...directWith(30, boss), unread: 1, lastMessageAt: now }
+  const other = { ...directWith(31, { id: 7, fullName: 'Lan' }), unread: 2, lastMessageAt: now }
+  const received = msg(64, 'Tin riêng đầu tiên', { threadId: 30, senderId: boss.id, senderName: boss.fullName })
+  const app = await boot(t, { threads: [group, dm, other], rules: [
+    { prefix: team + '/threads/30/messages', method: 'GET', handler: () => ok({ messages: [received], hasMore: false }) },
+    { prefix: team + '/threads/30/read', method: 'POST', handler: c => {
+      assert.deepEqual(data(c), { throughMessageId: received.id }); first.unread = 0; return ok({ ok: true })
+    } },
+  ] })
+  await until(() => button(app, dm.title), 'bot tab')
+  click(app, button(app, dm.title))
+  await until(() => aria(app, 'Câu hỏi riêng'), 'open bot composer')
+  assert.equal(button(app, boss.fullName), undefined)
+  app.live.threads.push(first)
+  app.edge.emit('message', received)
+  app.edge.emit('message', received)
+  await until(() => aria(app, boss.fullName + ', 1 tin chưa đọc'), 'first message creates a tab with an unread label')
+  const tab = aria(app, boss.fullName + ', 1 tin chưa đọc')
+  assert.equal(find(tab, el => el.getAttribute('class') === 'team-unread-dot').length, 1)
+  assert.equal(tab.getAttribute('aria-pressed'), 'false')
+  assert.equal(button(app, dm.title).getAttribute('aria-pressed'), 'true')
+  assert.equal(callsTo(app, team + '/threads/30/read', 'POST').length, 0)
+  assert.ok(!text(app).includes(received.body))
+  click(app, tab)
+  await until(() => callsTo(app, team + '/threads/30/read', 'POST').length && text(app).includes(received.body), 'read direct message')
+  await until(() => !aria(app, boss.fullName + ', 1 tin chưa đọc'), 'dot clears after reading')
+  assert.ok(aria(app, 'Lan, 2 tin chưa đọc'))
+  assert.equal(callsTo(app, team + '/threads/31/read', 'POST').length, 0)
+})
+
+test('TEAM-23: a reader scrolling through older DMs keeps the dot until the latest message is visible', async t => {
+  const thread = { ...directWith(30, boss), lastMessageAt: now }
+  const first = msg(64, 'Tin trước', { threadId: 30, senderId: boss.id, senderName: boss.fullName })
+  const app = await boot(t, { threads: [group, dm, thread], histories: { 30: [first] } })
+  await until(() => button(app, boss.fullName), 'existing DM tab')
+  click(app, button(app, boss.fullName))
+  await until(() => text(app).includes(first.body), 'direct history')
+  const log = find(app.container, el => el.getAttribute('class') === 'team-scroll')[0]
+  Object.assign(log, { scrollTop: 50, scrollHeight: 900, clientHeight: 200 }); dispatch(log, log, 'scroll')
+  const fresh = { ...first, id: 65, body: 'Tin riêng vừa đến', createdAt: new Date(Date.parse(now) + 1000).toISOString() }
+  app.live.histories[30].unshift(fresh)
+  Object.assign(app.live.threads.find(t => t.id === 30), { unread: 1, lastMessageAt: fresh.createdAt })
+  app.edge.emit('message', fresh)
+  await until(() => text(app).includes(fresh.body) && aria(app, boss.fullName + ', 1 tin chưa đọc'), 'unread while reading old messages')
+  assert.equal(callsTo(app, team + '/threads/30/read', 'POST').length, 0)
+  log.scrollTop = 700; dispatch(log, log, 'scroll')
+  await until(() => callsTo(app, team + '/threads/30/read', 'POST').length, 'read through the visible message')
+  assert.deepEqual(data(callsTo(app, team + '/threads/30/read', 'POST')[0]), { throughMessageId: fresh.id })
+})
+
+for (const [viewer, peer] of [[boss, manager], [manager, boss], [manager, { id: 6, fullName: 'Quản lý Hà Đông' }]]) {
+  test(`TEAM-23: ${viewer.id} opens the same tab from account ${peer.id}'s name on each visit`, async t => {
+    const direct = directWith(32, peer)
+    const app = await boot(t, { user: viewer, histories: { 10: [msg(4, 'Xin chào', { senderId: peer.id, senderName: peer.fullName })] }, rules: [
+      { prefix: team + '/threads/direct/' + peer.id, method: 'POST', handler: () => {
+        app.live.threads.push(direct); return ok({ thread: direct })
+      } },
+      { prefix: team + '/threads/32/messages', method: 'GET', handler: () => ok({ messages: [], hasMore: false }) },
+    ] })
+    const author = () => find(app.container, el => el.tagName === 'BUTTON' && el.getAttribute('aria-label') === 'Nhắn với ' + peer.fullName)[0]
+    await until(author, 'group sender name'); click(app, author())
+    await until(() => aria(app, 'Tin nhắn riêng'), 'direct composer')
+    assert.equal(button(app, peer.fullName).getAttribute('aria-pressed'), 'true')
+    click(app, button(app, group.title))
+    await until(author, 'same group sender'); click(app, author())
+    await until(() => aria(app, 'Tin nhắn riêng'), 'existing direct tab')
+    assert.equal(callsTo(app, team + '/threads/direct/' + peer.id, 'POST').length, 1)
+  })
 }
 
 test('TEAM-21: @ suggests only group members and the bot, supports Vietnamese search, keyboard, and a bound account on send', async t => {

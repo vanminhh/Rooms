@@ -6,6 +6,7 @@ export interface TeamMessageView {
   threadId: number;
   kind: 'TEXT' | 'BOT' | 'TASK_PROPOSAL';
   mine: boolean;
+  senderId: number | null;
   senderName: string | null;
   body: string | null;
   hasImage: boolean;

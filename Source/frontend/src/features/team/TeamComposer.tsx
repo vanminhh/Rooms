@@ -23,6 +23,7 @@ export function TeamComposer({ scope, thread, userId, botName }: { scope: string
   }, [])
 
   const group = thread.kind === 'GROUP'
+  const direct = thread.kind === 'STAFF_DM'
   const body = draft.text.trim()
   const invalid = draft.text.includes('\0') ? 'Tin nhắn chứa ký tự không hợp lệ.'
     : Array.from(body).length > 2000 ? 'Tin nhắn dài tối đa 2000 ký tự.' : ''
@@ -63,7 +64,7 @@ export function TeamComposer({ scope, thread, userId, botName }: { scope: string
       send.mutate(lifetime.current.signal)
     }
   }
-  return <form onSubmit={submit} className="team-compose" aria-label={group ? 'Gửi tin vào nhóm' : 'Hỏi ' + thread.title}>
+  return <form onSubmit={submit} className="team-compose" aria-label={group ? 'Gửi tin vào nhóm' : direct ? 'Nhắn với ' + thread.title : 'Hỏi ' + thread.title}>
     <FormError>{invalid || photoError || (send.error instanceof ApiError && send.error.fields?.mentions) || send.error?.message}</FormError>
     {photo && <div className="team-attachment"><span>{photo.file.name}</span>
       <RoomsButton variant="outline" disabled={send.isPending} onClick={() => setPhoto(null)}>Bỏ ảnh</RoomsButton></div>}
@@ -81,8 +82,8 @@ export function TeamComposer({ scope, thread, userId, botName }: { scope: string
           onClick={() => chooser.current?.click()}><StaffIcon name="photo" /></RoomsButton>
       </>}
       {group ? <GroupMentionField scope={scope} userId={userId} botName={botName} draft={draft} onChange={setDraft} disabled={send.isPending} />
-        : <textarea className="rooms-field-input" name="teamMessage" rows={1} aria-label="Câu hỏi riêng"
-          placeholder="Hỏi bot về công việc hoặc tòa nhà…" value={draft.text} disabled={send.isPending}
+        : <textarea className="rooms-field-input" name="teamMessage" rows={1} aria-label={direct ? 'Tin nhắn riêng' : 'Câu hỏi riêng'}
+          placeholder={direct ? `Nhắn cho ${thread.title}…` : 'Hỏi bot về công việc hoặc tòa nhà…'} value={draft.text} disabled={send.isPending}
           onChange={event => setDraft({ text: event.target.value, mentions: [] })} />}
       <RoomsButton type="submit" disabled={!canSend}>{send.isPending ? <Spinner label="Đang gửi" /> : <><StaffIcon name="send" /> Gửi</>}</RoomsButton>
     </div>

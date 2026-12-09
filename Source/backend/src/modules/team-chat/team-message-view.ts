@@ -10,7 +10,7 @@ export type TeamMessageRow = Prisma.TeamMessageGetPayload<{ select: typeof TEAM_
 export function teamMessageView(row: TeamMessageRow, viewerId: number): TeamMessageView {
   return {
     id: row.id, threadId: row.threadId, kind: row.kind, mine: row.senderId === viewerId,
-    senderName: row.sender?.fullName ?? null, body: row.body,
+    senderId: row.senderId, senderName: row.sender?.fullName ?? null, body: row.body,
     hasImage: row.imageAssetId !== null && row.imageDeletedAt === null, imageExpired: row.imageDeletedAt !== null,
     payload: row.payload, proposalState: row.proposalState, createdAt: row.createdAt.toISOString(),
   };

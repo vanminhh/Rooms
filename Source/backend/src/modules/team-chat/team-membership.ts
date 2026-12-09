@@ -49,7 +49,10 @@ export async function botThreadId(tx: Tx, userId: number): Promise<number> {
 // GROUP: current group members. BOT_DM: only its owner, including after removal from the GROUP.
 export async function assertThreadAccess(tx: Tx, member: TeamMember, threadId: number) {
   const thread = await tx.teamThread.findUnique({ where: { id: threadId }, select: { id: true, kind: true, userId: true } });
-  if (!thread || (thread.kind === 'BOT_DM' && thread.userId !== member.id)) throw new NotFoundException();
-  if (thread.kind === 'GROUP') await assertGroupMember(tx, member);
-  return thread;
+  if (thread?.kind === 'GROUP') {
+    await assertGroupMember(tx, member);
+    return thread;
+  }
+  if (thread?.kind === 'BOT_DM' && thread.userId === member.id) return thread;
+  throw new NotFoundException();
 }

@@ -14,12 +14,13 @@ import { assertTeamMember, assertThreadAccess } from './team-membership.js';
 // TEAM-04 over a real Socket.IO server, in process (no loopback port), with real access helpers and a fake DB.
 const CONNECTION_PATH = '/socket.io/?EIO=4&transport=polling';
 const GROUP = 1;
+const UNKNOWN_THREAD = 99;
 const BOSS = 1;
 const MANAGER = 2;
 const OTHER_MANAGER = 3;
 const TENANT = 4;
 const message: TeamMessageView = {
-  id: 10, threadId: GROUP, kind: 'TEXT', mine: false, senderName: 'Boss', body: 'Khách 203 hẹn 9h', hasImage: false,
+  id: 10, threadId: GROUP, kind: 'TEXT', mine: false, senderId: BOSS, senderName: 'Boss', body: 'Khách 203 hẹn 9h', hasImage: false,
   imageExpired: false, payload: null, proposalState: null, createdAt: '2026-12-08T02:00:00.000Z',
 };
 
@@ -42,8 +43,11 @@ describe('TEAM-04 team Socket.IO gateway in process', () => {
     },
     teamGroupMember: { findFirst: async ({ where }: { where: { userId: number; isActive: boolean } }) =>
       where.isActive && groupMembers.has(where.userId) ? { userId: where.userId, isActive: true } : null },
-    teamThread: { findUnique: async ({ where }: { where: { id: number } }) =>
-      where.id === GROUP ? { id: GROUP, kind: 'GROUP', userId: null } : null },
+    teamThread: { findUnique: async ({ where }: { where: { id: number } }) => {
+      if (where.id === GROUP) return { id: GROUP, kind: 'GROUP', userId: null };
+      if (where.id === UNKNOWN_THREAD) return { id: UNKNOWN_THREAD, kind: 'UNKNOWN', userId: null };
+      return null;
+    } },
   };
   const assertCanSee = vi.fn(async (userId: number, threadId: number) => {
     const tx = db as unknown as Prisma.TransactionClient;
@@ -111,6 +115,13 @@ describe('TEAM-04 team Socket.IO gateway in process', () => {
 
   const emitted = (event: string, data: unknown) => `42/team,${JSON.stringify([event, data])}`;
 
+  it('TEAM-23: a thread kind the server cannot authorize sends no private event to the Boss', async () => {
+    const boss = await connect(await tokenFor(BOSS));
+    events.publish({ type: 'message', threadId: UNKNOWN_THREAD, senderId: MANAGER, message: { ...message, threadId: UNKNOWN_THREAD } });
+    events.publish({ type: 'read', threadId: GROUP, userId: BOSS });
+    expect(await poll(boss.sid)).toEqual([emitted('read', { threadId: GROUP })]);
+  });
+
   it('TEAM-22: bot-name refresh reaches active DM owners even outside GROUP', async () => {
     const manager = await connect(await tokenFor(MANAGER));
     groupMembers.delete(MANAGER);
@@ -133,7 +144,7 @@ describe('TEAM-04 team Socket.IO gateway in process', () => {
   it('TEAM-04/07: a BOT message has mine false for Boss and every manager', async () => {
     const boss = await connect(await tokenFor(BOSS));
     const manager = await connect(await tokenFor(MANAGER));
-    const botMessage: TeamMessageView = { ...message, kind: 'BOT', senderName: null, body: 'Lịch hẹn mới' };
+    const botMessage: TeamMessageView = { ...message, kind: 'BOT', senderId: null, senderName: null, body: 'Lịch hẹn mới' };
 
     events.publish({ type: 'message', threadId: GROUP, senderId: null, message: botMessage });
     expect(await poll(boss.sid)).toEqual([emitted('message', botMessage)]);
@@ -181,7 +192,7 @@ describe('TEAM-04 team Socket.IO gateway in process', () => {
     const manager = await connect(await tokenFor(MANAGER));
     const outside = await connect(await tokenFor(OTHER_MANAGER));
     removed.add(OTHER_MANAGER);
-    const card: TeamMessageView = { ...message, kind: 'TASK_PROPOSAL', senderName: null, mine: true,
+    const card: TeamMessageView = { ...message, kind: 'TASK_PROPOSAL', senderId: null, senderName: null, mine: true,
       body: 'Đề xuất giao việc', proposalState: 'CONFIRMED', payload: { type: 'proposal', senderId: BOSS } };
 
     events.publish({ type: 'proposal', threadId: GROUP, message: card });
@@ -207,7 +218,7 @@ describe('TEAM-04 team Socket.IO gateway in process', () => {
     const boss = await connect(await tokenFor(BOSS));
     const manager = await connect(await tokenFor(MANAGER));
     groupMembers.delete(MANAGER);
-    const card: TeamMessageView = { ...message, kind: 'TASK_PROPOSAL', proposalState: 'CANCELLED', senderName: null };
+    const card: TeamMessageView = { ...message, kind: 'TASK_PROPOSAL', proposalState: 'CANCELLED', senderId: null, senderName: null };
 
     events.publish({ type: 'message', threadId: GROUP, senderId: BOSS, message });
     expect(await poll(boss.sid)).toEqual([emitted('message', { ...message, mine: true })]);
