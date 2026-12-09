@@ -316,3 +316,5 @@ Read this before the first task of any part. Each line is a mistake that really 
 - After switching chat tabs, wait for the composer in the target thread before interacting with its file picker. The previous tab's picker can still be mounted during the transition (TEAM-18/23).
 
 - CON-03: Submit the rent displayed at confirmation even when it equals the loaded listing price, so a concurrent listing update cannot replace the agreed amount.
+
+- TEAM-15: Rio private chat shares staff read tools but has its own system prompt; verify both the tool registration and the private instructions.

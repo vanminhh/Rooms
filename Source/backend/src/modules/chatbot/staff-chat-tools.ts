@@ -12,7 +12,7 @@ import { reportRange } from '../reports/report-math.js';
 import type { ReportsService } from '../reports/reports.service.js';
 import type { RoomsService } from '../rooms/rooms.service.js';
 
-export const STAFF_TOOL_NAMES = ['revenue_report', 'occupancy_report', 'today_work', 'list_rooms', 'get_invoice', 'get_contract', 'list_invoices'] as const;
+export const STAFF_TOOL_NAMES = ['revenue_report', 'occupancy_report', 'today_work', 'list_rooms', 'get_invoice', 'list_rent_changes', 'get_contract', 'list_invoices'] as const;
 export const STAFF_LIST_MAX = 20; // keeps tool results (tokens) small; `total` still tells the real count
 export const OUT_OF_SCOPE_TEXT = 'Không có dữ liệu trong phạm vi của người hỏi (tòa không do người này phụ trách hoặc không tồn tại).';
 export const STAFF_LOOKUP_FAILED_TEXT = 'Không lấy được số liệu. Đề nghị thử lại sau hoặc xem trang /ql/bao-cao.';
@@ -198,6 +198,18 @@ export function staffChatTools(user: AuthUser, deps: StaffChatDeps) {
         try {
           const id = recordId(input.id);
           return guarded(async () => invoiceDetail(await deps.invoices.get(user, id)));
+        } catch (error) { return invalid(error) ?? STAFF_LOOKUP_FAILED_TEXT; }
+      },
+    }),
+    betaTool({
+      name: 'list_rent_changes',
+      description: 'Find negotiated rents across all accessible contracts from creation-time audit history. Call directly without contract IDs. Optional buildingId and page. total counts recorded changes; historical contracts without records cannot be verified using current listing prices.',
+      inputSchema: { type: 'object', properties: { buildingId: building, page: { type: 'integer', minimum: 1 } }, additionalProperties: false },
+      run: async input => {
+        try {
+          const id = buildingFilter(input.buildingId);
+          const page = input.page === undefined ? 1 : recordId(input.page);
+          return guarded(() => deps.contracts.recordedRentChanges(user, id, page, STAFF_LIST_MAX));
         } catch (error) { return invalid(error) ?? STAFF_LOOKUP_FAILED_TEXT; }
       },
     }),

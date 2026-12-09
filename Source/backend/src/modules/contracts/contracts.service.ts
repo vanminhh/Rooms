@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { randomBytes } from 'node:crypto';
 import { encryptCccd, last4 } from '../../common/crypto/cccd.js';
 import { DELETED_ACCOUNT_PASSWORD_HASH, hashPassword, PENDING_TENANT_PASSWORD_HASH } from '../../common/crypto/password.js';
@@ -173,6 +173,32 @@ export class ContractsService {
       where, select: CONTRACT_SUMMARY, skip, take, orderBy: [{ createdAt: direction }, { id: direction }],
     });
     return paginated(rows.map(toContractSummary), page, limit, total);
+  }
+
+  async recordedRentChanges(actor: AuthUser, buildingId: number | undefined, page: number, limit: number) {
+    assertStaff(actor);
+    if (buildingId !== undefined && actor.buildingIds !== null && !actor.buildingIds.includes(buildingId)) {
+      throw new ForbiddenException(ErrorCode.OUT_OF_SCOPE);
+    }
+    const ids = buildingId === undefined ? actor.buildingIds : [buildingId];
+    if (ids?.length === 0) return { total: 0, items: [] };
+    const scope = ids === null ? Prisma.empty : Prisma.sql`AND c.building_id IN (${Prisma.join(ids)})`;
+    const rows = await this.prisma.$queryRaw<{
+      total: number; id: number; contractCode: string; roomCode: string; buildingCode: string;
+      listedRent: number; agreedRent: number; changedAt: Date;
+    }[]>`
+      SELECT (count(*) OVER ())::int AS total, c.id, c.code AS "contractCode", r.code AS "roomCode",
+             b.code AS "buildingCode", (a.before->>'rent')::int AS "listedRent",
+             (a.after->>'rent')::int AS "agreedRent", a.created_at AS "changedAt"
+      FROM audit_logs a JOIN contracts c ON c.id = a.entity_id
+      JOIN rooms r ON r.id = c.room_id JOIN buildings b ON b.id = c.building_id
+      WHERE a.entity = 'contract' AND a.action = 'contract.set_rent' ${scope}
+      ORDER BY a.created_at DESC, a.id DESC LIMIT ${limit} OFFSET ${(page - 1) * limit}`;
+    return { total: rows[0]?.total ?? (page === 1 ? 0 : null), items: rows.map(row => ({
+      contractCode: row.contractCode, roomCode: row.roomCode, buildingCode: row.buildingCode,
+      listedRent: row.listedRent, agreedRent: row.agreedRent, difference: row.agreedRent - row.listedRent,
+      changedAt: row.changedAt, link: `/ql/hop-dong/${row.id}`,
+    })) };
   }
 
   async get(actor: AuthUser, id: number) {

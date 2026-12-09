@@ -795,3 +795,8 @@ Không có đề xuất bổ sung cần xử lý trước checkpoint này.
 ### 09/12/2026 — Public inquiry success dialogs (INQ-01, UI-21/25)
 - The consultation dialog shows the submitted topic, name, and phone. The quick viewing dialog shows the selected building and callback number. Both use the saved submission snapshot, the kit dialog, localized actions, and a blurred backdrop. Links open the vacant room section or the room catalog respectively.
 - Frontend regression 1,312/1,312; lint and production build passed. Local Chrome with a fixture API verified a failure followed by success on both forms, in Vietnamese at 1280px and English at 390px. No live submissions.
+
+## 2026-12-09 · TEAM-15 / CHAT-22 / CON-03
+
+Rio private chat and staff chat can answer portfolio-wide questions about rent changes recorded at contract creation without asking for contract IDs. Results compare historical audit amounts and include the building, room, contract, signed difference and staff detail link. Boss sees the chain; managers see their assigned buildings. Targeted checks: 93 chat/DM and 28 contract tests passed. Review approved the query and scope and requested explicit guidance for the private chat, now included and covered by the DM test.
+Backend build passed; lint reported 0 errors and 3 warnings. Full backend run: 3,790 passed, 3 failed, 171 skipped; 6 suites failed.

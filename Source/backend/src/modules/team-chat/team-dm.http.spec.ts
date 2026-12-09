@@ -629,6 +629,7 @@ describe('BE-TEAM-13 part B BOT_DM', () => {
     expect((await send()).status).toBe(201); await finished();
     const params = toolRunner.mock.calls[0][0];
     expect(params.tools.map(tool => tool.name)).toEqual([...STAFF_TOOL_NAMES, 'page_guide', 'find_task', 'read_group_messages']);
+    expect(JSON.stringify(params.system)).toContain('list_rent_changes');
     for (const name of ['find_assignee', 'propose_task', 'propose_task_change', 'mark_task_done', 'propose_group_post']) expect(params.tools.some(tool => tool.name === name)).toBe(false);
     expect(params.max_iterations).toBe(6); expect(toolRunner.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
     expect(timeout).toHaveBeenCalledWith(25_000); timeout.mockRestore();

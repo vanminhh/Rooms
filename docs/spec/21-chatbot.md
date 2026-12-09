@@ -1,5 +1,7 @@
 # 21 · Chatbot tư vấn (public room advice)
 
+CHAT-22/23: Staff and Rio private chat can list recorded contract rent overrides across the caller’s buildings without supplying contract IDs. Compare the creation audit values, report the total and paginate details. Historical contracts without audit evidence are unverifiable.
+
 Decision: D-49 in [00-overview.md](00-overview.md) (owner 26/11/2026, lifts the chatbot part of D-20). Limits: A-29.
 
 A chat bubble on every application page answers questions about finding a room for visitors and signed-in users. It only reads public data, the same data the public pages already show (ROOM-05, PUB-01..04). It has no login, stores nothing, and books nothing itself.

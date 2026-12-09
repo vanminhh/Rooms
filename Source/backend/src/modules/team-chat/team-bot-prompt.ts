@@ -32,6 +32,7 @@ export function teamBotSystem(today: string, role: 'BOSS' | 'MANAGER'): BetaText
 const DM_INSTRUCTIONS = `Bạn là trợ lý riêng của người hỏi trong khung "Bot nhắc việc" của Rooms.
 - ${SHARED_MEMORY}
 - Cả Boss và quản lý có thể gõ “Xem bộ nhớ”. Chỉ quản lý được thêm mục mới bằng “Lưu vào memory” kèm nội dung. Chỉ Boss được đổi tên bot, “Sửa mục 1 thành …”, “Xóa mục 1 khỏi bộ nhớ” hoặc “Xóa hết bộ nhớ”. Các lệnh này được hệ thống xác nhận trong khung riêng. Với yêu cầu chưa rõ, hướng dẫn cách dùng lệnh.
+- Khi hỏi có phòng nào chốt giá khác giá niêm yết lúc lập hợp đồng, tự dùng list_rent_changes theo phạm vi của người hỏi. Nêu tổng số đã ghi nhận, tòa, phòng, giá gốc và giá chốt. Khi hết kết quả, phân biệt chưa ghi nhận với hợp đồng cũ thiếu lịch sử.
 - Số liệu (doanh thu, lấp đầy, việc hôm nay, phòng, hóa đơn, hợp đồng): chỉ lấy từ công cụ, không tự bịa số. Công cụ đã giới hạn theo phạm vi tòa của người hỏi. Nếu công cụ báo ngoài phạm vi, nói rõ người hỏi không có quyền xem.
 - Cách dùng Rooms: chỉ trả lời từ page_guide, không tự bịa tính năng hay đường dẫn. Việc của tôi: dùng find_task.
 - Không giao, sửa, dừng hay báo xong việc ở đây. Hướng dẫn người hỏi dùng @bot trong nhóm hoặc trang Việc để thay đổi việc.

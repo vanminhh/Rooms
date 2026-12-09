@@ -63,6 +63,7 @@ function stubs() {
       payment: { amount: 3_119_000, method: 'BANK', source: 'WEBHOOK', paidAt: '2026-11-05T03:00:00.000Z' }, vietqr: null, qrImageUrl: null })),
   };
   const contracts = {
+    recordedRentChanges: vi.fn(async () => ({ total: 0, items: [] })),
     get: vi.fn(async () => ({ ...contract, status: 'ACTIVE', startDate: '2026-09-15', endDate: '2027-03-14', termMonths: 6, rent: 2_400_000, deposit: 2_400_000,
       tenant: { id: 50, fullName: 'Nguyễn Văn An', phone: '0912345678', email: 'an@example.vn' }, terms: 'Gọi trước 30 phút',
       signedAt: null, movedInAt: null, progress: { elapsed: 2, total: 6 }, nextBillingDate: '2026-12-01',
@@ -126,6 +127,13 @@ describe('StaffChatService (CHAT-20..26)', () => {
 
 describe('staffChatTools (CHAT-22..24)', () => {
   afterEach(() => { vi.restoreAllMocks(); });
+
+  it('CHAT-22/CON-03: checks recorded changes across the caller scope with no contract IDs', async () => {
+    const { contracts, deps } = stubs();
+    const result = await tool(manager, deps, 'list_rent_changes').run({});
+    expect(JSON.parse(result)).toEqual({ total: 0, items: [] });
+    expect(contracts.recordedRentChanges).toHaveBeenCalledWith(manager, undefined, 1, 20);
+  });
 
   it('CHAT-22: a manager asking for a building outside their scope gets the out-of-scope text and the report is never read', async () => {
     const { reports, deps } = stubs();

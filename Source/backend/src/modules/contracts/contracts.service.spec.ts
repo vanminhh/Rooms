@@ -112,7 +112,9 @@ function fixture(accounts: Account[] = [tenant]) {
   };
   let tail = Promise.resolve();
   // The DB edge models the exclusive transaction lock, the room index, and commit/rollback.
+  const readChanges = vi.fn(async (_query: TemplateStringsArray, ..._params: unknown[]) => [] as object[]);
   const prisma = {
+    $queryRaw: readChanges,
     $transaction: vi.fn(<T>(work: (t: typeof tx) => Promise<T>) => {
       const result = tail.then(async () => {
         const previous = structuredClone(db);
@@ -129,7 +131,7 @@ function fixture(accounts: Account[] = [tenant]) {
   } as unknown as PrismaService;
   const audit = new AuditService(prisma);
   const service = new ContractsService(prisma, audit, new ContractVehiclesService(prisma, audit));
-  return { service, create: (data: CreateContractDto = request) => service.create(actor, data), tx, db, room };
+  return { service, readChanges, create: (data: CreateContractDto = request) => service.create(actor, data), tx, db, room };
 }
 
 async function expectCode(promise: Promise<unknown>, code: string): Promise<Record<string, string> | undefined> {
@@ -391,5 +393,26 @@ describe('CON-04..05 / VIEW-05..06: signer and viewing changes', () => {
     f.tx.auditLog.create.mockImplementationOnce(async () => {}).mockRejectedValueOnce(new Error('audit unavailable'));
     await expect(f.create({ ...request, viewingId: 4, confirmedGuestAccountId: 41 })).rejects.toThrow('audit unavailable');
     expect(f.db).toEqual(before);
+  });
+});
+
+describe('CHAT-22/CON-03: recorded rent changes', () => {
+  it('rejects an unrelated building and returns no records for an empty scope', async () => {
+    const f = fixture();
+    await expectCode(f.service.recordedRentChanges(actor, 9, 1, 20), 'OUT_OF_SCOPE');
+    expect(await f.service.recordedRentChanges({ ...actor, buildingIds: [] }, undefined, 1, 20)).toEqual({ total: 0, items: [] });
+    expect(f.readChanges).not.toHaveBeenCalled();
+  });
+
+  it('returns the signed difference, true total and scoped second page from the audit', async () => {
+    const f = fixture();
+    const changedAt = new Date('2026-12-09T10:00:00Z');
+    f.readChanges.mockResolvedValueOnce([{ id: 123, contractCode: 'HD000123', buildingCode: 'DD01',
+      roomCode: '301', listedRent: 4_000_000, agreedRent: 3_800_000, changedAt, total: 21 }]);
+    expect(await f.service.recordedRentChanges(actor, undefined, 2, 20)).toEqual({ total: 21, items: [{
+      contractCode: 'HD000123', buildingCode: 'DD01', roomCode: '301', listedRent: 4_000_000,
+      agreedRent: 3_800_000, difference: -200_000, changedAt, link: '/ql/hop-dong/123',
+    }] });
+    expect(f.readChanges.mock.calls[0].slice(1)).toEqual([expect.objectContaining({ values: [1] }), 20, 20]);
   });
 });
