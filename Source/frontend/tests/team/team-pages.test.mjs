@@ -48,7 +48,7 @@ test('TEAM-03/15/23: Enter submits, Ctrl+Enter replaces the selection with a new
 })
 
 test('TEAM-15/18: paste a screenshot into Rio from clipboard items', async t => {
-  const app = await boot(t, { threads: [group, dm] })
+  const app = await boot(t, { user: boss, threads: [group, dm] })
   await until(() => button(app, dm.title), 'Rio tab')
   click(app, button(app, dm.title))
   await until(() => aria(app, 'Câu hỏi riêng'), 'Rio composer')
@@ -175,7 +175,7 @@ test('TEAM-23: an incoming first DM adds its own unread dot without switching ta
   ] })
   await until(() => button(app, dm.title), 'bot tab')
   click(app, button(app, dm.title))
-  await until(() => aria(app, 'Câu hỏi riêng'), 'open bot composer')
+  await until(() => text(app).includes('Rio gửi lời nhắc'), 'open reminder inbox')
   assert.equal(button(app, boss.fullName), undefined)
   app.live.threads.push(first)
   app.edge.emit('message', received)
@@ -482,9 +482,9 @@ test('TEAM-21/08: picking the bot with a pointer sends the ordinary command; the
   await until(() => callsTo(app, team + '/messages', 'POST').length, 'bot command sent')
   assert.deepEqual(data(callsTo(app, team + '/messages', 'POST')[0]), { body: '@bot chào' })
   click(app, button(app, 'Bot nhắc việc'))
-  await until(() => aria(app, 'Câu hỏi riêng'), 'private chat')
+  await until(() => text(app).includes('Rio gửi lời nhắc'), 'private reminders')
   const fetchCount = callsTo(app, team + '/members').length
-  fill(app.container, input(app), '@')
+  assert.ok(!input(app))
   assert.equal(find(app.container, el => el.getAttribute('role') === 'listbox').length, 0)
   assert.equal(callsTo(app, team + '/members').length, fetchCount)
 })
@@ -635,7 +635,7 @@ test('TEAM-15/22: a manager sees the renamed bot on old messages and @, and its 
   await until(() => find(app.container, el => el.getAttribute('role') === 'option' && el.textContent.includes('@Rio')).length, 'shared alias')
   assert.equal(Boolean(aria(app, 'Đổi tên bot')), false)
   click(app, aria(app, 'Mở chat riêng với Rio'))
-  await until(() => aria(app, 'Câu hỏi riêng'), 'bot byline opens the manager’s own bot chat')
+  await until(() => text(app).includes('Rio gửi lời nhắc'), 'bot byline opens the reminder inbox')
   assert.equal(button(app, 'Rio').getAttribute('aria-pressed'), 'true')
   assert.ok(callsTo(app, team + '/threads/20/messages').length)
   assert.ok(!app.calls.some(c => c.url.includes('/threads/direct/')))
@@ -671,28 +671,13 @@ test('TEAM-03/04/05/07/18: group history, cursor, read mark, photo expiry, scope
   await until(() => !text(app).includes('15 giây'), 'reconnected')
 })
 
-test('TEAM-03/15/19: removed manager keeps private conversation, validates drafts and sends without @bot', async t => {
-  const app = await boot(t, { threads: [dm], rules: [
-    { prefix: team + '/threads/20/messages', method: 'POST', handler: () => ok({ message: msg(6, 'Việc hôm nay', { threadId: 20 }) }) },
-  ] })
-  await until(() => aria(app, 'Câu hỏi riêng'), 'personal composer')
-  assert.ok(aria(app, 'Đính kèm ảnh'))
-  assert.ok(button(app, 'Thành viên'))
-  assert.equal(button(app, 'Nhóm Rooms'), undefined)
-  assert.equal(callsTo(app, team + '/threads/10/messages').length, 0)
-  for (const value of ['   ', 'x\0x', '😀'.repeat(2001)]) {
-    fill(app.container, input(app), value)
-    await until(() => isDisabled(button(app, 'Gửi')), 'invalid draft')
-    submit(app, input(app))
-  }
-  fill(app.container, input(app), '  Việc hôm nay  ')
-  await until(() => !isDisabled(button(app, 'Gửi')), 'valid draft')
-  submit(app, input(app))
-  await until(() => callsTo(app, team + '/threads/20/messages', 'POST').length, 'private post')
-  assert.deepEqual(data(callsTo(app, team + '/threads/20/messages', 'POST')[0]), { body: 'Việc hôm nay' })
-  assert.equal(callsTo(app, team + '/messages', 'POST').length, 0)
-  assert.ok(find(app.container, el => el.getAttribute('href') === '/ql/viec').length)
-})
+test('TEAM-03/15/19: manager outside group can read reminders without a composer', async t => {
+  const app = await boot(t, { threads: [dm] });
+  await until(() => text(app).includes('Rio gửi lời nhắc'), 'read-only inbox');
+  assert.ok(!aria(app, 'Câu hỏi riêng'));
+  assert.ok(!aria(app, 'Đính kèm ảnh'));
+  assert.equal(callsTo(app, team + '/threads/20/messages', 'POST').length, 0);
+});
 
 test('TEAM-10/15: only the sender can decide a pending card, including the Boss draft in BOT_DM', async t => {
   const card = (id, owner, text, extra = {}) => msg(id, text, { kind: 'TASK_PROPOSAL', payload: { type: 'proposal', senderId: owner }, proposalState: 'PENDING', ...extra })
@@ -758,7 +743,7 @@ test('TEAM-04/19: a manager sees the roster without controls and loses group his
   assert.equal(aria(app, 'Xóa Huy Lâm khỏi nhóm'), undefined)
   app.live.threads = [dm]
   app.edge.emit('connect')
-  await until(() => aria(app, 'Câu hỏi riêng') && !text(app).includes('Chỉ dành cho nhóm'), 'fallback to own private thread')
+  await until(() => text(app).includes('Rio gửi lời nhắc') && !text(app).includes('Chỉ dành cho nhóm'), 'fallback to own private thread')
   assert.equal(text(app).includes('Trong nhóm (2)'), false)
 })
 
@@ -902,7 +887,7 @@ test('TEAM-19: denied history stays hidden while the membership refresh is unava
   await until(() => text(app).includes('Nội dung nội bộ'), 'authorized group')
   allowed = false
   app.edge.emit('message', { threadId: 10, kind: 'TEXT' })
-  await until(() => text(app).includes('Tạm thời mất kết nối') && aria(app, 'Câu hỏi riêng'), 'removed thread and degraded roster')
+  await until(() => text(app).includes('Tạm thời mất kết nối') && text(app).includes('Rio gửi lời nhắc'), 'removed thread and degraded roster')
   assert.equal(text(app).includes('Nội dung nội bộ'), false)
   assert.equal(button(app, 'Thành viên'), undefined)
   allowed = true

@@ -100,8 +100,8 @@ export class TeamChatService {
     });
     // Provider I/O stays outside the write transaction; membership is checked again inside it.
     const imageAssetId = dto.image ? await verifyChatPhoto(threadId, actor.id, dto.image, process.env, 'team') : undefined;
-    const message = await this.db.$transaction(async tx => {
-      await groupThreadFor(tx, actor.id);
+    const { message, receipt } = await this.db.$transaction(async tx => {
+      const { member } = await groupThreadFor(tx, actor.id);
       const payload = await groupMessagePayload(tx, dto, actor.id);
       const row = await tx.teamMessage.create({
         data: { threadId, kind: 'TEXT', senderId: actor.id, body: dto.body ?? null, imageAssetId, ...(payload && { payload }) },
@@ -112,16 +112,39 @@ export class TeamChatService {
         }
         throw error;
       });
-      return teamMessageView(row, actor.id);
+      const message = teamMessageView(row, actor.id);
+      if (member.role === 'MANAGER' && message.body && isGroupBotCommand(message.body, message.payload)) {
+        const body = message.body.normalize('NFC');
+        const alias = /^@bot(?![\p{L}\p{N}_])/iu.test(body) ? 'bot' : (await readTeamMemory(tx)).name;
+        if (alias && body.slice(1, 1 + alias.length).toLowerCase() === alias.toLowerCase()) {
+          const command = parseMemoryCommand(body.slice(1 + alias.length).replace(/^[\s,:]+/u, ''));
+          if (command?.kind === 'save') {
+            await tx.$queryRaw`SELECT id FROM users WHERE id = ${actor.id} FOR SHARE`;
+            const current = (await groupThreadFor(tx, actor.id)).member;
+            if (current.role !== 'MANAGER') throw new ForbiddenException();
+            const memory = await readTeamMemory(tx, 'write');
+            const result = await applyMemoryCommand(tx, memory, command, threadId, current, row.id);
+            const reply = typeof result === 'string' ? result : result.reply;
+            return { message, receipt: await this.bot.insertBot(tx, threadId, reply, { replyTo: row.id }) };
+          }
+        }
+      }
+      return { message, receipt: null };
     });
     this.events.publish({ type: 'message', threadId, message, senderId: actor.id });
-    if (isGroupBotCommand(message.body, message.payload)) this.assistant.answerLater(actor.id, message.id);
+    if (receipt) this.bot.publishMessage(receipt);
+    else if (isGroupBotCommand(message.body, message.payload)) this.assistant.answerLater(actor.id, message.id);
     return { message };
   }
 
   // TEAM-15/23: select the contract by the stored thread, never by fields in the request.
   async sendToThread(actor: AuthUser, threadId: number, input: unknown) {
-    const thread = await this.db.$transaction(async tx => assertThreadAccess(tx, await assertTeamMember(tx, actor.id), threadId));
+    const thread = await this.db.$transaction(async tx => {
+      const member = await assertTeamMember(tx, actor.id);
+      const target = await assertThreadAccess(tx, member, threadId);
+      if (target.kind === 'BOT_DM' && member.role !== 'BOSS') throw new ForbiddenException();
+      return target;
+    });
     if (thread.kind === 'BOT_DM') return this.sendToBot(actor, threadId, await validateThreadBody(SendTeamDmDto, input));
     if (thread.kind !== 'STAFF_DM') throw new NotFoundException();
     const peerId = (thread.participantLowId === actor.id ? thread.participantHighId : thread.participantLowId)!;
@@ -165,6 +188,7 @@ export class TeamChatService {
       const member = await assertTeamMember(tx, actor.id);
       const thread = await assertThreadAccess(tx, member, threadId);
       if (thread.kind !== 'BOT_DM') throw new NotFoundException();
+      if (member.role !== 'BOSS') throw new ForbiddenException();
       const memory = command ? await readTeamMemory(tx, command.kind === 'list' ? 'read' : 'write') : null;
       const row = await tx.teamMessage.create({
         data: { threadId, kind: 'TEXT', senderId: member.id, body: dto.body ?? null, imageAssetId }, select: TEAM_MESSAGE_SELECT,
@@ -214,8 +238,12 @@ export class TeamChatService {
 
   async signDirectPhoto(actor: AuthUser, threadId: number) {
     await this.db.$transaction(async tx => {
-      const thread = await assertThreadAccess(tx, await assertTeamMember(tx, actor.id), threadId);
-      if (thread.kind === 'BOT_DM') return;
+      const member = await assertTeamMember(tx, actor.id);
+      const thread = await assertThreadAccess(tx, member, threadId);
+      if (thread.kind === 'BOT_DM') {
+        if (member.role !== 'BOSS') throw new ForbiddenException();
+        return;
+      }
       if (thread.kind !== 'STAFF_DM') throw new NotFoundException();
       await assertDirectWriters(tx, actor.id, (thread.participantLowId === actor.id ? thread.participantHighId : thread.participantLowId)!);
     });

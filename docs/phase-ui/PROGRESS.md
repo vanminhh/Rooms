@@ -917,3 +917,4 @@ Moved white surface tokens from administration to the screen-only staff layout. 
 - Reviewer: DUYỆT with the owner's Boss exception. Anyone who controls the stored Boss email can receive a reset link; previous incorrect verification flags cannot be independently validated by this code change.
 
 - 2026-12-10 · KIT-15 / NOTI-06 / BANK-05: staff sidebar and section tabs show actionable dashboard totals and Boss unmatched bank transactions. Overview includes personal tasks due. Navigation shares the selected building and dashboard cache with the overview.
+- 2026-12-10 · KIT-15: The staff sidebar Rooms logo links to /timphong for Boss and managers, with a matching accessible label.

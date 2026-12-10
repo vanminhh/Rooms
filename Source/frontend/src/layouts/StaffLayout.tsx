@@ -138,8 +138,8 @@ function StaffWorkspace() {
     <a className="workspace-skip" href="#workspace-main">{tr("Đến nội dung chính")}</a>
     <RoomsHeader
       key={pathname}
-      homeHref="/ql"
-      homeLabel={tr("ROOMS · Tổng quan")}
+      homeHref="/timphong"
+      homeLabel={vietnamese ? 'ROOMS · Tìm phòng' : `ROOMS · ${t('nav.findRoom')}`}
       menuLabel={tr("Mở điều hướng")}
       logoSrc="/images/rooms-logo.webp"
       links={links}

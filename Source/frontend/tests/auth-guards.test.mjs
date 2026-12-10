@@ -438,7 +438,7 @@ test('Q2-A, FE-P3-01, KIT-15: StaffLayout grouped menu follows role (manager: no
   })
   const root = renderStaffWorkspace(exports, fakes)
   const header = headerOf(root, fakes)
-  assert.equal(header.props.homeHref, '/ql')
+  assert.equal(header.props.homeHref, '/timphong')
   assert.equal(header.props.currentPath, '/')
   assert.equal(header.props.accountHref, '/ql/tai-khoan')
   assert.deepEqual(header.props.links, staffMenu(false))

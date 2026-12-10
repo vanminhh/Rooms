@@ -348,7 +348,7 @@ describe('TEAM routes over HTTP', () => {
       expect((await send(MANAGER, { body, mentions })).status).toBe(400);
     }
     expect((await call(OTHER_MANAGER, 'POST', '/threads/' + OTHER_BOT_DM + '/messages',
-      { body: '@Boss', mentions: [tag] })).status).toBe(400);
+      { body: '@Boss', mentions: [tag] })).status).toBe(403);
     expect(messages).toHaveLength(0); expect(published).toHaveLength(0);
   });
 
@@ -674,13 +674,13 @@ describe('TEAM routes over HTTP', () => {
     expect(published).toEqual([]);
   });
 
-  it('TEAM-15/18: the owner sends a photo alone to Rio, and another account cannot read the image', async () => {
+  it('TEAM-15/18: managers cannot sign or send private photos to Rio', async () => {
+    const path = '/threads/' + OTHER_BOT_DM;
+    expect((await call(OTHER_MANAGER, 'POST', path + '/photo-sign')).status).toBe(403);
     const image = photoFor(OTHER_BOT_DM, OTHER_MANAGER, 1);
-    verifyPhotos([image]);
-    const response = await call(OTHER_MANAGER, 'POST', '/threads/' + OTHER_BOT_DM + '/messages', { image });
-    expect(response.status).toBe(201);
-    expect(response.body.data.message).toMatchObject({ body: null, hasImage: true, threadId: OTHER_BOT_DM });
-    expect((await call(BOSS, 'GET', '/messages/' + response.body.data.message.id + '/image')).status).toBe(404);
+    expect((await call(OTHER_MANAGER, 'POST', path + '/messages', { image })).status).toBe(403);
+    expect(messages).toHaveLength(0);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('TEAM-03/18/23: five ordered photos are one message and signed individually for both participants', async () => {

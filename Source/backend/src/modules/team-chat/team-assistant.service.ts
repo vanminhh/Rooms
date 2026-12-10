@@ -119,6 +119,7 @@ export class TeamAssistantService {
     try {
       const snapshot = await this.db.$transaction(async tx => {
         const member = await assertTeamMember(tx, senderId);
+        if (member.role !== 'BOSS') return null;
         const message = await tx.teamMessage.findUnique({ where: { id: messageId }, select: {
           threadId: true, body: true, imageAssetId: true, imageDeletedAt: true, senderId: true, kind: true,
           thread: { select: { kind: true, userId: true, memoryAfterId: true } },
@@ -146,7 +147,7 @@ export class TeamAssistantService {
         const member = await assertTeamMember(tx, senderId);
         return { member, inGroup: await isGroupMember(tx, member), buildingIds: await allowedBuildingIds(tx, member) };
       });
-      if (member.role !== 'BOSS' && member.role !== 'MANAGER') return;
+      if (member.role !== 'BOSS') return;
       const user: AuthUser = { id: member.id, role: member.role, mustChangePassword: false, buildingIds };
       let toolReplied = false;
       const tools = [...this.staff.tools(user), findTaskTool(this.db, member, { requireGroup: false }),
@@ -168,11 +169,11 @@ export class TeamAssistantService {
       if (toolReplied) return;
       if (reply.includes(String.fromCharCode(0)) || Array.from(reply).length > 2000) reply = TEAM_BOT_BUSY;
       const row = await this.db.$transaction(async tx => {
-        await assertTeamMember(tx, senderId);
+        if ((await assertTeamMember(tx, senderId)).role !== 'BOSS') return null;
         const body = await isCurrentTeamMemory(tx, memory) ? reply : MEMORY_CHANGED;
         return this.bot.insertBot(tx, threadId, body, { replyTo: messageId });
       });
-      this.bot.publishMessage(row);
+      if (row) this.bot.publishMessage(row);
     } catch (error) {
       if (!(error instanceof NotFoundException)) this.logger.warn('TEAM-15: bot reply failed');
     }

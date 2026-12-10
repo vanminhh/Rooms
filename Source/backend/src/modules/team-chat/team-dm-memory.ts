@@ -184,7 +184,7 @@ export async function applyMemoryCommand(tx: Prisma.TransactionClient, state: Te
           createdAt: { gte: new Date(Date.now() - CONTEXT_WINDOW_MS) } },
         orderBy: { id: 'desc' }, select: { body: true },
       });
-      if (!previous?.body || parseMemoryCommand(previous.body) || isQuestion(previous.body)) return SPECIFY;
+      if (!previous?.body || previous.body.startsWith('@') || parseMemoryCommand(previous.body) || isQuestion(previous.body)) return SPECIFY;
       if (!command.previous && !noteFrom(previous.body).label) return SPECIFY;
       text = previous.body;
     }

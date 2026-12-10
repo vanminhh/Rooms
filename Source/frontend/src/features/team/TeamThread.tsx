@@ -129,7 +129,9 @@ export function TeamThread({ thread, threadsUpdatedAt, scope, userId, boss, conn
       <FormError>{history.error?.message || readError?.message}</FormError>
       {history.isError && <RoomsButton variant="outline" onClick={() => void history.refetch()}>Tải lại tin nhắn</RoomsButton>}
     </div>
-    {history.data && (thread.kind === 'STAFF_DM' && !thread.canSend
+    {history.data && (thread.kind === 'BOT_DM' && !boss
+      ? <p className="team-compose team-muted">Rio gửi lời nhắc lịch và công việc tại đây. Bạn có thể nhắn trong Nhóm Rooms hoặc hỏi chatbot trợ lý.</p>
+      : thread.kind === 'STAFF_DM' && !thread.canSend
       ? <p className="team-compose team-muted">Cuộc trò chuyện này chỉ còn chế độ xem.</p>
       : <TeamComposer {...{ scope, thread, userId, botName }} />)}
   </section>
