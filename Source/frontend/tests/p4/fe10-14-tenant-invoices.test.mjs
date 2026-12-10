@@ -84,3 +84,17 @@ test('FE-P4-08/30-frontend /thue: invoices to pay and the next billing date from
     assert.equal(app.container.textContent.includes('TT3'), false, 'only unpaid invoices')
   } finally { await app.stop() }
 })
+
+test('FE-P4-11/UI-07: history links to the latest three earlier periods of this contract', async () => {
+  const month = (id, m, extra = {}) => row(id, { periodStart: `2026-${m}-01`, periodEnd: `2026-${m}-28`, ...extra })
+  const rows = [month(7, '07'), month(4, '04'), month(11, '10'), month(8, '08'), month(6, '06'),
+    month(81, '08', { contract: { ...contract, id: 42 } }), row(9)]
+  const app = await mountContractPage(TenantInvoiceDetailPage, { path: '/thue/hoa-don/9', routePath: '/thue/hoa-don/:id', ...tenant,
+    rules: [{ prefix: '/me/invoices/9', handler: () => ok(detail({ status: 'PAID', vietqr: null })) },
+      { prefix: '/me/invoices?', handler: () => ok(rows, { page: 1, limit: 100, total: rows.length }) }] })
+  try {
+    await until(() => app.container.textContent.includes('TT8'), 'previous invoices')
+    const links = find(app.container, n => n.tagName === 'A' && n.textContent.includes('Xem chi tiết'))
+    assert.deepEqual(links.map(link => link.getAttribute('href')), ['/thue/hoa-don/8', '/thue/hoa-don/7', '/thue/hoa-don/6'])
+  } finally { await app.stop() }
+})

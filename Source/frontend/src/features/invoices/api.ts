@@ -1,4 +1,4 @@
-import { apiRequest, apiRequestPage, listPath } from '../../shared/api'
+import { allPages, apiRequest, apiRequestPage, listPath } from '../../shared/api'
 import type { PaymentMethod } from '../contracts/types'
 import type { InvoiceDetail, InvoiceListQuery, InvoiceSummary, ReadingCorrection } from './types'
 
@@ -8,6 +8,8 @@ export const listInvoices = (q: InvoiceListQuery) => apiRequestPage<InvoiceSumma
 // BE-P4-19 · tenant: own invoices only, DRAFT hidden by the BE.
 // shortcut: first 100 invoices only (about 8 years of monthly bills); page the list if a tenant ever has more.
 export const listMyInvoices = () => apiRequestPage<InvoiceSummary>(listPath('/me/invoices', { limit: 100 }))
+export const listMyInvoiceHistory = (signal: AbortSignal) => allPages(page =>
+  apiRequestPage<InvoiceSummary>(listPath('/me/invoices', { limit: 100, page }), { signal }))
 export const getMyInvoice = (id: number) => apiRequest<InvoiceDetail>(`/me/invoices/${id}`)
 export const getInvoice = (id: number) => apiRequest<InvoiceDetail>(`/invoices/${id}`)
 export const issueInvoice = (id: number) => apiRequest<{ invoiceId: number; status: string }>(`/invoices/${id}/issue`, { method: 'POST' })

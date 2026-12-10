@@ -86,6 +86,12 @@
 .layout-tenant .tenant-invoice-payment .invoices-qr { margin-inline: auto; }
 .layout-tenant .tenant-invoice-lines tfoot { background: color-mix(in srgb, var(--rooms-ink) 18%, var(--rooms-paper)); }
 
+.tenant-invoice-history { grid-column: 1; }
+.tenant-invoice-history small { color: var(--rooms-muted); }
+.tenant-history-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding-block: 12px; }
+.tenant-history-row + .tenant-history-row { border-top: 1px solid var(--rooms-line); }
+.tenant-history-row .tenant-link { margin-inline-start: auto; }
+
 @media (min-width: 820px) {
   .layout-tenant .tenant-record-grid,
   .layout-tenant .tenant-record-sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -94,9 +100,9 @@
   .layout-tenant .tenant-contract-detail > :nth-child(n+3) { grid-column: 1 / -1; }
   .layout-tenant .tenant-invoice-detail:has(.tenant-invoice-payment) {
     grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr);
-    grid-template-rows: auto auto 1fr;
+    grid-auto-rows: auto;
   }
   .layout-tenant .tenant-invoice-detail:has(.tenant-invoice-payment) .tenant-invoice-summary { grid-column: 1; grid-row: 1; }
-  .layout-tenant .tenant-invoice-payment { grid-column: 2; grid-row: 1 / span 3; }
+  .layout-tenant .tenant-invoice-payment { grid-column: 2; grid-row: 1 / span 4; }
   .layout-tenant .tenant-invoice-detail:has(.tenant-invoice-payment) :is(.tenant-invoice-lines, .tenant-invoice-readings) { grid-column: 1; }
 }

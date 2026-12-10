@@ -114,3 +114,4 @@ Trạng thái thật (23/11/2026). Code nằm trên các file chính, **chưa co
 
 - 23/11/2026 · M9 đạt 75/75 E2E trên dev (16 file, mã thoát 0), 9 nhật ký CLEANED. Đã cập nhật checklist và tài liệu chốt. Còn QA-P4-05: cleanup list sau hồi quy lỗi kết nối Supabase cổng 6543.
 - 24/11/2026 · Chủ dự án xác nhận cleanup list trên dev trả về CLEANED. Chốt M9 và Phase 4 tại commit 8c5e12f.
+- 10/12/2026 · FE-P4-11 / UI-07 / LOC-01 — Trang chi tiết hóa đơn người thuê hiển thị tối đa ba kỳ trước của cùng hợp đồng, kèm số tiền, trạng thái và liên kết chi tiết. Bộ kiểm thử hóa đơn người thuê đạt 9/9.

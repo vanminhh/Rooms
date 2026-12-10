@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ElevatedCard, StatusBadge } from '../../components'
 import { formatDate, formatMoney } from '../../shared/formatters'
@@ -36,7 +37,7 @@ export function TenantInvoiceRow({ invoice }: { invoice: InvoiceSummary }) {
 }
 
 // BIL-07..10, D-38: lines and total exactly as sent (UI-06), readings with photos, VietQR while UNPAID.
-export function TenantInvoiceDetail({ invoice }: { invoice: InvoiceDetail }) {
+export function TenantInvoiceDetail({ invoice, children }: { invoice: InvoiceDetail; children?: ReactNode }) {
   const { t } = useI18n()
   const status = useInvoiceStatus()(invoice)
   const lineLabel = useLineLabel()
@@ -75,5 +76,6 @@ export function TenantInvoiceDetail({ invoice }: { invoice: InvoiceDetail }) {
         <dd>{reading.value}{reading.isMeterReplaced && t('tenantInvoices.meterReplaced', { value: reading.oldMeterFinal ?? '—' })}</dd>
         {reading.photoUrl && <img className="invoices-photo" src={reading.photoUrl} alt={t('tenantInvoices.photoAlt', { kind: t(`tenantInvoices.${reading.kind}` as DictKey), date: formatDate(reading.readOn) })} />}
       </div>)}</dl></ElevatedCard>}
+    {children}
   </div>
 }
