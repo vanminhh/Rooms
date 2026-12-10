@@ -714,6 +714,12 @@ describe('A-53 read_group_messages', () => {
 });
 
 describe('TEAM-09 team lookup tools', () => {
+  it.each(['self', 'tôi', 'cho tui', 'cho mình'])('TEAM-09/11: resolves %s to the current sender', async text => {
+    for (const sender of [MANAGER, BOSS]) {
+      const result = await lookup('find_assignee', text, sender);
+      expect(result.map(candidate => candidate.userId)).toEqual([sender]);
+    }
+  });
   it.each(['Quản lý Cầu Giấy', 'CG01', 'Nhà Cầu Giấy', 'Cầu Giấy'])('TEAM-09: finds the responsible member by %s and exposes only the allowed fields', async text => {
     const result = await lookup('find_assignee', text);
     expect(result).toEqual([{ userId: MANAGER, name: 'Quản lý Cầu Giấy', role: 'MANAGER', buildings: [{ id: 10, code: 'CG01', name: 'Nhà Cầu Giấy', district: 'Cầu Giấy' }] }]);

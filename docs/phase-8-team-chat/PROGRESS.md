@@ -821,3 +821,4 @@ Backend build passed; lint reported 0 errors and 3 warnings. Full backend run: 3
 - Review flagged two issues before acceptance: stale building scope while loading a photo, and losing the inquiry ID or its date/repeat on a follow-up. Both fixes have regression tests. Production deployment and owner smoke check remain pending.
 - Verified locally: 573/573 backend jobs and team-chat tests, 115/115 frontend chat tests, and successful production builds for both apps. Frontend lint passed; backend lint has three pricing test warnings. The broader backend type-check including tests still reports errors in test fixtures and seed imports.
 2026-12-10 | BE-TEAM-09 / TEAM-15/16 | Include the Boss in the private 08:00 reminder for their own unfinished tasks.
+2026-12-10 | TEAM-09/11 | Resolve self-assignment in group chat using the authenticated sender.

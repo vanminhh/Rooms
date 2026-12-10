@@ -81,12 +81,14 @@ export function teamBotTools(db: PrismaService, member: TeamMember, deps: TeamBo
       run: input => guarded(async () => {
         const text = lookupText(input.text);
         return db.$transaction(async tx => {
-          await assertGroupMember(tx, await assertTeamMember(tx, member.id));
-          const named = await tx.user.findMany({
+          const sender = await assertTeamMember(tx, member.id);
+          await assertGroupMember(tx, sender);
+          const self = /^(?:cho\s+)?(?:self|tôi|tui|mình|chính mình|bản thân|me|myself)$/iu.test(text.normalize('NFC'));
+          const named = self ? [sender] : await tx.user.findMany({
             where: { ...TEAM_MEMBER_WHERE, fullName: { contains: text, mode: 'insensitive' } },
             select: memberSelect, take: 10, orderBy: { id: 'asc' },
           });
-          const matched = await tx.building.findMany({
+          const matched = self ? [] : await tx.building.findMany({
             where: { isActive: true, OR: [
               { code: { contains: text, mode: 'insensitive' } },
               { name: { contains: text, mode: 'insensitive' } },
