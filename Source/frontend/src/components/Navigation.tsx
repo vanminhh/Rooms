@@ -4,7 +4,7 @@ import './Navigation.css'
 
 export type RoomsLink = { label: string; href: string; onSelect?: () => void; action?: boolean; popup?: 'dialog'; badge?: ReactNode }
 /** A header item that opens its links on click (KIT-15). */
-export type RoomsLinkGroup = { label: string; links: RoomsLink[]; choice?: 'entry' | 'area' | 'contact' | 'language' }
+export type RoomsLinkGroup = { label: string; links: RoomsLink[]; choice?: 'entry' | 'area' | 'contact' | 'language'; badge?: ReactNode }
 export type RoomsNavItem = RoomsLink | RoomsLinkGroup
 
 const isAuthEntry = (href: string) => href === '/dang-nhap' || href === '/dang-ky'
@@ -97,7 +97,7 @@ export function RoomsHeader({ links, currentPath, supplementalLinks = [], accoun
           if (!first || first.href === accountHref) return null
           const active = isGroup(item) ? item.links.some(link => matchesPath(link.href, currentPath)) : matchesPath(item.href, currentPath)
           return <a key={item.label} href={first.href} aria-current={active ? (first.href === currentPath ? 'page' : 'location') : undefined} onClick={closeMenu}>
-            {workspace.icons[item.label]}{item.label}{first.badge}
+            {workspace.icons[item.label]}{item.label}{item.badge}
           </a>
         })}
       </nav>

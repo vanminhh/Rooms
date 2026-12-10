@@ -96,6 +96,10 @@ function loadLayout(name, role, initialLanguage = 'vi') {
     '../app/auth-context': { useAuth: () => ({ user: { role } }), authScopeKey: () => 'staff' },
     '../features/public/staff-chat': loadModule(draftFirst('src/features/public/staff-chat.ts')),
     '../features/public/use-staff-chat': { useStaffChat: () => ({ connection: 'offline', unread: 0 }) },
+    '@tanstack/react-query': { useQuery: () => ({}) },
+    '../features/bank/api': {},
+    '../features/dashboard/api': loadModule(draftFirst('src/features/dashboard/api.ts')),
+    '../features/buildings/building-selection': { useBuildingSelection: () => ({ selectedBuildingId: 'all' }) },
     '../features/team/use-team-workspace': { useTeamWorkspace: () => ({ connection: 'offline', open: 0, unread: 0 }) },
     '../shared/i18n/vi': loadModule(draftFirst('src/shared/i18n/vi.ts')),
     '../features/auth/useSignOut': { useSignOut: () => ({ signOut() {}, signingOut: false }) },
@@ -116,7 +120,7 @@ function loadLayout(name, role, initialLanguage = 'vi') {
     if (id in modules) return modules[id]
     throw new Error(`Unexpected layout dependency: ${id}`)
   })
-  const render = () => source[name]()
+  const render = () => name === 'StaffLayout' ? source[name]().props.children.type() : source[name]()
   const header = root => find(root, node => node.type === kit.RoomsHeader)
   return { render, header, kit, navigations }
 }

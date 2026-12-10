@@ -35,6 +35,20 @@ export interface PeriodItem {
   billingDate: string; late: boolean; contract: ContractRef
 }
 
+export function dashboardNavCounts(data?: DashboardView): Record<string, number> {
+  return {
+    '/ql/duyet-gia': data?.pendingPrices?.count ?? 0,
+    '/ql/lich-hen': (data?.newViewings?.count ?? 0) + (data?.depositCancelledViewings?.count ?? 0),
+    '/ql/hop-dong': (data?.expiringContracts?.count ?? 0) + (data?.expiredContracts?.count ?? 0)
+      + (data?.renewalsWaiting?.count ?? 0),
+    '/ql/yeu-cau': (data?.pendingRequests?.count ?? 0) + (data?.approvedRenewals?.count ?? 0)
+      + (data?.escalatedPaymentIssues?.count ?? 0),
+    '/ql/hoa-don': (data?.unpaidDeposits?.count ?? 0) + (data?.overdueInvoices?.count ?? 0)
+      + (data?.missedPeriods?.count ?? 0),
+    '/ql/chi-so': data?.awaitingReadings?.count ?? 0,
+  }
+}
+
 // No page or limit on this endpoint; buildingId is sent only for a picked building (SCOPE-02).
 export function getDashboard(buildingId?: BuildingSelection) {
   const id = buildingIdQuery(buildingId)

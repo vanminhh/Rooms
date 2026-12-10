@@ -268,6 +268,10 @@ function loadLayout(file, { auth = { status: 'ready', user: null }, pathname = '
     '../app/auth-context': { useAuth: () => auth, authScopeKey: () => 'staff' },
     '../features/public/staff-chat': loadModule(draftFirst('src/features/public/staff-chat.ts')),
     '../features/public/use-staff-chat': { useStaffChat: () => ({ connection: 'offline', unread: 0 }) },
+    '@tanstack/react-query': { useQuery: () => ({}) },
+    '../features/bank/api': {},
+    '../features/dashboard/api': loadModule(draftFirst('src/features/dashboard/api.ts')),
+    '../features/buildings/building-selection': { useBuildingSelection: () => ({ selectedBuildingId: 'all' }) },
     '../features/team/use-team-workspace': { useTeamWorkspace: () => ({ connection: 'offline', open: 0, unread: 0 }) },
     '../shared/i18n/vi': loadModule(draftFirst('src/shared/i18n/vi.ts')),
     '../shared/i18n/staff': { useStaffText: () => text => text },
@@ -432,7 +436,7 @@ test('Q2-A, FE-P3-01, KIT-15: StaffLayout grouped menu follows role (manager: no
     auth: { status: 'ready', user: { role: 'MANAGER', buildings: [] } },
     signOutState: { signOut() {}, signingOut: true },
   })
-  const root = exports.StaffLayout()
+  const root = renderStaffWorkspace(exports, fakes)
   const header = headerOf(root, fakes)
   assert.equal(header.props.homeHref, '/ql')
   assert.equal(header.props.currentPath, '/')
@@ -453,16 +457,22 @@ test('Q2-A, FE-P3-01, KIT-15: StaffLayout grouped menu follows role (manager: no
 
 test('Q2-A, FE-P3-01, FE-P4-01, KIT-15, CHAT-61: Boss gets all 20 links, including Tin nhắn and the Boss-only groups', () => {
   const { exports, fakes } = loadLayout('../src/layouts/StaffLayout.tsx', { auth: { status: 'ready', user: { role: 'BOSS', buildings: [] } } })
-  const header = headerOf(exports.StaffLayout(), fakes)
+  const header = headerOf(renderStaffWorkspace(exports, fakes), fakes)
   assert.deepEqual(header.props.links, staffMenu(true))
 })
 
 // FE-P2-03 (PLAN.md CP-2): the old read-only "Tòa đang quản lý: …" line and its bare <select> are gone;
 // the pick is now delegated to BuildingSelectionProvider/BuildingSelector (their own behavior — manager
 // placeholder, Boss "Tất cả tòa", no-building account — is tested directly, unfaked, in tests/p2/).
+function renderStaffWorkspace(exports, fakes) {
+  const root = exports.StaffLayout()
+  assert.equal(root.type, fakes.BuildingSelectionProvider)
+  return root.props.children.type()
+}
+
 function staffMain(user) {
   const { exports, fakes } = loadLayout('../src/layouts/StaffLayout.tsx', { auth: { status: 'ready', user } })
-  const root = exports.StaffLayout()
+  const root = renderStaffWorkspace(exports, fakes)
   return { root, fakes, main: find(root, n => n.type === 'main') }
 }
 
@@ -479,17 +489,15 @@ test('Q5-A: StaffLayout no longer renders the old read-only building line or a b
   }
 })
 
-test('Q5-A: StaffLayout wraps BuildingSelector + Outlet in BuildingSelectionProvider inside <main>, regardless of role or building count', () => {
+test('Q5-A: StaffLayout wraps BuildingSelector + Outlet inside the building-scoped workspace, regardless of role or building count', () => {
   for (const user of [
     { role: 'MANAGER', buildings: [{ id: 1, code: 'A01', name: 'Tòa Hà Đông' }, { id: 2, code: 'A02', name: 'Tòa Cầu Giấy' }] },
     { role: 'BOSS', buildings: [] },
     { role: 'MANAGER', buildings: [] },
   ]) {
     const { main, fakes } = staffMain(user)
-    const provider = find(main, n => n.type === fakes.BuildingSelectionProvider)
-    assert.ok(provider, JSON.stringify(user))
-    assert.ok(find(provider, n => n.type === fakes.BuildingSelector), JSON.stringify(user))
-    assert.ok(find(provider, n => n.type === fakes.Outlet), JSON.stringify(user))
+    assert.ok(find(main, n => n.type === fakes.BuildingSelector), JSON.stringify(user))
+    assert.ok(find(main, n => n.type === fakes.Outlet), JSON.stringify(user))
   }
 })
 

@@ -100,6 +100,10 @@ function loadStaffLayout(user) {
     '../app/auth-context': { useAuth: () => ({ user }), authScopeKey: () => 'staff' },
     '../features/public/staff-chat': loadModule(draftFirst('src/features/public/staff-chat.ts')),
     '../features/public/use-staff-chat': { useStaffChat: () => ({ connection: 'offline', unread: 0 }) },
+    '@tanstack/react-query': { useQuery: () => ({}) },
+    '../features/bank/api': {},
+    '../features/dashboard/api': loadModule(draftFirst('src/features/dashboard/api.ts')),
+    '../features/buildings/building-selection': { useBuildingSelection: () => ({ selectedBuildingId: 'all' }) },
     '../features/team/use-team-workspace': { useTeamWorkspace: () => ({ connection: 'offline', open: 0, unread: 0 }) },
     '../shared/i18n/vi': loadModule(draftFirst('src/shared/i18n/vi.ts')),
     '../shared/i18n': { useI18n: () => ({ lang: 'vi', t: key => key }) },
@@ -113,7 +117,7 @@ function loadStaffLayout(user) {
     './layouts.css': {},
   }
   const { StaffLayout } = compile('../../src/layouts/StaffLayout.tsx', id => { if (id in modules) return modules[id]; throw new Error(`unexpected import ${id}`) })
-  const header = find(StaffLayout(), n => n.type === fakes.RoomsHeader)
+  const header = find(StaffLayout().props.children.type(), n => n.type === fakes.RoomsHeader)
   return header.props.links
 }
 
@@ -335,4 +339,18 @@ test('FE-P2-03: picking a building calls setSelectedBuildingId with a number, pi
   select.props.onChange({ target: { value: '7' } })
   select.props.onChange({ target: { value: 'all' } })
   assert.deepEqual(calls, [7, 'all'])
+})
+
+test('NOTI-06 / KIT-15: navigation counts work once per actionable group', () => {
+  const { dashboardNavCounts } = loadModule(draftFirst('src/features/dashboard/api.ts'))
+  const counts = dashboardNavCounts({
+    newViewings: { count: 4 }, overlappingViewings: { count: 2 }, depositCancelledViewings: { count: 1 },
+    pendingRequests: { count: 6, publicInquiryCount: 3 }, escalatedPaymentIssues: { count: 1 },
+    unpaidDeposits: { count: 2 }, overdueInvoices: { count: 3 }, pendingPrices: null,
+  })
+  assert.equal(counts['/ql/lich-hen'], 5)
+  assert.equal(counts['/ql/yeu-cau'], 7)
+  assert.equal(counts['/ql/hoa-don'], 5)
+  assert.equal(counts['/ql/duyet-gia'], 0)
+  assert.ok(Object.values(dashboardNavCounts()).every(count => count === 0))
 })

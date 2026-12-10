@@ -1,3 +1,7 @@
+import { listBankTransactions } from '../features/bank/api'
+import { useQuery } from '@tanstack/react-query'
+import { dashboardNavCounts, getDashboard } from '../features/dashboard/api'
+import { useBuildingSelection } from '../features/buildings/building-selection'
 import { useStaffText } from '../shared/i18n/staff'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import '../components'
@@ -19,6 +23,10 @@ import { StaffIcon, StaffQuickNav } from './StaffQuickNav'
 import './layouts.css'
 
 export function StaffLayout() {
+  return <BuildingSelectionProvider><StaffWorkspace /></BuildingSelectionProvider>
+}
+
+function StaffWorkspace() {
   const translate = useStaffText()
   const { pathname: currentPath, search } = useLocation()
   const pathname = currentPath.replace(/\/+$/, '') || '/'
@@ -43,12 +51,32 @@ export function StaffLayout() {
   const isBoss = user?.role === 'BOSS'
   const scope = authScopeKey(user)
   const enabled = Boolean(user && !user.mustChangePassword && (isBoss || user.role === 'MANAGER'))
+  const { selectedBuildingId } = useBuildingSelection()
+  const dashboard = useQuery({
+    queryKey: ['dashboard', selectedBuildingId, scope],
+    queryFn: () => getDashboard(selectedBuildingId),
+    enabled,
+    refetchInterval: 60_000,
+  })
+  const unmatched = useQuery({
+    queryKey: ['bank-transactions', 'list', scope, 'UNMATCHED', 1],
+    queryFn: () => listBankTransactions({ status: 'UNMATCHED', page: 1 }),
+    enabled: enabled && isBoss,
+    refetchInterval: 60_000,
+  })
+  const counts = dashboardNavCounts(enabled ? dashboard.data : undefined)
+  if (enabled && isBoss) counts['/ql/giao-dich'] = unmatched.data?.meta.total ?? 0
+  function taskBadge(count: number) {
+    if (!count) return undefined
+    const label = !vietnamese && lang === 'en' ? 'items needing attention' : 'việc cần xử lý'
+    return <span className="staff-chat-nav-count" aria-label={count + ' ' + label}>{count}</span>
+  }
   const { connection, unread } = useStaffChat(scope, enabled, chatPage ? staffChatId(search) : null)
   const team = useTeamWorkspace(scope, user?.id, enabled)
   const chatContext: StaffChatContext & { teamConnection: typeof team.connection } = { scope, connection, teamConnection: team.connection }
   // Menu only: the Boss-only routes are also guarded in the router, so a manager who types the URL is redirected (AUTH-06).
   // Grouped by task (owner 27/11/2026, KIT-15). Bank transactions are Boss only (BANK-05).
-  const links: RoomsNavItem[] = [
+  const menu: RoomsNavItem[] = [
     { label: tr('Tổng quan'), href: '/ql' },
     { label: tr('Nhà & phòng'), links: [
       { label: tr('Tòa nhà'), href: '/ql/toa-nha' },
@@ -83,6 +111,16 @@ export function StaffLayout() {
     { label: tr('Việc'), href: '/ql/viec', ...(team.open ? { badge: <span className="staff-chat-nav-count" aria-label={team.open + ' việc cần làm'}>{team.open}</span> } : {}) },
     { label: tr('Tài khoản của tôi'), href: '/ql/tai-khoan' },
   ]
+  const links = menu.map((item): RoomsNavItem => {
+    if ('links' in item) {
+      const children = item.links.map(link => counts[link.href] ? { ...link, badge: taskBadge(counts[link.href]) } : link)
+      const total = children.reduce((sum, link) => sum + (counts[link.href] ?? 0), 0)
+      return total ? { ...item, links: children, badge: taskBadge(total) } : item
+    }
+    if (item.href !== '/ql') return item
+    const total = Object.values(counts).reduce((sum, count) => sum + count, 0) + team.open
+    return total ? { ...item, badge: taskBadge(total) } : item
+  })
   const pageRoot = pathname.split('/').slice(0, 3).join('/').replace(/\/$/, '')
   const section = links.find((item): item is RoomsLinkGroup => 'links' in item && item.links.some(link => link.href === pageRoot))
   const home = pageRoot === '/ql'
@@ -117,7 +155,7 @@ export function StaffLayout() {
       </>}
     />
     <main className="layout-main" id="workspace-main" tabIndex={-1} data-home={home || undefined} data-property={section?.links[0]?.href === '/ql/toa-nha' || undefined} data-tenants={tenantIndex || undefined} data-money={moneyIndex || undefined} data-admin={adminIndex || undefined} data-chat={chatPage || undefined}>
-      <BuildingSelectionProvider>
+
         {section ? <>
           <div className="workspace-intro">
             {adminIndex && adminDescriptions[pathname]
@@ -128,11 +166,11 @@ export function StaffLayout() {
               : <BuildingSelector />}
           </div>
           <nav className="workspace-tabs" aria-label={`${tr("Chức năng ")}${section.label}`}>
-            {section.links.map(link => <a key={link.href} href={link.href} aria-current={pageRoot === link.href ? (pathname === link.href ? 'page' : 'location') : undefined}>{link.label}</a>)}
+            {section.links.map(link => <a key={link.href} href={link.href} aria-current={pageRoot === link.href ? (pathname === link.href ? 'page' : 'location') : undefined}>{link.label}{link.badge}</a>)}
           </nav>
         </> : !vietnamese && <BuildingSelector />}
         <Outlet context={chatContext} />
-      </BuildingSelectionProvider>
+
     </main>
   </div>
   return vietnamese ? <I18nProvider locale="vi">{layout}</I18nProvider> : layout
