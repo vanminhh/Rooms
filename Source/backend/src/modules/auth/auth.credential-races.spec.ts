@@ -34,6 +34,8 @@ describe('BE-P3-17 / AUTH-T3: stale credential work cannot undo a staff reset', 
     process.env.JWT_SECRET = 'test-only-credential-race-secret-0123456789';
     fake = await createFakePrisma();
     fake.account('tenant').mustChangePassword = false;
+    fake.account('tenant').email = 'tenant@example.test';
+    fake.account('tenant').emailVerifiedAt = new Date();
     const prisma = fake as unknown as PrismaService;
     tokens = new TokenService(new JwtService(), prisma);
     mail.sendMail.mockReset();
@@ -79,6 +81,40 @@ describe('BE-P3-17 / AUTH-T3: stale credential work cannot undo a staff reset', 
       userId: actor.id, tokenHash: sha256Hex(raw), expiresAt: new Date(Date.now() + 60_000),
     } });
   }
+
+  it('AUTH-09/07: changing one’s email clears verification and invalidates old reset links', async () => {
+    fake.account('tenant').email = 'old@example.test';
+    fake.account('tenant').emailVerifiedAt = new Date();
+    await seedLink();
+    const updated = await service.updateMe(actor, { email: 'new@example.test' });
+    expect(updated.email).toBe('new@example.test');
+    expect(fake.account('tenant').emailVerifiedAt).toBeNull();
+    expect(fake.db.passwordResetToken[0].usedAt).toBeInstanceOf(Date);
+  });
+
+  it('AUTH-09/07: saving the same email keeps verification and existing reset links', async () => {
+    fake.account('tenant').email = 'same@example.test';
+    const verifiedAt = new Date();
+    fake.account('tenant').emailVerifiedAt = verifiedAt;
+    await seedLink();
+    await service.updateMe(actor, { email: 'same@example.test' });
+    expect(fake.account('tenant').emailVerifiedAt).toEqual(verifiedAt);
+    expect(fake.db.passwordResetToken[0].usedAt).toBeNull();
+  });
+
+  it('AUTH-09/07: a concurrent account lock prevents a stale email update', async () => {
+    fake.account('tenant').email = 'old@example.test';
+    void beforeNextTransaction(() => { fake.account('tenant').isActive = false; });
+    await expect(service.updateMe(actor, { email: 'new@example.test' })).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(fake.account('tenant').email).toBe('old@example.test');
+  });
+
+  it('AUTH-09: a role change to guest prevents a stale email update', async () => {
+    fake.account('tenant').email = 'old@example.test';
+    void beforeNextTransaction(() => { fake.account('tenant').role = 'GUEST'; });
+    await expect(service.updateMe(actor, { email: 'new@example.test' })).rejects.toBeInstanceOf(ForbiddenException);
+    expect(fake.account('tenant').email).toBe('old@example.test');
+  });
 
   it('AUTH-01/T3: a password verified before reset cannot create a new surviving login session', async () => {
     void beforeNextTransaction(committedStaffReset);
@@ -157,12 +193,14 @@ describe('BE-P3-17 / AUTH-T3: stale credential work cannot undo a staff reset', 
     expect(fake.db.passwordResetToken[0].usedAt).toBeNull();
   });
 
-  it.each(['reset', 'email', 'locked'] as const)('AUTH-07/T3: background recovery does not issue a fresh link after a competing %s', async reason => {
+  it.each(['reset', 'email', 'locked', 'verification'] as const)('AUTH-07/T3: background recovery does not issue a fresh link after a competing %s', async reason => {
     fake.account('tenant').email = 'tenant@example.test';
+    fake.account('tenant').emailVerifiedAt = new Date();
     const finished = beforeNextTransaction(() => {
       if (reason === 'reset') committedStaffReset();
       if (reason === 'email') fake.account('tenant').email = 'replacement@example.test';
       if (reason === 'locked') fake.account('tenant').isActive = false;
+      if (reason === 'verification') fake.account('tenant').emailVerifiedAt = null;
     });
     await service.forgotPassword({ phone: '0900000004' });
     await finished;

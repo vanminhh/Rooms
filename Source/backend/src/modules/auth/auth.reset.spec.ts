@@ -109,6 +109,7 @@ const tokenRow = (t: string): Row | undefined => fake.db.passwordResetToken.find
 const hashOf = (who: Who) => fake.account(who).passwordHash as string;
 const setEmail = (who: Who, email: string | null) => {
   fake.account(who).email = email;
+  fake.account(who).emailVerifiedAt = email ? new Date() : null;
 };
 /**
  * The token write and the mail run in the background after the reply (AUTH-07), so a test that expects `n` sends waits for them.
@@ -308,11 +309,12 @@ describe('AUTH-07: POST /auth/forgot-password', () => {
       }
     });
 
-    it('AUTH-07, BE-EX-07: a staff-created account (never verified, not a GUEST) keeps its link (ASSUMPTION)', async () => {
+    it('AUTH-07: a staff-created account with an unverified email does not receive a reset link', async () => {
       fake.account('tenant').email = 'tenant@example.com';
       fake.account('tenant').emailVerifiedAt = null;
       await forgot(PHONE.tenant);
-      await sent(1);
+      await drain();
+      expect(mailer.send).not.toHaveBeenCalled();
     });
 
     it('AUTH-07: a malformed phone -> 400 fields.phone "Số điện thoại không hợp lệ" (only the format is revealed)', async () => {
@@ -334,7 +336,7 @@ describe('AUTH-07: POST /auth/forgot-password', () => {
       setEmail('boss', BOSS_EMAIL);
       const extra = await http().post('/api/v1/auth/forgot-password').send({ phone: PHONE.boss, email: 'x@example.com' });
       expect(extra.status).toBe(400);
-      expect(extra.body).toEqual(validation({ email: FORBIDDEN_FIELD }));
+      expect(extra.body).toEqual(validation({ email: 'Chỉ nhập một số điện thoại hoặc email' }));
       expect(mailer.send).not.toHaveBeenCalled();
     });
 
@@ -642,7 +644,7 @@ describe('AUTH-07: POST /auth/forgot-password', () => {
 
     it('Q4e: record() is called for the unknown phone on the first 5 requests and not on the 6th (blocked)', async () => {
       const record = vi.spyOn(RateLimiter.prototype, 'record');
-      const calls = () => record.mock.calls.filter((c) => c[0] === UNKNOWN_PHONE).length;
+      const calls = () => record.mock.calls.filter((c) => c[0] === `phone:${UNKNOWN_PHONE}`).length;
       for (let i = 0; i < 5; i++) {
         expect((await forgot(UNKNOWN_PHONE)).status).toBe(200);
         expect(calls()).toBe(i + 1);

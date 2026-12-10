@@ -183,6 +183,7 @@ export class AccountsService {
         checkVerification(current, dto.expectedEmail, current.email, dto.emailVerified);
         if (verified !== dto.emailVerified) {
           await tx.user.update({ where: { id }, data: { emailVerifiedAt: dto.emailVerified ? new Date() : null } });
+          await tx.passwordResetToken.updateMany({ where: { userId: id, usedAt: null }, data: { usedAt: new Date() } });
           await this.audit.log(actor.id, 'user.update', 'user', id,
             { emailVerified: verified }, { emailVerified: dto.emailVerified }, ip, tx);
         }
@@ -250,6 +251,9 @@ export class AccountsService {
         }
         if (Object.keys(after).length > 0) {
           await tx.user.update({ where: { id }, data });
+          if ('email' in after || 'emailVerified' in after) {
+            await tx.passwordResetToken.updateMany({ where: { userId: id, usedAt: null }, data: { usedAt: new Date() } });
+          }
           await this.audit.log(actor.id, 'user.update', 'user', id, before, after, ip, tx);
         }
 

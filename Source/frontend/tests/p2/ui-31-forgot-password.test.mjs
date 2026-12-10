@@ -14,7 +14,7 @@ test('UI-31 · AUTH-07: request form keeps the phone schema, shared response and
     'forgotSchema',
     'label="Số điện thoại"',
     "await forgotPassword(values)",
-    'Nếu số điện thoại có email, chúng tôi đã gửi link đặt lại mật khẩu. Nếu không, hãy liên hệ quản lý.',
+    'Nếu thông tin thuộc tài khoản đủ điều kiện, chúng tôi đã gửi liên kết đặt lại mật khẩu qua email. Nếu không, hãy liên hệ quản lý.',
     'descriptionRole="status"',
     '<ContactInfo',
     'Quay lại đăng nhập',
@@ -37,7 +37,7 @@ test('UI-31 · AUTH-07/UI-05: reset form handles success, field errors and inval
 
 test('UI-31 · AUTH-07/UI-09: existing button and spinner contracts remain exact', () => {
   for (const needle of [
-    "isSubmitting ? 'Đang gửi' : 'Gửi'",
+    "submitting ? 'Đang gửi' : 'Gửi'",
     '<Spinner label="Đang gửi" />',
     "isSubmitting ? 'Đang đặt lại mật khẩu' : 'Đặt lại mật khẩu'",
     '<Spinner label="Đang lưu" />',

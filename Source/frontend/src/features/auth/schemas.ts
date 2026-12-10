@@ -18,6 +18,10 @@ export const forgotSchema = (t: Translate) => z.object({
   phone: phoneRule(t),
 })
 
+export const forgotEmailSchema = (t: Translate) => z.object({
+  email: z.string().trim().max(255, t('auth.validation.email')).refine(value => z.email().safeParse(value).success, t('auth.validation.email')),
+})
+
 export const changePasswordSchema = (t: Translate) => z.object({
   currentPassword: z.string().min(1, t('auth.validation.currentPasswordRequired')),
   newPassword: newPasswordRule(t),
@@ -57,6 +61,7 @@ export type RegisterValues = z.infer<ReturnType<typeof registerSchema>>
 export type VerifyEmailValues = z.infer<ReturnType<typeof verifyEmailSchema>>
 export type LoginValues = z.infer<ReturnType<typeof loginSchema>>
 export type ForgotValues = z.infer<ReturnType<typeof forgotSchema>>
+export type ForgotEmailValues = z.infer<ReturnType<typeof forgotEmailSchema>>
 export type ChangePasswordValues = z.infer<ReturnType<typeof changePasswordSchema>>
 export type ResetPasswordValues = z.infer<ReturnType<typeof resetPasswordSchema>>
 

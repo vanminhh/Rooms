@@ -116,10 +116,14 @@ describe('BE-TEAM-09 TaskReminderJob', () => {
     expect(f.claimed()).toBe('2026-12-08');
   });
 
-  it('TEAM-16/19: only active managers receive reminders, including those outside GROUP; never Boss or tenants', async () => {
-    const f = setup([1, 2, 3, 4, 5].map(id => task({ id, assigneeId: id })));
-    expect(await f.job.run(TODAY)).toBe(2);
-    expect(f.threads().map(thread => thread.userId)).toEqual([2, 3]); expect(f.messages()).toHaveLength(2);
+  it('TEAM-16/19: Boss and active managers receive their own reminders, including managers outside GROUP', async () => {
+    const f = setup([1, 2, 3, 4, 5].map(id => task({ id, assigneeId: id, title: "Task for user " + id })));
+    expect(await f.job.run(TODAY)).toBe(3);
+    expect(f.threads().map(thread => thread.userId)).toEqual([1, 2, 3]);
+    for (const thread of f.threads()) {
+      const body = f.messages().find(message => message.threadId === thread.id)?.body;
+      expect(body?.match(/Task for user \d+/g)).toEqual(["Task for user " + thread.userId]);
+    }
     expect(f.db).not.toHaveProperty('teamGroupMember');
   });
 

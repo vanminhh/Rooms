@@ -553,7 +553,8 @@ export class AuthService {
       throw new ForbiddenException(ErrorCode.FORBIDDEN);
     }
     const data: Prisma.UserUpdateInput = {};
-    if (email !== undefined) data.email = email === null ? null : email.toLowerCase();
+    const nextEmail = email === undefined ? undefined : email === null ? null : email.toLowerCase();
+    if (nextEmail !== undefined) data.email = nextEmail;
     if (contactPhone !== undefined) data.contactPhone = contactPhone;
     if (zaloUrl !== undefined) data.zaloUrl = zaloUrl;
     if (facebookUrl !== undefined) data.facebookUrl = facebookUrl;
@@ -562,7 +563,26 @@ export class AuthService {
     if (gender !== undefined) data.gender = gender;
     if (dateOfBirth !== undefined) data.dateOfBirth = dateOfBirth === null ? null : birthDateOf(dateOfBirth);
     try {
-      await this.prisma.user.update({ where: { id: user.id }, data });
+      if (nextEmail === undefined) {
+        await this.prisma.user.update({ where: { id: user.id }, data });
+      } else {
+        await this.prisma.$transaction(async tx => {
+          await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.id} FOR UPDATE`;
+          const current = await tx.user.findUnique({ where: { id: user.id } });
+          if (!current?.isActive) throw new UnauthorizedException(ErrorCode.UNAUTHENTICATED);
+          if (current.role === Role.GUEST ||
+            (current.role === Role.TENANT && (contactPhone !== undefined || zaloUrl !== undefined || facebookUrl !== undefined))) {
+            throw new ForbiddenException(ErrorCode.FORBIDDEN);
+          }
+          if (current.email !== nextEmail) {
+            data.emailVerifiedAt = null;
+            await tx.passwordResetToken.updateMany({
+              where: { userId: user.id, usedAt: null }, data: { usedAt: new Date() },
+            });
+          }
+          await tx.user.update({ where: { id: user.id }, data });
+        });
+      }
     } catch (e) {
       // Only the email can collide here (phone is not editable).
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
@@ -621,15 +641,23 @@ export class AuthService {
     });
   }
 
-  // AUTH-07 (Q4). Every outcome returns normally, so the reply never tells whether the phone has an account.
+  // AUTH-07: neither input reveals whether an account exists.
   async forgotPassword(dto: ForgotPasswordDto): Promise<void> {
-    const { phone } = dto;
-    if (this.forgotLimiter.isBlocked(phone)) return;
-    this.forgotLimiter.record(phone); // counts unknown phones too
-    const user = await this.prisma.user.findUnique({ where: { phone } });
-    if (!user || !user.isActive || !user.email) return;
-    // AUTH-07: a self-registered guest whose email is not verified gets no link; staff-created accounts never verify, so they keep theirs.
-    if (user.role === Role.GUEST && !user.emailVerifiedAt) return;
+    if (dto.phone !== undefined && dto.email !== undefined) {
+      throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { email: 'Chỉ nhập một số điện thoại hoặc email' } });
+    }
+    const identifier = dto.phone !== undefined ? `phone:${dto.phone}` : `email:${dto.email}`;
+    if (this.forgotLimiter.isBlocked(identifier)) return;
+    const user = await this.prisma.user.findUnique({ where: dto.phone !== undefined ? { phone: dto.phone } : { email: dto.email } });
+    // A concurrent lookup may have reached the limit while this request was waiting.
+    if (this.forgotLimiter.isBlocked(identifier)) return;
+    if (user) {
+      const accountKey = `account:${user.id}`;
+      if (this.forgotLimiter.isBlocked(accountKey)) return;
+      this.forgotLimiter.record(accountKey);
+    }
+    this.forgotLimiter.record(identifier);
+    if (!user || !user.isActive || !user.email || (user.role !== Role.BOSS && !user.emailVerifiedAt)) return;
     // D-51: an account made through Google never has a password; it logs in with Google or the code of AUTH-21.
     if (user.passwordHash === GOOGLE_ONLY_PASSWORD_HASH) return;
 
@@ -647,7 +675,8 @@ export class AuthService {
     const issued = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.id} FOR UPDATE`;
       const current = await tx.user.findUnique({ where: { id: user.id } });
-      if (!current?.isActive || current.email !== user.email || current.passwordHash !== user.passwordHash) return false;
+      if (!current?.isActive || !current.email || (current.role !== Role.BOSS && !current.emailVerifiedAt) ||
+        current.email !== user.email || current.passwordHash !== user.passwordHash) return false;
       // A new link voids the older unused ones (Q4d).
       await tx.passwordResetToken.updateMany({
         where: { userId: user.id, usedAt: null },
@@ -683,7 +712,7 @@ export class AuthService {
     await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM users WHERE id = ${record.userId} FOR UPDATE`;
       const current = await tx.user.findUnique({ where: { id: record.userId } });
-      if (!current?.isActive) throw invalidLink();
+      if (!current?.isActive || !current.email || (current.role !== Role.BOSS && !current.emailVerifiedAt)) throw invalidLink();
       const { count } = await tx.passwordResetToken.updateMany({
         where: { id: record.id, usedAt: null, expiresAt: { gt: new Date() } },
         data: { usedAt: now },

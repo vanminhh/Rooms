@@ -11,6 +11,7 @@ import {
   MinLength,
   Matches,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 import { PASSWORD_MIN_LENGTH } from '../../../common/crypto/password.js';
 import { ACCOUNT_PHONE_RE } from '../../../common/deleted-account.js';
 import { BirthDateField, GenderField, type GenderValue } from '../profile.js';
@@ -171,8 +172,15 @@ export class ResendCodeDto {
 }
 
 export class ForgotPasswordDto {
+  @ValidateIf((object: ForgotPasswordDto, value: unknown) => object.email === undefined || value !== undefined)
   @Matches(PHONE_RE, { message: PHONE_MSG })
-  phone: string;
+  phone?: string;
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @Transform(({ value }: { value: unknown }) => typeof value === 'string' ? value.trim().toLowerCase() : value)
+  @IsEmail({}, { message: EMAIL_MSG })
+  @MaxLength(255, { message: EMAIL_MSG })
+  email?: string;
 }
 
 export class ResetPasswordDto {

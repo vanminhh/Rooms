@@ -907,3 +907,11 @@ Moved white surface tokens from administration to the screen-only staff layout. 
 ## 08/12/2026 — Account detail refresh (ACC-02 / ACC-04)
 
 - Display the account email and its verification status alongside the linked Google identity in the shared account drawer. Apply the saved account response immediately, then refresh the account list, history and detail.
+
+## 10/12/2026 — Forgot password by phone or account email (AUTH-07 / AUTH-09 / UI-31)
+
+- The recovery form follows the supplied layout and accepts either identifier. Both methods send the same one-use, 30-minute reset link to the account email and share a request limit.
+- Owner decision: Boss can receive and use the link without email verification. Guests, tenants and managers need the account email marked verified. Google-only accounts use their existing sign-in flow.
+- Changing an email or its verification status invalidates earlier reset links. Self-service email updates recheck role and active state under the account lock.
+- Backend focused tests: 62/62. Frontend recovery flows: 16/16, account hint: 1/1, API/schema/account layout: 69/69. Both apps build, frontend lint passes; backend lint passes with three unrelated warnings. Live mail, browser appearance and PostgreSQL concurrency remain unverified.
+- Reviewer: DUYỆT with the owner's Boss exception. Anyone who controls the stored Boss email can receive a reset link; previous incorrect verification flags cannot be independently validated by this code change.

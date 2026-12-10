@@ -14,7 +14,7 @@ export interface Me {
   phone: string
   fullName: string
   email: string | null
-  emailVerified: boolean // AUTH-12: false only for a GUEST who has not entered the code yet
+  emailVerified: boolean // The current account email's verification status.
   locale: string // AUTH-15
   mustChangePassword: boolean
   contactPhone: string | null
@@ -68,8 +68,9 @@ export function changePassword(input: { currentPassword: string; newPassword: st
   })
 }
 
-export function forgotPassword(input: { phone: string }) {
-  return apiRequest<null>('/auth/forgot-password', { method: 'POST', body: { phone: input.phone } })
+export function forgotPassword(input: { phone: string } | { email: string }) {
+  const body = 'phone' in input ? { phone: input.phone } : { email: input.email }
+  return apiRequest<null>('/auth/forgot-password', { method: 'POST', body })
 }
 
 export function resetPassword(input: { token: string; newPassword: string }) {

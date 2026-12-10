@@ -55,6 +55,8 @@ export function EmailForm() {
 
   return <>
     {saved && <p className="auth-notice" role="status">{t('account.saved')}</p>}
+    {user && user.role !== 'BOSS' && user.email && !user.emailVerified &&
+      <p className="auth-notice">{t('account.emailRecoveryUnverified')}</p>}
     <form className="auth-account-form" noValidate onSubmit={handleSubmit(onSubmit)}>
       <TextField
         label={t('auth.email')}

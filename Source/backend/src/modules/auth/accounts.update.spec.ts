@@ -49,6 +49,25 @@ function setup(row: any, opts: { uniqueOn?: string } = {}) {
 const settle = () => new Promise(r => setTimeout(r, 0));
 
 describe('ACC-17 manual email verification', () => {
+  it('AUTH-07 / ACC-17: changing an email invalidates previously issued reset links', async () => {
+    const t = setup(account({ role: 'TENANT' }));
+    await t.service.update(boss, 37, { email: 'new@example.com' });
+    expect(t.links[0].usedAt).toBeInstanceOf(Date);
+    expect(t.row.emailVerifiedAt).toBeNull();
+  });
+
+  it('AUTH-07 / ACC-17: revoking verification invalidates reset links', async () => {
+    const t = setup(account({ role: 'MANAGER' }));
+    await t.service.update(boss, 37, { expectedEmail: t.row.email, emailVerified: false });
+    expect(t.links[0].usedAt).toBeInstanceOf(Date);
+  });
+
+  it('AUTH-07 / ACC-17: verifying an email also invalidates older reset links', async () => {
+    const t = setup(account({ role: 'MANAGER', emailVerifiedAt: null }));
+    await t.service.update(boss, 37, { expectedEmail: t.row.email, emailVerified: true });
+    expect(t.links[0].usedAt).toBeInstanceOf(Date);
+  });
+
   it.each(['TENANT', 'MANAGER'])('Boss can verify a replacement email for %s in the same save', async role => {
     const t = setup(account({ role }));
     const view = await t.service.update(boss, 37, { expectedEmail: t.row.email, email: 'new@example.com', emailVerified: true });
@@ -67,6 +86,13 @@ describe('ACC-17 manual email verification', () => {
   });
 
   const manager = { ...boss, id: 2, role: 'MANAGER' };
+  it('AUTH-07 / ACC-17: a manager revoking tenant verification invalidates reset links', async () => {
+    const t = setup(account({ role: 'TENANT' }));
+    t.tx.$queryRaw.mockResolvedValue([{ id: 10 }]);
+    await t.service.tenantVerification(manager, 37, { expectedEmail: t.row.email, emailVerified: false });
+    expect(t.links[0].usedAt).toBeInstanceOf(Date);
+  });
+
   it.each(['GUEST', 'MANAGER', 'BOSS'])('denies manager changes for target role %s even with a matching contract', async role => {
     const t = setup(account({ role }));
     t.tx.$queryRaw.mockResolvedValue([{ id: 10 }]);

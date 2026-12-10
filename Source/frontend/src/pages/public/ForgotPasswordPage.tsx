@@ -7,8 +7,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { FormError, PasswordField, RoomsButton, Spinner, TextField } from '../../components'
 import { ContactInfo } from '../../features/auth/ContactInfo'
 import { forgotPassword, resetPassword } from '../../features/auth/api'
-import { forgotSchema, resetPasswordSchema } from '../../features/auth/schemas'
-import type { ForgotValues, ResetPasswordValues } from '../../features/auth/schemas'
+import { forgotEmailSchema, forgotSchema, resetPasswordSchema } from '../../features/auth/schemas'
+import type { ForgotEmailValues, ForgotValues, ResetPasswordValues } from '../../features/auth/schemas'
 import { usePublicContact } from '../../features/auth/usePublicContact'
 import { ApiError } from '../../shared/api'
 import { applyApiError } from '../../shared/form-errors'
@@ -26,7 +26,7 @@ export function ForgotPasswordPage() {
 
 function RecoveryFrame({ children }: { children: React.ReactNode }) {
   const { t } = useI18n()
-  return <div className="auth-recovery-page">
+  return <div className="auth-recovery-page auth-recovery-page--forgot">
     <section className="auth-login-visual" aria-label={t('auth.intro')}>
       <img src="/images/auth-room.webp" alt="" />
 
@@ -73,6 +73,7 @@ function ContactSupport() {
 
 function ForgotForm() {
   const { t, lang } = useI18n()
+  const [method, setMethod] = useState<'phone' | 'email'>('phone')
   const [sent, setSent] = useState(false)
   const [formError, setFormError] = useState('')
   const schema = useMemo(() => forgotSchema((key, params) => translate(key, params, lang)), [lang])
@@ -81,6 +82,15 @@ function ForgotForm() {
     defaultValues: { phone: '' },
   })
   useValidationLanguage(lang, errors, trigger)
+  const emailSchema = useMemo(() => forgotEmailSchema((key, params) => translate(key, params, lang)), [lang])
+  const emailForm = useForm<ForgotEmailValues>({ resolver: zodResolver(emailSchema), defaultValues: { email: '' } })
+  useValidationLanguage(lang, emailForm.formState.errors, emailForm.trigger)
+  const submitting = isSubmitting || emailForm.formState.isSubmitting
+
+  function switchMethod(next: 'phone' | 'email') {
+    setMethod(next)
+    setFormError('')
+  }
 
   async function onSubmit(values: ForgotValues) {
     setFormError('')
@@ -92,6 +102,16 @@ function ForgotForm() {
     }
   }
 
+  async function onEmailSubmit(values: ForgotEmailValues) {
+    setFormError('')
+    try {
+      await forgotPassword({ email: values.email.toLowerCase() })
+      setSent(true)
+    } catch (error) {
+      setFormError(applyApiError(error, emailForm.setError, ['email'], lang))
+    }
+  }
+
   if (sent) return <div className="auth-recovery-result" aria-labelledby="forgot-sent-title">
     <div className="auth-recovery-icon" aria-hidden="true">✓</div>
     <RecoveryHeading id="forgot-sent-title" title={t('auth.checkInstructions')} description={t('auth.forgotSent')} descriptionRole="status" />
@@ -99,25 +119,37 @@ function ForgotForm() {
     <Link className="auth-recovery-primary-link" to="/dang-nhap">{t('auth.backToLogin')} <span aria-hidden="true">→</span></Link>
   </div>
 
-  return <div aria-labelledby="forgot-title">
+  return <div className="auth-recovery-request" aria-labelledby="forgot-title">
     <RecoveryHeading id="forgot-title" title={t('auth.forgotTitle')} description={t('auth.forgotIntro')} />
-    <form className="auth-recovery-form" noValidate onSubmit={handleSubmit(onSubmit)}>
-      <TextField
+    <div className="auth-recovery-method" role="group" aria-label={t('auth.forgotTitle')}>
+      <button type="button" aria-pressed={method === 'phone'} disabled={submitting} onClick={() => switchMethod('phone')}>{t('auth.phone')}</button>
+      <button type="button" aria-pressed={method === 'email'} disabled={submitting} onClick={() => switchMethod('email')}>{t('auth.forgotEmail')}</button>
+    </div>
+    <form className="auth-recovery-form" noValidate onSubmit={method === 'phone' ? handleSubmit(onSubmit) : emailForm.handleSubmit(onEmailSubmit)}>
+      {method === 'phone' ? <TextField
         label={t('auth.phone')}
         type="tel"
         inputMode="numeric"
         autoComplete="username"
         placeholder={t('auth.phonePlaceholder')}
-        disabled={isSubmitting}
+        disabled={submitting}
         error={errors.phone?.message}
         {...register('phone')}
-      />
+      /> : <TextField
+        label={t('auth.forgotEmail')} type="email" inputMode="email" autoComplete="email"
+        placeholder={t('auth.forgotEmailPlaceholder')} disabled={submitting}
+        error={emailForm.formState.errors.email?.message} {...emailForm.register('email')}
+      />}
+      <button className="auth-recovery-switch" type="button" disabled={submitting}
+        onClick={() => switchMethod(method === 'phone' ? 'email' : 'phone')}>
+        {t(method === 'phone' ? 'auth.forgotUseEmail' : 'auth.forgotUsePhone')}
+      </button>
       <div className="auth-recovery-form-message" aria-live="polite">
         <FormError>{formError}</FormError>
       </div>
-      <RoomsButton className="auth-recovery-submit" type="submit" disabled={isSubmitting}>
-        <span>{isSubmitting ? t('auth.sending') : t('auth.send')}</span>
-        {isSubmitting && <Spinner label={t('auth.sending')} />}
+      <RoomsButton className="auth-recovery-submit" type="submit" disabled={submitting}>
+        <span>{submitting ? t('auth.sending') : t('auth.send')}</span>
+        {submitting && <Spinner label={t('auth.sending')} />}
       </RoomsButton>
     </form>
     <ContactSupport />

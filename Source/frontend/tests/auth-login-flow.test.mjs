@@ -1088,8 +1088,8 @@ test('Q7-A: "Đăng xuất" is also shown to a tenant who is not forced to chang
 })
 
 // ---------- AUTH-07 forgot password (no token) ----------
-const forgotExtra = (path, body) => path === '/auth/forgot-password' && /^0[0-9]{9}$/.test(body.phone) ? { status: 200, body: { data: null } } : undefined
-const SENT = 'Nếu số điện thoại có email, chúng tôi đã gửi link đặt lại mật khẩu. Nếu không, hãy liên hệ quản lý.'
+const forgotExtra = (path, body) => path === '/auth/forgot-password' && (/^0[0-9]{9}$/.test(body.phone) || /^[^@]+@[^@]+\.[^@]+$/.test(body.email)) ? { status: 200, body: { data: null } } : undefined
+const SENT = 'Nếu thông tin thuộc tài khoản đủ điều kiện, chúng tôi đã gửi liên kết đặt lại mật khẩu qua email. Nếu không, hãy liên hệ quản lý.'
 async function sendForgot(app, phone) {
   await until(() => app.form.form(), 'forgot form')
   app.type(app.form.phone(), phone)
@@ -1123,6 +1123,22 @@ test('AUTH-07: any other valid phone gets the identical sentence and page (no ac
     await app.stop()
   }
   assert.equal(pages[0], pages[1])
+})
+
+test('AUTH-07: Gmail selection validates input and sends only the account email', async () => {
+  const app = await mount('/quen-mat-khau', { extra: forgotExtra })
+  await until(() => pageButton(app, 'Gmail'), 'email option')
+  app.dispatch(pageButton(app, 'Gmail'), 'click')
+  await until(() => pageButton(app, 'Gmail')?.getAttribute('aria-pressed') === 'true', 'email field')
+  app.type(inputByLabel(app, 'Gmail'), 'invalid')
+  submitForm(app)
+  await until(() => fieldErrorOf(app, 'Gmail'), 'invalid email')
+  assert.equal(forgotCalls(app).length, 0)
+  app.type(inputByLabel(app, 'Gmail'), '  Guest@Example.com  ')
+  submitForm(app)
+  await until(() => statusBlocks(app).includes(SENT), 'neutral success message')
+  assert.deepEqual(forgotCalls(app).map(call => call.body), [{ email: 'guest@example.com' }])
+  await app.stop()
 })
 
 test('AUTH-07/G-04: malformed phone (9 digits, 11 digits, letters, empty) shows "Số điện thoại không hợp lệ" under the field and never calls the API', async () => {
@@ -1375,6 +1391,20 @@ test('ACC-14 / UI-05: a date of birth the API refuses shows its message under "N
 })
 
 // ---------- tenant page ----------
+test('AUTH-07: the account page explains when email verification is needed for recovery', async () => {
+  const hint = 'Email chưa được xác minh. Vui lòng liên hệ quản lý hoặc Boss để xác minh trước khi dùng để lấy lại mật khẩu.'
+  for (const [session, path, me, shown] of [
+    ['tenant', '/thue/tai-khoan', tenantMe({ email: 'an@example.com', emailVerified: false }), true],
+    ['tenant', '/thue/tai-khoan', tenantMe({ email: 'an@example.com', emailVerified: true }), false],
+    ['boss', '/ql/tai-khoan', { ...ME.boss, email: 'boss@example.com', emailVerified: false }, false],
+  ]) {
+    const app = await mount(path, { session, extra: accountExtra(me) })
+    await openForms(app)
+    assert.equal(app.text().includes(hint), shown, session)
+    await app.stop()
+  }
+})
+
 test('AUTH-09/UI-33: /thue/tai-khoan shows the title, the cards "Thông tin tài khoản" then "Đổi mật khẩu", the Email field and none of the staff contact fields or the preview', async () => {
   const app = await mount('/thue/tai-khoan', { session: 'tenant', extra: accountExtra(tenantMe()) })
   await openForms(app)

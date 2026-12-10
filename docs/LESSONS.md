@@ -319,3 +319,5 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 - TEAM-15: Rio private chat shares staff read tools but has its own system prompt; verify both the tool registration and the private instructions.
 - TEAM-18: handle clipboard events with no file list, including ordinary text pasted over a selected mention.
+- For asynchronous form-mode changes, poll the mode state before calling test helpers that assert the new input already exists (AUTH-07, 10/12/2026).
+- Run the Nest authentication suites separately from production builds when comparing results; startup hooks may time out under concurrent load (AUTH-07, 10/12/2026).

@@ -64,7 +64,7 @@ For the lower part of `/timphong`, the owner approved `public-home_03.png` and `
 | `/dang-nhap?loi-vao=thue`, `?loi-vao=quan-ly` | The same login page reached through an entry (AUTH-16, D-43): title "Đăng nhập người thuê" / "Đăng nhập quản lý", no sign-up link. On `WRONG_PORTAL`, the form explains the required role and offers plain `/dang-nhap` (owner 30/11/2026) | AUTH-16 |
 | `/dang-ky` | Đăng ký: full name, phone, email, password; then the code step. Same frame as `/dang-nhap`; prominent link "Đã có tài khoản? Đăng nhập" opens `/dang-nhap` directly (UI-11) | AUTH-11 |
 | `/xac-minh-email` | Xác minh email: 6-digit code sent to the address, "Gửi lại mã" with a 60 s countdown, errors of AUTH-13; used after sign-up and when an unverified account tries to log in | AUTH-12, AUTH-13 |
-| `/quen-mat-khau` | Quên mật khẩu; with `?token=` from the email link it shows the new-password form | AUTH-07 |
+| `/quen-mat-khau` | Quên mật khẩu; choose account phone or email to request the same email reset link. With `?token=` from the email link it shows the new-password form | AUTH-07 |
 | `/doi-mat-khau` | Đổi mật khẩu (forced on first login) | AUTH-05 |
 
 ### Guest (3, GUEST + TENANT)

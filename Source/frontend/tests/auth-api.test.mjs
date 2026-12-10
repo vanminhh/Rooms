@@ -400,6 +400,17 @@ test('API-01: updateMe sends only the given keys; extra form values (confirmPass
   assert.equal(calls[2].body, '{"token":"t","newPassword":"bbbbbbbb"}')
 })
 
+test('AUTH-07: forgotPassword sends only the selected identifier', async () => {
+  const { authApi } = load()
+  const calls = fakeFetch(() => ok(null))
+  await authApi.forgotPassword({ phone: '0900000001', unrelated: 'ignored' })
+  await authApi.forgotPassword({ email: 'guest@example.com', unrelated: 'ignored' })
+  assert.deepEqual(calls.map(call => call.body), [
+    '{"phone":"0900000001"}',
+    '{"email":"guest@example.com"}',
+  ])
+})
+
 test('API-01: loginRequest returns the API data and does not store the token itself', async () => {
   const { api, authApi } = load()
   const user = { id: 1, role: 'BOSS', phone: '0900000001' }

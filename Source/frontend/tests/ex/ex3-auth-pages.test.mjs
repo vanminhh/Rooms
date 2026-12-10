@@ -166,7 +166,7 @@ test('AUTH-07, LOC-01: recovery success and invalid reset link use English copy'
   try {
     fill(app.container, byName(app.container, 'phone'), guest.phone)
     dispatch(app.container, form(app.container), 'submit')
-    await until(() => app.container.textContent.includes('If this phone number has an email address'), 'non-enumerating success')
+    await until(() => app.container.textContent.includes('If the details belong to an eligible account'), 'non-enumerating success')
   } finally { await app.stop() }
   app = await page(React.createElement(ForgotPasswordPage), { url: '/quen-mat-khau?token=expired' })
   try {
