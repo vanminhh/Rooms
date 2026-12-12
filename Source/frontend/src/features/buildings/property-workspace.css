@@ -88,7 +88,7 @@
     & .rooms-edit-dialog-head button { width: 44px; padding: 0; border-color: transparent; background: transparent; }
     & .rooms-edit-dialog-body { padding: 20px; }
     & .rooms-edit-dialog-body :is(.buildings-form,.staff-room-form) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px; }
-    & .rooms-edit-dialog-body :is(fieldset,.rooms-field:has(textarea),.rooms-field:has([name="address"],[name="furniture"]),.rooms-form-error,.buildings-form-actions,.staff-room-form-actions) { grid-column: 1 / -1; }
+    & .rooms-edit-dialog-body :is(fieldset,.building-location-picker,.rooms-field:has(textarea),.rooms-field:has([name="address"],[name="furniture"]),.rooms-form-error,.buildings-form-actions,.staff-room-form-actions) { grid-column: 1 / -1; }
     & .rooms-edit-dialog-body .rooms-field-input { background: var(--property-card); border: 1px solid var(--property-line); border-radius: 3px; }
     & .building-initial-status { min-width: 0; margin: 0; padding: 0; border: 0; }
     & .building-initial-status label { display: inline-flex; gap: 6px; align-items: center; margin: 8px 14px 0 0; }

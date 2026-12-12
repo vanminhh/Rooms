@@ -27,3 +27,36 @@ export const roomFormSchema = z.object({
 })
 
 export type RoomFormValues = z.infer<typeof roomFormSchema>
+
+const optionalPositiveInteger = (value: string) => !value.trim() ||
+  (Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= INT_MAX)
+const requiredPositiveInteger = (value: string) => !!value.trim() && optionalPositiveInteger(value)
+
+export const bulkRoomRowSchema = z.object({
+  code: z.string().trim().min(1, CODE_MESSAGE).max(10, CODE_MESSAGE),
+  floor: z.string().refine(requiredPositiveInteger, FLOOR_MESSAGE),
+  areaM2: z.string().refine(value => !!value.trim() && Number(value) >= 0.1 && Number(value) <= 9999.9 && oneDecimal(Number(value)), AREA_MESSAGE),
+  maxOccupants: z.string().refine(optionalPositiveInteger, OCCUPANTS_MESSAGE),
+  furniture: z.string(), description: z.string(), internalNote: z.string(),
+  roomTypes: z.array(z.string()),
+  hasBalcony: z.enum(['', 'true', 'false']), hasWindow: z.enum(['', 'true', 'false']), petsAllowed: z.enum(['', 'true', 'false']),
+  price: z.string().refine(optionalPositiveInteger, 'Giá phòng phải là số nguyên từ 1 đến 2147483647'),
+})
+export const bulkRoomsFormSchema = z.object({
+  rows: z.array(bulkRoomRowSchema).min(1, 'Cần ít nhất một phòng').max(60, 'Mỗi lần tạo tối đa 60 phòng'),
+  effectiveFrom: z.string(),
+})
+export type BulkRoomRowValues = z.infer<typeof bulkRoomRowSchema>
+export type BulkRoomsFormValues = z.infer<typeof bulkRoomsFormSchema>
+
+export function emptyBulkRoom(): BulkRoomRowValues {
+  return { code: '', floor: '', areaM2: '', maxOccupants: '', furniture: '', description: '', internalNote: '',
+    roomTypes: [], hasBalcony: '', hasWindow: '', petsAllowed: '', price: '' }
+}
+
+// ROOM-12: preserve each manually entered code, and clone arrays so edits stay independent.
+export function applyFirstRoom(rows: BulkRoomRowValues[]): BulkRoomRowValues[] {
+  if (!rows.length) return rows
+  const first = rows[0]
+  return rows.map((row, index) => index === 0 ? row : { ...first, code: row.code, roomTypes: [...first.roomTypes] })
+}

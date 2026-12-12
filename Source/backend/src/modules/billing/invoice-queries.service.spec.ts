@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { InvoiceQueriesService } from './invoice-queries.service.js';
+import { fixtureSettingQuery } from '../../../test/fixtures/setting-query.js';
 
 // BE-P4-18/19 query rules (BIL-08 derived overdue, API-08, SCOPE-03, API-07). End to end: test/invoices-payments.e2e-spec.ts.
 const manager: AuthUser = { id: 2, role: 'MANAGER', mustChangePassword: false, buildingIds: [10] };
@@ -11,6 +12,8 @@ function setup(rows: any[] = []) {
   const prisma: any = {
     invoice: { count: vi.fn(async () => rows.length), findMany: vi.fn(async () => rows), findFirst: vi.fn(async () => null) },
     setting: { findUnique: vi.fn() },
+    buildingSetting: { findUnique: vi.fn(async () => null) },
+    $queryRaw: vi.fn(async (sql: TemplateStringsArray, ...args: unknown[]) => await fixtureSettingQuery(prisma, sql, ...args) ?? []),
   };
   return { prisma, service: new InvoiceQueriesService(prisma) };
 }
@@ -50,6 +53,21 @@ describe('BE-P4-18 staff invoice list', () => {
 });
 
 describe('BE-P4-19 tenant invoices', () => {
+  it('BLD-09/BIL-10/D-62: invoice detail uses the building account, or remains viewable without an account', async () => {
+    const { service, prisma } = setup();
+    const invoice = { ...row('UNPAID', '2026-10-31'), replacedBy: null, payment: null, meterReadings: [], lines: [], cancelReason: null, replacesId: null };
+    prisma.invoice.findFirst.mockResolvedValue(invoice);
+    const bank = { bankBin: '970422', accountNo: '789456', accountName: 'TOA CAU GIAY' };
+    prisma.buildingSetting.findUnique.mockResolvedValueOnce({ value: bank });
+    const withAccount = await service.getMine(tenant, 7);
+    expect(withAccount.vietqr).toEqual({ ...bank, amount: 1, content: 'TT7' });
+    expect(prisma.buildingSetting.findUnique).toHaveBeenCalledWith({
+      where: { buildingId_key: { buildingId: 10, key: 'bank_account' } }, select: { value: true },
+    });
+    prisma.setting.findUnique.mockResolvedValue(null);
+    const withoutAccount = await service.getMine(tenant, 7);
+    expect(withoutAccount).toMatchObject({ id: 7, vietqr: null, qrImageUrl: null });
+  });
   it('SCOPE-03, API-07: own invoices only, DRAFT hidden, no tenant block in the item; a GUEST is FORBIDDEN', async () => {
     const { service, prisma } = setup([row('UNPAID', '2026-10-31')]);
     const result = await service.listMine(tenant, {});

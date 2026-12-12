@@ -190,14 +190,20 @@ describe('CON-01..03: create HOLD', () => {
     expect(f.db.audit).toHaveLength(0);
   });
 
-  it('CON-03 / D-41: sets the code, current rent, default deposit and the last day of a month-end term', async () => {
+  it('CON-24 / CON-03 / D-41: prefixes the new code with the building and sets rent, deposit and term', async () => {
     const f = fixture();
     await expect(f.create()).resolves.toMatchObject({
-      id: 123, code: 'HD000123', status: 'HOLD', rent: 2_500_000, deposit: 2_500_000,
+      id: 123, code: 'TL01-000123', status: 'HOLD', rent: 2_500_000, deposit: 2_500_000,
       startDate: '2027-01-31', endDate: '2027-04-29', termMonths: 3,
     });
-    expect(f.db.contracts[0].code).toBe('HD000123');
+    expect(f.db.contracts[0].code).toBe('TL01-000123');
     expect(f.tx.$queryRaw.mock.calls[0][0].join('')).toContain('pg_advisory_xact_lock(');
+  });
+
+  it('CON-24: a two-character building code is retained in the new contract code', async () => {
+    const f = fixture();
+    f.room.building.code = 'AB';
+    await expect(f.create()).resolves.toMatchObject({ code: 'AB-000123' });
   });
 
   it('CON-01: refuses a two-month contract', async () => {

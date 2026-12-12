@@ -1,17 +1,13 @@
 import { ApiError } from '../../shared/api'
-import { allPages } from '../contracts/forms'
-import { getPublicBuilding, getPublicBuildingInventory, listPublicRooms } from './api'
-import type { PublicBuildingDetail } from './api'
-import { publicBuildingLocations } from './building-locations'
+import { getPublicBuilding, getPublicBuildingInventory, listPublicBuildings } from './api'
+import type { PublicBuildingDetail, PublicBuildingLocation } from './api'
 
-// The public room list determines which buildings may appear (BLD-05). Recheck through
-// PUB-02, since a building can lose its last public room between the two requests.
+// PUB-08: active buildings appear even before they have a rentable room.
 export async function listAreaBuildings(): Promise<PublicBuildingDetail[]> {
-  const rooms = await allPages(page => listPublicRooms({ page, limit: 100 }))
-  const ids = Array.from(new Set(rooms.map(room => room.buildingId)))
-  const buildings = await Promise.all(ids.map(async id => {
+  const locations = await listPublicBuildings()
+  const buildings = await Promise.all(locations.map(async ({ id }) => {
     try {
-      return await getPublicBuilding(id)
+      return await getPublicBuilding(id, true)
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) return null
       throw error
@@ -22,8 +18,8 @@ export async function listAreaBuildings(): Promise<PublicBuildingDetail[]> {
 }
 
 // By code, so a building with no vacancies can still show its rented rooms.
-export async function listModelBuildings(): Promise<PublicBuildingDetail[]> {
-  const result = await Promise.all(publicBuildingLocations.map(async ({ code }) => {
+export async function listModelBuildings(locations: PublicBuildingLocation[]): Promise<PublicBuildingDetail[]> {
+  const result = await Promise.all(locations.map(async ({ code }) => {
     try { return await getPublicBuildingInventory(code) } catch (error) {
       if (error instanceof ApiError && error.status === 404) return null
       throw error

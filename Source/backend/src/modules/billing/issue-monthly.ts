@@ -12,6 +12,7 @@ import { depositInvoiceView } from '../contracts/deposit-invoice.js';
 import type { Mail } from '../mailer/mailer.service.js';
 import { emailTemplate } from '../mailer/email-templates.js';
 import { mailLocale } from '../../common/i18n/locale.js';
+import { getSetting } from '../../common/settings/get-setting.js';
 
 function snapshot(r: MeterReading) {
   return { id: r.id, readOn: formatDateOnly(r.readOn), value: r.value, photoUrl: r.photoUrl };
@@ -95,8 +96,8 @@ export async function issueMonthly(tx: Prisma.TransactionClient, invoiceId: numb
   if (needsReview) return { status: 'DRAFT', reason: 'ABNORMAL_CONSUMPTION' };
   const updated = await tx.invoice.update({ where: { id: invoiceId }, data: {
     status: 'UNPAID', issueDate, dueDate, total } });
-  const setting = await tx.setting.findUnique({ where: { key: 'bank_account' } });
-  const view = depositInvoiceView(updated, setting?.value);
+  const setting = await getSetting(tx, 'bank_account', c.buildingId);
+  const view = depositInvoiceView(updated, setting);
   const title = `Hóa đơn TT${invoiceId} đã phát hành`;
   const body = `Số tiền ${formatMoney(total)}. Hạn thanh toán ${view.dueDate}.`;
   await tx.notification.create({ data: { kind: 'INVOICE_ISSUED', title, body, userId: c.tenantId, link: `/thue/hoa-don/${invoiceId}` } });

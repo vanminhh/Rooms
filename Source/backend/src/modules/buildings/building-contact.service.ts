@@ -3,6 +3,7 @@ import { SettingsService } from '../settings/settings.service.js';
 import type { PublicContact } from '../settings/settings.service.js';
 
 export interface BuildingContactSource {
+  id?: number;
   manager: {
     isActive: boolean;
     contactPhone: string | null;
@@ -24,6 +25,6 @@ export class BuildingContactService {
         facebookUrl: manager.facebookUrl,
       };
     }
-    return this.settings.getDefaultContact();
+    return this.settings.getDefaultContact(building.id);
   }
 }

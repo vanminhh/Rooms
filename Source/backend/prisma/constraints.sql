@@ -22,6 +22,8 @@ ALTER TABLE buildings ADD CONSTRAINT buildings_code_format CHECK (code ~ '^[A-Z0
 ALTER TABLE buildings ADD CONSTRAINT buildings_due_days CHECK (due_days BETWEEN 1 AND 31);
 ALTER TABLE buildings ADD CONSTRAINT buildings_floor_count_positive CHECK (floor_count > 0);
 ALTER TABLE buildings ADD CONSTRAINT buildings_planned_rooms_nonnegative CHECK (planned_room_count >= 0);
+ALTER TABLE buildings ADD CONSTRAINT buildings_coords_pair CHECK ((latitude IS NULL) = (longitude IS NULL));
+ALTER TABLE buildings ADD CONSTRAINT buildings_coords_range CHECK (latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180);
 ALTER TABLE rooms ADD CONSTRAINT rooms_price_positive CHECK (price IS NULL OR price > 0);
 ALTER TABLE rooms ADD CONSTRAINT rooms_area_positive CHECK (area_m2 > 0);
 ALTER TABLE rooms ADD CONSTRAINT rooms_max_occupants CHECK (max_occupants >= 1);

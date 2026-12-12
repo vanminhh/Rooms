@@ -9,6 +9,7 @@ import { draftFirst } from './draft-root.mjs'
 // the same shape); `find` is aliased, this file already declares its own `find` for the stub-JSX tree above.
 import { loadModule, mount, fakeFetch, find as domFind, until } from './p2/public-dom.mjs'
 import { mountContractPage } from './p3/contracts-dom.mjs'
+import { PUBLIC_BUILDINGS_FIXTURE } from './p2/building-fixtures.mjs'
 
 // Mirrored from the main copy (PLAN.md CP-6, the P2-8a lesson): `read` now resolves draft-first / main-fallback
 // via draft-root.mjs (replacing the old single-fixed-depth ENOENT fallback), so files this draft does touch
@@ -258,7 +259,7 @@ function loadLayout(file, { auth = { status: 'ready', user: null }, pathname = '
     '../features/public/EntryScreen': { EntryScreen: () => null },
     '../features/public/DisplayPreferences': { DisplayPreferences: () => null },
     '../features/public/PublicDiscoveryHeader': { PublicDiscoveryHeader: fakes.PublicDiscoveryHeader, PUBLIC_VIEWING_HREF: '/timphong#dat-lich' },
-    '../features/public/building-locations': loadModule(draftFirst('src/features/public/building-locations.ts')),
+    '../features/public/usePublicBuildings': { usePublicBuildings: () => ({ data: PUBLIC_BUILDINGS_FIXTURE }), publicBuildingAddress: building => building.address },
     '@tanstack/react-query': { useQuery: () => ({ data: [] }) },
     '../features/public/api': { publicQueryKeys: { locations: ['locations'] } },
     '../features/public/entry-choice': { saveEntryChoice() {} },
@@ -346,8 +347,8 @@ test('UI-11/Q3-A: PublicLayout footer carries the Hà Nội description, room li
   assert.deepEqual(footer.props.faq.items.map(item => item.link.href), ['/phong', '/toi', '/thue/hoa-don'])
   // UI-11: the shared footer and header open the public area directory.
   assert.deepEqual(footer.props.areaLinks, [{ label: 'Bản đồ các tòa', href: '/khu-vuc' }])
-  assert.deepEqual(footer.props.bottomLocation.map(link => new URL(link.href, 'https://www.rooms.id.vn').searchParams.get('district')),
-    ['Cầu Giấy', 'Đống Đa', 'Hoàng Mai', 'Hà Đông', 'Thanh Xuân'])
+  assert.deepEqual(footer.props.bottomLocation.map(link => new URL(link.href, 'https://www.rooms.id.vn').searchParams.get('buildingId')),
+    ['1', '2', '3', '4', '5'])
   assert.equal(footer.props.phone, data.phone)
   assert.equal(footer.props.contact.props.socialOnly, true)
   assert.equal(footer.props.contact.type, fakes.ContactInfo)

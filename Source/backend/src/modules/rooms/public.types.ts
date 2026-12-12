@@ -67,6 +67,9 @@ export interface PublicBuildingSummary {
   waterMode: 'PER_M3' | 'PER_PERSON';
   amenities: string[];
   description: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  photoUrl: string | null;
 }
 
 export interface PublicRoomDetail {

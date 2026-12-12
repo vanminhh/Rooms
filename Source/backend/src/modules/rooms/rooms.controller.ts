@@ -1,8 +1,9 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, Ip, Param, Patch, Post, Query } from '@nestjs/common';
 import { CurrentUser, type AuthUser, Roles } from '../../common/guards/auth.decorators.js';
 import type { Paginated } from '../../common/pagination.js';
 import {
   AddRoomImageDto,
+  BulkCreateRoomsDto,
   CreateRoomDto,
   OrderRoomImagesDto,
   RoomIdParamsDto,
@@ -12,6 +13,7 @@ import {
 } from './dto/rooms.dto.js';
 import { RoomsService } from './rooms.service.js';
 import type { RoomGridItem, RoomImageView, RoomView } from './rooms.types.js';
+import { parseIdempotencyKey } from '../pricing/pricing-idempotency.js';
 
 @Controller('rooms')
 export class RoomsController {
@@ -33,6 +35,13 @@ export class RoomsController {
   @Post()
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateRoomDto): Promise<RoomView> {
     return this.rooms.create(user, dto);
+  }
+
+  @Roles('BOSS')
+  @Post('bulk')
+  createMany(@CurrentUser() user: AuthUser, @Body() dto: BulkCreateRoomsDto, @Ip() ip: string,
+    @Headers('idempotency-key') idempotencyKey: string | undefined) {
+    return this.rooms.createMany(user, dto, ip, parseIdempotencyKey(idempotencyKey));
   }
 
   @Roles('BOSS', 'MANAGER')

@@ -25,6 +25,7 @@ import type { CreateContractDto } from './dto/create-contract.dto.js';
 import type { SignContractDto } from './dto/sign-contract.dto.js';
 import type { RenewContractDto } from './dto/renew-contract.dto.js';
 import { DEPOSIT_INVOICE_SELECT, depositInvoiceView } from './deposit-invoice.js';
+import { getSetting } from '../../common/settings/get-setting.js';
 import { parkingOptionWhere, parkingPeriodStart, parkingRateWhere, parkingVehicleType } from './parking-registration.js';
 
 const CONTRACT_SUMMARY = {
@@ -128,6 +129,7 @@ export class ContractsService {
         { tenant: { fullName: { contains: keyword, mode: 'insensitive' } } },
         { tenant: { phone: { contains: keyword } } },
         { room: { code: { contains: keyword, mode: 'insensitive' } } },
+        { code: { contains: keyword, mode: 'insensitive' } },
       ] } : {}),
     };
     const direction = query.sort === 'createdAt' ? 'asc' : 'desc';
@@ -266,8 +268,7 @@ export class ContractsService {
 
   private async contractDetail(contract: Prisma.ContractGetPayload<{ select: typeof CONTRACT_DETAIL }>) {
     const { terms, signedAt, movedInAt, occupants, vehicles, services, invoices: [depositInvoice], settlement, ...summary } = contract;
-    const bank = depositInvoice?.status === 'UNPAID'
-      ? await this.prisma.setting.findUnique({ where: { key: 'bank_account' }, select: { value: true } }) : null;
+    const bank = depositInvoice?.status === 'UNPAID' ? await getSetting(this.prisma, 'bank_account', summary.building.id) : null;
     return {
       ...toContractSummary(summary),
       progress: contractTermProgress(summary.startDate, summary.endDate, todayHanoi()),
@@ -282,7 +283,7 @@ export class ContractsService {
         ...vehicle, registeredAt: formatDateOnly(vehicle.registeredAt), removedAt: dateOnlyOrNull(vehicle.removedAt),
       })),
       services: services.map(({ service }) => service),
-      depositInvoice: depositInvoice ? depositInvoiceView(depositInvoice, bank?.value) : null,
+      depositInvoice: depositInvoice ? depositInvoiceView(depositInvoice, bank) : null,
       settlement: settlement && { ...settlement, moveOutDate: formatDateOnly(settlement.moveOutDate), refundPaidAt: settlement.refundPaidAt?.toISOString() ?? null },
     };
   }
@@ -303,7 +304,7 @@ export class ContractsService {
       const room = await tx.room.findUnique({
         where: { id: dto.roomId, ...scopeWhere(actor) },
         select: { id: true, buildingId: true, price: true, building: {
-          select: { isActive: true, managerId: true, manager: { select: { isActive: true } } },
+          select: { code: true, isActive: true, managerId: true, manager: { select: { isActive: true } } },
         } },
       });
       if (!room) {
@@ -353,7 +354,7 @@ export class ContractsService {
         }
         throw error;
       });
-      const code = `HD${String(id).padStart(6, '0')}`;
+      const code = `${room.building.code}-${String(id).padStart(6, '0')}`;
       const contract = await tx.contract.update({ where: { id }, data: { code }, select: CONTRACT_SUMMARY });
       for (const vehicle of dto.vehicles ?? []) {
         await this.vehicles.create(actor, id, vehicle, ip, tx);
@@ -408,7 +409,7 @@ export class ContractsService {
         where: { id },
         select: {
           roomId: true, buildingId: true, tenantId: true, rent: true, deposit: true, terms: true, endDate: true, status: true,
-          building: { select: { isActive: true, managerId: true, manager: { select: { isActive: true } } } },
+          building: { select: { code: true, isActive: true, managerId: true, manager: { select: { isActive: true } } } },
           services: { select: { serviceId: true } }, nextContract: { select: { id: true } },
         },
       });
@@ -423,7 +424,7 @@ export class ContractsService {
           createdById: actor.id, services: { create: source.services },
         }, select: { id: true },
       });
-      const code = `HD${String(created.id).padStart(6, '0')}`;
+      const code = `${source.building.code}-${String(created.id).padStart(6, '0')}`;
       const saved = await tx.contract.update({ where: created, data: { code }, select: CONTRACT_SUMMARY });
       if (approvedRequest) await tx.request.update({ where: { id: approvedRequest.id },
         data: { payload: { ...approvedRequest.payload as Prisma.JsonObject, contractId: created.id } } });
@@ -491,8 +492,8 @@ export class ContractsService {
           issueDate: today, dueDate: contract.startDate > today ? contract.startDate : today, createdById: actor.id,
           lines: { create: { kind: 'DEPOSIT', label: 'Tiền cọc', quantity: 1, unitPrice: contract.deposit, amount: contract.deposit } },
         }, select: DEPOSIT_INVOICE_SELECT });
-        const bank = await tx.setting.findUnique({ where: { key: 'bank_account' }, select: { value: true } });
-        depositInvoice = depositInvoiceView(invoice, bank?.value);
+        const bank = await getSetting(tx, 'bank_account', saved.building.id);
+        depositInvoice = depositInvoiceView(invoice, bank);
       }
       await this.audit.log(actor.id, 'contract.sign', 'contract', id, undefined, {
         signedAt: signedAt.toISOString(), depositInvoiceId: depositInvoice?.id ?? null,

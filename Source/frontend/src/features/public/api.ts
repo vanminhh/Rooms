@@ -1,4 +1,3 @@
-import { publicBuildingLocations } from './building-locations'
 import { apiRequest, apiRequestPage, listPath } from '../../shared/api'
 import type { ListPage } from '../../shared/api'
 import type { RoomStatus } from '../../shared/status-labels'
@@ -86,6 +85,14 @@ export interface PublicBuildingSummary {
   waterMode: 'PER_M3' | 'PER_PERSON'
   amenities: string[]
   description: string | null
+  latitude?: number | null
+  longitude?: number | null
+  photoUrl?: string | null
+}
+
+export interface PublicBuildingLocation {
+  id: number; code: string; name: string; address: string; district: string; ward: string
+  latitude: number | null; longitude: number | null; photoUrl: string | null
 }
 
 export interface PublicRoomDetail extends PublicRoomAttributes {
@@ -156,6 +163,11 @@ export const publicQueryKeys = {
   room: (id: number) => ['public', 'room', id] as const,
   roomInventory: (id: number, lang: string) => ['public', 'room', id, 'inventory', lang] as const,
   building: (id: number) => ['public', 'building', id] as const,
+  buildings: ['public', 'buildings'] as const,
+}
+
+export function listPublicBuildings(): Promise<PublicBuildingLocation[]> {
+  return apiRequest<PublicBuildingLocation[]>('/public/buildings')
 }
 
 export function listPublicLocations(): Promise<PublicLocation[]> {
@@ -163,6 +175,7 @@ export function listPublicLocations(): Promise<PublicLocation[]> {
 }
 
 export interface FeaturedBuilding extends Pick<PublicBuildingSummary, 'id' | 'code' | 'name' | 'address' | 'district' | 'ward' | 'description'> {
+  photoUrl?: string | null
   vacancyCount: number
   lowestPrice: number | null
 }
@@ -180,8 +193,8 @@ const photoRoots = new Map([
   ['DD01', '/images/dong-da'], ['CG01', '/images/cau-giay'], ['HM01', '/images/hoang-mai'],
 ])
 
-export function buildingExterior(code: string) {
-  return publicBuildingLocations.find(building => building.code === code)?.exterior
+export function buildingExterior(building: Pick<PublicBuildingSummary, 'photoUrl'>) {
+  return building.photoUrl || '/images/rooms-hanoi-exterior.webp'
 }
 
 function photoDirectory(building: string, room: string, floor: number) {

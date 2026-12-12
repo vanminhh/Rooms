@@ -27,6 +27,12 @@ describe('BuildingContactService', () => {
     expect(h.getDefaultContact).toHaveBeenCalledOnce();
   });
 
+  it('BLD-09/BLD-04: an unassigned building passes its ID to the settings fallback', async () => {
+    const h = setup();
+    await expect(h.service.buildingContact({ id: 7, manager: null })).resolves.toEqual(bossContact);
+    expect(h.getDefaultContact).toHaveBeenCalledWith(7);
+  });
+
   it('BLD-04, AUTH-08: inactive manager falls back to Boss contact', async () => {
     const h = setup();
     await expect(h.service.buildingContact({ manager: { isActive: false, contactPhone: managerContact.phone, zaloUrl: managerContact.zaloUrl, facebookUrl: managerContact.facebookUrl } })).resolves.toEqual(bossContact);

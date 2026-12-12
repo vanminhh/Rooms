@@ -50,6 +50,16 @@ describe('BE-EX-29 / NOTI-08 / LOC-06: email templates', () => {
     const db = database({ emailCode: { en: { subject: 'Code {code}', text: 'Use {code}.' } } });
     expect(await emailTemplate(db, 'emailCode', 'en', { code: '{url}' })).toEqual({ subject: 'Code {url}', text: 'Use {url}.' });
   });
+  it.each(['invoiceIssued', 'invoiceReminder'] as const)('D-62: default %s mail omits the QR line when no account exists', async kind => {
+    for (const lang of ['vi', 'en'] as const) {
+      const values = { ...phase4, qr: '' };
+      const withoutQr = await emailTemplate(database(), kind, lang, values);
+      expect(withoutQr.text).not.toContain('VietQR');
+      expect(withoutQr.text).toContain(phase4.total);
+      const withQr = await emailTemplate(database(), kind, lang, { ...values, qr: 'https://example.test/qr' });
+      expect(withQr.text).toContain('https://example.test/qr');
+    }
+  });
   const requiredContent = [
     { kind: 'emailCode', rule: 'AUTH-13', lang: 'en', text: 'Code: {code}', values: { code: '123456' }, keys: ['code'] },
     { kind: 'passwordReset', rule: 'AUTH-07', lang: 'en', text: 'Reset: {url}', values: { url: 'https://rooms.example/quen-mat-khau?token=secret' }, keys: ['url'] },

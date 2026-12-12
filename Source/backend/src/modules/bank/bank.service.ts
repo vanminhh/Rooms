@@ -1,6 +1,7 @@
 import { HttpException, HttpStatus, Inject, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
+import { getSetting } from '../../common/settings/get-setting.js';
 import { AuditService } from '../audit/audit.service.js';
 import { paymentReceivedNotice } from '../billing/payment-notice.js';
 import type { Mail } from '../mailer/mailer.service.js';
@@ -32,7 +33,7 @@ export class BankService {
     const { txs, skipped } = this.adapter.parse(req.body);
     const summary: WebhookSummary = { received: 0, matched: 0, duplicates: 0, skipped };
     for (const tx of txs) {
-      const outcome = await this.processSafely(tx, accountNo);
+      const outcome = await this.processSafely(tx);
       if (outcome === 'DUPLICATE') summary.duplicates++;
       else if (outcome) { summary.received++; if (outcome === 'MATCHED') summary.matched++; }
     }
@@ -41,9 +42,9 @@ export class BankService {
   }
 
   // BANK-02: confirm a duplicate from durable storage before acknowledging a failed insert.
-  private async processSafely(tx: IncomingTx, accountNo: string): Promise<Outcome | null> {
+  private async processSafely(tx: IncomingTx): Promise<Outcome | null> {
     try {
-      return await this.processOne(tx, accountNo);
+      return await this.processOne(tx);
     } catch (error) {
       if (await this.exists(tx)) return 'DUPLICATE';
       if (this.adapter !== fakeAdapter) throw error; // SePay must retry a payment whose transaction rolled back.
@@ -59,19 +60,43 @@ export class BankService {
     }
   }
 
-  private async processOne(tx: IncomingTx, accountNo: string): Promise<Outcome> {
+  private async processOne(tx: IncomingTx): Promise<Outcome> {
     let mail: Mail | null = null;
     let invoiceId = 0;
     const outcome = await this.prisma.$transaction(async t => {
       // BANK-02: insert first; the unique (provider, provider_tx_id) rejects a resent webhook.
       const { id } = await t.bankTransaction.create({ data: this.row(tx), select: { id: true } });
-      if (tx.accountNumber !== accountNo) { // Q-P4-29: kept for Boss, never matched
-        await t.bankTransaction.update({ where: { id }, data: { note: `Tiền vào tài khoản ${tx.accountNumber}, không phải tài khoản nhận hiện tại` } });
-        return 'UNMATCHED' as const;
-      }
       const code = invoiceCodeFrom(tx.content);
       if (code !== null) await t.$queryRaw`SELECT id FROM invoices WHERE id = ${code} FOR UPDATE`;
-      const invoice = code === null ? null : await t.invoice.findUnique({ where: { id: code }, select: { status: true, total: true } });
+      const invoice = code === null ? null : await t.invoice.findUnique({ where: { id: code }, select: {
+        status: true, total: true, contract: { select: { buildingId: true, building: { select: { code: true } } } },
+      } });
+      // BANK-09: keep the global/local fallback consistent until the payment commits.
+      // Writers take the exclusive forms of these locks; always take global before building.
+      await t.$queryRaw`SELECT pg_advisory_xact_lock_shared(hashtext('rooms.settings'), hashtext('bank_account'))`;
+      if (invoice) {
+        await t.$queryRaw`SELECT pg_advisory_xact_lock_shared(hashtext(${`building-settings:${invoice.contract.buildingId}`}), hashtext('bank_account'))`;
+        const effective = await getSetting(t, 'bank_account', invoice.contract.buildingId);
+        const expected = effective && typeof effective === 'object' && !Array.isArray(effective) ? effective.accountNo : null;
+        if (typeof expected !== 'string' || !/^[A-Za-z0-9]{1,30}$/.test(expected) || tx.accountNumber !== expected) {
+          await t.bankTransaction.update({ where: { id }, data: { note: `Tiền vào tài khoản ${tx.accountNumber}; tòa ${invoice.contract.building.code} nhận tại ${typeof expected === 'string' ? expected : 'chưa cấu hình'}` } });
+          return 'UNMATCHED' as const;
+        }
+      } else {
+        // The readiness check precedes this transaction; the global account may have changed meanwhile.
+        const current = await getSetting(t, 'bank_account');
+        const account = current && typeof current === 'object' && !Array.isArray(current) ? current.accountNo : null;
+        if (tx.accountNumber !== account) {
+          const configured = await t.buildingSetting.findMany({ where: { key: 'bank_account' }, select: { value: true } });
+          const known = configured.some(({ value }) => value && typeof value === 'object' && !Array.isArray(value) && value.accountNo === tx.accountNumber);
+          if (!known) {
+            const reason = matchOutcome(code, null, tx.amount);
+            const prefix = !reason.match && reason.note ? `${reason.note}; ` : '';
+            await t.bankTransaction.update({ where: { id }, data: { note: `${prefix}Tài khoản ${tx.accountNumber} không thuộc tài khoản nhận nào` } });
+            return 'UNMATCHED' as const;
+          }
+        }
+      }
       const match = matchOutcome(code, invoice, tx.amount);
       if (!match.match) {
         if (match.note) await t.bankTransaction.update({ where: { id }, data: { note: match.note } });

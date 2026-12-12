@@ -29,7 +29,7 @@ export function TenantInvoiceRow({ invoice }: { invoice: InvoiceSummary }) {
     </div>
     <dl className="invoices-facts tenant-record-facts">
       <div className="tenant-record-total"><dt>{t('tenantInvoices.total')}</dt><dd>{formatMoney(invoice.total)}</dd></div>
-      <div><dt>{t('tenantInvoices.room')}</dt><dd>{invoice.contract.room.code} · {invoice.contract.building.name}</dd></div>
+      <div><dt>{t('tenantInvoices.room')}</dt><dd>{invoice.contract.building.code} · {invoice.contract.room.code} · {invoice.contract.building.name}</dd></div>
       {invoice.periodStart && invoice.periodEnd && <div><dt>{t('tenantInvoices.period')}</dt><dd>{formatDate(invoice.periodStart)}–{formatDate(invoice.periodEnd)}</dd></div>}
       <div><dt>{t('tenantInvoices.dueDate')}</dt><dd>{invoice.dueDate ? formatDate(invoice.dueDate) : '—'}</dd></div>
     </dl>
@@ -48,7 +48,7 @@ export function TenantInvoiceDetail({ invoice, children }: { invoice: InvoiceDet
         <h2>{invoice.code}</h2></div><StatusBadge tone={status.tone}>{status.label}</StatusBadge></div>
       <dl className="invoices-facts tenant-record-facts">
         <div className="tenant-record-total"><dt>{t('tenantInvoices.total')}</dt><dd>{formatMoney(invoice.total)}</dd></div>
-        <div><dt>{t('tenantInvoices.room')}</dt><dd>{invoice.contract.room.code} · {invoice.contract.building.name}</dd></div>
+        <div><dt>{t('tenantInvoices.room')}</dt><dd>{invoice.contract.building.code} · {invoice.contract.room.code} · {invoice.contract.building.name}</dd></div>
         {invoice.periodStart && invoice.periodEnd && <div><dt>{t('tenantInvoices.period')}</dt><dd>{formatDate(invoice.periodStart)}–{formatDate(invoice.periodEnd)}</dd></div>}
         <div><dt>{t('tenantInvoices.dueDate')}</dt><dd>{invoice.dueDate ? formatDate(invoice.dueDate) : '—'}</dd></div>
       </dl>

@@ -1,12 +1,15 @@
 import { Type, Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsBoolean,
+  IsDefined,
   IsEnum,
   IsIn,
   IsInt,
   IsNotEmpty,
+  IsNumber,
   IsOptional,
   IsString,
   Matches,
@@ -14,10 +17,14 @@ import {
   MaxLength,
   Min,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
-import { WaterMode } from '@prisma/client';
+import { ServiceUnit, WaterMode } from '@prisma/client';
 import { AMENITY_CODES } from '../../../common/catalog/catalog.js';
 import { PaginationQuery } from '../../../common/pagination.js';
+import { RateTierDto } from '../../pricing/dto/pricing.dto.js';
+import { AddRoomImageDto } from '../../rooms/dto/rooms.dto.js';
+import { OVERRIDABLE_KEYS, type OverridableKey } from '../../../common/settings/get-setting.js';
 
 const CODE_MESSAGE = 'Mã tòa gồm 2–6 ký tự A–Z hoặc 0–9';
 const REQUIRED_TEXT_MESSAGE = 'Vui lòng nhập nội dung';
@@ -67,7 +74,76 @@ class BuildingPlanningDto {
   internalNote?: string | null;
 }
 
+export class SetupServiceDto {
+  @IsString({ message: 'Tên dịch vụ không hợp lệ' })
+  @IsNotEmpty({ message: 'Tên dịch vụ không hợp lệ' })
+  @MaxLength(50, { message: 'Tên dịch vụ tối đa 50 ký tự' })
+  name!: string;
+
+  @IsEnum(ServiceUnit, { message: 'Đơn vị dịch vụ không hợp lệ' })
+  unit!: ServiceUnit;
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsInt({ message: 'Đơn giá dịch vụ không hợp lệ' })
+  @Min(0, { message: 'Đơn giá dịch vụ không hợp lệ' })
+  @Max(2147483647, { message: 'Đơn giá dịch vụ không hợp lệ' })
+  unitPrice?: number;
+}
+
+export class SetupUtilityRateDto {
+  @IsIn(['ELECTRIC', 'WATER'], { message: 'Loại đơn giá không hợp lệ' })
+  kind!: 'ELECTRIC' | 'WATER';
+
+  @IsArray({ message: 'Danh sách bậc giá không hợp lệ' })
+  @ArrayMinSize(1, { message: 'Cần ít nhất một bậc giá' })
+  @ValidateNested({ each: true })
+  @Type(() => RateTierDto)
+  tiers!: RateTierDto[];
+}
+
+export class SetupOverrideDto {
+  @IsIn(OVERRIDABLE_KEYS, { message: 'Cài đặt riêng không hợp lệ' })
+  key!: OverridableKey;
+
+  @IsDefined({ message: 'Giá trị cài đặt không hợp lệ' })
+  value!: unknown;
+}
+
 export class CreateBuildingDto extends BuildingPlanningDto {
+  @IsNumber({ maxDecimalPlaces: 6 }, { message: 'Vĩ độ không hợp lệ' })
+  @Min(-90, { message: 'Vĩ độ không hợp lệ' })
+  @Max(90, { message: 'Vĩ độ không hợp lệ' })
+  latitude!: number;
+
+  @IsNumber({ maxDecimalPlaces: 6 }, { message: 'Kinh độ không hợp lệ' })
+  @Min(-180, { message: 'Kinh độ không hợp lệ' })
+  @Max(180, { message: 'Kinh độ không hợp lệ' })
+  longitude!: number;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => AddRoomImageDto)
+  photo?: AddRoomImageDto | null;
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsArray({ message: 'Danh sách cài đặt không hợp lệ' })
+  @ArrayMaxSize(OVERRIDABLE_KEYS.length, { message: 'Chỉ hỗ trợ ba cài đặt riêng' })
+  @ValidateNested({ each: true })
+  @Type(() => SetupOverrideDto)
+  settingOverrides?: SetupOverrideDto[];
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsArray({ message: 'Danh sách dịch vụ không hợp lệ' })
+  @ValidateNested({ each: true })
+  @Type(() => SetupServiceDto)
+  services?: SetupServiceDto[];
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsArray({ message: 'Danh sách đơn giá không hợp lệ' })
+  @ValidateNested({ each: true })
+  @Type(() => SetupUtilityRateDto)
+  utilityRates?: SetupUtilityRateDto[];
+
   @ValidateIf((_object, value) => value !== undefined)
   @IsBoolean({ message: 'Trạng thái tòa không hợp lệ' })
   isActive?: boolean;
@@ -124,6 +200,23 @@ export class CreateBuildingDto extends BuildingPlanningDto {
 }
 
 export class UpdateBuildingDto extends BuildingPlanningDto {
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsNumber({ maxDecimalPlaces: 6 }, { message: 'Vĩ độ không hợp lệ' })
+  @Min(-90, { message: 'Vĩ độ không hợp lệ' })
+  @Max(90, { message: 'Vĩ độ không hợp lệ' })
+  latitude?: number;
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsNumber({ maxDecimalPlaces: 6 }, { message: 'Kinh độ không hợp lệ' })
+  @Min(-180, { message: 'Kinh độ không hợp lệ' })
+  @Max(180, { message: 'Kinh độ không hợp lệ' })
+  longitude?: number;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => AddRoomImageDto)
+  photo?: AddRoomImageDto | null;
+
   @Transform(({ value }) => (typeof value === 'string' ? value.toUpperCase() : value))
   @ValidateIf((_object, value) => value !== undefined)
   @IsString({ message: CODE_MESSAGE })

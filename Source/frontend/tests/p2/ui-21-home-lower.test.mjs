@@ -38,17 +38,14 @@ test('UI-21/PUB-01: phòng trống dùng danh sách công khai và các định 
   assert.match(vacancies, /useSavedRooms\(\)/)
 })
 
-test('UI-21/BLD-05/KIT-11: khu vực có số phòng API, ảnh mặt tiền của cả năm tòa và URL lọc', async () => {
+test('UI-21/PUB-08/KIT-11: khu vực có số phòng và ảnh mặt tiền từ API, cùng URL lọc', () => {
   assert.match(page, /<HomeBuildingAreas/)
   assert.match(areas, /id="khu-vuc"/)
   assert.match(areas, /featured\.data\.map\(/)
   assert.match(areas, /new URLSearchParams\({ district }\)/)
   assert.match(areas, /districtImages\[district\]/)
-  const { publicBuildingLocations } = await import('../../src/features/public/building-locations.ts')
-  assert.deepEqual(publicBuildingLocations.map(b => b.code), ['CG01', 'DD01', 'HM01', 'HD01', 'TX01'])
-  for (const building of publicBuildingLocations) {
-    assert.ok(existsSync(resolve(frontendRoot, 'public' + building.exterior)), building.exterior)
-  }
+  assert.match(areas, /buildingExterior\(building\)/)
+  assert.match(invitation, /usePublicBuildings\(\)/)
   assert.doesNotMatch(areas, /<IllustrationLabel>\{t\('home\.illustration'\)\}<\/IllustrationLabel>/)
 })
 

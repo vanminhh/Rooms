@@ -6,6 +6,7 @@ import { configureApp } from '../../app.setup.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { TokenService } from '../auth/token.service.js';
 import { inProcessHttp } from '../../../test/fixtures/in-process-http.js';
+import { fixtureSettingQuery } from '../../../test/fixtures/setting-query.js';
 
 const DRAFT_LABEL = 'BẢN NHÁP – chưa dùng để ký'; // CON-22 / Q-15.
 const PRIVATE_SCAN = 'private-scan-42';
@@ -35,7 +36,7 @@ function initialState() {
         idNumberLast4: '2222', idNumberEnc: 'v1:other-occupant-ciphertext', idPhotoFrontAssetId: 'private-other-id-front',
         moveInDate: new Date('2027-01-31'), moveOutDate: null },
     ],
-    template: undefined as unknown,
+    template: undefined as unknown, localTemplate: undefined as unknown,
     audits: [] as any[],
   };
 }
@@ -95,8 +96,10 @@ describe('BE-P3-18 / CON-16 / CON-22: contract scans and printable documents ove
     service: { findMany: vi.fn(async () => []) },
     setting: { findUnique: vi.fn(async ({ where }: any) => where.key === 'contract_template' && state.template !== undefined
       ? { value: state.template } : null) },
+    buildingSetting: { findUnique: vi.fn(async ({ where }: any) => where.buildingId_key.buildingId === state.contract.buildingId
+      && where.buildingId_key.key === 'contract_template' && state.localTemplate !== undefined ? { value: state.localTemplate } : null) },
     auditLog: { create: vi.fn(async ({ data }: any) => { state.audits.push(data); return data; }) },
-    $queryRaw: vi.fn(async () => []),
+    $queryRaw: vi.fn(async (sql: TemplateStringsArray, ...args: unknown[]) => await fixtureSettingQuery(db, sql, ...args) ?? []),
   };
   db.$transaction = vi.fn((work: (tx: typeof db) => Promise<unknown>) => {
     const task = queue.then(async () => {
@@ -252,6 +255,17 @@ describe('BE-P3-18 / CON-16 / CON-22: contract scans and printable documents ove
     expect(result.status).toBe(200);
     expect(result.body.data).toEqual({
       content: 'Nguyễn Văn An trên hợp đồng | 0912345678 | 6789 | 2.500.000 đ | 31/01/2027', isDraft: false,
+    });
+  });
+
+  it('BLD-09/CON-22: printing selects the contract building template before the global template', async () => {
+    state.template = { content: 'Mẫu chung', isDraft: false };
+    state.localTemplate = { content: 'Mẫu riêng {{contract.code}}', isDraft: false };
+    const result = await get('/contracts/42/print');
+    expect(result.status).toBe(200);
+    expect(result.body.data).toEqual({ content: 'Mẫu riêng HD000042', isDraft: false });
+    expect(db.buildingSetting.findUnique).toHaveBeenCalledWith({
+      where: { buildingId_key: { buildingId: 7, key: 'contract_template' } }, select: { value: true },
     });
   });
 

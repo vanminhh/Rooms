@@ -45,18 +45,19 @@ describe('BE-EX-24 dashboard and mixed list', () => {
     expect(result.overlappingViewings.items[1].roomLocked).toBe(true);
     expect(db.rows.map(v => v.status)).toEqual(['NEW', 'CONFIRMED']);
   });
-  it('VIEW-07: Boss list sees all buildings while dashboard counts only fallback responsibility', async () => {
+  it('VIEW-07: Boss dashboard and list see all buildings, narrowed by the building filter', async () => {
     const { db, service, viewings } = setup(); db.add(); db.add({ roomId: 301 });
-    expect((await service.get(BOSS, {})).newViewings.count).toBe(0);
+    expect((await service.get(BOSS, {})).newViewings.count).toBe(2);
+    expect((await service.get(BOSS, { buildingId: 10 })).newViewings.count).toBe(1);
     expect((await viewings.list(BOSS, {})).meta.total).toBe(2);
   });
-  it('API-08/VIEW-08: mixed legacy/exact rows sort before pagination and date filters use Hanoi dates', async () => {
+  it('API-08/VIEW-07/08: mixed legacy/exact rows sort by creation before pagination and date filters use Hanoi dates', async () => {
     const { db, viewings } = setup();
-    db.add({ visitAt: null, visitDate: new Date('2026-11-16'), timeSlot: 'AFTERNOON' });
-    db.add({ visitAt: new Date('2026-11-16T01:00:00Z') });
-    db.add({ visitAt: null, visitDate: new Date('2026-11-16'), timeSlot: 'EVENING' });
-    expect((await viewings.list(BOSS, { page: 1, limit: 1 })).data[0].id).toBe(2);
-    expect((await viewings.list(BOSS, { page: 2, limit: 1 })).data[0].id).toBe(1);
+    db.add({ visitAt: null, visitDate: new Date('2026-11-16'), timeSlot: 'AFTERNOON', createdAt: new Date('2026-11-10') });
+    db.add({ visitAt: new Date('2026-11-16T01:00:00Z'), createdAt: new Date('2026-11-12') });
+    db.add({ visitAt: null, visitDate: new Date('2026-11-16'), timeSlot: 'EVENING', createdAt: new Date('2026-11-11') });
+    expect((await viewings.list(BOSS, { page: 1, limit: 1 })).data[0].id).toBe(1);
+    expect((await viewings.list(BOSS, { page: 2, limit: 1 })).data[0].id).toBe(3);
     expect((await viewings.list(BOSS, { from: '2026-11-16', to: '2026-11-16' })).meta.total).toBe(3);
     expect((await viewings.list(BOSS, { from: '2026-11-17' })).meta.total).toBe(0);
   });

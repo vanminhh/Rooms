@@ -29,7 +29,8 @@ describe('BE-P2-11 · buildings HTTP', () => {
     building: {
       findMany: vi.fn(async ({ where }: any) => [...records.values()].filter((b) => matchesBuildingWhere(b, where))),
       count: vi.fn(async ({ where }: any) => [...records.values()].filter((b) => matchesBuildingWhere(b, where) && (where.id?.not === undefined || b.id !== where.id.not)).length),
-      findUnique: vi.fn(async ({ where }: any) => records.get(where.id) ?? null),
+      findUnique: vi.fn(async ({ where }: any) => where.photoAssetId
+        ? [...records.values()].find(row => row.photoAssetId === where.photoAssetId) ?? null : records.get(where.id) ?? null),
       create: vi.fn(async ({ data }: any) => { const row = { id: 10 + records.size, ...data, isActive: true, createdAt: new Date(), updatedAt: new Date(), manager: data.managerId ? users.get(data.managerId) : null }; records.set(row.id, row); return row; }),
       update: vi.fn(async ({ where, data }: any) => { const row = records.get(where.id); Object.assign(row, data); return row; }),
       updateMany: vi.fn(async ({ where, data }: any) => { const row = records.get(where.id); if (!row || row.isActive !== where.isActive) return { count: 0 }; Object.assign(row, data, { manager: users.get(data.managerId !== undefined ? data.managerId : row.managerId) ?? null }); return { count: 1 }; }),
@@ -64,7 +65,7 @@ describe('BE-P2-11 · buildings HTTP', () => {
   }
 
   it('BLD-01, API-01/02: Boss POST returns 201 and one data envelope with uppercased code and defaults', async () => {
-    const response = await request(app.getHttpServer()).post('/api/v1/buildings').set('Authorization', await auth(1, 'BOSS')).send({ code: 'hn01', name: 'Tòa 1', address: 'Phố A', district: 'Ba Đình', ward: 'Phúc Xá', waterMode: 'PER_M3' }).expect(201);
+    const response = await request(app.getHttpServer()).post('/api/v1/buildings').set('Authorization', await auth(1, 'BOSS')).send({ code: 'hn01', name: 'Tòa 1', address: 'Phố A', district: 'Ba Đình', ward: 'Phúc Xá', waterMode: 'PER_M3', latitude: 21.034883, longitude: 105.787744 }).expect(201);
     expect(response.body.data).toMatchObject({ code: 'HN01', dueDays: 5, managerId: null, pendingViewingCount: 0 });
     expect(response.body.data).not.toHaveProperty('password');
   });
@@ -87,8 +88,9 @@ describe('BE-P2-11 · buildings HTTP', () => {
     expect(response.body.error.code).toBe('FORBIDDEN');
   });
   it('BLD-01/02, API-04: unknown manager body fields fail validation while Boss receives 400', async () => {
-    const response = await request(app.getHttpServer()).post('/api/v1/buildings').set('Authorization', await auth(1, 'BOSS')).send({ code: 'HN01', name: 'Tòa', address: 'A', district: 'B', ward: 'C', waterMode: 'PER_M3', unexpected: true }).expect(400);
+    const response = await request(app.getHttpServer()).post('/api/v1/buildings').set('Authorization', await auth(1, 'BOSS')).send({ code: 'HN01', name: 'Tòa', address: 'A', district: 'B', ward: 'C', waterMode: 'PER_M3', latitude: 21.034883, longitude: 105.787744, unexpected: true }).expect(400);
     expect(response.body.error.code).toBe('VALIDATION_FAILED');
+    expect(response.body.error.fields.unexpected).toBeTruthy();
     expect(records.size).toBe(0);
   });
   it.each([
@@ -104,7 +106,7 @@ describe('BE-P2-11 · buildings HTTP', () => {
     const response = await request(app.getHttpServer())
       .post('/api/v1/buildings')
       .set('Authorization', await auth(1, 'BOSS'))
-      .send({ code: 'HN01', name: 'Tòa', address: 'A', district: 'B', ward: 'C', waterMode: 'PER_M3' })
+      .send({ code: 'HN01', name: 'Tòa', address: 'A', district: 'B', ward: 'C', waterMode: 'PER_M3', latitude: 21.034883, longitude: 105.787744 })
       .expect(400);
 
     expect(response.body).toEqual({
@@ -115,6 +117,51 @@ describe('BE-P2-11 · buildings HTTP', () => {
       },
     });
     expect(records.size).toBe(0);
+  });
+  it('BLD-12: creation needs both coordinates and rejects out-of-range values', async () => {
+    const base = { code: 'HN01', name: 'Tòa', address: 'A', district: 'B', ward: 'C', waterMode: 'PER_M3' };
+    const missing = await request(app.getHttpServer()).post('/api/v1/buildings').set('Authorization', await auth(1, 'BOSS')).send(base).expect(400);
+    expect(missing.body.error.fields).toMatchObject({ latitude: expect.any(String), longitude: expect.any(String) });
+    await request(app.getHttpServer()).post('/api/v1/buildings').set('Authorization', await auth(1, 'BOSS'))
+      .send({ ...base, latitude: 91, longitude: 105 }).expect(400);
+    expect(records.size).toBe(0);
+  });
+
+  it('BLD-12: partial coordinates fail and managers cannot edit location or image', async () => {
+    records.set(10, { id: 10, code: 'HN01', name: 'Tòa', address: 'A', district: 'B', ward: 'C', waterMode: 'PER_M3',
+      dueDays: 5, managerId: 2, manager: users.get(2), amenities: [], description: null, isActive: true,
+      latitude: null, longitude: null, photoUrl: null, photoPublicId: null, photoAssetId: null, createdAt: new Date(), updatedAt: new Date() });
+    const partial = await request(app.getHttpServer()).patch('/api/v1/buildings/10').set('Authorization', await auth(1, 'BOSS'))
+      .send({ latitude: 21.034883 }).expect(400);
+    expect(partial.body.error.fields.longitude).toBeTruthy();
+    await request(app.getHttpServer()).patch('/api/v1/buildings/10').set('Authorization', await auth(2, 'MANAGER'))
+      .send({ latitude: 21, longitude: 105 }).expect(403);
+    await request(app.getHttpServer()).patch('/api/v1/buildings/10').set('Authorization', await auth(2, 'MANAGER'))
+      .send({ photo: null }).expect(403);
+    await request(app.getHttpServer()).patch('/api/v1/buildings/10').set('Authorization', await auth(1, 'BOSS'))
+      .send({ latitude: 21.034883, longitude: 105.787744 }).expect(200);
+  });
+
+  it('BLD-12/FILE-02: verified replacement is saved before the old asset is removed', async () => {
+    vi.stubEnv('CLOUDINARY_URL', 'cloudinary://test-key:test-secret@rooms-test');
+    const address = (url: string | URL | Request) => typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
+    const fetchMock = vi.fn(async (url: string | URL | Request) => address(url).includes('/resources/')
+      ? new Response(JSON.stringify({ asset_id: 'new-asset', public_id: 'buildings/new', asset_folder: 'buildings',
+        version: 10, format: 'jpg', resource_type: 'image', type: 'upload' }), { status: 200 })
+      : new Response(JSON.stringify({ result: 'ok' }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      records.set(10, { id: 10, code: 'HN01', name: 'Tòa', address: 'A', district: 'B', ward: 'C', waterMode: 'PER_M3',
+        dueDays: 5, managerId: null, manager: null, amenities: [], description: null, isActive: true,
+        latitude: null, longitude: null, photoUrl: 'https://example.test/old.jpg', photoPublicId: 'buildings/old',
+        photoAssetId: 'old-asset', createdAt: new Date(), updatedAt: new Date() });
+      const response = await request(app.getHttpServer()).patch('/api/v1/buildings/10').set('Authorization', await auth(1, 'BOSS'))
+        .send({ photo: { assetId: 'new-asset', publicId: 'buildings/new', version: 10, format: 'jpg' } }).expect(200);
+      expect(response.body.data.photoUrl).toBe('https://res.cloudinary.com/rooms-test/image/upload/v10/buildings/new.jpg');
+      expect(records.get(10).photoAssetId).toBe('new-asset');
+      expect(fetchMock.mock.calls.some(([url]) => address(url).includes('/image/destroy'))).toBe(true);
+      expect(JSON.stringify(response.body)).not.toContain('new-asset');
+    } finally { vi.unstubAllGlobals(); vi.unstubAllEnvs(); }
   });
   it('BLD-02, SCOPE-02: manager sees only assigned active buildings and cannot change address', async () => {
     records.set(10, { id: 10, code: 'HN01', name: 'Tòa', address: 'A', district: 'B', ward: 'C', waterMode: 'PER_M3', dueDays: 5, managerId: 2, manager: users.get(2), amenities: [], description: null, isActive: true, createdAt: new Date(), updatedAt: new Date() });

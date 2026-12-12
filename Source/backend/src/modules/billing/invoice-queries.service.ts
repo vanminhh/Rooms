@@ -5,6 +5,7 @@ import { ErrorCode } from '../../common/errors/error-code.js';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { pageParams, Paginated, paginated, type PaginationQuery } from '../../common/pagination.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
+import { getSetting } from '../../common/settings/get-setting.js';
 import { scopeWhere } from '../../common/scope/scope.js';
 import { depositInvoiceView } from '../contracts/deposit-invoice.js';
 import { assertViewingScope } from '../viewings/viewing-reservations.js';
@@ -97,8 +98,8 @@ export class InvoiceQueriesService {
 
   // BIL-10: VietQR only while UNPAID.
   private async detail(row: Detail) {
-    const bank = row.status === 'UNPAID' ? await this.prisma.setting.findUnique({ where: { key: 'bank_account' }, select: { value: true } }) : null;
-    const { vietqr, qrImageUrl } = depositInvoiceView(row, bank?.value);
+    const bank = row.status === 'UNPAID' ? await getSetting(this.prisma, 'bank_account', row.contract.building.id) : null;
+    const { vietqr, qrImageUrl } = depositInvoiceView(row, bank);
     const { replacedBy, payment, meterReadings, lines, cancelReason, replacesId, ...rest } = row;
     return {
       ...summary(rest, todayHanoi()), cancelReason, replacesId, replacedById: replacedBy?.id ?? null,

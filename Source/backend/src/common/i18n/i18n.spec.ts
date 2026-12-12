@@ -106,7 +106,7 @@ describe('LOC-02, API-03: real HTTP error pipeline', () => {
     } finally { vi.useRealTimers(); }
     for (const [key, subject] of [['tenant', 'Reset your password – Trọ Thông Minh'], ['boss', 'Đặt lại mật khẩu – Trọ Thông Minh']] as const) {
       const user = fake.account(key);
-      user.locale = 'en'; user.email = `${key}@example.test`;
+      user.locale = 'en'; user.email = `${key}@example.test`; user.emailVerifiedAt = new Date();
       send.mockClear();
       await auth.forgotPassword({ phone: user.phone });
       await vi.waitFor(() => expect(send).toHaveBeenCalledOnce());

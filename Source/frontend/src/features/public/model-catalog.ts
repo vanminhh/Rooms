@@ -1,5 +1,12 @@
 // Geometry slots in the owner's v14 model. Availability and prices come from the public catalog.
 export type ModelBuildingId = 'DD01' | 'HM02' | 'CG03' | 'ha-dong' | 'thanh-xuan'
+const modelByBuilding: Readonly<Record<string, ModelBuildingId>> = {
+  DD01: 'DD01', HM01: 'HM02', CG01: 'CG03', HD01: 'ha-dong', TX01: 'thanh-xuan',
+}
+export function modelIdForBuilding(code: string): ModelBuildingId | null { return modelByBuilding[code] ?? null }
+export function buildingCodeForModel(id: ModelBuildingId): string | null {
+  return Object.entries(modelByBuilding).find(([, model]) => model === id)?.[0] ?? null
+}
 export type ModelSide = 'iso' | 'front' | 'right' | 'back' | 'left' | 'top'
 export type ModelRoomStatus = 'available' | 'rented'
 export type ModelRoom = { id: string; code: string; floor: number; row: number; col: number; assetSlot?: string }

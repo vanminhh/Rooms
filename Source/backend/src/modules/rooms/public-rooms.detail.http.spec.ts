@@ -15,6 +15,7 @@ import { RoomsModule } from './rooms.module.js';
 import { PublicRoomsController } from './public-rooms.controller.js';
 import type { Request } from 'express';
 import { matches } from '../../../test/fixtures/public-room-where.js';
+import { fixtureSettingQuery } from '../../../test/fixtures/setting-query.js';
 
 // CP-2 (BE-P2-30) · PUB-02, PUB-03, PUB-04, ROOM-08, BLD-04, A-05: GET /public/rooms/:id HTTP contract.
 // Prisma + the Setting table (for the default contact fallback) are the external edges, both mocked.
@@ -77,6 +78,8 @@ describe('CP-2 (BE-P2-30) · GET /public/rooms/:id HTTP contract', () => {
     ratePlan: { findMany: ratePlanFindMany },
     service: { findMany: serviceFindMany },
     setting: { findUnique: settingFindUnique },
+    buildingSetting: { findUnique: vi.fn(async () => null) },
+    $queryRaw: vi.fn(async (sql: TemplateStringsArray, ...args: unknown[]) => await fixtureSettingQuery(db, sql, ...args) ?? []),
   };
 
   beforeAll(async () => {

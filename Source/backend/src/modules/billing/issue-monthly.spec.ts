@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Prisma } from '@prisma/client';
 import { MeterBillingService } from '../meters/meter-billing.service.js';
 import { issueMonthly } from './issue-monthly.js';
+import { fixtureSettingQuery } from '../../../test/fixtures/setting-query.js';
 
 const day = (s: string) => new Date(s + 'T00:00:00Z');
 function fixture(mode: 'PER_PERSON' | 'PER_M3', withWater = false) {
@@ -21,6 +22,8 @@ function fixture(mode: 'PER_PERSON' | 'PER_M3', withWater = false) {
     ratePlan: { findMany: vi.fn().mockResolvedValue(['ELECTRIC','WATER'].map(kind => ({ kind, tiers: [
       { tierNo: 1, upTo: null, unitPrice: kind === 'ELECTRIC' ? 2000 : 15000 }] }))) },
     setting: { findUnique: vi.fn().mockResolvedValue({ value: { bankBin: '970436', accountNo: '1234', accountName: 'ROOMS' } }) },
+    buildingSetting: { findUnique: vi.fn().mockResolvedValue(null) },
+    $queryRaw: vi.fn(async (sql: TemplateStringsArray, ...args: unknown[]) => await fixtureSettingQuery(db, sql, ...args) ?? []),
     notification: { create: vi.fn() }, invoiceLine: { deleteMany: vi.fn(), createMany: vi.fn() },
   };
   return { db, tx: db as unknown as Prisma.TransactionClient, invoice };
@@ -38,7 +41,9 @@ describe('BIL-07/08/09 monthly issue', () => {
     const tx = {
       ...db,
       invoice: { ...db.invoice, findUnique: vi.fn(async () => ({ contract: { building: { managerId: 2, isActive: true } } })) },
-      $queryRaw: vi.fn(async (query: TemplateStringsArray) => {
+      $queryRaw: vi.fn(async (query: TemplateStringsArray, ...args: unknown[]) => {
+        const setting = await fixtureSettingQuery(db, query, ...args);
+        if (setting) return setting;
         const sql = query.join('?');
         if (sql.includes('FOR UPDATE OF r')) locks.push('room');
         if (sql.includes('FOR UPDATE OF c')) {
@@ -95,6 +100,24 @@ describe('BIL-07/08/09 monthly issue', () => {
     expect(db.invoiceLine.createMany).toHaveBeenCalledWith({ data: expect.arrayContaining([expect.objectContaining({
       kind: 'ELECTRIC', amount: 30000, meta: expect.objectContaining({ consumption: 15, opening: expect.objectContaining({ id: 1 }), closing: expect.objectContaining({ id: 3 }) }),
     })]) });
+  });
+  it('BLD-09/BIL-10: issued invoice mail uses the building account and falls back to no QR when no account exists', async () => {
+    const local = fixture('PER_PERSON');
+    local.db.buildingSetting.findUnique.mockResolvedValueOnce({ value: { bankBin: '970422', accountNo: '789456', accountName: 'TOA CAU GIAY' } });
+    const issued = await issueMonthly(local.tx, 7);
+    expect(issued).toMatchObject({ status: 'UNPAID', mail: { text: expect.stringContaining('970422-789456') } });
+    expect(local.db.buildingSetting.findUnique).toHaveBeenCalledWith({
+      where: { buildingId_key: { buildingId: 2, key: 'bank_account' } }, select: { value: true },
+    });
+
+    const missing = fixture('PER_PERSON');
+    missing.db.setting.findUnique.mockResolvedValue(null as never);
+    const withoutAccount = await issueMonthly(missing.tx, 7);
+    expect(withoutAccount).toMatchObject({ status: 'UNPAID', mail: { to: 'test@example.test' } });
+    if (withoutAccount.status !== 'UNPAID') throw new Error('Expected issued invoice');
+    expect(withoutAccount.mail?.text).not.toContain('img.vietqr.io');
+    expect(withoutAccount.mail?.text).not.toContain('VietQR');
+    expect(missing.db.notification.create).toHaveBeenCalledOnce();
   });
   it.each(['PER_M3', 'PER_PERSON'] as const)('MTR-02/06: same-day water handover in %s excludes vacancy usage', async mode => {
     const { db, tx, invoice } = fixture(mode, true);

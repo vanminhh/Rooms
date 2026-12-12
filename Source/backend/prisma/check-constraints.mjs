@@ -69,6 +69,13 @@ const reviewFixture = `INSERT INTO requests (id, contract_id, type, status, titl
   VALUES (710, 1, 'INCIDENT', 'CLOSED', 'Repair', 4, now());`;
 const reviewUpdate = values => reviewFixture + ' UPDATE requests SET ' + values + ' WHERE id=710';
 const cases = [
+  ['BLD-09', 'Allow one override for a building', `INSERT INTO building_settings (building_id,key,value,updated_at) VALUES (1,'bank_account','{}',now())`, 'ok'],
+  ['BLD-09', 'Reject duplicate setting for a building', `INSERT INTO building_settings (building_id,key,value,updated_at) VALUES (1,'bank_account','{}',now()),(1,'bank_account','{}',now())`, 'building_settings_pkey'],
+  ['BLD-09', 'Reject an override for a missing building', `INSERT INTO building_settings (building_id,key,value,updated_at) VALUES (9999,'bank_account','{}',now())`, 'building_settings_building_id_fkey'],
+  ['BLD-12', 'Accept a paired location', 'UPDATE buildings SET latitude=21.034883, longitude=105.787744 WHERE id=1', 'ok'],
+  ['BLD-12', 'Reject latitude without longitude', 'UPDATE buildings SET latitude=21.034883 WHERE id=1', 'buildings_coords_pair'],
+  ['BLD-12', 'Reject out-of-range latitude', 'UPDATE buildings SET latitude=91, longitude=105 WHERE id=1', 'buildings_coords_range'],
+  ['BLD-12', 'Reject out-of-range longitude', 'UPDATE buildings SET latitude=21, longitude=181 WHERE id=1', 'buildings_coords_range'],
   ['Archive', 'Reject timestamp without actor', 'UPDATE invoices SET archived_at=now() WHERE id=1', 'invoices_archive_pair'],
   ['Archive', 'Reject actor without timestamp', 'UPDATE invoices SET archived_by_id=1 WHERE id=1', 'invoices_archive_pair'],
   ['Archive', 'Reject missing actor', 'UPDATE invoices SET archived_at=now(), archived_by_id=-1 WHERE id=1', 'invoices_archived_by_id_fkey'],

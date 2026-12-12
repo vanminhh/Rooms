@@ -6,10 +6,12 @@ import { EditDialog, FormError, RoomsButton, TextField } from '../../components'
 import { useI18n } from '../../shared/i18n'
 import { ApiError } from '../../shared/api'
 import { createServiceInquiry, serviceKeys, type ServiceInquiryInput, type ServiceKey } from '../requests/service-inquiries-api'
-import { publicBuildingLocations } from './building-locations'
+import { usePublicBuildings } from './usePublicBuildings'
 
 export function ServiceInquiryDialog({ initialService, onClose }: { initialService: ServiceKey | 'general'; onClose(): void }) {
   const { t } = useI18n()
+  const buildingDirectory = usePublicBuildings()
+  const buildings = buildingDirectory.data ?? []
   const [reference, setReference] = useState<number | null>(null)
   const [error, setError] = useState('')
   const required = t('services.inquiry.required')
@@ -17,7 +19,7 @@ export function ServiceInquiryDialog({ initialService, onClose }: { initialServi
     serviceKey: z.enum(serviceKeys, { error: required }),
     customerName: z.string().trim().min(1, required).max(100),
     phone: z.string().trim().regex(/^0[0-9]{9}$/, t('services.inquiry.phoneInvalid')),
-    buildingCode: z.string().refine(value => publicBuildingLocations.some(building => building.code === value), required),
+    buildingCode: z.string().refine(value => buildings.some(building => building.code === value), required),
     roomCode: z.string().trim().min(1, required).max(10),
     note: z.string().trim().min(1, required).max(2000),
   })
@@ -54,11 +56,14 @@ export function ServiceInquiryDialog({ initialService, onClose }: { initialServi
         <TextField {...register('customerName')} label={t('auth.fullName')} autoComplete="name" required maxLength={100} error={errors.customerName?.message} />
         <TextField {...register('phone')} type="tel" label={t('home.invitation.phone')} autoComplete="tel" required inputMode="numeric" pattern="0[0-9]{9}" maxLength={10} error={errors.phone?.message} />
         <label className="rooms-field"><span className="rooms-field-label">{t('services.inquiry.building')}</span>
-          <select {...register('buildingCode')} defaultValue="" required className="rooms-field-input" aria-invalid={!!errors.buildingCode}>
+          <select {...register('buildingCode')} defaultValue="" required disabled={buildingDirectory.isPending || buildingDirectory.isError} className="rooms-field-input" aria-invalid={!!errors.buildingCode}>
             <option value="" disabled>{t('services.inquiry.chooseBuilding')}</option>
-            {publicBuildingLocations.map(building => <option key={building.code} value={building.code}>{building.name} · {building.code}</option>)}
+            {buildings.map(building => <option key={building.code} value={building.code}>{building.name} · {building.code}</option>)}
           </select>
         </label>
+        {buildingDirectory.isPending && <p role="status">{t('buildings.directory.loading')}</p>}
+        {buildingDirectory.isError && <div role="alert"><p>{t('buildings.directory.error')}</p>
+          <RoomsButton type="button" variant="outline" onClick={() => void buildingDirectory.refetch()}>{t('common.retry')}</RoomsButton></div>}
         <TextField {...register('roomCode')} label={t('services.inquiry.room')} required maxLength={10} error={errors.roomCode?.message} />
         <label className="rooms-field"><span className="rooms-field-label">{t('services.inquiry.details')}</span>
           <textarea {...register('note')} required rows={3} maxLength={2000} className="rooms-field-input" aria-invalid={!!errors.note} />

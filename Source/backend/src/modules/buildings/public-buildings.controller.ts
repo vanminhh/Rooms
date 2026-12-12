@@ -16,6 +16,12 @@ export class PublicBuildingsController {
   }
 
   @Public()
+  @Get('buildings')
+  directory() {
+    return this.buildings.directory();
+  }
+
+  @Public()
   @Get('buildings/featured')
   featured() {
     return this.buildings.featured();

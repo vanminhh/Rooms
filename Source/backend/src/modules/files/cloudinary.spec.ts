@@ -108,6 +108,13 @@ describe('ROOM-07 / FILE-02: Cloudinary destruction by immutable asset ID', () =
     });
   });
 
+  it('ROOM-07/BLD-12: accepts an already missing asset but rejects an unsuccessful HTTP 200 result', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ result: 'not found' }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ result: 'pending' }), { status: 200 })));
+    await expect(destroyRoomImageByAssetId(assetId, env, fixedNow)).resolves.toBeUndefined();
+    await expect(destroyRoomImageByAssetId(assetId, env, fixedNow)).rejects.toBeInstanceOf(InternalServerErrorException);
+  });
+
   it('ROOM-07 / FILE-02: maps a network timeout to generic INTERNAL_ERROR', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('test-secret')));
     try {

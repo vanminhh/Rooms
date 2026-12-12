@@ -12,7 +12,7 @@ const manager: AuthUser = { id: 2, role: 'MANAGER', buildingIds: [1], mustChange
 function fixture() {
   const source = {
     buildingId: 1, roomId: 7, tenantId: 22, status: 'ACTIVE', nextContract: null as { id: number } | null,
-    building: { managerId: 2, isActive: true, manager: { isActive: true } },
+    building: { code: 'HM01', managerId: 2, isActive: true, manager: { isActive: true } },
     terms: 'Original', deposit: 0, rent: 3500000, endDate: new Date('2028-02-28'), services: [{ serviceId: 17 }],
   };
   const tx = {
@@ -42,6 +42,9 @@ describe('CON-17 renewal creation', () => {
     source.endDate = new Date('2028-02-29');
     source.deposit = 1700000;
     await service.renew(manager, 19, { termMonths: 3 });
+    expect(tx.contract.update).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 31 }, data: { code: 'HM01-000031' },
+    }));
     expect(tx.contract.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({
       startDate: new Date('2028-03-01'), endDate: new Date('2028-05-31'), deposit: 1700000,
     }) }));

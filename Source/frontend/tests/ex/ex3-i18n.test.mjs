@@ -254,7 +254,7 @@ test('KIT-04, LOC-01, FE-EX-10: translated layouts supply every header label and
   for (const label of ['findTitle', 'areaTitle', 'contactTitle', 'contactEmpty']) {
     assert.match(footer, new RegExp(`${label}=\\{t\\((?:showcaseHeader \\? 'footer\\.[\\w.]+' : )?'footer\\.[\\w.]+'\\)\\}`), `PublicLayout needs ${label} in each layout`)
   }
-  assert.match(footer, /label: t\(building.addressKey\)/)
+  assert.match(footer, /label: publicBuildingAddress\(building\)/)
   for (const key of ['footer.faq.book', 'footer.faq.change', 'footer.faq.invoice']) {
     assert.ok(footer.includes(`t('${key}')`))
   }

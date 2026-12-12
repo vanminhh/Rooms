@@ -200,6 +200,10 @@ const { createRoot } = nodeRequire('react-dom/client')
 const { QueryClient, QueryClientProvider } = nodeRequire('@tanstack/react-query')
 const { MemoryRouter, Routes, Route } = nodeRequire('react-router')
 
+// Map rendering is an external UI edge; the following tests exercise building forms.
+load(entryPath('features/buildings/BuildingLocationPicker.tsx')).BuildingLocationPicker = ({ onChange }) =>
+  React.createElement('button', { type: 'button', onClick: () => onChange({ latitude: 21.034883, longitude: 105.787744 }) }, 'Chọn vị trí kiểm thử')
+
 const { BuildingsPage } = load(entryPath('pages/staff/BuildingsPage.tsx'))
 const { BuildingDetailPage } = load(entryPath('pages/staff/BuildingDetailPage.tsx'))
 const { BuildingForm, BuildingNotesForm } = load(entryPath('features/buildings/BuildingForm.tsx'))
@@ -225,6 +229,7 @@ async function mountBuildingForm() {
   const app = await mount(withQuery(React.createElement(BuildingForm, {})))
   for (let tries = 0; tries < 300 && !byName(app.container, 'code'); tries++) await wait(10)
   assert.ok(byName(app.container, 'code'), 'BuildingForm did not render its fields')
+  dispatch(app.container, buttonByText(app.container, 'Chọn vị trí kiểm thử'), 'click')
   return app
 }
 const isDisabled = el => el?.disabled === true || el?.hasAttribute('disabled')
@@ -311,6 +316,10 @@ function fakeFetch(rules) {
   const calls = []
   globalThis.fetch = async (url, init = {}) => {
     if (String(url).startsWith('/api/v1/public/filters') && !rules.some(r => r.prefix.startsWith('/public/filters'))) return filtersResponse()
+    if (/^\/api\/v1\/buildings\/\d+\/settings$/.test(String(url)) && (init.method ?? 'GET') === 'GET') {
+      return new Response(JSON.stringify({ data: Object.fromEntries(['bank_account', 'contract_template', 'default_contact']
+        .map(key => [key, { source: 'GLOBAL', value: null }])) }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }
     const call = { url, method: init.method ?? 'GET', headers: init.headers ?? {}, body: init.body }
     calls.push(call)
     const rule = rules.find(r => call.url.startsWith(`/api/v1${r.prefix}`) && (!r.method || r.method === call.method))

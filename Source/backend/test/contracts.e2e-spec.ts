@@ -188,7 +188,8 @@ describe('BE-P3-12 real contracts, viewing transitions and call tasks', () => {
       signer: { ...input.signer, idNumber },
     }).expect(201);
     const id: number = response.body.data.id;
-    expect(response.body.data).toMatchObject({ status: 'HOLD', rent, deposit: rent, code: `HD${String(id).padStart(6, '0')}`, tenant: { id: signer.id } });
+    const building = await prisma.building.findUniqueOrThrow({ where: { id: buildingId }, select: { code: true } });
+    expect(response.body.data).toMatchObject({ status: 'HOLD', rent, deposit: rent, code: `${building.code}-${String(id).padStart(6, '0')}`, tenant: { id: signer.id } });
     expect(await prisma.user.findUniqueOrThrow({ where: { id: signer.id } })).toMatchObject({ role: 'TENANT', passwordHash, locale: 'en', isActive: true });
     expect(await prisma.viewing.findUniqueOrThrow({ where: { id: source } })).toMatchObject({ status: 'WON', contractId: id, userId: owner.id });
     for (const viewingId of [cancelled, confirmedCancelled]) {

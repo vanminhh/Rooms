@@ -1,5 +1,5 @@
 import { useI18n } from '../../shared/i18n'
-import { publicBuildingLocations } from './building-locations'
+import { usePublicBuildings } from './usePublicBuildings'
 import './home-resident-stories.css'
 
 const stories = [
@@ -16,19 +16,20 @@ const stories = [
 ] as const satisfies ReadonlyArray<{
   name: string
   initials: string
-  building: typeof publicBuildingLocations[number]['code']
+  building: string
   quote: `home.stories.quote${number}`
 }>
 
 export function HomeResidentStories() {
   const { t } = useI18n()
-  const cards = stories.map(story => <figure key={story.quote} className="home-story">
+  const { data: buildings = [] } = usePublicBuildings()
+  const cards = stories.filter(story => buildings.some(building => building.code === story.building)).map(story => <figure key={story.quote} className="home-story">
     <span className="home-story-stars" aria-hidden="true">☆ ☆ ☆ ☆ ☆</span>
     <blockquote><p>“{t(story.quote)}”</p></blockquote>
     <figcaption>
       <span className="home-story-initials" aria-hidden="true">{story.initials}</span>
       <span><strong>{story.name}</strong><span className="home-story-attribution">
-        {publicBuildingLocations.find(building => building.code === story.building)?.name} · {story.building}
+        {buildings.find(building => building.code === story.building)?.name} · {story.building}
       </span></span>
     </figcaption>
   </figure>)

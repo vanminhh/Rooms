@@ -22,6 +22,7 @@ Module: `pricing`. Tables: `room_prices`, `rate_plans`, `rate_tiers`.
 - **RATE-04** The rate for a billing period = the APPROVED plan with the greatest `effective_from` ≤ `period_start` (D-09). No plan → `RATE_PLAN_MISSING`; the invoice stays DRAFT and the task shows in "Việc hôm nay".
 - **RATE-05** Approving with `effectiveFrom` in the past is not allowed: 409 `PRICE_PROPOSAL_EXPIRED` (PRC-07; was 400, changed by the owner 01/11/2026).
 - **RATE-06** One shared helper `ratesAt(buildingId, date)` returns RATE-04 for any date: billing calls it with `period_start`, public pages and ROOM-05 with today.
+- **RATE-07** Building setup submitted by Boss creates service and optional ELECTRIC/WATER rate proposals using the existing RATE-01/02 and PRC-04/08 rules within the building creation transaction. The BE fixes `effectiveFrom` to today in Asia/Ho_Chi_Minh. An active service may be created without a price (BLD-10, A-57).
 
 ## Labels and the "Duyệt giá" page
 

@@ -5,6 +5,7 @@
 // so a test only needs one import. Installs its fakes on `globalThis` as soon as it is imported.
 import assert from 'node:assert/strict'
 import { draftRoot, mainRoot, draftFirst, loadModule } from '../draft-root.mjs'
+import { PUBLIC_BUILDINGS_FIXTURE } from './building-fixtures.mjs'
 export { draftRoot, mainRoot, draftFirst, loadModule }
 
 // ---------- minimal fake DOM ----------
@@ -216,6 +217,9 @@ export function fakeFetch(rules) {
   const calls = []
   globalThis.fetch = async (url, init = {}) => {
     if (String(url).startsWith('/api/v1/public/filters') && !rules.some(r => r.prefix.startsWith('/public/filters'))) return filtersResponse()
+    if (String(url) === '/api/v1/public/buildings' && !rules.some(r => r.prefix === '/public/buildings')) {
+      return new Response(JSON.stringify({ data: PUBLIC_BUILDINGS_FIXTURE }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }
     // Older room-detail tests do not exercise availability and must not answer it with a room object.
     if (String(url).includes('/viewing-times?') && !rules.some(r => r.prefix.includes('/viewing-times'))) return new Response(JSON.stringify({ data: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } })
     const call = { url, method: init.method ?? 'GET', headers: init.headers ?? {}, body: init.body }

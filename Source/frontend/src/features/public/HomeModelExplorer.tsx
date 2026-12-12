@@ -6,12 +6,12 @@ import { usePublicMoney } from './display-currency'
 import { useI18n } from '../../shared/i18n'
 import { getPublicFilters, publicQueryKeys } from './api'
 import { listModelBuildings } from './area-buildings'
-import { modelListings, type ModelListing } from './home-model-inventory'
+import { modelListings, otherUnavailableRooms, unavailableRoomLabel, type ModelListing } from './home-model-inventory'
 import { labelOf } from './attributes'
-import { publicBuildingLocations } from './building-locations'
+import { mapDirections, publicBuildingAddress, usePublicBuildings } from './usePublicBuildings'
 import { HomeModelCanvas } from './HomeModelCanvas'
 import { RoomPreviewDialog, type RoomPreviewSelection } from './RoomPreviewDialog'
-import { findModelBuilding, haDongModel, thanhXuanModel, isHiddenGroundModelRoom, type ModelBuildingId, type ModelRoomStatus, type ModelSide } from './model-catalog'
+import { buildingCodeForModel, findModelBuilding, haDongModel, thanhXuanModel, isHiddenGroundModelRoom, modelIdForBuilding, type ModelBuildingId, type ModelRoomStatus, type ModelSide } from './model-catalog'
 import { hasApprovedRoomPosition } from './home-approved-layout'
 import './home-model-explorer.css'
 
@@ -32,14 +32,18 @@ export function HomeModelExplorer() {
   const legacy = params.get('model3d') === 'legacy'
   const [focus, setFocus] = useState<'core' | 'exit' | null>(null)
   const [buildingId, setBuildingId] = useState<ModelBuildingId | null>('DD01')
+  const [selectedCode, setSelectedCode] = useState<string | null>('DD01')
   const [floor, setFloor] = useState<number | null>(null)
   const [roomId, setRoomId] = useState<string | null>(null)
   const [side, setSide] = useState<ModelSide>('iso')
   const [resetKey, setResetKey] = useState(0)
   const [showLofts, setShowLofts] = useState(false)
   const [preview, setPreview] = useState<RoomPreviewSelection | null>(null)
+  const locations = usePublicBuildings()
+  const publicBuildingLocations = useMemo(() => (locations.data ?? []).map(item => ({ ...item, modelId: modelIdForBuilding(item.code) })), [locations.data])
   const directory = useQuery({
-    queryKey: ['public', 'model-buildings', lang], queryFn: listModelBuildings,
+    queryKey: ['public', 'model-buildings', lang, publicBuildingLocations.map(item => item.code).join(',')],
+    queryFn: () => listModelBuildings(publicBuildingLocations), enabled: locations.data !== undefined,
     refetchOnMount: 'always', refetchOnWindowFocus: 'always', refetchInterval: 60_000,
   })
   const catalog = useQuery({ queryKey: [...publicQueryKeys.filters, lang], queryFn: getPublicFilters })
@@ -55,15 +59,16 @@ export function HomeModelExplorer() {
       }
     }
     return statuses
-  }, [directory.data])
-  const model = findModelBuilding(buildingId)
-  const isHaDong = buildingId === haDongModel.id
-  const isThanhXuan = buildingId === thanhXuanModel.id
+  }, [directory.data, publicBuildingLocations])
+  const location = publicBuildingLocations.find(item => item.code === selectedCode)
+  const model = location ? findModelBuilding(buildingId) : undefined
+  const isHaDong = !!location && buildingId === haDongModel.id
+  const isThanhXuan = !!location && buildingId === thanhXuanModel.id
   const illustration = isHaDong ? haDongModel : isThanhXuan ? thanhXuanModel : undefined
   const isIllustration = Boolean(illustration)
   const haDongCutaway = isHaDong && floor === 1
-  const location = publicBuildingLocations.find(item => item.modelId === buildingId)
-  const buildingLabel = location ? { code: location.code, district: location.name } : illustration
+  const noModel = !!location && !buildingId
+  const buildingLabel = location ? { code: location.code, district: location.district } : illustration
   const building = location && directory.data?.find(item => item.code === location.code)
   const rooms = modelListings(building)
   const vacantRooms = building?.rooms ?? []
@@ -77,16 +82,16 @@ export function HomeModelExplorer() {
   const selected = model?.rooms.find(room => room.id === roomId)
   const listing = selected && rooms.find(room => room.floor === selected.floor && room.code === selected.code)
   const roomOptions = (isIllustration ? positionedRooms : listedModelRooms).filter(room => floor === null || room.floor === floor)
-  const name = building?.name ?? (isThanhXuan ? t('home.model.thanhXuan') : isHaDong ? t('home.model.haDong')
-    : location ? t('home.model.building', { district: location.name }) : t('home.model.network'))
+  const name = building?.name ?? location?.name ?? t('home.model.network')
   const address = building ? [building.address, building.ward, building.district, t('areas.city')].filter(Boolean).join(', ')
-    : location ? t(location.addressKey) : undefined
+    : location ? publicBuildingAddress(location) : undefined
   const fromPrice = vacantRooms.reduce<number | undefined>((min, room) => min === undefined ? room.price : Math.min(min, room.price), undefined)
   const floorLabel = (value: number) => value === 0 ? t('home.model.basement')
     : value === 1 ? t(buildingId === 'DD01' ? 'home.model.groundParking' : 'home.model.ground')
       : t('home.model.floor', { floor: value })
-  const chooseBuilding = (id: ModelBuildingId | null) => {
+  const chooseBuilding = (id: ModelBuildingId | null, code: string | null = id ? buildingCodeForModel(id) : null) => {
     setBuildingId(id)
+    setSelectedCode(code)
     setFocus(null)
     setFloor(null)
     setRoomId(null)
@@ -138,17 +143,19 @@ export function HomeModelExplorer() {
       <div className="home-model-stage">
         <div className="home-model-toolbar">
           <label className="home-model-picker">{t('areas.chooseBuilding')}
-            <select value={buildingId ?? ''} onChange={event => chooseBuilding(findModelBuilding(event.target.value)?.id ?? null)}>
+            <select value={location?.code ?? ''} onChange={event => chooseBuilding(modelIdForBuilding(event.target.value), event.target.value || null)}>
               <option value="">{t('home.model.network')}</option>
-              {publicBuildingLocations.map(item => <option key={item.code} value={item.modelId}>{item.code} · {item.name}</option>)}
+              {publicBuildingLocations.map(item => <option key={item.code} value={item.code}>{item.code} · {item.name}</option>)}
             </select>
           </label>
-          <button type="button" className="home-model-perspective" onClick={() => chooseView('iso')}>↺ {t('home.model.iso')}</button>
+          {!noModel && <button type="button" className="home-model-perspective" onClick={() => chooseView('iso')}>↺ {t('home.model.iso')}</button>}
         </div>
         <div className="home-model-canvas">
-          <HomeModelCanvas buildingId={buildingId} floor={floor} roomId={roomId} side={side} resetKey={resetKey}
+          {noModel && location ? <div className="home-model-fallback"><img src={location.photoUrl || '/images/rooms-hanoi-exterior.webp'} alt={t('home.model.exteriorCaption', { code: location.code, name: location.name })} />
+            <p>{t('home.model.exteriorCaption', { code: location.code, name: location.name })}</p><strong>{t('home.model.noModel')}</strong><p>{t('home.model.noModelHelp')}</p></div> :
+          <HomeModelCanvas buildingId={location ? buildingId : null} floor={floor} roomId={roomId} side={side} resetKey={resetKey}
             legacy={legacy} focus={focus} onPickFloor={chooseFloor} showLofts={showLofts}
-            roomStatuses={roomStatuses} onPickRoom={chooseRoom} onPickBuilding={chooseBuilding} />
+            roomStatuses={roomStatuses} onPickRoom={chooseRoom} onPickBuilding={chooseBuilding} />}
         </div>
         {model && <div className="home-model-controls">
           <div className="home-model-levels" role="group" aria-label={t('room.floor')}>
@@ -188,6 +195,9 @@ export function HomeModelExplorer() {
         </div>
         <h3>{name}</h3>
         {address && <p className="home-model-address">{address}</p>}
+        {locations.isPending && <p role="status">{t('buildings.directory.loading')}</p>}
+        {locations.isError && <div role="alert"><p>{t('buildings.directory.error')}</p>
+          <RoomsButton variant="outline" onClick={() => void locations.refetch()}>{t('common.retry')}</RoomsButton></div>}
         {model && <dl className="home-model-facts">
           <div><dt>{t('home.model.scale')}</dt><dd>{isThanhXuan ? t('home.model.thanhXuanScale') : isHaDong ? t('home.model.haDongScale') : t('home.model.floors', { count: model.floors })}</dd></div>
           {building?.description && <div><dt>{t('home.model.description')}</dt><dd>{building.description}</dd></div>}
@@ -205,7 +215,7 @@ export function HomeModelExplorer() {
           ? haDongNote && selected ? t('room.name', { code: selected.code }) + ' · ' + t(haDongNote) : t('home.model.haDongHint')
           : selected
           ? [floorLabel(selected.floor), t('room.name', { code: selected.code }), listing ? statusText(listing.modelStatus) : t('home.model.noStatus')].join(' · ')
-          : buildingId === 'DD01' && floor === 1 ? t('home.model.groundParking') : t(model ? 'home.model.hint' : 'home.model.choose')}</p>
+          : noModel ? t('home.model.noModelHelp') : buildingId === 'DD01' && floor === 1 ? t('home.model.groundParking') : t(model ? 'home.model.hint' : 'home.model.choose')}</p>
         {roomOptions.length > 0 && <div className="home-model-room-options" role="group" aria-label={t('home.model.chooseRoom')}>
           {roomOptions.map(room => {
             const status = roomStatuses.get(room.id)
@@ -221,14 +231,17 @@ export function HomeModelExplorer() {
               <img loading="lazy" src={url} alt={t('home.model.roomPhoto', { code: selected.code, count: index + 1 })} />
             </a>)}
         </div>}
-        {offPlan.length > 0 && <div className="home-model-off-plan"><p>{t('home.model.offPlan')}</p>
+        {offPlan.length > 0 && <div className="home-model-off-plan"><p>{t(noModel ? 'home.model.rooms' : 'home.model.offPlan')}</p>
           <div>{offPlan.map(room => <button key={room.id} type="button" data-state={room.modelStatus} onClick={() => openRoom(room)}>{t('room.name', { code: room.code })} · {statusText(room.modelStatus)} ↗</button>)}</div>
         </div>}
+        {noModel && otherUnavailableRooms(building).map(room => <p key={room.id} className="home-model-note">
+          {t('room.name', { code: room.code })} · {t(unavailableRoomLabel(room.status))}
+        </p>)}
         {(!isIllustration || building) && <div className="home-model-links">
           {listing && <button type="button" className="home-model-primary" onClick={() => openRoom(listing)}>{t(listing.modelStatus === 'rented' ? 'home.model.openRentedRoom' : 'home.model.openRoom', { code: listing.code })}</button>}
           {building ? <Link to={`/phong?buildingId=${building.id}`} className={listing ? undefined : 'home-model-primary'}>{t('home.model.list')}</Link>
             : <Link to="/phong" className="home-model-primary">{t('home.findVacant')}</Link>}
-          {address ? <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer">{t('areas.directions')} ↗</a>
+          {location && mapDirections(location) ? <a href={mapDirections(location) ?? undefined} target="_blank" rel="noopener noreferrer">{t('areas.directions')} ↗</a>
             : <Link to="/khu-vuc">{t('home.showcase.map')} ↗</Link>}
         </div>}
       </aside>

@@ -23,7 +23,7 @@ export function InvoiceRow({ invoice }: { invoice: InvoiceSummary }) {
       <StatusBadge tone={status.tone}>{tr(status.label)}</StatusBadge>
     </div>
     <dl className="invoices-facts">
-      <div><dt>{tr("Phòng")}</dt><dd>{invoice.contract.room.code} · {invoice.contract.building.name}</dd></div>
+      <div><dt>{tr("Phòng")}</dt><dd>{invoice.contract.building.code} · {invoice.contract.room.code} · {invoice.contract.building.name}</dd></div>
       <div><dt>{tr("Người thuê")}</dt><dd>{invoice.contract.tenant?.fullName ?? '—'}</dd></div>
       <div><dt>{tr("Kỳ")}</dt><dd>{invoice.periodStart && invoice.periodEnd
         ? <><time dateTime={invoice.periodStart}>{formatDate(invoice.periodStart)}</time>–<wbr /><time dateTime={invoice.periodEnd}>{formatDate(invoice.periodEnd)}</time></>

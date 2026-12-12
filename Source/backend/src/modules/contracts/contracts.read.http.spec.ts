@@ -213,6 +213,7 @@ describe('BE-P3-10: staff contract reads', () => {
         { tenant: { fullName: { contains: 'An', mode: 'insensitive' } } },
         { tenant: { phone: { contains: 'An' } } },
         { room: { code: { contains: 'An', mode: 'insensitive' } } },
+        { code: { contains: 'An', mode: 'insensitive' } },
       ],
     };
     expect(db.contract.count).toHaveBeenCalledWith({ where });
@@ -234,6 +235,14 @@ describe('BE-P3-10: staff contract reads', () => {
     expect(db.contract.count.mock.calls.map(([args]) => args.where)).toEqual([
       { buildingId: { in: [7, 8] } }, { buildingId: { in: [] } }, {},
     ]);
+  });
+
+  it.each([
+    ['CG01-000123', 'CG01-000123'], ['HD000123', 'HD000123'], ['%_', '\\%\\_'],
+  ])('CON-24: staff search accepts code %s as literal text', async (query, expected) => {
+    const response = await get(`?q=${encodeURIComponent(query)}`, 2);
+    expect(response.status).toBe(200);
+    expect(db.contract.count.mock.calls[0][0].where.OR).toContainEqual({ code: { contains: expected, mode: 'insensitive' } });
   });
 
   it('API-02: uses deterministic ascending order when requested', async () => {

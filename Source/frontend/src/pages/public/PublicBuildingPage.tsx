@@ -48,7 +48,7 @@ export function BuildingDetail({ building, catalog, catalogLoading = false }: { 
     a.floor - b.floor || a.code.localeCompare(b.code, 'vi', { numeric: true }))
   const roomCount = orderedRooms.length
   const vacantCount = building.rooms.length
-  const exterior = buildingExterior(building.code)
+  const exterior = buildingExterior(building)
   const saved = useSavedRooms()
   const amenities = catalogLoading ? [] : building.amenities // wait for the labels instead of showing codes
   return <article className="room-catalog public-building">

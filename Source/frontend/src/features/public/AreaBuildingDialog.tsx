@@ -7,6 +7,7 @@ import { useI18n } from '../../shared/i18n'
 import { buildingExterior, getPublicFilters, getPublicRoom, publicQueryKeys } from './api'
 import type { PublicBuildingDetail } from './api'
 import { labelOf } from './attributes'
+import { mapDirections } from './usePublicBuildings'
 
 export function AreaBuildingDialog({ building, onClose }: { building: PublicBuildingDetail; onClose(): void }) {
   const { t, lang } = useI18n()
@@ -27,7 +28,7 @@ export function AreaBuildingDialog({ building, onClose }: { building: PublicBuil
     }))).flat(),
   })
   const interiors = gallery.data ?? rooms.flatMap(room => room.imageUrl ? [{ url: room.imageUrl, room: room.code }] : [])
-  const exterior = buildingExterior(building.code)
+  const exterior = buildingExterior(building)
   const photos = exterior
     ? [{ url: exterior, room: '' }, ...new Map(interiors.map(item => [item.url, item])).values()]
     : interiors
@@ -35,6 +36,8 @@ export function AreaBuildingDialog({ building, onClose }: { building: PublicBuil
   const photo = photos[currentIndex]
   const caption = photo?.room ? t('areaPhoto.caption', { room: photo.room, building: building.name }) : building.name
   const address = [building.address, building.ward, building.district, t('areas.city')].filter(Boolean).join(', ')
+  const directions = building.latitude != null && building.longitude != null
+    ? mapDirections({ latitude: building.latitude, longitude: building.longitude }) : null
   return <EditDialog title={building.name} closeLabel={t('nav.close')} onClose={onClose}>
     <div className="area-detail">
       <div className="area-media-column">
@@ -61,8 +64,7 @@ export function AreaBuildingDialog({ building, onClose }: { building: PublicBuil
         {gallery.isError && <div role="status">{t('areas.photoError')} <RoomsButton variant="outline" onClick={() => void gallery.refetch()}>{t('common.retry')}</RoomsButton></div>}
         <div className="area-dialog-actions">
           <Link to={`/toa/${building.id}`} className="rooms-button rooms-button--primary">{t('areas.buildingPage')} →</Link>
-          <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`}
-            target="_blank" rel="noopener noreferrer">{t('areas.directions')} ↗</a>
+          {directions && <a href={directions} target="_blank" rel="noopener noreferrer">{t('areas.directions')} ↗</a>}
         </div>
       </div>
     </div>

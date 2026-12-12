@@ -17,7 +17,7 @@ class SettingUpdate {
 const invalid = () => new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { value: 'Giá trị cài đặt không hợp lệ' } });
 const templateValues = Object.fromEntries(CONTRACT_PRINT_KEYS.map(key => [key, ''])) as ContractPrintValues;
 
-function readableSetting(key: Key, value: unknown) {
+export function readableSetting(key: Key, value: unknown) {
   if (key === 'contract_template') {
     if (value === undefined || value === null) return { content: DEFAULT_CONTRACT_TEMPLATE, isDraft: false };
     try {

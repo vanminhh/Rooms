@@ -322,3 +322,8 @@ Read this before the first task of any part. Each line is a mistake that really 
 - For asynchronous form-mode changes, poll the mode state before calling test helpers that assert the new input already exists (AUTH-07, 10/12/2026).
 - Run the Nest authentication suites separately from production builds when comparing results; startup hooks may time out under concurrent load (AUTH-07, 10/12/2026).
 - KIT-15: when lifting the building selector provider above the staff rail, update the standalone layout fixtures as well as the mounted layout tests.
+- CON-24: contract detail now reads rent-change audits; HTTP fixtures that exercise detail must provide the audit query even when their focus is signing or occupant privacy.
+- BLD-11: check the existing staff translation dictionary before adding keys, and keep non-component helpers outside component modules enforced by the Fast Refresh lint rule.
+- PUB-08: update every public-directory API fixture, including login-flow fixtures, and wait for asynchronous building addresses before asserting the footer.
+- BLD-12: a Leaflet map can initialize while all map tiles fail; surface the failure and prevent confirming an unseen position.
+- BLD-12: track the loaded tile under the marker and ignore stale tile/search responses after retry or closing the picker.

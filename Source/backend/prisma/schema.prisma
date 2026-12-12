@@ -273,6 +273,7 @@ model User {
   invoicesCreated     Invoice[] @relation("InvoiceCreator")
   invoicesArchived    Invoice[] @relation("InvoiceArchiver")
   settingsUpdated     Setting[]
+  buildingSettingsUpdated BuildingSetting[]
   auditLogs           AuditLog[]
   pricingIdempotencyKeys PricingIdempotencyKey[]
   chatConversations   ChatConversation[]   @relation("ChatTenant")
@@ -352,6 +353,11 @@ model Building {
   floorCount       Int?    @map("floor_count")
   plannedRoomCount Int?    @map("planned_room_count")
   internalNote     String? @map("internal_note")
+  latitude         Decimal? @db.Decimal(9, 6)
+  longitude        Decimal? @db.Decimal(9, 6)
+  photoUrl         String? @map("photo_url")
+  photoPublicId    String? @map("photo_public_id")
+  photoAssetId     String? @unique @map("photo_asset_id")
   isActive    Boolean   @default(true) @map("is_active")
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
@@ -366,6 +372,7 @@ model Building {
   publicInquiries PublicInquiry[]
   chatConversations ChatConversation[]
   tasks         Task[]
+  settings      BuildingSetting[]
 
   @@index([district, ward])
   @@index([managerId])
@@ -1124,6 +1131,21 @@ model Setting {
   updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@map("settings")
+}
+
+// D-56: a missing row inherits the corresponding global setting.
+model BuildingSetting {
+  buildingId  Int      @map("building_id")
+  key         String   @db.VarChar(50)
+  value       Json
+  updatedById Int?     @map("updated_by_id")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  building  Building @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  updatedBy User?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@id([buildingId, key])
+  @@map("building_settings")
 }
 
 model AuditLog {

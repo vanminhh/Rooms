@@ -2,15 +2,16 @@ import { useNavigate } from 'react-router'
 import { EditDialog, RoomsButton } from '../../components'
 import { handleInternalLinkClick } from '../../layouts/internal-links'
 import { useI18n } from '../../shared/i18n'
-import { publicBuildingLocations } from './building-locations'
+import { usePublicBuildings } from './usePublicBuildings'
 import type { Inquiry } from './usePublicInquiry'
 import './inquiry-receipt.css'
 
 export function InquiryReceipt({ inquiry, onClose }: { inquiry: Inquiry; onClose(): void }) {
   const { t } = useI18n()
   const navigate = useNavigate()
+  const { data: buildings = [] } = usePublicBuildings()
   const contact = inquiry.source === 'CONTACT'
-  const building = publicBuildingLocations.find(item => item.code === inquiry.buildingCode)?.name
+  const building = buildings.find(item => item.code === inquiry.buildingCode)?.name
   const browse = <a className="rooms-button rooms-button--outline" href={contact ? '/timphong#phong-trong' : '/phong'}
     onClick={event => handleInternalLinkClick(event, navigate)}>
     {t(contact ? 'receipt.vacant' : 'receipt.more')}

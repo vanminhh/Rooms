@@ -1,10 +1,18 @@
 import type { Prisma } from '@prisma/client';
 
-// Floors used for parking and inactive rooms are excluded from both building cards and rental listings.
-export function buildingInventoryRoomWhere(today: Date): Prisma.RoomWhereInput {
+// Active inventory is visible as a building card even when it is not rentable.
+export function activeBuildingInventoryRoomWhere(): Prisma.RoomWhereInput {
   return {
     NOT: { code: { in: ['101', '102'] }, building: { code: { in: ['CG01', 'DD01', 'HM01'] } } },
     isActive: true,
+    building: { isActive: true },
+  };
+}
+
+// Floors used for parking and inactive rooms are excluded from rental listings.
+export function buildingInventoryRoomWhere(today: Date): Prisma.RoomWhereInput {
+  return {
+    ...activeBuildingInventoryRoomWhere(),
     building: {
       isActive: true,
       AND: [

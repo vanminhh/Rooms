@@ -146,6 +146,9 @@ export function toPublicBuildingSummary(building: PublicBuildingRecord): PublicB
     waterMode: building.waterMode,
     amenities: splitAmenities(building.amenities).codes, // codes only: old free text is for staff (BLD-08, PUB-04)
     description: building.description,
+    latitude: building.latitude == null ? null : Number(building.latitude),
+    longitude: building.longitude == null ? null : Number(building.longitude),
+    photoUrl: building.photoUrl ?? null,
   };
 }
 

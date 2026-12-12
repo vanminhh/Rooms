@@ -13,7 +13,7 @@ interface BankWebhookAdapter {
 type IncomingTx = { providerTxId: string; amount: number; content: string; accountNumber: string; receivedAt: Date; raw: unknown };
 ```
 
-Process credits under BANK-07a. Ignore debits. Keep a credit to a different receiving account UNMATCHED for the Boss.
+Process credits under BANK-07a/09. Ignore debits. Keep a credit to an account other than the invoice building's effective receiving account UNMATCHED for the Boss.
 
 ## Rules
 
@@ -24,8 +24,9 @@ Process credits under BANK-07a. Ignore debits. Keep a credit to a different rece
 - **BANK-05** Boss assigns an UNMATCHED transaction to an invoice: invoice must be UNPAID and `total = amount` → status `ASSIGNED`, payment `source = ASSIGNED`, `recorded_by_id` = Boss. Otherwise Boss marks it `REFUNDED` with a note after refunding outside the system.
 - **BANK-06** Payment issue flow ([18-requests.md](18-requests.md)): tenant reports → manager checks → escalates; Boss sees escalated issues next to unmatched transactions and resolves them by BANK-05.
 - **BANK-07** Raw payloads are stored in `raw` for audit; secrets are never stored in DB (`BANK_WEBHOOK_SECRET` in env).
-- **BANK-07a** Phase 4 answers (owner 22/11/2026, Q-P4-28..35): the Phase 4 test adapter authenticates with header `X-Webhook-Secret` (constant-time compare with `BANK_WEBHOOK_SECRET`) and stores rows as `SEPAY`; a timestamp without offset is Asia/Ho_Chi_Minh. A credit to another account than `settings.bank_account` is kept `UNMATCHED` with a note (not dropped); a missing or invalid `bank_account` or an empty secret answers 503 `WEBHOOK_NOT_CONFIGURED` and stores nothing. An unmatched row with a `TT` code carries the reason in `note` (wrong amount, already paid, not payable, unknown invoice). A match also writes the staff inbox row (Q-P4-31); a deposit paid by transfer triggers nothing else (Q-P4-32). Only `UNMATCHED` rows can be marked `REFUNDED` (Q-P4-34).
+- **BANK-07a** Phase 4 answers (owner 22/11/2026, Q-P4-28..35): the Phase 4 test adapter authenticates with header `X-Webhook-Secret` (constant-time compare with `BANK_WEBHOOK_SECRET`) and stores rows as `SEPAY`; a timestamp without offset is Asia/Ho_Chi_Minh. A credit to another account than the invoice building's effective `bank_account` is kept `UNMATCHED` with a note (not dropped, BANK-09); a missing or invalid global `bank_account` or an empty secret answers 503 `WEBHOOK_NOT_CONFIGURED` and stores nothing. An unmatched row with a `TT` code carries the reason in `note` (wrong amount, already paid, not payable, unknown invoice). A match also writes the staff inbox row (Q-P4-31); a deposit paid by transfer triggers nothing else (Q-P4-32). Only `UNMATCHED` rows can be marked `REFUNDED` (Q-P4-34).
 - **BANK-08** Q-04, verified 26/11/2026: SePay retries failed webhook deliveries and exposes a transaction history API. Recover missed transfers using the existing BANK-02..04 rules. Phase 4 shipped without a reconciliation job (D-44). The GL-07 adapter covers webhook delivery; automatic reconciliation still needs implementation.
+- **BANK-09** Match a `TT` invoice only when the receiving account equals its building's effective `bank_account` at processing time (building override, else global), as well as satisfying BANK-03. A different account remains `UNMATCHED` with the receiving and expected accounts and building in its note, even if it belongs to another building or is the global account. Boss can assign it under BANK-05. If the setting changed after the QR was shown, an old-account transfer remains unmatched. Without an identifiable invoice, mark unmatched and note an unknown account when it does not belong to any configured receiving account (D-56).
 
 ### SePay integration for MB Bank (GL-06, approved 26/11/2026)
 

@@ -6,7 +6,7 @@ import { AccountMenu, RoomsFooter, RoomsHeader } from '../components'
 import { EntryScreen } from '../features/public/EntryScreen'
 import { DisplayPreferences } from '../features/public/DisplayPreferences'
 import { PUBLIC_VIEWING_HREF, PublicDiscoveryHeader } from '../features/public/PublicDiscoveryHeader'
-import { publicBuildingLocations } from '../features/public/building-locations'
+import { publicBuildingAddress, usePublicBuildings } from '../features/public/usePublicBuildings'
 import { saveEntryChoice } from '../features/public/entry-choice'
 import { useAuth } from '../app/auth-context'
 import { homeOf } from '../app/guards'
@@ -31,6 +31,7 @@ export function PublicLayout() {
   const isContact = pathname === '/lien-he' || pathname === '/lien-he/'
   const showcaseHeader = !showEntry
   const contact = usePublicContact()
+  const { data: buildings = [] } = usePublicBuildings()
   const { t, lang } = useI18n()
   const { signOut, signingOut } = useSignOut()
   const remember = (picked: EntryChoice) => saveEntryChoice(picked)
@@ -66,8 +67,8 @@ export function PublicLayout() {
       mainNavLabel={t('nav.main')} exploreLabel={t('nav.explore')} />
       : <PublicDiscoveryHeader key={pathname + search + hash} account={account} />}
     <main className="layout-main"><Outlet /></main>
-    <RoomsFooter id="lien-he" description={showcaseHeader
-      ? t('footer.home.description', { districts: new Intl.ListFormat(lang).format(publicBuildingLocations.map(building => building.name)) })
+    <RoomsFooter id="lien-he" description={showcaseHeader && buildings.length > 0
+      ? t('footer.home.description', { districts: new Intl.ListFormat(lang).format([...new Set(buildings.map(building => building.district))]) })
       : t('footer.description')} phone={contact.data?.phone} contact={[contact.data?.zaloUrl, contact.data?.facebookUrl, contact.data?.instagramUrl, contact.data?.tiktokUrl].some(url => url?.startsWith('https://')) ? <ContactInfo contact={contact.data ?? null} socialOnly /> : null}
       home={showcaseHeader ? {
         phoneLabel: t('footer.home.phone'), emailLabel: t('footer.home.email'),
@@ -97,8 +98,8 @@ export function PublicLayout() {
           : { label: t('footer.signIn'), href: '/dang-nhap' }]),
       ]}
       areaTitle={t(showcaseHeader ? 'footer.home.areas' : 'footer.addresses')}
-      bottomLocation={publicBuildingLocations.map(building => ({
-        label: t(building.addressKey), href: '/phong?' + new URLSearchParams({ district: building.name }),
+      bottomLocation={buildings.map(building => ({
+        label: publicBuildingAddress(building), href: '/phong?' + new URLSearchParams({ buildingId: String(building.id) }),
       }))}
       areaLinks={[{ label: t('footer.mapLink'), href: '/khu-vuc' }]}
       homeLink={{ label: t('footer.backToSearch'), href: '/timphong#tim-phong' }}

@@ -74,6 +74,13 @@ export interface CreateRoomInput extends RoomAttributesInput {
   description?: string | null
 }
 
+export type BulkRoomInput = Omit<CreateRoomInput, 'buildingId'> & { price?: number }
+export interface BulkRoomsInput { buildingId: number; rows: BulkRoomInput[]; effectiveFrom?: string }
+export interface BulkRoomsResult {
+  created: RoomView[]
+  prices: { roomId: number; roomPriceId: number; status: 'APPROVED' }[]
+}
+
 export interface UpdateRoomInput extends RoomAttributesInput {
   code?: string
   floor?: number
@@ -140,6 +147,10 @@ export function createRoom(input: CreateRoomInput) {
       petsAllowed: input.petsAllowed,
     },
   })
+}
+
+export function bulkCreateRooms(input: BulkRoomsInput, idempotencyKey?: string) {
+  return apiRequest<BulkRoomsResult>('/rooms/bulk', { method: 'POST', body: input, idempotencyKey })
 }
 
 export function updateRoom(id: number, input: UpdateRoomInput) {

@@ -1,4 +1,4 @@
-import { publicBuildingLocations } from './building-locations'
+import type { PublicBuildingLocation } from './api'
 
 // Fixed POIs from OpenStreetMap contributors via Mapcarta. Each ID resolves at https://mapcarta.com/<id>.
 export const landmarks = [
@@ -48,15 +48,14 @@ export function readNearby(params: URLSearchParams, current?: Point): NearbySear
   return { id, point, radius: Number(raw) }
 }
 
-export function rankedBuildings(point: Point) {
+export function rankedBuildings(point: Point, buildings: PublicBuildingLocation[]) {
   const rad = Math.PI / 180
-  return publicBuildingLocations.flatMap(building => {
-    const center = /!2d([\d.-]+)!3d([\d.-]+)/.exec(building.src)
-    if (!center) return []
-    const latitude = Number(center[2])
+  return buildings.flatMap(building => {
+    if (building.latitude == null || building.longitude == null) return []
+    const latitude = building.latitude
     const a = Math.sin((latitude - point.latitude) * rad / 2) ** 2 +
       Math.cos(latitude * rad) * Math.cos(point.latitude * rad) *
-      Math.sin((Number(center[1]) - point.longitude) * rad / 2) ** 2
+      Math.sin((building.longitude - point.longitude) * rad / 2) ** 2
     return [{ ...building, km: 12742 * Math.asin(Math.sqrt(Math.min(1, a))) }]
   }).sort((a, b) => a.km - b.km)
 }

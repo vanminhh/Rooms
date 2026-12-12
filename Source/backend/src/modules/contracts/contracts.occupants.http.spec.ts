@@ -178,7 +178,7 @@ describe('BE-P3-23/24 / CON-13/15/16 / DB-B6/B9: occupants over HTTP', () => {
     setting: { findUnique: vi.fn(async () => null) },
     service: { findMany: vi.fn(async () => []) },
     notification: { create: vi.fn(async ({ data }: any) => { state.notices.push(structuredClone(data)); return data; }) },
-    auditLog: { create: vi.fn(async ({ data }: any) => {
+    auditLog: { findMany: vi.fn(async () => []), create: vi.fn(async ({ data }: any) => {
       state.audits.push(structuredClone(data));
       if (failAudit) throw new Error('BE-P3-23 simulated failure after audit insert');
       return data;

@@ -15,4 +15,10 @@ describe('BIL-10: deposit transfer details', () => {
   it.each(['PAID', 'CANCELLED', 'DRAFT', 'SETTLED'] as const)('BIL-10: %s has no transfer request', status => {
     expect(depositInvoiceView({ ...invoice, status })).toMatchObject({ vietqr: null, qrImageUrl: null });
   });
+
+  it('D-62/BIL-10: an unpaid invoice with no configured account is still viewable without a QR', () => {
+    for (const setting of [undefined, null]) {
+      expect(depositInvoiceView(invoice, setting)).toMatchObject({ vietqr: null, qrImageUrl: null });
+    }
+  });
 });

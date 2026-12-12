@@ -114,5 +114,9 @@ export async function emailTemplate(db: TemplateReader, kind: Kind, lang: Lang, 
     && requiredPlaceholders[kind].every(key => keys.includes(key));
   const template = valid ? stored as Text : defaults[kind][locale]!;
   const fill = (text: string) => text.replace(placeholders, (_match, key: string) => values[key] ?? '');
-  return { subject: fill(template.subject).replace(/[\r\n]+/g, ' '), text: fill(template.text) };
+  // D-62: the default invoice mail has no QR line when no receiving account exists.
+  // Custom templates remain unchanged apart from normal placeholder substitution.
+  const body = !valid && !values.qr && (kind === 'invoiceIssued' || kind === 'invoiceReminder')
+    ? template.text.split('\n').filter(line => !line.includes('{qr}')).join('\n') : template.text;
+  return { subject: fill(template.subject).replace(/[\r\n]+/g, ' '), text: fill(body) };
 }

@@ -4,7 +4,7 @@ import { type AuthUser, CurrentUser, Roles } from '../../common/guards/auth.deco
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { SignUploadDto } from './dto/sign.dto.js';
 import { meterPhotoFolder } from './cloudinary.js';
-import { type SignedContractUpload, type SignedUpload, signContractUpload, signRoomImageUpload, signRequestPhoto } from './files.service.js';
+import { type SignedContractUpload, type SignedUpload, signBuildingImageUpload, signContractUpload, signRoomImageUpload, signRequestPhoto } from './files.service.js';
 
 @Controller('files')
 export class FilesController {
@@ -13,6 +13,7 @@ export class FilesController {
   @Roles('BOSS', 'MANAGER', 'TENANT')
   @Post('sign')
   sign(@CurrentUser() user: AuthUser, @Body() dto: SignUploadDto): Promise<SignedUpload | SignedContractUpload> {
+    if (dto.purpose === 'BUILDING_IMAGE') return Promise.resolve(signBuildingImageUpload(user));
     if (dto.purpose === 'REQUEST_PHOTO') {
       if (user.role !== 'TENANT') throw new ForbiddenException(ErrorCode.FORBIDDEN);
       return signRequestPhoto(this.prisma, user.id, dto.contractId!);

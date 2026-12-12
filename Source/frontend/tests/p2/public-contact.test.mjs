@@ -4,7 +4,8 @@ import { source, mountContractPage, byName, fill, selectOption, dispatch, find, 
 
 const { PublicContactPage } = source('pages/public/PublicContactPage.tsx')
 const { PublicLayout } = source('layouts/PublicLayout.tsx')
-const { publicBuildingLocations } = source('features/public/building-locations.ts')
+import { PUBLIC_BUILDINGS_FIXTURE as publicBuildingLocations } from './building-fixtures.mjs'
+const { mapEmbed } = source('features/public/usePublicBuildings.ts')
 const { publicContactEmail } = source('features/auth/usePublicContact.ts')
 const phone = '0912345678'
 const contactRules = [{ prefix: '/public/contact', handler: () => ok({ phone, zaloUrl: null, facebookUrl: null }) }]
@@ -16,6 +17,7 @@ test('UI-25/LOC-01: contact page renders four support topics using the existing 
   const app = await openPage()
   try {
     await until(() => linksTo(app.container, `tel:${phone}`).length === 4, 'four contact phone links')
+    await until(() => publicBuildingLocations.every(location => app.container.textContent.includes(location.name)), 'building directory')
     for (const title of ['Rental advice & Viewings', 'Technical support & Maintenance', 'Contracts & Invoices', 'Suggestions & Service feedback']) assert.ok(app.container.textContent.includes(title))
     assert.equal(find(app.container, node => node.getAttribute('class')?.split(/\s+/).includes('public-contact-department')).length, 4)
     assert.ok(linksTo(app.container, `mailto:${publicContactEmail}`).length)
@@ -83,10 +85,11 @@ test('UI-25: each building selector switches to the supplied Google map embed', 
   const app = await openPage()
   try {
     const iframe = () => find(app.container, node => node.tagName === 'IFRAME')[0]
-    assert.equal(iframe().getAttribute('src'), publicBuildingLocations[0].src)
+    await until(() => !!iframe(), 'building map')
+    assert.equal(iframe().getAttribute('src'), mapEmbed(publicBuildingLocations[0], 'en'))
     for (const location of publicBuildingLocations.slice(1)) {
       dispatch(app.container, buttonByText(app.container, location.name), 'click')
-      await until(() => iframe().getAttribute('src') === location.src, `map for ${location.code}`)
+      await until(() => iframe().getAttribute('src') === mapEmbed(location, 'en'), `map for ${location.code}`)
       assert.ok(iframe().getAttribute('title').includes(location.name))
     }
   } finally { await app.stop() }

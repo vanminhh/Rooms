@@ -12,3 +12,12 @@ export function modelListings(building?: Pick<PublicBuildingDetail, 'rooms' | 'u
       .map(room => ({ ...room, modelStatus: 'rented' as const })),
   ]
 }
+
+export function otherUnavailableRooms(building?: Pick<PublicBuildingDetail, 'unavailableRooms'>): PublicUnavailableRoom[] {
+  return (building?.unavailableRooms ?? []).filter(room => room.status !== 'Đang thuê')
+}
+
+export function unavailableRoomLabel(status: PublicUnavailableRoom['status']) {
+  return status === 'Đã cọc' ? 'building.room.reserved'
+    : status === 'Bảo trì' ? 'building.room.maintenance' : 'building.room.unlisted'
+}

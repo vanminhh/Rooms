@@ -2,7 +2,7 @@ import type { FormEvent } from 'react'
 import { RoomsButton, TextField } from '../../components'
 import { useI18n } from '../../shared/i18n'
 import { publicContactEmail, usePublicContact } from '../auth/usePublicContact'
-import { publicBuildingLocations } from './building-locations'
+import { usePublicBuildings } from './usePublicBuildings'
 import { usePublicInquiry } from './usePublicInquiry'
 import { InquiryReceipt } from './InquiryReceipt'
 import './home-viewing-invitation.css'
@@ -10,6 +10,8 @@ import './home-viewing-invitation.css'
 export function HomeViewingInvitation() {
   const { t } = useI18n()
   const { data: contact } = usePublicContact()
+  const buildingDirectory = usePublicBuildings()
+  const buildings = buildingDirectory.data ?? []
   const zalo = contact?.zaloUrl?.startsWith('https://') ? contact.zaloUrl : null
 
   const inquiry = usePublicInquiry()
@@ -50,12 +52,15 @@ export function HomeViewingInvitation() {
           label={t('home.invitation.phone')} placeholder={t('home.invitation.phone')} />
         <label className="home-viewing-location">
           <span className="rooms-visually-hidden">{t('home.invitation.building')}</span>
-          <select className="rooms-field-input" name="building" disabled={inquiry.status === 'sending'} defaultValue="" required>
+          <select className="rooms-field-input" name="building" disabled={inquiry.status === 'sending' || buildingDirectory.isPending || buildingDirectory.isError} defaultValue="" required>
             <option value="" disabled>{t('home.invitation.building')}</option>
-            {publicBuildingLocations.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
+            {buildings.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
           </select>
         </label>
-        <RoomsButton type="submit" magnetic={false} disabled={inquiry.status === 'sending' || inquiry.status === 'sent'}>{t(inquiry.status === 'sending' ? 'inquiry.sending' : 'inquiry.send')}</RoomsButton>
+        {buildingDirectory.isPending && <small role="status">{t('buildings.directory.loading')}</small>}
+        {buildingDirectory.isError && <div role="alert"><small>{t('buildings.directory.error')}</small>
+          <RoomsButton type="button" variant="outline" onClick={() => void buildingDirectory.refetch()}>{t('common.retry')}</RoomsButton></div>}
+        <RoomsButton type="submit" magnetic={false} disabled={inquiry.status === 'sending' || inquiry.status === 'sent' || buildingDirectory.isPending || buildingDirectory.isError}>{t(inquiry.status === 'sending' ? 'inquiry.sending' : 'inquiry.send')}</RoomsButton>
         {inquiry.status === 'error' && <small role="alert">{inquiry.error}</small>}
       </form>
     </div>

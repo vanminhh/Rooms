@@ -17,6 +17,9 @@ export interface BuildingView {
   floorCount: number | null;
   plannedRoomCount: number | null;
   internalNote: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  photoUrl: string | null;
   roomCount: number;
   isActive: boolean;
   pendingViewingCount: number;

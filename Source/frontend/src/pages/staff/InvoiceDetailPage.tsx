@@ -30,7 +30,7 @@ function Detail({ invoice }: { invoice: InvoiceDetail }) {
       <div className="invoices-card-head"><h2>{invoice.code} · {tr(invoiceTypeLabels[invoice.type])}</h2><StatusBadge tone={status.tone}>{tr(status.label)}</StatusBadge></div>
       <dl className="invoices-facts">
         <div><dt>{tr("Hợp đồng")}</dt><dd><Link to={`/ql/hop-dong/${invoice.contract.id}`}>{invoice.contract.code}</Link></dd></div>
-        <div><dt>{tr("Phòng")}</dt><dd>{invoice.contract.room.code} · {invoice.contract.building.name}</dd></div>
+        <div><dt>{tr("Phòng")}</dt><dd>{invoice.contract.building.code} · {invoice.contract.room.code} · {invoice.contract.building.name}</dd></div>
         {invoice.contract.tenant && <div><dt>{tr("Người thuê")}</dt><dd>{invoice.contract.tenant.fullName} · {invoice.contract.tenant.phone}</dd></div>}
         {invoice.periodStart && invoice.periodEnd && <div><dt>{tr("Kỳ")}</dt><dd>{formatDate(invoice.periodStart)}–{formatDate(invoice.periodEnd)}</dd></div>}
         <div><dt>{tr("Ngày phát hành")}</dt><dd>{invoice.issueDate ? formatDate(invoice.issueDate) : '—'}</dd></div>

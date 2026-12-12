@@ -34,7 +34,7 @@ const conflict = () => new ConflictException(ErrorCode.CONFLICT_STATE);
 export const VIEWING_INCLUDE = {
   user: { select: { email: true, locale: true, fullName: true, phone: true } },
   room: { select: { code: true, buildingId: true, isActive: true, underMaintenance: true,
-    building: { select: { name: true, address: true, isActive: true, manager: {
+    building: { select: { id: true, name: true, address: true, isActive: true, manager: {
       select: { id: true, isActive: true, fullName: true, email: true, contactPhone: true, zaloUrl: true, facebookUrl: true },
     } } },
   } },
@@ -311,7 +311,7 @@ export class ViewingsService {
     const manager = row.room.building.manager;
     const [contact, bossContact] = await Promise.all([
       manager?.isActive && manager.contactPhone ? this.contacts.buildingContact(row.room.building) : null,
-      this.settings.getDefaultContact(),
+      this.settings.getDefaultContact(row.room.buildingId),
     ]);
     return { id: row.id, roomId: row.roomId, roomCode: row.room.code, buildingName: row.room.building.name,
       buildingAddress: row.room.building.address, visitAt: row.visitAt?.toISOString() ?? null,

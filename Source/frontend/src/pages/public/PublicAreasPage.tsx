@@ -49,7 +49,7 @@ function AreaDirectory({ buildings }: { buildings: PublicBuildingDetail[] }) {
       </div>
       <div className="area-cards">{visible.map(building => {
         const cover = building.rooms.find(room => room.imageUrl)
-        const exterior = buildingExterior(building.code)
+        const exterior = buildingExterior(building)
         return <ElevatedCard className="area-card" key={building.id}>
           <div className="area-card-media">{exterior ? <img loading="lazy" src={exterior} alt={building.name} /> : cover?.imageUrl
             ? <img loading="lazy" src={cover.imageUrl} alt={t('areaPhoto.caption', { room: cover.code, building: building.name })} />

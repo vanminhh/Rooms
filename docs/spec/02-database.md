@@ -1,6 +1,6 @@
 # 02 · Database
 
-Source files (verified): [schema.prisma](../../Source/backend/prisma/schema.prisma) (26 models, 20 enums, every column commented) · [constraints.sql](../../Source/backend/prisma/constraints.sql) (10 partial unique indexes, 38 CHECKs, 3 triggers) · [check-constraints.mjs](../../Source/backend/prisma/check-constraints.mjs) (50 scenarios). Read `schema.prisma` for exact columns; this file explains the rules.
+Source files (verified): [schema.prisma](../../Source/backend/prisma/schema.prisma) · [constraints.sql](../../Source/backend/prisma/constraints.sql) · [check-constraints.mjs](../../Source/backend/prisma/check-constraints.mjs). Read `schema.prisma` for exact columns; this file explains the rules. Historical counts are not a count of the current schema.
 
 ## Conventions
 
@@ -78,6 +78,8 @@ QA-P5-02 (25/11/2026): 128/128 constraint scenarios passed on embedded PostgreSQ
 | Account profile · ACC-14 | `users`, enum `Gender` | Enum `Gender` (MALE, FEMALE, OTHER); `users.gender` and `users.date_of_birth date`, both nullable and null on existing rows; CHECK `users_dob_range` (null, or 1900-01-01 up to CURRENT_DATE + 1: CURRENT_DATE is the server's day, the BE checks today in Asia/Ho_Chi_Minh). Migration `20261204000000_user_profile`, applied to the dev DB with the owner's approval on 04/12/2026; offline checker 161/161 | ACC-14, D-54 |
 | Phase 8 · TEAM-19 | `team_group_members` | New table (owner 08/12/2026); the migration inserts every MANAGER active at that time. Ask the owner before applying | TEAM-01, TEAM-19 |
 | Phase 8 · TEAM | `team_threads`, `team_messages`, `team_read_marks`, `tasks`, `task_completions` | New tables and enums `TeamThreadKind` (GROUP, BOT_DM), `TeamMessageKind` (TEXT, BOT, TASK_PROPOSAL), `TeamProposalState` (PENDING, CONFIRMED, CANCELLED, EXPIRED), `TaskRepeat` (NONE, DAILY); CHECKs and partial unique indexes in `constraints.sql`. Migration `20261208010000_team_chat_tasks` also inserts the single GROUP row. Ask the owner before applying the migration; evidence in `docs/phase-8-team-chat/PROGRESS.md` | TEAM-02, TEAM-12, D-55 |
+| Multi-building · MB-1 | `building_settings` | Planned table: composite primary key `(building_id, key)`, JSON value, optional updater, update timestamp, FKs to buildings/users. The BE permits only the three overridable keys and validates their values; DB enforces the key and FKs. Add duplicate-key and missing-building scenarios. Ask the owner before schema/migration changes and before applying. | D-56, BLD-09 |
+| Multi-building · MB-6 | `buildings` | Planned nullable `latitude`/`longitude` as Decimal(9,6), exterior photo URL, public ID and unique asset ID. Add paired-coordinate and latitude/longitude range CHECKs and checker scenarios. Existing buildings may keep null coordinates; the BE requires coordinates when creating a new building. Ask the owner before schema/migration changes and before applying. | D-61, BLD-12 |
 
 ## Enforced by DB (the BE still validates first and returns a friendly code)
 

@@ -7,6 +7,7 @@ import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { mailLocale } from '../../common/i18n/locale.js';
 import { formatMoney } from '../../common/money/format.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
+import { getSetting } from '../../common/settings/get-setting.js';
 import { scopeWhere } from '../../common/scope/scope.js';
 import { lockViewingMapping } from '../../common/viewings/viewing-lock.js';
 import { daysBetween } from '../../jobs/reminder-rules.js';
@@ -195,8 +196,8 @@ export class BillingService {
         : { userId: c.tenantId, kind: 'INVOICE_ISSUED', title: `Nhắc thanh toán hóa đơn TT${id}`, body: `Số tiền ${total}. Hạn thanh toán ${dueDate}.`, link: `/thue/hoa-don/${id}` } });
       const to = verifiedEmail(c.tenant);
       if (to) {
-        const bank = await tx.setting.findUnique({ where: { key: 'bank_account' }, select: { value: true } });
-        const { qrImageUrl } = depositInvoiceView(invoice, bank?.value);
+        const bank = await getSetting(tx, 'bank_account', c.buildingId);
+        const { qrImageUrl } = depositInvoiceView(invoice, bank);
         mail = { to, ...await emailTemplate(tx, 'invoiceReminder', mailLocale(c.tenant), { code: `TT${id}`, total, dueDate, room: c.room.code, qr: qrImageUrl ?? '' }) };
       }
       const remindedAt = new Date();

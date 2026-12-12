@@ -13,7 +13,8 @@ type DepositInvoice = Prisma.InvoiceGetPayload<{ select: typeof DEPOSIT_INVOICE_
 export function depositInvoiceView(invoice: DepositInvoice, setting?: Prisma.JsonValue | null) {
   let vietqr = null;
   let qrImageUrl = null;
-  if (invoice.status === 'UNPAID') {
+  // D-62: an absent account does not prevent signing, issuing or viewing.
+  if (invoice.status === 'UNPAID' && setting != null) {
     const bank = setting && typeof setting === 'object' && !Array.isArray(setting) ? setting : {};
     const { bankBin, accountNo, accountName } = bank;
     if (typeof bankBin !== 'string' || !/^\d{6}$/.test(bankBin) ||

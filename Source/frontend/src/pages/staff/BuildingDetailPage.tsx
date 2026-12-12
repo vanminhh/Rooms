@@ -11,6 +11,7 @@ import { getPublicFilters, publicQueryKeys } from '../../features/public/api'
 import { labelOf } from '../../features/public/attributes'
 import { managerText, waterModeLabels } from '../../features/buildings/labels'
 import { ServicesPanel } from '../../features/buildings/ServicesPanel'
+import { BuildingSettingsPanel } from '../../features/buildings/BuildingSettingsPanel'
 import '../../features/buildings/buildings.css'
 
 function BuildingEditor({ building, isBoss }: { building: BuildingView; isBoss: boolean }) {
@@ -93,5 +94,6 @@ export function BuildingDetailPage() {
     </>}
 
     <ServicesPanel buildingId={building.id} canManage={isBoss} />
+    {isBoss && <BuildingSettingsPanel buildingId={building.id} />}
   </>
 }

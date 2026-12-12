@@ -24,6 +24,20 @@ export function hashRequest(payload: object): string {
   return createHash('sha256').update(JSON.stringify(payload)).digest('hex');
 }
 
+// New aggregate endpoints accept nested request bodies. JSON object key order is
+// immaterial, while array order is meaningful (in particular for room rows).
+export function hashNestedRequest(payload: object): string {
+  const normalize = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(normalize);
+    if (value !== null && typeof value === 'object') {
+      return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, item]) => [key, normalize(item)]));
+    }
+    return value;
+  };
+  return hashRequest(normalize(payload) as object);
+}
+
 export interface IdempotencyScope {
   actorId: number;
   route: string; // method + path template, e.g. 'POST /room-prices/:id/approve'

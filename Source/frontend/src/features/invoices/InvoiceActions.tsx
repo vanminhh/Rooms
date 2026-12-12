@@ -37,7 +37,7 @@ export function IssueAction({ invoice }: { invoice: InvoiceDetail }) {
     <RoomsButton type="button" disabled={action.pending} onClick={() => setOpen(true)}>{tr("Phát hành")}</RoomsButton>
     {action.error && <FormError>{action.error}</FormError>}
     <ConfirmDialog open={open} title={`${tr("Phát hành hóa đơn ")}${invoice.code}?`} confirmLabel={tr("Phát hành")} pending={action.pending}
-      description={<><p>{tr("Phòng")} {invoice.contract.room.code}{invoice.periodStart && invoice.periodEnd ? `${tr(", kỳ ")}${formatDate(invoice.periodStart)}–${formatDate(invoice.periodEnd)}` : ''}{tr(". Người thuê sẽ nhận email kèm VietQR.")}</p>
+      description={<><p>{tr("Phòng")} {invoice.contract.room.code}{invoice.periodStart && invoice.periodEnd ? `${tr(", kỳ ")}${formatDate(invoice.periodStart)}–${formatDate(invoice.periodEnd)}` : ''}{tr(". Người thuê sẽ nhận thông báo phát hành hóa đơn.")}</p>
         {reviewRequired && <p><strong>{tr("Tiêu thụ bất thường:")}</strong> {tr("hãy kiểm tra lại chỉ số trước khi phát hành.")}</p>}</>}
       onClose={() => { if (!action.pending) setOpen(false) }} onConfirm={() => void issue()} />
   </ElevatedCard>

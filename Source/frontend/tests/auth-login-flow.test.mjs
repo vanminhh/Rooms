@@ -6,6 +6,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test, { after, afterEach } from 'node:test'
 import { draftRoot, mainRoot, runTestModule } from './draft-root.mjs'
+import { PUBLIC_BUILDINGS_FIXTURE } from './p2/building-fixtures.mjs'
 
 // TanStack Query keeps 5-minute garbage-collection timers alive; end the process once the tests are done.
 // The exit code stays whatever node:test set (1 when a test failed).
@@ -207,6 +208,7 @@ function makeFetch({ session = null, contact = { phone: '0900000001', zaloUrl: '
     else if (path === '/public/contact') result = contact === 'error' ? err(500, 'INTERNAL_ERROR', 'Có lỗi xảy ra, vui lòng thử lại sau') : { status: 200, body: { data: contact } }
     // FE-P2-14: the public homepage also loads the vacancy catalog and its filters.
     else if (path === '/public/locations') result = { status: 200, body: { data: [] } }
+    else if (path === '/public/buildings') result = { status: 200, body: { data: PUBLIC_BUILDINGS_FIXTURE } }
     else if (path === '/public/filters') result = { status: 200, body: { data: { roomTypes: [], amenities: [] } } }
     else if (path.startsWith('/public/rooms')) result = { status: 200, body: { data: [], meta: { page: 1, limit: 20, total: 0 } } }
     else if (path.startsWith('/me/contracts?')) result = { status: 200, body: { data: [], meta: { page: 1, limit: 100, total: 0 } } }
@@ -819,14 +821,10 @@ test('Q3-A, AUTH-10: public home offers the published contacts in the footer and
     await until(() => links(full.container, 'tel:0900000001').length, 'contact loaded')
     const footer = find(full.container, n => n.tagName === 'FOOTER')[0]
     await until(() => links(footer, 'tel:0900000001').length, 'footer phone')
+    await until(() => find(footer, n => n.tagName === 'LI').length === PUBLIC_BUILDINGS_FIXTURE.length, 'building addresses loaded')
     assert.match(footer.textContent, /Khám phá căn hộ mini tại Cầu Giấy, Đống Đa, Hoàng Mai, Hà Đông và Thanh Xuân\./)
-    assert.deepEqual(find(footer, n => n.tagName === 'LI').map(item => item.textContent), [
-      '1 Xuân Thủy, Dịch Vọng Hậu, Cầu Giấy, Hà Nội',
-      '2 Tây Sơn, Quang Trung, Đống Đa, Hà Nội',
-      '3 Giải Phóng, Giáp Bát, Hoàng Mai, Hà Nội',
-      '4 Quang Trung, Quang Trung, Hà Đông, Hà Nội',
-      '5 Nguyễn Trãi, Thượng Đình, Thanh Xuân, Hà Nội',
-    ])
+    assert.deepEqual(find(footer, n => n.tagName === 'LI').map(item => item.textContent),
+      PUBLIC_BUILDINGS_FIXTURE.map(building => [building.address, building.ward, building.district, 'Hà Nội'].filter(Boolean).join(', ')))
     const faq = find(footer, n => n.tagName === 'DETAILS' && n.attributes.class === 'rooms-footer-help')[0]
     const questions = find(faq, n => n.tagName === 'DETAILS' && n !== faq)
     assert.equal(questions.length, 3)

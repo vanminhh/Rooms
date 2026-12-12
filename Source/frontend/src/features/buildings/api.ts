@@ -1,8 +1,13 @@
 import { apiRequest, apiRequestPage, listPath } from '../../shared/api'
 import type { BuildingSelection } from './building-selection'
+import type { RoomImageAsset } from '../rooms/api'
 
 export type WaterMode = 'PER_M3' | 'PER_PERSON'
 export type ServiceUnit = 'ROOM' | 'PERSON' | 'VEHICLE'
+export type BuildingSettingKey = 'bank_account' | 'contract_template' | 'default_contact'
+export type BuildingSettingValue = Record<string, string | boolean | null>
+export type BuildingSettings = Record<BuildingSettingKey, { source: 'BUILDING' | 'GLOBAL'; value: BuildingSettingValue | null }>
+export type BuildingOverride = { key: BuildingSettingKey; value: BuildingSettingValue }
 
 export interface BuildingManager {
   id: number
@@ -28,6 +33,9 @@ export interface BuildingView {
   floorCount: number | null
   plannedRoomCount: number | null
   internalNote: string | null
+  latitude: number | null
+  longitude: number | null
+  photoUrl: string | null
   roomCount: number
   pendingViewingCount: number
   createdAt: string
@@ -52,6 +60,12 @@ export interface CreateBuildingInput extends BuildingPlanningInput {
   managerId?: number | null
   amenities?: string[]
   description?: string | null
+  services?: { name: string; unit: ServiceUnit; unitPrice?: number }[]
+  utilityRates?: { kind: 'ELECTRIC' | 'WATER'; tiers: { tierNo: number; upTo: number | null; unitPrice: number }[] }[]
+  settingOverrides?: BuildingOverride[]
+  latitude?: number
+  longitude?: number
+  photo?: RoomImageAsset | null
 }
 
 export type UpdateBuildingInput = Partial<CreateBuildingInput> & { isActive?: boolean }
@@ -96,6 +110,9 @@ function buildingBody(input: UpdateBuildingInput) {
     floorCount: input.floorCount,
     plannedRoomCount: input.plannedRoomCount,
     internalNote: input.internalNote,
+    latitude: input.latitude,
+    longitude: input.longitude,
+    photo: input.photo,
   }
 }
 
@@ -109,9 +126,15 @@ export function listBuildings(query: BuildingListQuery = {}) {
   }))
 }
 
-export function createBuilding(input: CreateBuildingInput) {
-  return apiRequest<BuildingView>('/buildings', { method: 'POST', body: buildingBody(input) })
+export function createBuilding(input: CreateBuildingInput, idempotencyKey?: string) {
+  return apiRequest<BuildingView>('/buildings', { method: 'POST', body: { ...buildingBody(input), services: input.services, utilityRates: input.utilityRates, settingOverrides: input.settingOverrides }, idempotencyKey })
 }
+
+export const getBuildingSettings = (id: number) => apiRequest<BuildingSettings>(`/buildings/${id}/settings`)
+export const updateBuildingSetting = (id: number, entry: BuildingOverride) =>
+  apiRequest<BuildingSettings>(`/buildings/${id}/settings`, { method: 'PATCH', body: entry })
+export const resetBuildingSetting = (id: number, key: BuildingSettingKey) =>
+  apiRequest<BuildingSettings>(`/buildings/${id}/settings/${key}`, { method: 'DELETE' })
 
 export function updateBuilding(id: number, input: UpdateBuildingInput) {
   return apiRequest<BuildingView>(`/buildings/${id}`, { method: 'PATCH', body: buildingBody(input) })

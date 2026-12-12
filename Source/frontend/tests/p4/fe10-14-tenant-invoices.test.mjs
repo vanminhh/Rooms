@@ -20,6 +20,7 @@ test('FE-P4-10/30-frontend/UI-02: unpaid and overdue invoices come first; labels
     assert.equal(find(app.container, n => n.getAttribute?.('class')?.split(' ').includes('rooms-status--overdue'))[0]?.textContent, 'Quá hạn')
     for (const label of ['Quá hạn', 'Chưa thanh toán', 'Đã thanh toán', 'Đã quyết toán']) assert.ok(app.container.textContent.includes(label), label)
     assert.match(app.container.textContent, /3\.119\.000 đ/)
+    assert.match(app.container.textContent, /B2 · P101 · Tòa A/, 'BIL-23: building code precedes room code')
   } finally { await app.stop() }
 })
 
@@ -48,6 +49,7 @@ test('FE-P4-11/BIL-10/D-38/LOC-01: detail in English keeps service names as type
     assert.match(app.container.textContent, /3\.119\.000 đ/, 'money format is the same in English (LOC-05)')
     assert.match(app.container.textContent, /30\/09\/2026/, 'dates stay dd/mm/yyyy (LOC-05)')
     assert.match(app.container.textContent, /TT9/)
+    assert.match(app.container.textContent, /B2 · P101 · Tòa A/, 'BIL-23: English detail keeps the building code')
     assert.ok(find(app.container, n => n.tagName === 'IMG' && n.getAttribute('alt') === 'VietQR code to pay TT9').length)
     assert.ok(find(app.container, n => n.tagName === 'IMG' && n.getAttribute('alt') === 'Electricity meter photo on 30/09/2026').length)
     assert.equal(/Báo lỗi thanh toán|Report a payment/.test(app.container.textContent), true, 'FE-P5-14: payment issue entry')

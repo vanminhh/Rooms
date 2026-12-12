@@ -7,7 +7,7 @@ import { RoomsBrand } from '../../components'
 import { useI18n } from '../../shared/i18n'
 import { NotificationBell } from '../notifications/NotificationBell'
 import { listPublicRooms, publicQueryKeys } from './api'
-import { publicBuildingLocations } from './building-locations'
+import { usePublicBuildings } from './usePublicBuildings'
 import { NearbyPicker } from './NearbyPicker'
 import { readNearby } from './nearby-search'
 import type { NearbySearch } from './nearby-search'
@@ -60,7 +60,8 @@ export function PublicDiscoveryHeader({ account }: { account: ReactNode }) {
   const { pathname, search, hash, state } = useLocation()
   const navigate = useNavigate()
   const params = new URLSearchParams(pathname === '/phong' || pathname === '/phong/' ? search : '')
-  const district = publicBuildingLocations.find(location => location.name === params.get('district'))?.name ?? ''
+  const buildings = usePublicBuildings()
+  const district = buildings.data?.find(location => location.district === params.get('district'))?.district ?? ''
   const active = readNearby(params, state?.nearbyPoint)
   const [input, setInput] = useState(() => (params.get('q') ?? '').trim().slice(0, ROOM_KEYWORD_LIMIT))
   const [panel, setPanel] = useState<Panel | null>(null)

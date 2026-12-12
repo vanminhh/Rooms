@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useLocation, useSearchParams } from 'react-router'
 import { allPages } from '../../shared/api'
 import { landmarks, rankedBuildings, readNearby } from '../../features/public/nearby-search'
+import { usePublicBuildings } from '../../features/public/usePublicBuildings'
 import { FilterChip, RoomsButton } from '../../components'
 import { getPublicBuilding, getPublicFilters, listPublicLocations, listPublicRooms, listSavedRooms, publicQueryKeys } from '../../features/public/api'
 import { ListState } from '../../features/public/ListState'
@@ -27,6 +28,7 @@ function pageOf(params: URLSearchParams): number {
 
 // /phong (UI-22): every filter, the page and the sort live in the URL query, both ways (PUB-01, ROOM-05).
 export function PublicRoomsPage() {
+  const buildings = usePublicBuildings()
   const { lang, t } = useI18n()
   const [params, setParams] = useSearchParams()
   const { state } = useLocation()
@@ -77,17 +79,17 @@ export function PublicRoomsPage() {
     },
     select: result => {
       if (!near) return result
-      const distances = new Map<string, number>(rankedBuildings(near.point).filter(b => b.km <= near.radius).map(b => [b.code, b.km]))
+      const distances = new Map<string, number>(rankedBuildings(near.point, buildings.data ?? []).filter(b => b.km <= near.radius).map(b => [b.code, b.km]))
       const matches = result.data.filter(room => distances.has(room.buildingCode))
         .sort((a, b) => distances.get(a.buildingCode)! - distances.get(b.buildingCode)!)
       return { data: matches.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), meta: { page, limit: PAGE_SIZE, total: matches.length } }
     },
-    enabled: ready,
+    enabled: ready && (!near || buildings.data !== undefined),
   })
   const hasBuilding = valid && values.buildingId !== ''
   const building = useQuery({
     queryKey: [...publicQueryKeys.building(Number(values.buildingId)), lang],
-    queryFn: () => getPublicBuilding(Number(values.buildingId)),
+    queryFn: () => getPublicBuilding(Number(values.buildingId), true),
     enabled: hasBuilding,
   })
 
@@ -185,14 +187,14 @@ export function PublicRoomsPage() {
       <button type="button" onClick={reset}>{t('rooms.list.clear')}</button>
     </div>}
     {ready && <ListState
-      status={rooms.status}
-      error={rooms.error}
+      status={near && buildings.isError ? 'error' : near && buildings.isPending ? 'pending' : rooms.status}
+      error={near && buildings.isError ? buildings.error : rooms.error}
       isEmpty={!rooms.data?.data.length}
       loadingLabel={t('rooms.list.loading')}
       emptyTitle={t(savedOnly ? 'rooms.saved.empty' : 'rooms.list.empty')}
       emptyHint={<div className="public-filter-actions"><RoomsButton variant="outline" onClick={reset}>{t('rooms.list.clear')}</RoomsButton>
         {savedOnly && <RoomsButton onClick={() => setFilters(new URLSearchParams(), false)}>{t('rooms.saved.browse')}</RoomsButton>}</div>}
-      onRetry={() => void rooms.refetch()}
+      onRetry={() => { if (near && buildings.isError) void buildings.refetch(); else void rooms.refetch() }}
     >
       <section className="public-results" aria-labelledby="public-results-title">
         <div className="public-results-heading">
@@ -236,8 +238,8 @@ export function PublicRoomsPage() {
         <div className="catalog-district-grid">
           {locations.data?.map(item => <button key={item.district} type="button" className="catalog-district"
             aria-pressed={values.district === item.district} onClick={() => selectDistrict(item.district)}>
-            {districtImages[item.district] && <><img src={districtImages[item.district]} alt="" loading="lazy" />
-              </>}
+            <img src={buildings.data?.find(building => building.district === item.district && building.photoUrl)?.photoUrl
+              ?? districtImages[item.district] ?? '/images/rooms-hanoi-exterior.webp'} alt="" loading="lazy" />
             <strong>{item.district}</strong>
             <span className="catalog-district-count">{t('home.district.availableCount', { count: item.roomCount })}</span>
           </button>)}

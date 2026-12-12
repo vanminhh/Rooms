@@ -67,7 +67,7 @@ async function createFixture(tx) {
   await tx.$queryRaw`SELECT id FROM rooms WHERE id = ${candidate.id} FOR UPDATE`;
   const room = await tx.room.findFirst({
     where: { id: candidate.id, ...roomWhere },
-    select: { id: true, buildingId: true, price: true },
+    select: { id: true, buildingId: true, price: true, building: { select: { code: true } } },
   });
   check(room && room.price !== null && room.price > 0, 'Phòng mẫu vừa đổi trạng thái. Hãy thử chạy lại.');
 
@@ -88,7 +88,7 @@ async function createFixture(tx) {
     },
     select: { id: true },
   });
-  const code = `HD${String(id).padStart(6, '0')}`;
+  const code = `${room.building.code}-${String(id).padStart(6, '0')}`;
   const contract = await tx.contract.update({ where: { id }, data: { code }, select: contractView });
   await tx.auditLog.create({
     data: {

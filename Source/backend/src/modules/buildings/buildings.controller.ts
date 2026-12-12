@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Ip, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Ip, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import {
   CurrentUser,
   type AuthUser,
@@ -14,6 +14,7 @@ import {
 import { BuildingsService } from './buildings.service.js';
 import type { BuildingView } from './buildings.types.js';
 import type { Paginated } from '../../common/pagination.js';
+import { parseIdempotencyKey } from '../pricing/pricing-idempotency.js';
 
 @Controller('buildings')
 export class BuildingsController {
@@ -34,8 +35,9 @@ export class BuildingsController {
     @CurrentUser() user: AuthUser,
     @Body() dto: CreateBuildingDto,
     @Ip() ip: string,
+    @Headers('idempotency-key') idempotencyKey: string | undefined,
   ): Promise<BuildingView> {
-    return this.buildings.create(user, dto, ip);
+    return this.buildings.create(user, dto, ip, parseIdempotencyKey(idempotencyKey));
   }
 
   @Roles('BOSS', 'MANAGER')

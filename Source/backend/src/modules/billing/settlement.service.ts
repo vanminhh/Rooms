@@ -10,6 +10,7 @@ import { consumption } from '../../common/money/consumption.js';
 import { formatMoney } from '../../common/money/format.js';
 import { settlementAmounts, settlementPeriod, type SettlementAmounts } from '../../common/money/settlement-calc.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
+import { getSetting } from '../../common/settings/get-setting.js';
 import { ratesAt } from '../../common/rates/rates-at.js';
 import { scopeWhere } from '../../common/scope/scope.js';
 import { lockViewingMapping } from '../../common/viewings/viewing-lock.js';
@@ -216,8 +217,9 @@ export class SettlementService {
       const due = formatDateVn(finalInvoice.dueDate!);
       tenant = { kind: 'INVOICE_ISSUED', title: `Hóa đơn quyết toán TT${finalInvoice.id} đã phát hành`,
         body: `Số tiền ${formatMoney(finalInvoice.total)}. Hạn thanh toán ${due}.`, link: `/thue/hoa-don/${finalInvoice.id}` };
-      const bank = await tx.setting.findUnique({ where: { key: 'bank_account' }, select: { value: true } });
-      extra = `\nVietQR: ${depositInvoiceView({ ...finalInvoice, status: 'UNPAID' }, bank?.value).qrImageUrl}`;
+      const bank = await getSetting(tx, 'bank_account', c.buildingId);
+      const qr = depositInvoiceView({ ...finalInvoice, status: 'UNPAID' }, bank).qrImageUrl;
+      if (qr) extra = `\nVietQR: ${qr}`;
     } else {
       tenant = { kind: 'ANNOUNCEMENT', title: `Đã quyết toán hợp đồng ${c.code}`, body: `Hoàn lại ${formatMoney(a.net)}.`, link: `/thue/hop-dong/${c.id}` };
     }

@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Role } from '@prisma/client';
 import { inProcessHttp } from '../../../test/fixtures/in-process-http.js';
+import { fixtureSettingQuery } from '../../../test/fixtures/setting-query.js';
 import { configureApp } from '../../app.setup.js';
 import { PENDING_TENANT_PASSWORD_HASH, verifyPassword } from '../../common/crypto/password.js';
 import { todayHanoi } from '../../common/date/today.js';
@@ -72,8 +73,9 @@ describe('BE-P3-13..15: staff signing through HTTP', () => {
       return project(row, select);
     }) },
     setting: { findUnique: vi.fn(async () => ({ value: state.bank })) },
-    auditLog: { create: vi.fn(async ({ data }: any) => { state.audits.push(data); }) },
-    $queryRaw: vi.fn(async () => []),
+    buildingSetting: { findUnique: vi.fn(async () => null) },
+    auditLog: { create: vi.fn(async ({ data }: any) => { state.audits.push(data); }), findMany: vi.fn(async () => []) },
+    $queryRaw: vi.fn(async (sql: TemplateStringsArray, ...args: unknown[]) => await fixtureSettingQuery(db, sql, ...args) ?? []),
   };
   let queue = Promise.resolve();
   db.$transaction = vi.fn((work: (tx: typeof db) => Promise<unknown>) => {
@@ -156,6 +158,20 @@ describe('BE-P3-13..15: staff signing through HTTP', () => {
     expect(result.body.data).not.toHaveProperty('temporaryPassword');
     expect(state.tenant.passwordHash).toBe('existing-password-hash');
     expect(db.user.update).not.toHaveBeenCalled();
+  });
+
+  it('BLD-09/BIL-10: signing and contract detail use the account configured for the contract building', async () => {
+    const localBank = { bankBin: '970422', accountNo: '789456', accountName: 'TOA CAU GIAY' };
+    db.buildingSetting.findUnique.mockResolvedValueOnce({ value: localBank }).mockResolvedValueOnce({ value: localBank });
+    const signed = await sign();
+    expect(signed.status).toBe(201);
+    expect(signed.body.data.depositInvoice.vietqr).toEqual({ ...localBank, amount: 2_500_000, content: 'TT70' });
+    const detail = await api('GET', '/contracts/42');
+    expect(detail.status).toBe(200);
+    expect(detail.body.data.depositInvoice.vietqr).toEqual(signed.body.data.depositInvoice.vietqr);
+    expect(db.buildingSetting.findUnique).toHaveBeenCalledWith({
+      where: { buildingId_key: { buildingId: 7, key: 'bank_account' } }, select: { value: true },
+    });
   });
 
   it('CON-06/09: simultaneous signing of one contract returns one password and one conflict', async () => {
@@ -279,11 +295,20 @@ describe('BE-P3-13..15: staff signing through HTTP', () => {
     expect(state.invoices).toEqual([]);
   });
 
-  it('CON-08/BIL-10: invalid bank configuration rolls back the whole signing operation', async () => {
+  it('CON-08/BIL-10/D-62: signing succeeds without a receiving account and the deposit has no QR', async () => {
     state.bank = null;
+    const result = await sign();
+    expect(result.status).toBe(201);
+    expect(result.body.data.depositInvoice).toMatchObject({ vietqr: null, qrImageUrl: null });
+    expect(state.contract.signedAt).toBeInstanceOf(Date);
+    expect(state.tenant.isActive).toBe(true);
+    expect(state.invoices).toHaveLength(1);
+  });
+
+  it('CON-08/BIL-10: malformed configured bank details roll back signing', async () => {
+    state.bank = { bankBin: 'bad' };
     expect((await sign()).status).toBe(500);
     expect(state.contract.signedAt).toBeNull();
-    expect(state.tenant.isActive).toBe(false);
     expect(state.invoices).toEqual([]);
   });
 

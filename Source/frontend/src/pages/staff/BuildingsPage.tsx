@@ -2,9 +2,9 @@ import { useStaffText } from '../../shared/i18n/staff'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { Checkbox, EditDialog, FormError, RoomsButton, SectionHeading, Spinner, StatusBadge } from '../../components'
+import { Checkbox, FormError, RoomsButton, SectionHeading, Spinner, StatusBadge } from '../../components'
 import { useAuth } from '../../app/auth-context'
-import { BuildingForm } from '../../features/buildings/BuildingForm'
+import { BuildingWizard } from '../../features/buildings/BuildingWizard'
 import { listBuildings } from '../../features/buildings/api'
 import { useBuildingSelection } from '../../features/buildings/building-selection'
 import type { BuildingSelection } from '../../features/buildings/building-selection'
@@ -42,9 +42,10 @@ function BuildingList({ selectedBuildingId }: { selectedBuildingId: BuildingSele
         <RoomsButton className="property-add" aria-haspopup="dialog" onClick={() => setCreating(true)}>{tr('Thêm tòa')}</RoomsButton>
       </div>}
     </header>
-    {isBoss && creating && <EditDialog eyebrow={tr('Quản lý hệ thống')} title={tr('Thêm tòa nhà mới')} closeLabel={tr('Đóng biểu mẫu')} onClose={() => setCreating(false)}>
-      <BuildingForm onSaved={() => { setCreating(false); setScopeError(''); void refreshMe().catch((error: Error) => setScopeError(error.message)) }} onCancel={() => setCreating(false)} />
-    </EditDialog>}
+    {isBoss && creating && <BuildingWizard onClose={created => {
+      setCreating(false)
+      if (created) { setScopeError(''); void refreshMe().catch((error: Error) => setScopeError(error.message)) }
+    }} />}
 
     {scopeError && <FormError>{scopeError}</FormError>}
     {query.isPending && <Spinner block label={tr("Đang tải danh sách tòa")} />}

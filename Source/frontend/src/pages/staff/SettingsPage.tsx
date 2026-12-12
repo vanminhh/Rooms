@@ -118,6 +118,7 @@ export function SettingsPage() {
   const scope = authScopeKey(user)
   const q = useQuery({ queryKey: ['settings', scope], queryFn: () => apiRequest<Settings>('/settings') })
   return <div className="admin-settings"><h2 className="rooms-visually-hidden">{tr("Cài đặt")}</h2>
+    <p>{tr('Đây là cài đặt mặc định toàn hệ thống; từng tòa có thể dùng cấu hình riêng.')}</p>
     {q.isPending && <Spinner block label={tr("Đang tải cài đặt")} />}
     {q.isError && <><FormError>{q.error.message}</FormError><RoomsButton onClick={() => void q.refetch()}>{tr("Thử lại")}</RoomsButton></>}
     {q.data && <><section className="settings-panel settings-webhook"><header><h2>Webhook {q.data.webhook.provider}</h2>

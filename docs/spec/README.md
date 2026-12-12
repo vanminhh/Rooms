@@ -15,7 +15,7 @@ This folder is the **single source of truth** for what the system must do. Code,
 |---|---|
 | [00-overview.md](00-overview.md) | Product, roles, hierarchy, glossary VI↔EN, global rules, decisions, assumptions, open questions |
 | [01-architecture.md](01-architecture.md) | FE/BE/DB responsibilities, folder layout, API conventions, languages, error codes, auth tokens, cron |
-| [02-database.md](02-database.md) | Schema conventions, 26 tables, rules enforced by DB vs BE, how to run the DB check |
+| [02-database.md](02-database.md) | Schema conventions, rules enforced by DB vs BE, how to run the DB check |
 | [10-auth.md](10-auth.md) | Login, sign-up with an email code, sessions, passwords, roles, building scope |
 | [11-buildings-rooms.md](11-buildings-rooms.md) | Buildings, managers, rooms, services, public listing |
 | [12-pricing.md](12-pricing.md) | Room prices, rate plans (electric tiers, water, services), approval |

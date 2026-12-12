@@ -87,7 +87,8 @@ For occupants already present at period_start, retain the existing departure bou
 
 ## VietQR
 
-- **BIL-10** `GET /me/invoices/:id` and staff invoice detail include `vietqr = { bankBin, accountNo, accountName, amount: total, content: "TT{id}" }` from `settings.bank_account`, and `qrImageUrl` built as `https://img.vietqr.io/image/{bankBin}-{accountNo}-compact2.png?amount={total}&addInfo=TT{id}&accountName={urlencoded}`. Only for UNPAID invoices.
+- **BIL-10** `GET /me/invoices/:id` and staff invoice detail include `vietqr = { bankBin, accountNo, accountName, amount: total, content: "TT{id}" }` from the invoice building's effective `bank_account` (building override, then `settings.bank_account`, D-56), and `qrImageUrl` built as `https://img.vietqr.io/image/{bankBin}-{accountNo}-compact2.png?amount={total}&addInfo=TT{id}&accountName={urlencoded}`. Only for UNPAID invoices. When neither account exists, signing and issue/view operations continue with `vietqr` and `qrImageUrl` null (D-62, owner 12/12/2026).
+- **BIL-23** Staff and tenant invoice lists and details show the building code before the room code, for example `CG01 · P203`. The VietQR transfer content remains exactly `TT{id}` (D-60). `BIL-22` continues to identify the existing prorated-month example.
 
 ## Manual payment
 

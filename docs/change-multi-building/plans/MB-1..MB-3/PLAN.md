@@ -1,10 +1,18 @@
-# PLAN – Multi-building: mở tòa mới nhanh và cho phép khác biệt theo tòa (MB-1..MB-5)
+# PLAN – Multi-building: mở tòa mới nhanh và cho phép khác biệt theo tòa (MB-1..MB-6)
 
 > Thư mục plan tên `MB-1..MB-3` nhưng kế hoạch này phủ **MB-1..MB-6** theo yêu cầu ngày 12/12/2026.
 > MB-1..MB-5: chủ đã trả lời toàn bộ câu hỏi trong 2 lượt ngày 12/12/2026. **MB-6** (vị trí, ảnh tòa, tòa chưa
 > có mô hình 3D) được chủ gộp vào sau, cùng ngày (lượt 4, từ phiên "Mô hình 3D thêm tòa mới"); không còn câu hỏi mở (Q-MB-13..16 chốt ở quyết định 22..25). Chưa có file `feature_<name>.md` cho change này; các task ID dưới đây (`BE-MB-xx`,
 > `FE-MB-xx`, `DOC-MB-xx`) là nguồn để chủ tạo feature file hoặc dùng trực tiếp trong commit.
 > Item nào bị bỏ đều ghi rõ "**đã bỏ**" và giữ nguyên số, không đánh số lại.
+>
+> Ghi chú thi công 12/12: BIL-22 đã được dùng cho ví dụ tính tháng lẻ nên MB-5 dùng **BIL-23**. Để lô 60 phòng
+> không vượt timeout DB xa, phần tạo phòng/giá và dịch vụ/đơn giá mới được ghi theo lô trong cùng transaction;
+> vẫn validate và tạo đủ trạng thái/audit PRC-04. Các gợi ý tách `propose*InTx` tuần tự bên dưới được thay bằng
+> `approveNewRoomPricesInTx` và `createBuildingSetup`; phương thức báo giá hiện hữu giữ nguyên.
+>
+> Quyết định bổ sung ngày 12/12: **D-62** cho phép ký và phát hành/xem hóa đơn không có QR nếu cả tòa và hệ thống
+> chưa có tài khoản nhận; **D-63** ẩn phòng đang thuê khỏi danh mục công khai khi tòa thiếu giá điện hoặc nước hiện hành.
 
 ## 1. Mục tiêu và phạm vi
 
@@ -18,7 +26,7 @@ liên hệ công khai.
 | MB-2 | "Tạo nhiều phòng" (**chỉ Boss**): nhập phòng đầu, "Thêm phòng" thêm dòng trống (mã nhập tay), "Áp dụng giống phòng đầu" điền mọi dòng trừ mã, sửa tự do, gửi 1 lần, 1 transaction all-or-nothing, mỗi dòng có thể kèm giá | **D-57** | `ROOM-12` |
 | MB-3 | Wizard "Thêm tòa nhà mới" 3 bước, chỉ Boss. "Áp dụng từ tòa" là **điền sẵn ở FE**: tiện ích, cách tính nước, số ngày thu, dịch vụ + giá hiện hành (kèm giá điện/nước nếu tích chọn) và ghi đè cấu hình riêng của tòa nguồn. BE chỉ nhận giá trị cuối cùng do người dùng xác nhận | **D-58** | `BLD-10`, `BLD-11`, `RATE-07` |
 | MB-4 | Mã hợp đồng mới `<mã tòa>-<id 6 chữ số>` (vd `CG01-000123`); hợp đồng cũ giữ mã cũ | **D-59** | `CON-24` |
-| MB-5 | Hiện mã tòa trước mã phòng ở UI staff và tenant (`CG01 · P203`); nội dung chuyển khoản `TT{id}` **không đổi** | **D-60** | `BIL-22` |
+| MB-5 | Hiện mã tòa trước mã phòng ở UI staff và tenant (`CG01 · P203`); nội dung chuyển khoản `TT{id}` **không đổi** | **D-60** | `BIL-23` (BIL-22 đã dùng cho ví dụ tính tháng lẻ) |
 | MB-6 | Tòa mới tự hiện ở mọi trang công khai, không sửa code: mỗi tòa lưu **vĩ độ, kinh độ, ảnh ngoài tòa**; Boss chọn vị trí bằng bản đồ kéo ghim (OpenStreetMap). Trang công khai đọc danh sách tòa từ API thay cho file cố định `building-locations.ts`; khung bản đồ và link chỉ đường Google sinh từ tọa độ. Tòa chưa có mô hình 3D hiện ảnh + thông báo + danh sách phòng ở mục 3D | **D-61** | `BLD-12`, `PUB-08`, `UI-41` (sửa `UI-21`) |
 
 Ngoài phạm vi: import Excel; ghi đè `email_templates`/`webhook` theo tòa; nhiều tài khoản nhận cho cùng một
@@ -36,11 +44,11 @@ D mới nối tiếp **D-55** (số D cao nhất hiện có). A mới nối ti�
 |---|---|
 | `docs/spec/00-overview.md` | Thêm D-56..D-61 vào bảng Decisions; thêm A-54..A-73 (mục 1.3), ghi rõ A-58 và A-62 là đã bỏ; D-10 ("tất cả tiền vào một tài khoản của Boss") ghi chú bị D-56 thay đổi |
 | `docs/spec/01-architecture.md` | `FILE-01`: thêm mục đích `BUILDING_IMAGE` (A-71); `FILE-02`: kiểm ảnh tòa như ảnh phòng |
-| `docs/spec/02-database.md` | Bảng mới `building_settings`; số bảng 26 → 27; quy tắc DB vs BE cho bảng mới; thêm scenario vào DB check. MB-6: cột mới trên `buildings` (mục 2.6) + 2 CHECK mới |
+| `docs/spec/02-database.md` | Bảng mới `building_settings`; quy tắc DB vs BE cho bảng mới; thêm scenario vào DB check. MB-6: cột mới trên `buildings` (mục 2.6) + 2 CHECK mới |
 | `docs/spec/11-buildings-rooms.md` | `BLD-04` (liên hệ công khai: ghi đè theo tòa trước `settings.default_contact`), `BLD-09`, `BLD-10`, `BLD-11` (bước 1 có chọn vị trí), `BLD-12`, `PUB-08`, `ROOM-12` (chỉ Boss) |
 | `docs/spec/12-pricing.md` | `RATE-07`; ghi chú `PRC-04`/`RATE-01` được dùng lại bởi `ROOM-12` và `BLD-10` |
 | `docs/spec/14-contracts.md` | `CON-24` (mã hợp đồng), `CON-22` (mẫu in lấy theo tòa), bảng API: `q` của `GET /contracts` khớp thêm `contracts.code` |
-| `docs/spec/16-billing.md` | `BIL-10` (VietQR lấy `bank_account` hiệu lực của tòa hóa đơn), `BIL-22` |
+| `docs/spec/16-billing.md` | `BIL-10` (VietQR lấy `bank_account` hiệu lực của tòa hóa đơn), `BIL-23` |
 | `docs/spec/17-bank.md` | `BANK-09`; sửa `BANK-07a` (câu "A credit to another account than `settings.bank_account`…") và phần Adapter ("Keep a credit to a different receiving account UNMATCHED") |
 | `docs/spec/20-reports-audit-settings.md` | Mục Settings: khóa nào ghi đè được theo tòa, API `GET/PATCH/DELETE /buildings/:id/settings`, "Theo form chung" = xóa dòng ghi đè; `AUD-01` thêm audit ghi đè theo tòa |
 | `docs/spec/30-frontend.md` | `/ql/toa-nha` (wizard 3 bước, `BLD-11`, nguyên tắc "điền sẵn, sửa được"), `/ql/toa-nha/:id` (thẻ cấu hình riêng), `/ql/phong` ("Tạo nhiều phòng", Boss, 2 nút điền nhanh), `/ql/hoa-don`, `/ql/hoa-don/:id`, `/thue/hoa-don`, `/thue/hoa-don/:id` (mã tòa), `/ql/cai-dat` (nhãn "mặc định toàn hệ thống"). MB-6: `UI-41` (trang công khai đọc tòa từ `PUB-08`, bản đồ nhúng theo tọa độ) và sửa `UI-21` (tòa chưa có mô hình 3D) |
@@ -131,8 +139,9 @@ D mới nối tiếp **D-55** (số D cao nhất hiện có). A mới nối ti�
   (tòa + dịch vụ + bảng giá + ghi đè cấu hình, **một** transaction); bước 3 gửi `POST /rooms/bulk` (phòng +
   giá phòng, **một** transaction all-or-nothing). Lý do: trên DB xa, mỗi query ~0,3–0,8 s (LESSONS) và
   transaction tương tác của Prisma hết hạn ở 30 s; 60 phòng kèm giá là hơn 200 query nên không thể nằm cùng
-  transaction với phần còn lại. Nếu bước 3 lỗi: tòa đã tồn tại nhưng **không có phòng nào**, nên không công
-  khai được (BLD-05) và không sinh hóa đơn/hợp đồng nào – Boss sửa danh sách rồi gửi lại ngay ở bước 3,
+  transaction với phần còn lại. Nếu bước 3 lỗi: tòa đã tồn tại nhưng **không có phòng nào**, nên không có
+  phòng công khai cho thuê (BLD-05), dù tòa hoạt động vẫn hiện trong danh sách tòa công khai (PUB-08); không
+  sinh hóa đơn/hợp đồng nào – Boss sửa danh sách rồi gửi lại ngay ở bước 3,
   hoặc thêm phòng sau ở `/ql/phong`, hoặc khóa tòa (BLD-06). FE phải hiện rõ "Đã tạo tòa {mã}; chưa tạo
   phòng" và không được gọi `POST /buildings` lần hai.
 - **A-62** *(**đã bỏ** – bộ sinh phòng từ Số tầng × Số phòng dự kiến và luật chia lệch tầng bị bỏ theo
@@ -160,9 +169,9 @@ D mới nối tiếp **D-55** (số D cao nhất hiện có). A mới nối ti�
   version, format }`; BE kiểm lại với Cloudinary bằng `assetId` (FILE-02) rồi tự dựng URL. Đóng wizard sau khi đã upload mà chưa
   tạo tòa → ảnh mồ côi trên Cloudinary (chấp nhận, không dọn tự động). Thay ảnh → xóa ảnh cũ theo `assetId` (lỗi xóa chỉ ghi log).
   FE từ chối file > 5 MB trước khi upload (như ROOM-07).
-- **A-72** [D-61] Quyết định 23 **dùng lại quy tắc có sẵn**, không đổi: tòa hoạt động = `is_active` (BLD-06, chỉ khóa được khi không
-  còn hợp đồng HOLD/ACTIVE); phòng thuê được = ROOM-05; trang tòa vẫn theo UI-25 (phòng chưa đủ thông tin hiện thẻ "Chưa mở thuê",
-  không bấm đặt được). Nếu chủ muốn phòng chưa đủ thông tin **biến mất hẳn** khỏi danh sách thay vì hiện thẻ xám, đó là đổi UI-25.
+- **A-72** [D-61, D-63] Tòa hoạt động = `is_active` (BLD-06, chỉ khóa được khi không còn hợp đồng HOLD/ACTIVE); phòng thuê được =
+  ROOM-05; các thẻ không thuê được vẫn theo UI-25 và không bấm đặt được. Ngoại lệ D-63: phòng đang thuê bị ẩn khỏi danh mục công khai
+  khi thiếu một trong hai giá điện/nước hiện hành; tòa hoạt động vẫn xuất hiện trong danh mục tòa.
 - **A-73** [D-61] Quyết định 25 do **BE** ép, không chỉ FE: `POST /buildings` thiếu `latitude`/`longitude` → 400 `VALIDATION_FAILED`
   (`fields.latitude`, `fields.longitude`); `PATCH /buildings/:id` không bắt buộc (giữ nguyên nếu thiếu, như BLD-02). Hệ quả: các test
   tạo tòa hiện có (unit, e2e `buildings.e2e-spec.ts`, seed, `check-constraints.mjs`) phải gửi thêm tọa độ — grep `POST /buildings`
@@ -202,13 +211,12 @@ D mới nối tiếp **D-55** (số D cao nhất hiện có). A mới nối ti�
   │ Bước 2: dịch vụ + giá + ghi đè cấu hình, TẤT CẢ sửa được, ô tích giá điện/nước      │ 1 request
   └────────────────────────────────────────────────────────────────────────────────────────┘
       POST /buildings { …fields, services[], utilityRates[], settingOverrides[] }
-          ──1 transaction──► building.create → service.create × N
-                             → PricingService.proposeRatePlanInTx × N (PRC-04 ⇒ APPROVED)
+          ──1 transaction──► building.create → tạo dịch vụ + bảng giá theo lô (PRC-04 ⇒ APPROVED)
                              → buildingSetting.create × ≤3
   ┌ Bước 3: nhập phòng đầu · "Áp dụng giống phòng đầu" · "Thêm phòng" (dòng trống) · "Để sau" ┐  1 request
   └──────────────────────────────────────────────────────────────────────────────────────┘
       POST /rooms/bulk { buildingId, rows[], effectiveFrom? } ──1 transaction all-or-nothing──►
-          room.create × N → PricingService.proposeRoomPriceInTx (PRC-04)
+          tạo phòng + giá theo lô → audit đề xuất/duyệt (PRC-04)
 
   MB-4  ContractsService.create/renew: code = `${building.code}-${id 6 số}`
   MB-5  FE: InvoicesPage / InvoiceDetailPage / TenantInvoices(Detail)Page đọc contract.building.code (API đã trả)
@@ -246,12 +254,10 @@ là route mới của CP-6, dùng cho cả đọc tòa nguồn và trang `/ql/to
 | `src/modules/rooms/dto/rooms.dto.ts` | THÊM `BulkRoomRowDto`, `BulkCreateRoomsDto`, `BULK_ROWS_MAX = 60` |
 | `src/modules/rooms/rooms.service.ts` | THÊM `createMany` (Boss only) |
 | `src/modules/rooms/rooms.controller.ts` | THÊM `POST /rooms/bulk` |
-| `src/modules/rooms/rooms.module.ts` | SỬA – import `PricingModule` |
-| `src/modules/pricing/pricing.service.ts` | SỬA – tách `proposeRoomPriceInTx` / `proposeRatePlanInTx` (public, nhận `tx`); 2 method cũ thành vỏ mỏng |
+| `src/modules/pricing/new-room-prices.ts` | THÊM – tạo/duyệt giá cho phòng vừa tạo theo lô trong transaction, giữ audit PRC-04 |
 | `src/modules/buildings/dto/buildings.dto.ts` | SỬA – `CreateBuildingDto` thêm `services?`, `utilityRates?`, `settingOverrides?` (giá trị tường minh, **không** có `fromBuildingId`) |
-| `src/modules/buildings/building-setup.service.ts` (+ `.spec.ts`) | THÊM – `createSetup(tx, actor, buildingId, dto, ip)`: tạo dịch vụ, bảng giá (qua pricing), ghi đè cấu hình |
+| `src/modules/buildings/building-setup.ts` (+ `.spec.ts`) | THÊM – `createBuildingSetup(tx, actor, buildingId, dto, ip)`: tạo dịch vụ và bảng giá theo lô; ghi đè cấu hình bổ sung tại CP-6 |
 | `src/modules/buildings/buildings.service.ts` | SỬA – `create()` bọc `$transaction` và gọi `createSetup` khi payload có phần thiết lập |
-| `src/modules/buildings/buildings.module.ts` | SỬA – import `PricingModule`, provider mới |
 | `scripts/seed-chat-tenant-contract.mjs` (91), `test/contracts.e2e-spec.ts` (191) | SỬA – mã hợp đồng mới |
 
 Không thêm module mới vào `AppModule`; không thêm route đọc mới cho wizard; **không** có route
@@ -271,8 +277,8 @@ Không thêm module mới vào `AppModule`; không thêm route đọc mới cho 
 | `src/features/rooms/api.ts`, `schemas.ts` | THÊM – `bulkCreateRooms`, `bulkRoomsFormSchema`, `applyFirstRoom` (hàm thuần, có test) |
 | `src/features/rooms/BulkRoomsDialog.tsx` | THÊM – bảng phòng sửa được + "Áp dụng giống phòng đầu" + "Thêm phòng"; dùng ở `/ql/phong` **và** ở bước 3 của wizard |
 | `src/pages/staff/RoomsPage.tsx` | SỬA – nút "Tạo nhiều phòng" (chỉ Boss) |
-| `src/pages/staff/InvoicesPage.tsx`, `InvoiceDetailPage.tsx` | SỬA – BIL-22 |
-| `src/pages/tenant/TenantInvoicesPage.tsx`, `TenantInvoiceDetailPage.tsx` | SỬA – BIL-22 |
+| `src/pages/staff/InvoicesPage.tsx`, `InvoiceDetailPage.tsx` | SỬA – BIL-23 |
+| `src/pages/tenant/TenantInvoicesPage.tsx`, `TenantInvoiceDetailPage.tsx` | SỬA – BIL-23 |
 | `src/pages/staff/SettingsPage.tsx` | SỬA – nhãn "Mặc định toàn hệ thống; từng tòa có thể ghi đè ở /ql/toa-nha/:id" |
 | **MB-6** | File của MB-6 (cột `buildings`, `GET /public/buildings`, `BuildingLocationPicker.tsx`, 14 file FE công khai đọc tòa từ API, xóa `building-locations.ts`) liệt kê ở mục 2.6, không lặp lại ở đây |
 
@@ -349,15 +355,13 @@ export class BulkRoomRowDto {           // mỗi dòng = CreateRoomDto bỏ buil
 export class BulkCreateRoomsDto { buildingId: number; rows: BulkRoomRowDto[]; effectiveFrom?: string }
 export const BULK_ROWS_MAX = 60;         // A-55
 
-// src/modules/pricing/pricing.service.ts – tách ra, không nhân bản logic
-proposeRoomPriceInTx(tx: Prisma.TransactionClient, user: AuthUser, dto: CreateRoomPriceDto, ip?: string): Promise<RoomPriceView>;
-proposeRatePlanInTx (tx: Prisma.TransactionClient, user: AuthUser, dto: CreateRatePlanDto,  ip?: string): Promise<RatePlanView>;
-// proposeRoomPrice / proposeRatePlan giữ nguyên chữ ký công khai: mở transaction + runIdempotent rồi gọi *InTx.
+// Các bản ghi mới không có lịch sử: gom insert/update/audit theo lô để giảm round trip,
+// nhưng vẫn duyệt ngay giá của Boss và ghi cả price.propose + price.approve.
+approveNewRoomPricesInTx(tx: Prisma.TransactionClient, actor: AuthUser, entries: NewRoomPrice[], effectiveFrom: Date, ip?: string);
 
-// src/modules/buildings/building-setup.service.ts – MB-3 (BLD-10)
-createSetup(tx: Prisma.TransactionClient, actor: AuthUser, buildingId: number,
-            dto: Pick<CreateBuildingDto, 'services' | 'utilityRates' | 'settingOverrides'>,
-            ip?: string): Promise<BuildingSetupResult>;
+// src/modules/buildings/building-setup.ts – MB-3 (BLD-10)
+createBuildingSetup(tx: Prisma.TransactionClient, actor: AuthUser, buildingId: number,
+                    dto: Pick<CreateBuildingDto, 'services' | 'utilityRates'>, ip?: string): Promise<BuildingSetupResult>;
 ```
 
 ```ts
@@ -485,7 +489,7 @@ chốt ở quyết định 22, 24, 25 và 23. A-71..A-73 là điểm chủ chưa
 - Task: `DOC-MB-01` (00-overview: D-56..D-61, A-54..A-73, ghi rõ A-58/A-62/A-65 đã bỏ) ·
   `DOC-MB-02` (9 file module theo bảng 1.1)
 - Files: 9 file trong `docs/spec/`.
-- **Done when**: `rg "D-61" docs/spec/00-overview.md` ra 1 dòng; `rg "BLD-09|BLD-10|BLD-11|BLD-12|ROOM-12|CON-24|BIL-22|BANK-09|RATE-07|PUB-08|UI-41" docs/spec` ra ít nhất 1 dòng cho mỗi ID; `git status` chỉ có `docs/`.
+- **Done when**: `rg "D-61" docs/spec/00-overview.md` có quyết định D-61; `rg "BLD-09|BLD-10|BLD-11|BLD-12|ROOM-12|CON-24|BIL-23|BANK-09|RATE-07|PUB-08|UI-41" docs/spec` ra ít nhất 1 dòng cho mỗi ID.
 - Kịch bản test: không có test tự động. Kiểm tay: mỗi D mới có ngày 12/12/2026 và trỏ tới plan này; D-10 có
   ghi chú bị D-56 thay đổi; `ROOM-12` nói rõ "chỉ Boss"; `BLD-10` nói rõ "điền sẵn ở FE, BE không copy";
   `BLD-11` ghi rủi ro giá nước đã được chấp nhận (quyết định 14); `BLD-12`/`PUB-08`/`UI-41` khớp quyết định 18..21;
@@ -510,7 +514,7 @@ chốt ở quyết định 22, 24, 25 và 23. A-71..A-73 là điểm chủ chưa
   - `CON` + quyết định 8: `GET /contracts?q=CG01-000123` trả đúng 1 hợp đồng; `q=CG01` trả các hợp đồng tòa
     đó; `%`/`_` trong `q` vẫn được escape.
 
-### CP-3 · MB-5 mã tòa cạnh hóa đơn (BIL-22) – chỉ frontend
+### CP-3 · MB-5 mã tòa cạnh hóa đơn (BIL-23) – chỉ frontend
 
 - Task: `FE-MB-01` danh sách + chi tiết hóa đơn staff · `FE-MB-02` danh sách + chi tiết hóa đơn tenant
 - Files: `pages/staff/InvoicesPage.tsx`, `pages/staff/InvoiceDetailPage.tsx`,
@@ -520,8 +524,8 @@ chốt ở quyết định 22, 24, 25 và 23. A-71..A-73 là điểm chủ chưa
 - **Done when**: `cd Source/frontend && npm run lint && npm run test:components` xanh (chạy build riêng,
   không song song – LESSONS).
 - Kịch bản test:
-  - `BIL-22`: danh sách hóa đơn staff hiện `CG01 · P203`, **mã tòa trước mã phòng** (quyết định 10).
-  - `BIL-22`: trang chi tiết hóa đơn tenant hiện mã tòa, và chuỗi copy nội dung chuyển khoản đúng `TT123`,
+  - `BIL-23`: danh sách hóa đơn staff hiện `CG01 · P203`, **mã tòa trước mã phòng** (quyết định 10).
+  - `BIL-23`: trang chi tiết hóa đơn tenant hiện mã tòa, và chuỗi copy nội dung chuyển khoản đúng `TT123`,
     **không** chứa `CG01` – ranh giới quan trọng của MB-5.
   - `BIL-10`: ảnh VietQR vẫn dùng `addInfo=TT{id}`.
   - `UI-02`: hóa đơn của hai tòa khác nhau trong cùng danh sách hiện đúng mã tòa của mình (fixture 2 tòa).
@@ -529,16 +533,16 @@ chốt ở quyết định 22, 24, 25 và 23. A-71..A-73 là điểm chủ chưa
 
 ### CP-4 · MB-2 tạo nhiều phòng, chỉ Boss (ROOM-12)
 
-- Task: `BE-MB-04` tách `proposeRoomPriceInTx` · `BE-MB-05` `BulkCreateRoomsDto` + `BULK_ROWS_MAX` ·
+- Task: `BE-MB-04` ghi giá phòng mới theo lô trong transaction · `BE-MB-05` `BulkCreateRoomsDto` + `BULK_ROWS_MAX` ·
   `BE-MB-06` `RoomsService.createMany` + route (Boss only) · `FE-MB-03` `applyFirstRoom` +
   schema · `FE-MB-04` `BulkRoomsDialog` + nút trên `/ql/phong` (chỉ Boss)
-- Files: `pricing.service.ts`, `rooms/dto/rooms.dto.ts`, `rooms.service.ts`, `rooms.controller.ts`,
-  `rooms.module.ts`, `features/rooms/api.ts`, `features/rooms/schemas.ts`, `features/rooms/BulkRoomsDialog.tsx`,
+- Files: `pricing/new-room-prices.ts`, `rooms/dto/rooms.dto.ts`, `rooms.service.ts`, `rooms.controller.ts`,
+  `features/rooms/api.ts`, `features/rooms/schemas.ts`, `features/rooms/BulkRoomsDialog.tsx`,
   `pages/staff/RoomsPage.tsx`, + `rooms.bulk.spec.ts`, `tests/.../bulk-rooms.test.mjs`.
 - Ràng buộc: 1 `prisma.$transaction`; lock `buildings` `FOR UPDATE` **một lần** trước khi tạo (như `create()`
   hiện tại, bài học BE-P2-17); kiểm trùng mã trong payload **và** với mã đã có trong tòa (kể cả phòng đã khóa,
-  ROOM-06) bằng 1 query trước khi tạo, để trả hết lỗi một lượt; giá đi qua `proposeRoomPriceInTx`
-  (Boss → APPROVED ngay, PRC-04).
+  ROOM-06) bằng 1 query trước khi tạo, để trả hết lỗi một lượt; helper giá phòng mới ghi đủ đề xuất và duyệt
+  (Boss → APPROVED ngay, PRC-04) theo lô để tránh vượt timeout DB xa.
 - **Done when**: `npm run test -- rooms` và `npm run test -- pricing` xanh; `npm run lint` xanh ở cả hai app;
   kiểm tay: Boss nhập phòng 101 có giá, bấm "Thêm phòng" 3 lần → 3 dòng trống, gõ mã 102, 103, 104, bấm
   "Áp dụng giống phòng đầu" → cùng thông số và giá, mã giữ nguyên; lưu → 4 phòng
@@ -570,18 +574,18 @@ chốt ở quyết định 22, 24, 25 và 23. A-71..A-73 là điểm chủ chưa
 
 ### CP-5 · MB-3 wizard tạo tòa + thiết lập tường minh (BLD-10, BLD-11, RATE-07)
 
-- Task: `BE-MB-07` tách `proposeRatePlanInTx` · `BE-MB-08` `BuildingSetupService.createSetup` + 3 field tùy
+- Task: `BE-MB-07` tạo/duyệt đơn giá mới theo lô · `BE-MB-08` `createBuildingSetup` + 3 field tùy
   chọn của `CreateBuildingDto` + bọc `buildings.service.create()` trong `$transaction` ·
   `FE-MB-05` `BuildingWizard` + bước 1 (select "Áp dụng từ tòa", điền sẵn tiện ích/water_mode/due_days) ·
   `FE-MB-07` bước 2 (`BuildingSetupStep`: bảng dịch vụ + giá sửa được, ô tích điện/nước) ·
   `FE-MB-08` bước 3 (dùng lại `BulkRoomsDialog` của CP-4, "Để sau", trạng thái "đã tạo tòa")
-- Files: `pricing.service.ts`, `buildings/building-setup.service.ts` (+ `.spec.ts`), `buildings/dto/buildings.dto.ts`,
-  `buildings.service.ts`, `buildings.module.ts`, `features/buildings/api.ts`, `BuildingWizard.tsx`,
+- Files: `buildings/building-setup.ts` (+ `.spec.ts`), `buildings/dto/buildings.dto.ts`,
+  `buildings.service.ts`, `features/buildings/api.ts`, `BuildingWizard.tsx`,
   `BuildingForm.tsx`, `BuildingSetupStep.tsx`, `pages/staff/BuildingsPage.tsx`.
 - Ràng buộc: toàn bộ thiết lập nằm **trong cùng transaction** với `building.create`; không lock tòa nguồn
-  (BE không đọc tòa nguồn nữa – quyết định 13); dịch vụ tạo bằng `tx.service.create` nhưng dùng **đúng**
-  thông báo lỗi trùng tên đã có; bảng giá đi qua `proposeRatePlanInTx` nên PRC-04/PRC-08/RATE-05 áp dụng y
-  nguyên; `effectiveFrom` do BE đặt bằng `todayHanoi()`, không nhận từ client.
+  (BE không đọc tòa nguồn nữa – quyết định 13); dịch vụ và đơn giá mới tạo theo lô, dùng **đúng**
+  thông báo lỗi trùng tên và validator bậc giá hiện có, lưu đủ audit PRC-04; `effectiveFrom` do BE đặt bằng
+  `todayHanoi()`, không nhận từ client. Tòa mới không có giá cũ để áp dụng PRC-08.
   Phần ghi đè cấu hình (`settingOverrides`) chỉ bật ở **CP-6** vì bảng `building_settings` mới có từ đó –
   trước CP-6, DTO bỏ qua field này (hoặc trả 400 nếu được gửi).
 - **Done when**: `npm run test -- buildings` và `npm run test -- pricing` xanh; `npm run lint`/`test:components`

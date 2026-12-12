@@ -90,6 +90,7 @@ function fixture(senderId = BOSS) {
   }
   const db = {
     setting: { findUnique: vi.fn(async () => null) },
+    buildingSetting: { findUnique: vi.fn(async () => null) },
     user: { findFirst: vi.fn(async ({ where }: { where: unknown }) => {
       expect(inTransaction).toBe(true); trace.push('member');
       return [...users.values()].find(user => matches(user, where)) ?? null;

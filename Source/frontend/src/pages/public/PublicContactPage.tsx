@@ -5,7 +5,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { ElevatedCard, FilterChip, RoomsButton, TextField } from '../../components'
 import { publicContactEmail, usePublicContact } from '../../features/auth/usePublicContact'
-import { publicBuildingLocations } from '../../features/public/building-locations'
+import { mapDirections, mapEmbed, publicBuildingAddress, usePublicBuildings } from '../../features/public/usePublicBuildings'
+import type { PublicBuildingLocation } from '../../features/public/api'
 import { usePublicInquiry } from '../../features/public/usePublicInquiry'
 import { InquiryReceipt } from '../../features/public/InquiryReceipt'
 import { useI18n } from '../../shared/i18n'
@@ -16,15 +17,18 @@ type Topic = typeof topics[number]
 type ContactValues = { fullName: string; phone: string; email: string; topic: Topic; message: string; buildingCode: string }
 
 export function PublicContactPage() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const navigation = useNavigationType()
   const { hash } = useLocation()
   useEffect(() => {
     if (navigation === 'PUSH' && !hash) window.scrollTo(0, 0)
   }, [navigation, hash])
   const contact = usePublicContact()
-  const [locationIndex, setLocationIndex] = useState(0)
-  const location = publicBuildingLocations[locationIndex]
+  const buildingDirectory = usePublicBuildings()
+  const buildings = buildingDirectory.data ?? []
+  const withCoordinates = buildings.filter(item => item.latitude != null && item.longitude != null)
+  const [locationCode, setLocationCode] = useState('')
+  const location = withCoordinates.find(item => item.code === locationCode) ?? withCoordinates[0]
   return <div className="public-contact-page">
     <header className="public-contact-intro">
       <div><p className="public-contact-eyebrow">{t('contact.page.eyebrow')}</p>
@@ -42,27 +46,30 @@ export function PublicContactPage() {
     {contact.isPending && <p className="public-contact-status" role="status">{t('home.contact.loading')}</p>}
     {contact.isError && <p className="public-contact-status" role="alert">{t('home.contact.error')} <RoomsButton variant="outline" onClick={() => void contact.refetch()}>{t('common.retry')}</RoomsButton></p>}
     <div className="public-contact-columns">
-      <ElevatedCard className="public-contact-form-panel"><ContactInquiryForm /></ElevatedCard>
+      <ElevatedCard className="public-contact-form-panel"><ContactInquiryForm buildings={buildings} /></ElevatedCard>
       <aside className="public-contact-details" aria-label={t('nav.contact')}>
         <ElevatedCard className="public-contact-address"><ContactIcon kind="email" /><div><h2>{t('contact.details.email')}</h2><a href={`mailto:${publicContactEmail}`}>{publicContactEmail}</a><p>{t('contact.details.emailNote')}</p></div></ElevatedCard>
-        {publicBuildingLocations.map((building, index) => <ElevatedCard key={building.code} className="public-contact-address">
+        {buildingDirectory.isPending && <p role="status">{t('buildings.directory.loading')}</p>}
+        {buildingDirectory.isError && <div role="alert"><p>{t('buildings.directory.error')}</p>
+          <RoomsButton variant="outline" onClick={() => void buildingDirectory.refetch()}>{t('common.retry')}</RoomsButton></div>}
+        {buildings.map(building => <ElevatedCard key={building.code} className="public-contact-address">
           <ContactIcon kind="pin" /><div><h2>{t('contact.details.building', { name: building.name })}</h2>
-            <p>{t(building.addressKey)}</p><button type="button" className="public-contact-map-link" onClick={() => setLocationIndex(index)} aria-pressed={locationIndex === index}>{t('contact.details.onMap')} <span aria-hidden="true">↗</span></button>
+            <p>{publicBuildingAddress(building)}</p>{building.latitude != null && building.longitude != null && <button type="button" className="public-contact-map-link" onClick={() => setLocationCode(building.code)} aria-pressed={location?.code === building.code}>{t('contact.details.onMap')} <span aria-hidden="true">↗</span></button>}
           </div>
         </ElevatedCard>)}
-        <div className="public-contact-map">
+        {location && <div className="public-contact-map">
           <div className="public-contact-map-filters" role="group" aria-label={t('areas.chooseBuilding')}>
-            {publicBuildingLocations.map((building, index) => <FilterChip key={building.code} selected={index === locationIndex} onClick={() => setLocationIndex(index)}>{building.name}</FilterChip>)}
+            {withCoordinates.map(building => <FilterChip key={building.code} selected={location.code === building.code} onClick={() => setLocationCode(building.code)}>{building.name}</FilterChip>)}
           </div>
-          <iframe key={location.code} title={t('contact.details.mapTitle', { name: location.name })} src={location.src} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
-          <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(t(location.addressKey))}`} target="_blank" rel="noreferrer">{t('contact.details.directions')} <span aria-hidden="true">↗</span></a>
-        </div>
+          <iframe key={location.code} title={t('contact.details.mapTitle', { name: location.name })} src={mapEmbed(location, lang) ?? undefined} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
+          <a href={mapDirections(location) ?? undefined} target="_blank" rel="noreferrer">{t('contact.details.directions')} <span aria-hidden="true">↗</span></a>
+        </div>}
       </aside>
     </div>
   </div>
 }
 
-function ContactInquiryForm() {
+function ContactInquiryForm({ buildings }: { buildings: PublicBuildingLocation[] }) {
   const { t } = useI18n()
   const inquiry = usePublicInquiry()
   const schema = z.object({
@@ -91,7 +98,7 @@ function ContactInquiryForm() {
       <label className="rooms-field public-contact-building"><span className="rooms-field-label">{t('home.invitation.building')}</span>
         <select disabled={inquiry.status === 'sending'} {...register('buildingCode')} className="rooms-field-input">
           <option value="">{t('inquiry.noBuilding')}</option>
-          {publicBuildingLocations.map(building => <option key={building.code} value={building.code}>{building.name}</option>)}
+          {buildings.map(building => <option key={building.code} value={building.code}>{building.name}</option>)}
         </select>
       </label>
       <label className="rooms-field public-contact-message"><span className="rooms-field-label">{t('contact.form.message')}</span><textarea disabled={inquiry.status === 'sending'} {...register('message')} className="rooms-field-input" rows={5} maxLength={2000} placeholder={t('contact.form.messagePlaceholder')} /></label>

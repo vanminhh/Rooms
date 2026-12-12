@@ -122,7 +122,7 @@ test('UI-25/UI-22: all three building pages use the catalog layout and link to t
     [2, 'DD01', 'Tòa Đống Đa', 'dong-da'],
     [3, 'HM01', 'Tòa Hoàng Mai', 'hoang-mai'],
   ]) {
-    const building = baseBuilding({ id, code, name })
+    const building = baseBuilding({ id, code, name, photoUrl: '/images/' + directory + '/exterior.jpg' })
     const app = await mountPage(ok(building), id)
     try {
       const page = () => find(app.container, n => n.tagName === 'ARTICLE' && n.getAttribute('class')?.split(' ').includes('public-building'))[0]

@@ -24,6 +24,7 @@ import { ManagerChatGateway } from '../chatbot/manager-chat.gateway.js';
 import type { StaffChatService } from '../chatbot/staff-chat.service.js';
 import { PublicRoomsService } from '../rooms/public-rooms.service.js';
 import { SettingsService } from '../settings/settings.service.js';
+import { fixtureSettingQuery } from '../../../test/fixtures/setting-query.js';
 import { SendTeamMessageDto } from './dto/team-chat.dto.js';
 import { TasksService } from './tasks.service.js';
 import { TeamAssistantService } from './team-assistant.service.js';
@@ -91,6 +92,7 @@ const taskRecord = (row: TaskRow) => ({
 });
 const db = {
   setting: { findUnique: vi.fn(async (): Promise<{ value: TeamBotMemory } | null> => null) },
+  buildingSetting: { findUnique: vi.fn(async () => null) },
   user: {
     findUnique: vi.fn(({ where }: { where: { id: number } }) => users.get(where.id) ?? null),
     findFirst: vi.fn(({ where }: { where: unknown }) => [...users.values()].find(user => matches(user, where)) ?? null),
@@ -130,7 +132,7 @@ const db = {
       return messageView(row);
     }),
   },
-  $queryRaw: vi.fn(async () => []),
+  $queryRaw: vi.fn(async (sql: TemplateStringsArray, ...args: unknown[]) => await fixtureSettingQuery(db, sql, ...args) ?? []),
   $transaction: vi.fn(async (run: (tx: unknown) => unknown) => run(db)),
 };
 const prisma = db as unknown as PrismaService;

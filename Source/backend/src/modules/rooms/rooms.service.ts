@@ -8,21 +8,28 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { Prisma as PrismaTypes, Room, RoomTypeLabel } from '@prisma/client';
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
 import { ErrorCode } from '../../common/errors/error-code.js';
+import { validationExceptionFactory } from '../../common/errors/validation.js';
 import { pageParams, paginated } from '../../common/pagination.js';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
-import { formatDateOnly, todayHanoi } from '../../common/date/today.js';
+import { compareDates, formatDateOnly, parseDateOnly, todayHanoi } from '../../common/date/today.js';
 import { assertOccupantCapacity } from '../../common/rooms/occupant-capacity.js';
 import { publicRoomWhere } from '../../common/rooms/public-room.js';
 import type {
   AddRoomImageDto,
+  BulkCreateRoomsDto,
   CreateRoomDto,
   OrderRoomImagesDto,
   RoomsQueryDto,
   UpdateRoomDto,
 } from './dto/rooms.dto.js';
+import { BULK_ROWS_MAX, BulkRoomRowDto } from './dto/rooms.dto.js';
 import { destroyRoomImageByAssetId, verifyRoomImage } from '../files/files.service.js';
+import { approveNewRoomPricesInTx } from '../pricing/new-room-prices.js';
+import { hashNestedRequest, runIdempotent } from '../pricing/pricing-idempotency.js';
 import { syncRoomPrices } from '../pricing/room-price-sync.js';
 import { deriveRoomStatus } from './room-status.js';
 import type { RoomGridItem, RoomImageView, RoomStatus, RoomView } from './rooms.types.js';
@@ -286,6 +293,81 @@ export class RoomsService {
       return this.toView(row);
     } catch (error) {
       if (isRoomCodeUniqueError(error)) throw this.duplicateCode();
+      throw error;
+    }
+  }
+
+  async createMany(user: AuthUser, dto: BulkCreateRoomsDto, ip?: string, idempotencyKey?: string): Promise<{
+    created: RoomView[];
+    prices: Array<{ roomId: number; roomPriceId: number; status: 'APPROVED' }>;
+  }> {
+    if (user.role !== 'BOSS') throw new ForbiddenException(ErrorCode.FORBIDDEN);
+    if (!Array.isArray(dto.rows) || dto.rows.length < 1 || dto.rows.length > BULK_ROWS_MAX) {
+      throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { rows: 'Chọn từ 1 đến 60 phòng' } });
+    }
+    const fields: Record<string, string> = {};
+    const rows: Array<BulkRoomRowDto | null> = dto.rows.map((raw, index) => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        fields[`rows[${index}]`] = 'Thông tin phòng không hợp lệ';
+        return null;
+      }
+      if ('buildingId' in raw) fields[`rows[${index}].buildingId`] = 'Trường này không được phép gửi lên';
+      const row = plainToInstance(BulkRoomRowDto, { ...raw, buildingId: dto.buildingId });
+      const errors = validateSync(row, { whitelist: true, forbidNonWhitelisted: true });
+      const result = validationExceptionFactory(errors).getResponse() as { fields?: Record<string, string> };
+      for (const [key, message] of Object.entries(result.fields ?? {})) fields[`rows[${index}].${key}`] = message;
+      return row;
+    });
+    const byCode = new Map<string, number[]>();
+    rows.forEach((row, index) => {
+      if (typeof row?.code !== 'string' || !row.code.length) return;
+      byCode.set(row.code, [...(byCode.get(row.code) ?? []), index]);
+    });
+    for (const indices of byCode.values()) {
+      if (indices.length > 1) for (const index of indices) fields[`rows[${index}].code`] = 'Mã phòng bị trùng trong danh sách';
+    }
+    try {
+      return await this.prisma.$transaction(tx => runIdempotent(tx,
+        { actorId: user.id, route: 'POST /rooms/bulk', key: idempotencyKey, statusCode: 201 },
+        hashNestedRequest(dto), async () => {
+        // Replay precedes date and building-state checks, which may change after a commit.
+        const effectiveFrom = dto.effectiveFrom === undefined ? todayHanoi()
+          : typeof dto.effectiveFrom === 'string' ? parseDateOnly(dto.effectiveFrom) : null;
+        if (!effectiveFrom || compareDates(effectiveFrom, todayHanoi()) < 0) {
+          fields.effectiveFrom = effectiveFrom ? 'Ngày hiệu lực không được trước hôm nay' : 'Ngày hiệu lực không hợp lệ';
+        }
+        await tx.$queryRaw<Array<{ id: number }>>`SELECT id FROM buildings WHERE id = ${dto.buildingId} FOR UPDATE`;
+        const building = await tx.building.findUnique({ where: { id: dto.buildingId }, select: { id: true, isActive: true } });
+        if (!building) throw new NotFoundException(ErrorCode.NOT_FOUND);
+        if (!building.isActive) throw new ConflictException(ErrorCode.CONFLICT_STATE);
+        const existing = await tx.room.findMany({ where: { buildingId: dto.buildingId, code: { in: [...byCode.keys()] } }, select: { code: true } });
+        for (const room of existing) for (const index of byCode.get(room.code) ?? []) {
+          fields[`rows[${index}].code`] = 'Mã phòng đã có trong tòa (kể cả phòng đã khóa)';
+        }
+        if (Object.keys(fields).length) throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields });
+        const validRows = rows as BulkRoomRowDto[];
+        const inserted = await tx.room.createManyAndReturn({ data: validRows.map(row => ({
+          buildingId: dto.buildingId, code: row.code, floor: row.floor, areaM2: new Prisma.Decimal(row.areaM2),
+          maxOccupants: row.maxOccupants ?? 2, furniture: (row.furniture ?? []) as Prisma.InputJsonValue,
+          description: row.description ?? null, internalNote: row.internalNote?.trim() || null,
+          ...typeChanges(row), hasBalcony: row.hasBalcony, hasWindow: row.hasWindow, petsAllowed: row.petsAllowed,
+        })), select: { id: true, code: true } });
+        const ids = new Map(inserted.map(row => [row.code, row.id]));
+        const prices = await approveNewRoomPricesInTx(tx, user, validRows.flatMap(row =>
+          row.price === undefined ? [] : [{ roomId: ids.get(row.code)!, price: row.price }]), effectiveFrom!, ip);
+        const created = await tx.room.findMany({ where: { id: { in: inserted.map(row => row.id) } },
+          include: ROOM_INCLUDE, omit: { internalNote: false } });
+        const createdById = new Map(created.map(row => [row.id, row]));
+        return { created: validRows.map(row => this.toView(createdById.get(ids.get(row.code)!)!)), prices };
+      }));
+    } catch (error) {
+      if (isRoomCodeUniqueError(error)) {
+        const existing = await this.prisma.room.findMany({ where: { buildingId: dto.buildingId, code: { in: [...byCode.keys()] } }, select: { code: true } });
+        for (const room of existing) for (const index of byCode.get(room.code) ?? []) {
+          fields[`rows[${index}].code`] = 'Mã phòng đã có trong tòa (kể cả phòng đã khóa)';
+        }
+        throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields });
+      }
       throw error;
     }
   }

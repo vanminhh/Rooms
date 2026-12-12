@@ -105,7 +105,7 @@ test('UI-22/KIT-12: the Hoàng Mai district shortcut shows its bundled exterior 
   ])
   try {
     const shortcut = () => find(app.container, n => n.tagName === 'BUTTON' && n.textContent.includes('Hoàng Mai'))[0]
-    await until(() => shortcut(), 'Hoàng Mai shortcut rendered')
+    await until(() => shortcut()?.querySelector('img')?.getAttribute('src') === '/images/hoang-mai/exterior.jpg', 'Hoàng Mai photo loaded from building directory')
     const src = shortcut().querySelector('img')?.getAttribute('src')
     assert.equal(src, '/images/hoang-mai/exterior.jpg')
     assert.ok(existsSync(new URL('../../public' + src, import.meta.url)), 'district photo ships with the frontend')
@@ -433,6 +433,18 @@ test('FE-P2-15 #9 (D-1): buildingId=3 sends buildingId to /public/rooms, calls /
   assert.equal(q.get('buildingId'), null)
   assert.equal(q.get('district'), 'Cầu Giấy')
   await app.stop()
+})
+
+test('PUB-08/UI-41: an active building without rentable rooms still identifies the empty building filter', async () => {
+  const app = await mountRooms('/phong?buildingId=3', [roomsRule([]), locationsRule(),
+    { prefix: '/public/buildings/3', method: 'GET', handler: ({ url }) => queryOf(url).get('includeInventory') === 'true'
+      ? ok(buildingDetail({ rooms: [] })) : fail(404, 'NOT_FOUND', 'Không tìm thấy') },
+  ])
+  try {
+    await until(() => app.container.textContent.includes('Đang lọc theo tòa An Lâm 1'), 'active building name')
+    assert.ok(app.calls.some(call => call.url.includes('/public/buildings/3?includeInventory=true')))
+    assert.ok(!app.container.textContent.includes('Không tìm thấy'))
+  } finally { await app.stop() }
 })
 
 // ======================================================================================

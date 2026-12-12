@@ -83,7 +83,7 @@ Boss → Manager (≤ 2 buildings) → Building (address, district, ward in Hà 
 | D-07 | Services are chosen per contract. Parking is per vehicle; each vehicle type is its own service with its own price |
 | D-08 | Contract rent is locked to the approved room price at creation. Renewal keeps the old rent |
 | D-09 | A new rate applies from the first period that **starts** on/after its effective date |
-| D-10 | All money goes to one Boss bank account. A bank webhook (SePay or Casso) confirms transfers. No partial payments. Late payment: reminders only, no fee |
+| D-10 | Originally all money went to one Boss bank account. D-56 adds an optional receiving-account override per building; a bank webhook confirms transfers. No partial payments. Late payment: reminders only, no fee |
 | D-11 | Manual payment records a method: `CASH`, `BANK_TRANSFER`, `CARD`, `OTHER` |
 | D-12 | Wrong transfers: tenant reports a payment issue → manager checks → escalates to Boss → Boss assigns the transaction to an invoice or marks it refunded |
 | D-13 | A contract must be renewed or terminated before its end date. No invoice is created for a period beyond the end date; an unresolved expired contract is flagged red |
@@ -140,7 +140,41 @@ Decisions D-35..D-37: owner 16/11/2026, before Phase 3 (`docs/phase-3-contracts/
 | D-54 | Account place and profile (owner 03/12/2026): the Boss's account list shows "Tòa / Phòng", derived (manager: its buildings; tenant: building · room of HOLD/ACTIVE contracts; else "—") with a building filter; the Boss changes a manager's buildings from its account detail through the building API (a building of another manager moves after a warning); accounts store optional gender (Nam/Nữ/Khác) and date of birth, edited by the Boss and by the owner of the account, never copied from contracts. Rules ACC-12..ACC-16 in [10-auth.md](10-auth.md); plan in `docs/change-account-profile/` |
 | D-55 | Team group, bot tasks and reminders (owner 08/12/2026). One internal group for the Boss and every active manager, real time like D-53. A bot posts every new viewing there at once, with the guest's full phone. A message starting with `@bot` is sent to Claude Haiku 5.5, with its photo if any, and only that message; this is an exception to CHAT-62 for the team group only. The bot uses a photo only to understand the task. Giving, changing or stopping a task through the bot is a card that the sender confirms. Reporting a task done is applied at once, with "Hoàn tác". Every other bot keeps CHAT-02 / CHAT-25. The group takes one private photo per message; photos are destroyed after 90 days, and text is kept. There is no message limit. The "Việc" page keeps its buttons, and each change made there is posted to the group. A task is either one-time with a deadline or repeated every day. The Boss assigns to anyone; a manager assigns only to themself. At 08:00 each manager gets a private in-app bot message listing today's tasks and those not done; no email. Rules in [22-team-chat.md](22-team-chat.md) (TEAM-01..18); plan in `docs/phase-8-team-chat/` |
 
+Decisions D-56..D-61: owner 12/12/2026, [multi-building plan](../change-multi-building/plans/MB-1..MB-3/PLAN.md).
+
+| # | Decision |
+|---|---|
+| D-56 | A building may override the global `bank_account`, `contract_template` and `default_contact`; the global value is the fallback. Email templates and webhook configuration remain global. A transfer to an account other than the invoice building's effective account remains unmatched for the Boss to assign manually. |
+| D-57 | Only the Boss can create rooms in bulk. At most 60 rooms per submission; validate all rows and create all or none. Each room code is entered manually. The Boss can fill other values from the first room and then edit them. |
+| D-58 | Only the Boss creates a building using a three-step wizard: building information, services and prices, then rooms. A source building only prefills editable values in the FE; the BE receives the explicit final values and does not copy a source building. The rooms step can be deferred. |
+| D-59 | A new or renewed contract code is the building code followed by `-` and the contract id padded to six digits, e.g. `CG01-000123`. Existing codes remain unchanged. |
+| D-60 | Staff and tenant invoices show the building code before the room code, e.g. `CG01 · P203`. Transfer content stays `TT{id}`. |
+| D-61 | Active buildings appear in the public building directory from the API. The Boss selects new-building coordinates on an OpenStreetMap map and may upload an exterior image; existing buildings may lack coordinates. A building without a 3D model shows its exterior image, a notice and its rooms. GLB models remain manually maintained in code. |
+| D-62 | If neither the building nor the global settings has a receiving account, signing and issuing/viewing an invoice still work; no VietQR is shown (owner 12/12/2026). |
+| D-63 | When an active building lacks an approved current electricity or water rate, its already rented rooms are hidden from public inventory; the active building remains in the directory (owner 12/12/2026). |
+
 ## Assumptions (not yet confirmed — implement, keep easy to change)
+
+- **A-54** [ASSUMPTION, D-56] Only `bank_account`, `contract_template`, and `default_contact` may be overridden per building, with the same validation as global settings; other keys return `VALIDATION_FAILED`.
+- **A-55** [ASSUMPTION, D-57] A bulk room request has at most 60 rows.
+- **A-56** [ASSUMPTION, D-57] Bulk room prices share `effectiveFrom`, default today in Hà Nội; a room without a supplied price has no price proposal and retains `price = null`.
+- **A-57** [ASSUMPTION, D-58] Prefill active source services and their current rates; show an unpriced active service with an empty price. Never prefill locked services.
+- **A-58** [ASSUMPTION, withdrawn] The destination-existing-service case no longer applies; the number is retained.
+- **A-59** [ASSUMPTION, D-56] The bank transaction page keeps its existing receiving-account and note fields, without a new column.
+- **A-60** [ASSUMPTION, D-59] Old `HD` contract codes and new building-prefixed codes must both remain readable and searchable; do not restrict them to one format.
+- **A-61** [ASSUMPTION, D-58] The wizard sends two requests: one atomic building/setup request and one atomic bulk-room request. If the latter fails, the building exists without the requested rooms; display this clearly and do not create the building again. An active building can still appear in the public building directory under D-61, while BLD-05 and ROOM-05 continue to govern rentable listings.
+- **A-62** [ASSUMPTION, withdrawn] Room generation from building counts and its floor allocation are removed; the number is retained.
+- **A-63** [ASSUMPTION, D-58] The rooms step can be skipped and rooms added later.
+- **A-64** [ASSUMPTION, D-58] Prefill only existing per-building overrides from the source; a source key using the global value remains global in the new building. Every prefilled override is editable or removable before submission.
+- **A-65** [ASSUMPTION, withdrawn] Adding a room creates an empty row; the room code is entered manually.
+- **A-66** [ASSUMPTION, D-61] Only the Boss sets or changes building coordinates and its exterior image.
+- **A-67** [ASSUMPTION, D-61] The FE requests Nominatim only on the search button, at most once per second, using Vietnamese and Vietnam-only results; on no match, place the pin in central Hà Nội and ask the Boss to move it. Display OpenStreetMap attribution.
+- **A-68** [ASSUMPTION, D-61] Store latitude and longitude together as nullable `Decimal(9,6)`, with valid coordinate ranges; return numbers in the API.
+- **A-69** [ASSUMPTION, D-61] An active building without coordinates still appears in the directory, contact forms and footer, but not geographic distance or map results. A missing exterior photo uses `/images/rooms-hanoi-exterior.webp`.
+- **A-70** [ASSUMPTION, D-61] The mapping of building codes to existing GLB models stays in code. An unmapped building has no 3D model.
+- **A-71** [ASSUMPTION, D-61] Boss uploads one exterior image before or after creating a building through a `BUILDING_IMAGE` signature, without a building id, to `buildings/`. Verify immutable asset metadata as in FILE-02; allow JPG/PNG/WebP, max 1920 px long side, and reject files over 5 MB in the FE. An upload abandoned before creation may remain orphaned; on replacement or removal request deletion by the old asset id and log deletion failures.
+- **A-72** [ASSUMPTION, D-61; D-63] Active status uses BLD-06 and rentable rooms use ROOM-05. Existing UI-25 inventory cards remain visible as unavailable when applicable; they cannot be booked. D-63 hides rented cards when either current utility rate is missing.
+- **A-73** [ASSUMPTION, D-61] The BE requires both coordinates on new building creation, while updates may omit them and existing buildings may retain nulls. A missing coordinate on create returns `VALIDATION_FAILED` with the field identified.
 
 - **A-28** [ASSUMPTION, BE-P3-26 API collection behavior] PATCH contract services supplies the full desired serviceIds set (empty clears current membership); already selected archived services may be retained; unchanged/order-only sets do not create a change audit; GET reads historical ENDED/CANCELLED selections in scope while writes remain HOLD/ACTIVE. Before/after membership is kept in audit history. Q-P3-22 separately confirms approved-rate eligibility for newly added services; no monthly billing effective-date rule is inferred from this API behavior.
 - **A-29** [ASSUMPTION, D-49 default proposed 26/11/2026, confirmed by the owner 27/11/2026] Chatbot limits: unlimited questions and conversation turns (owner 05/12/2026), with recent history bounded per API request, at most 500 characters per visitor message (bot replies sent back as history: at most 2000, owner 27/11/2026); the bubble shows on every application page and passes the room id on a room page ([21-chatbot.md](21-chatbot.md) CHAT-01, CHAT-03).

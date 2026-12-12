@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useI18n } from '../../shared/i18n'
 import { landmarks, rankedBuildings } from './nearby-search'
 import type { NearbySearch } from './nearby-search'
+import { usePublicBuildings } from './usePublicBuildings'
 
 function normalize(text: string) {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('đ', 'd')
@@ -11,6 +12,7 @@ export function NearbyPicker({ active, onApply }: {
   active?: NearbySearch; onApply: (value?: NearbySearch) => void
 }) {
   const { t, lang } = useI18n()
+  const buildings = usePublicBuildings()
   const [origin, setOrigin] = useState(active)
   const [radius, setRadius] = useState(active?.radius ?? 20)
   const [query, setQuery] = useState('')
@@ -46,7 +48,7 @@ export function NearbyPicker({ active, onApply }: {
     <label>{t('near.radius')} · {radius} km<input type="range" min="0" max="50" value={radius} onChange={e => setRadius(Number(e.target.value))} /></label>
     <div className="nearby-presets">{[5, 10, 15, 20, 50].map(km => <button key={km} type="button" aria-pressed={radius === km}
       onClick={() => setRadius(km)}>{km} km</button>)}</div>
-    {origin && <div className="nearby-ranking"><strong>{t('near.ranking')}</strong><ol>{rankedBuildings(origin.point).map(b =>
+    {origin && <div className="nearby-ranking"><strong>{t('near.ranking')}</strong><ol>{rankedBuildings(origin.point, buildings.data ?? []).map(b =>
       <li key={b.code}>{b.name} · {b.km.toLocaleString(lang, { maximumFractionDigits: 1 })} km</li>)}</ol></div>}
     <small><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></small>
     <div className="nearby-actions"><button type="button" onClick={() => onApply()}>{t('near.reset')}</button>

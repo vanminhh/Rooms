@@ -2,6 +2,7 @@ import { vi } from 'vitest';
 import type { AuthUser } from '../../src/common/guards/auth.decorators.js';
 import { ViewingsService } from '../../src/modules/viewings/viewings.service.js';
 import { BuildingContactService } from '../../src/modules/buildings/building-contact.service.js';
+import { fixtureSettingQuery } from './setting-query.js';
 import { SettingsService } from '../../src/modules/settings/settings.service.js';
 import type { TeamBotService } from '../../src/modules/team-chat/team-bot.service.js';
 
@@ -76,7 +77,11 @@ export function viewingPrisma() {
     rows.push(row); return row;
   }
   const prisma: any = {
-    $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: any[]) => { calls.push(`${strings.join('?')} ${values.join(',')}`); return []; }),
+    $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: any[]) => {
+      const setting = await fixtureSettingQuery(prisma, strings, ...values);
+      if (setting) return setting;
+      calls.push(`${strings.join('?')} ${values.join(',')}`); return [];
+    }),
     $transaction: vi.fn(async (work: (tx: any) => Promise<any>) => {
       const snapshot = structuredClone(rows); inTransaction = true; calls.push('begin');
       try { const result = await work(prisma); calls.push('commit'); return result; }
@@ -111,6 +116,7 @@ export function viewingPrisma() {
       }),
     },
     setting: { findUnique: vi.fn(async () => ({ value: { phone: '0982222222', zaloUrl: null, facebookUrl: null } })) },
+    buildingSetting: { findUnique: vi.fn(async () => null) },
   };
   return { prisma, users, buildings, rooms, add, calls, get rows() { return rows; }, get inTransaction() { return inTransaction; } };
 }

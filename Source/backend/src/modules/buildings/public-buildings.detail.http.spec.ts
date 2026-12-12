@@ -9,10 +9,11 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { MustChangePasswordGuard } from '../../common/guards/must-change-password.guard.js';
 import { RolesGuard } from '../../common/guards/roles.guard.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
-import { buildingInventoryRoomWhere, publicBuildingWhere, publicRoomWhere } from '../../common/rooms/public-room.js';
+import { activeBuildingInventoryRoomWhere, publicBuildingWhere, publicRoomWhere } from '../../common/rooms/public-room.js';
 import { TokenService } from '../auth/token.service.js';
 import { BuildingsModule } from './buildings.module.js';
 import { matches } from '../../../test/fixtures/public-room-where.js';
+import { fixtureSettingQuery } from '../../../test/fixtures/setting-query.js';
 
 // CP-2 (BE-P2-30) · PUB-02, PUB-03, PUB-04, BLD-04: GET /public/buildings/:id HTTP contract.
 // Prisma + Setting (default contact fallback) are the external edges, both mocked. Real guards,
@@ -54,11 +55,12 @@ describe('CP-2 (BE-P2-30) · GET /public/buildings/:id HTTP contract', () => {
   let roomRows: ReturnType<typeof roomListRow>[];
   let ratePlanRows: ReturnType<typeof ratePlan>[];
   let defaultContactRow: { key: string; value: unknown } | null;
+  let directoryRows: any[];
 
   const buildingFindFirst = vi.fn(async ({ where }: any) =>
     buildingRecord && (where.id === buildingRecord.id || where.code === buildingRecord.code) ? buildingRecord : null,
   );
-  const roomFindMany = vi.fn(async ({ where, orderBy }: any) => {
+  const roomFindMany = vi.fn(async ({ where, orderBy = [] }: any) => {
     const rows = roomRows.filter((r) => r.buildingId === where.AND[0].buildingId);
     return [...rows].sort((a, b) => {
       for (const ord of orderBy as Record<string, 'asc' | 'desc'>[]) {
@@ -78,11 +80,14 @@ describe('CP-2 (BE-P2-30) · GET /public/buildings/:id HTTP contract', () => {
   const settingFindUnique = vi.fn(async ({ where }: any) => (where.key === 'default_contact' ? defaultContactRow : null));
 
   const db: any = {
-    building: { findFirst: buildingFindFirst },
+    building: { findFirst: buildingFindFirst, findMany: vi.fn(async ({ where, select }: any) => directoryRows
+      .filter(row => row.isActive === where.isActive).map(row => Object.fromEntries(Object.keys(select).map(key => [key, row[key]])))) },
     room: { findMany: roomFindMany },
     ratePlan: { findMany: ratePlanFindMany },
     service: { findMany: serviceFindMany },
     setting: { findUnique: settingFindUnique },
+    buildingSetting: { findUnique: vi.fn(async () => null) },
+    $queryRaw: vi.fn(async (sql: TemplateStringsArray, ...args: unknown[]) => await fixtureSettingQuery(db, sql, ...args) ?? []),
   };
 
   beforeAll(async () => {
@@ -105,6 +110,11 @@ describe('CP-2 (BE-P2-30) · GET /public/buildings/:id HTTP contract', () => {
   afterAll(async () => { await app.close(); delete process.env.JWT_SECRET; });
   beforeEach(() => {
     buildingRecord = buildingRow();
+    directoryRows = [
+      { ...buildingRow(), isActive: true, latitude: 21.034883, longitude: 105.787744, photoUrl: null, internalNote: 'private' },
+      { ...buildingRow({ id: 11, code: 'NEW01' }), isActive: true, latitude: null, longitude: null, photoUrl: null },
+      { ...buildingRow({ id: 12, code: 'LOCK' }), isActive: false, latitude: 21, longitude: 105, photoUrl: null },
+    ];
     roomRows = [roomListRow({ id: 102, price: 3_000_000 }), roomListRow({ id: 101, price: 2_000_000 })];
     ratePlanRows = [ratePlan('ELECTRIC'), ratePlan('WATER')];
     defaultContactRow = { key: 'default_contact', value: { phone: '0900000000', zaloUrl: null, facebookUrl: null } };
@@ -112,12 +122,21 @@ describe('CP-2 (BE-P2-30) · GET /public/buildings/:id HTTP contract', () => {
     serviceFindMany.mockClear(); settingFindUnique.mockClear();
   });
 
+  it('PUB-08: the directory returns active buildings including an empty building and excludes private fields', async () => {
+    const { body, headers } = await request(app.getHttpServer()).get('/api/v1/public/buildings').expect(200);
+    expect(body.data.map((item: any) => item.code)).toEqual(['DD01', 'NEW01']);
+    expect(body.data[0]).toMatchObject({ latitude: 21.034883, longitude: 105.787744, photoUrl: null });
+    expect(body.data[1]).toMatchObject({ latitude: null, longitude: null });
+    expect(JSON.stringify(body.data)).not.toMatch(/internalNote|private|managerId/);
+    expect(headers['cache-control']).toContain('s-maxage=60');
+  });
+
   it('UI-21: resolves public inventory by stable building code without requiring a vacancy', async () => {
     roomRows = [roomListRow({ id: 201, code: '201', contracts: [{ status: 'ACTIVE' }] })];
     const response = await request(app.getHttpServer())
       .get('/api/v1/public/buildings/by-code/DD01').expect('Cache-Control', 'no-store').expect(200);
-    expect(buildingFindFirst.mock.calls[0][0].where).toEqual({ code: 'DD01', ...publicBuildingWhere(today, true) });
-    expect(roomFindMany.mock.calls[0][0].where).toEqual({ AND: [{ buildingId: 10 }, buildingInventoryRoomWhere(today)] });
+    expect(buildingFindFirst.mock.calls[0][0].where).toEqual({ code: 'DD01', isActive: true });
+    expect(roomFindMany.mock.calls[0][0].where).toEqual({ AND: [{ buildingId: 10 }, activeBuildingInventoryRoomWhere()] });
     expect(response.body.data.rooms).toEqual([]);
     expect(response.body.data.unavailableRooms).toEqual([expect.objectContaining({ code: '201', status: 'Đang thuê' })]);
     roomRows = [roomListRow({ id: 201, code: '201', contracts: [] })];
@@ -203,10 +222,21 @@ describe('CP-2 (BE-P2-30) · GET /public/buildings/:id HTTP contract', () => {
     ]));
     expect(JSON.stringify(body.data)).not.toMatch(/contracts|signerName|Private signer|internalNote|Private note/);
     const query = roomFindMany.mock.calls[0][0];
-    expect(query.where).toEqual({ AND: [{ buildingId: 10 }, buildingInventoryRoomWhere(today)] });
+    expect(query.where).toEqual({ AND: [{ buildingId: 10 }, activeBuildingInventoryRoomWhere()] });
     expect(query.select.contracts.select).toEqual({ status: true });
-    expect(roomFindMany).toHaveBeenCalledTimes(1);
+    expect(roomFindMany).toHaveBeenCalledTimes(2);
     await request(app.getHttpServer()).get('/api/v1/public/buildings/10?includeInventory=maybe').expect(400);
+  });
+
+  it.each(['ELECTRIC', 'WATER'] as const)('D-63/UI-25: an occupied room is hidden when the building lacks current %s rates', async missing => {
+    ratePlanRows = ratePlanRows.filter(rate => rate.kind !== missing);
+    roomRows = [roomListRow({ id: 202, code: '202', contracts: [{ status: 'ACTIVE' }] }),
+      roomListRow({ id: 203, code: '203', contracts: [] })];
+    roomFindMany.mockImplementationOnce(async () => roomRows).mockImplementationOnce(async () => []);
+    const { body } = await request(app.getHttpServer()).get('/api/v1/public/buildings/10?includeInventory=true').expect(200);
+    expect(body.data.rooms).toEqual([]);
+    expect(body.data.unavailableRooms).toEqual([expect.objectContaining({ code: '203', status: 'Chưa mở thuê' })]);
+    expect([...body.data.rooms, ...body.data.unavailableRooms].map((room: { id: number }) => room.id)).not.toContain(202);
   });
 
   it('PUB-03: a rate effective in the future is in upcomingRates and not in rates; today\'s rate is in rates', async () => {

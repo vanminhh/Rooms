@@ -75,6 +75,19 @@ const row = (id, extra = {}) => ({ id, code: `TT${id}`, type: 'MONTHLY', status:
   issueDate: '2026-11-01', dueDate: '2026-11-30', total: 3_119_000, contract: { id: 31, code: 'HD31', room: { id: 8, code: 'P101' }, building: { id: 2, code: 'B2', name: 'Tòa A' },
     tenant: { id: 15, fullName: 'Người thuê', phone: '0900000001' } }, ...extra })
 
+test('BIL-23/UI-02: each invoice displays its own building code before its room', async () => {
+  const other = row(2)
+  other.contract = { ...other.contract, building: { id: 3, code: 'CG01', name: 'Cầu Giấy' }, room: { id: 20, code: 'P203' } }
+  const app = await mountContractPage(InvoicesPage, { path: '/ql/hoa-don', rules: [
+    { prefix: '/invoices?', handler: () => ok([row(1), other], { page: 1, limit: 20, total: 2 }) },
+  ] })
+  try {
+    await until(() => app.container.textContent.includes('TT2'), 'two buildings')
+    assert.match(app.container.textContent, /B2 · P101 · Tòa A/)
+    assert.match(app.container.textContent, /CG01 · P203 · Cầu Giấy/)
+  } finally { await app.stop() }
+})
+
 test('FE-P4-03/UI-02/D-40: labels follow 16-billing and "Quá hạn" comes only from the BE flag; filters reach the query', async () => {
   const app = await mountContractPage(InvoicesPage, { path: '/ql/hoa-don', rules: [{ prefix: '/invoices?', handler: () => ok([
     row(1, { status: 'DRAFT' }), row(2), row(3, { overdue: true }), row(4, { status: 'PAID' }), row(5, { status: 'SETTLED' }), row(6, { status: 'CANCELLED' }),
@@ -83,6 +96,7 @@ test('FE-P4-03/UI-02/D-40: labels follow 16-billing and "Quá hạn" comes only 
     await until(() => app.container.textContent.includes('TT6'), 'rows')
     assert.equal(find(app.container, n => n.getAttribute?.('class')?.split(' ').includes('rooms-status--overdue'))[0]?.textContent, 'Quá hạn')
     for (const label of ['Nháp', 'Chưa thanh toán', 'Quá hạn', 'Đã thanh toán', 'Đã quyết toán', 'Đã hủy']) assert.ok(app.container.textContent.includes(label), label)
+    assert.match(app.container.textContent, /B2 · P101 · Tòa A/, 'BIL-23: building code precedes room code')
     assert.match(app.container.textContent, /3\.119\.000 đ/)
     assert.equal(queryOf(app.calls[0].url).get('status'), null, 'Q-P4-56: no default filter')
     assert.ok(find(app.container, n => n.getAttribute('href') === '/ql/hoa-don/3').length)
@@ -148,6 +162,7 @@ test('FE-P4-04/BIL-10/BIL-11/UI-04/API-05: lines and total as sent, VietQR while
     await until(() => app.container.textContent.includes('Tiền phòng 01/10–31/10'), 'lines')
     assert.match(app.container.textContent, /Tổng cộng3\.119\.000 đ/, 'the BE total, not a sum of the two lines (UI-06)')
     assert.match(app.container.textContent, /Nội dung chuyển khoản: TT9/)
+    assert.match(app.container.textContent, /B2 · P101 · Tòa A/, 'BIL-23: detail shows the building and room codes')
     assert.ok(buttonByText(app.container, 'Nhắc') && buttonByText(app.container, 'Lập lại'))
     assert.equal(buttonByText(app.container, 'Phát hành'), undefined, 'Q-P4-61: only a DRAFT is issued')
     dispatch(app.container, find(app.container, n => n.tagName === 'FORM')[0], 'submit')

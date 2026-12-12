@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { createHmac } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
+import { fixtureSettingQuery } from '../../../test/fixtures/setting-query.js';
 import { AppModule } from '../../app.module.js';
 import { BankService } from './bank.service.js';
 import { BANK_ADAPTER } from './webhook-adapter.js';
@@ -23,6 +24,7 @@ function signed(body = event, key = secret) {
 // Only the database is replaced. Signature verification, parsing, matching and notification logic run together.
 const db = {
   setting: { findUnique: vi.fn() }, bankTransaction: { create: vi.fn(), update: vi.fn(), findUnique: vi.fn() },
+  buildingSetting: { findUnique: vi.fn(), findMany: vi.fn() },
   $transaction: vi.fn(), $queryRaw: vi.fn(), invoice: { findUnique: vi.fn(), findUniqueOrThrow: vi.fn() },
   payment: { create: vi.fn() }, auditLog: { create: vi.fn() }, notification: { create: vi.fn() }, building: { findMany: vi.fn() },
 };
@@ -32,9 +34,12 @@ beforeEach(async () => {
   vi.resetAllMocks();
   vi.stubEnv('BANK_WEBHOOK_SECRET', secret);
   db.setting.findUnique.mockResolvedValue({ value: { accountNo: event.accountNumber } });
+  db.buildingSetting.findUnique.mockResolvedValue(null);
+  db.buildingSetting.findMany.mockResolvedValue([]);
+  db.$queryRaw.mockImplementation(async (sql: TemplateStringsArray, ...args: unknown[]) => await fixtureSettingQuery(db, sql, ...args) ?? []);
   db.$transaction.mockImplementation((work: (tx: typeof db) => Promise<unknown>) => work(db));
   db.bankTransaction.create.mockResolvedValue({ id: 12 });
-  db.invoice.findUnique.mockResolvedValue({ total: 5000000, status: 'UNPAID' });
+  db.invoice.findUnique.mockResolvedValue({ total: 5000000, status: 'UNPAID', contract: { buildingId: 1, building: { code: 'CG01' } } });
   db.invoice.findUniqueOrThrow.mockResolvedValue({ total: 5000000, contract: {
     buildingId: 1, tenantId: 2, room: { code: 'P203' }, tenant: { role: 'TENANT', email: null } } });
   db.building.findMany.mockResolvedValue([{ id: 1, managerId: 3, manager: { isActive: true } }]);
@@ -69,6 +74,58 @@ it.each(['wrong amount', 'unknown invoice', 'other account'])('BANK-04: %s stays
   expect(db.bankTransaction.create.mock.calls[0][0].data.status).toBe('UNMATCHED');
   expect(db.bankTransaction.update.mock.calls[0][0].data.note).toBeTruthy();
   expect(db.payment.create).not.toHaveBeenCalled();
+});
+
+it('BANK-09: a building account matches its own invoice; a transfer to the global account remains unmatched', async () => {
+  const local = '2020202020';
+  db.buildingSetting.findUnique.mockResolvedValue({ value: { accountNo: local } });
+  await expect(bank.processWebhook(signed({ ...event, accountNumber: local }))).resolves.toMatchObject({ matched: 1 });
+  expect(db.payment.create).toHaveBeenCalledTimes(1);
+  await expect(bank.processWebhook(signed())).resolves.toMatchObject({ received: 1, matched: 0 });
+  expect(db.payment.create).toHaveBeenCalledTimes(1);
+  expect(db.bankTransaction.update).toHaveBeenLastCalledWith({ where: { id: 12 }, data: {
+    note: expect.stringContaining(`tòa CG01 nhận tại ${local}`),
+  } });
+});
+
+it('BANK-09: locks global and building account settings before reading the effective receiving account', async () => {
+  const trace: string[] = [];
+  db.$queryRaw.mockImplementation(async (strings: TemplateStringsArray, ...values: unknown[]) => {
+    const sql = strings.join('?');
+    if (sql.includes('pg_advisory_xact_lock_shared') && sql.includes('rooms.settings')) trace.push('global lock');
+    if (sql.includes('pg_advisory_xact_lock_shared') && values.includes('building-settings:1')) trace.push('building lock');
+    return await fixtureSettingQuery(db, strings, ...values) ?? [];
+  });
+  db.buildingSetting.findUnique.mockImplementation(async () => { trace.push('building read'); return null; });
+  await expect(bank.processWebhook(signed())).resolves.toMatchObject({ matched: 1 });
+  expect(trace).toEqual(['global lock', 'building lock', 'building read']);
+});
+
+it('BANK-09: an unknown invoice and account remains unmatched with a useful note', async () => {
+  db.invoice.findUnique.mockResolvedValue(null);
+  await expect(bank.processWebhook(signed({ ...event, accountNumber: 'unknown' }))).resolves.toMatchObject({ matched: 0 });
+  expect(db.bankTransaction.update).toHaveBeenCalledWith({ where: { id: 12 }, data: {
+    note: expect.stringContaining('không thuộc tài khoản nhận nào'),
+  } });
+  expect(db.payment.create).not.toHaveBeenCalled();
+});
+
+it('BANK-09: unmatched account classification uses the global account current inside the transaction', async () => {
+  db.invoice.findUnique.mockResolvedValue(null);
+  db.setting.findUnique.mockResolvedValueOnce({ value: { accountNo: '1111111111' } })
+    .mockResolvedValueOnce({ value: { accountNo: event.accountNumber } });
+  await expect(bank.processWebhook(signed())).resolves.toMatchObject({ received: 1, matched: 0 });
+  const note = db.bankTransaction.update.mock.calls[0][0].data.note;
+  expect(note).toBeTruthy();
+  expect(note).not.toContain('không thuộc tài khoản nhận nào');
+  expect(db.payment.create).not.toHaveBeenCalled();
+});
+
+it('BANK-07a: a building override does not replace the required global account for webhook readiness', async () => {
+  db.setting.findUnique.mockResolvedValue(null);
+  db.buildingSetting.findUnique.mockResolvedValue({ value: { accountNo: '2020202020' } });
+  await expect(bank.processWebhook(signed())).rejects.toMatchObject({ status: 503 });
+  expect(db.bankTransaction.create).not.toHaveBeenCalled();
 });
 
 it('BANK-01/02: debit skipped, failed persistence remains retryable', async () => {

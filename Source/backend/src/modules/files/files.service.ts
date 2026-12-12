@@ -95,6 +95,12 @@ function signImageFolder(cfg: CloudinaryConfig, folder: string, now: Date) {
   };
 }
 
+// FILE-01/A-71: the building does not exist yet at wizard step 1.
+export function signBuildingImageUpload(user: { role: string }, env: NodeJS.ProcessEnv = process.env, now = new Date()): SignedUpload {
+  if (user.role !== 'BOSS') throw new ForbiddenException(ErrorCode.FORBIDDEN);
+  return signImageFolder(cloudinaryConfig(env), 'buildings', now);
+}
+
 const CONTRACT_UPLOAD = {
   CONTRACT_SCAN: { formats: [...ALLOWED_FORMATS, 'pdf'], publicIdPrefix: 'contract-scan-' },
   ID_PHOTO: { formats: ALLOWED_FORMATS, publicIdPrefix: 'id-photo-' },
@@ -215,7 +221,8 @@ export async function verifyRoomImage(
   return verifyImageInFolder(roomImageFolder(room.buildingId, room.id), image, cfg);
 }
 
-export async function verifyImageInFolder(folder: string, image: RoomImageUploadMetadata, cfg = cloudinaryConfig(process.env)) {
+export async function verifyImageInFolder(folder: string, image: RoomImageUploadMetadata, cfg = cloudinaryConfig(process.env),
+  options?: { checkAssetFolder?: boolean; wrongFolderMessage?: string }) {
   const rest = typeof image.publicId === 'string' && image.publicId.startsWith(`${folder}/`)
     ? image.publicId.slice(folder.length + 1)
     : '';
@@ -224,7 +231,7 @@ export async function verifyImageInFolder(folder: string, image: RoomImageUpload
   if (typeof image.assetId !== 'string' || image.assetId.trim().length === 0) {
     fields.assetId = 'Mã tài sản Cloudinary không hợp lệ';
   }
-  if (!rest || rest.includes('/') || rest.includes('..')) fields.publicId = 'Ảnh không thuộc phòng này';
+  if (!rest || rest.includes('/') || rest.includes('..')) fields.publicId = options?.wrongFolderMessage ?? 'Ảnh không thuộc phòng này';
   if (!ALLOWED_FORMATS.includes(format)) fields.format = 'Định dạng ảnh không được hỗ trợ';
   if (!Number.isInteger(image.version) || image.version <= 0) fields.version = 'Phiên bản ảnh không hợp lệ';
   if (Object.keys(fields).length > 0) throw invalidImage(fields);
@@ -234,6 +241,9 @@ export async function verifyImageInFolder(folder: string, image: RoomImageUpload
   const mismatches: Record<string, string> = {};
   if (metadata.asset_id !== image.assetId) mismatches.assetId = 'Mã tài sản Cloudinary không khớp';
   if (metadata.public_id !== image.publicId) mismatches.publicId = 'Mã ảnh Cloudinary không khớp';
+  if (options?.checkAssetFolder && metadata.asset_folder !== undefined && metadata.asset_folder !== folder) {
+    mismatches.publicId = options.wrongFolderMessage ?? 'Ảnh không thuộc thư mục cho phép';
+  }
   if (metadata.version !== image.version) mismatches.version = 'Phiên bản ảnh Cloudinary không khớp';
   if (metadata.format !== format) mismatches.format = 'Định dạng ảnh Cloudinary không khớp';
   if (metadata.resource_type !== 'image') mismatches.assetId = 'Tài sản Cloudinary không phải ảnh';
@@ -245,6 +255,11 @@ export async function verifyImageInFolder(folder: string, image: RoomImageUpload
     publicId: image.publicId,
     url: deliveryUrl(cfg.cloudName, image.publicId, image.version, format),
   };
+}
+
+export function verifyBuildingImage(image: RoomImageUploadMetadata, env: NodeJS.ProcessEnv = process.env) {
+  return verifyImageInFolder('buildings', image, cloudinaryConfig(env),
+    { checkAssetFolder: true, wrongFolderMessage: 'Ảnh không thuộc thư mục ảnh tòa' });
 }
 
 function isContractAssetId(value: unknown): value is string {
@@ -475,6 +490,9 @@ export async function destroyRoomImageByAssetId(
       signal: AbortSignal.timeout(5_000),
     });
     if (!response.ok) throw cloudinaryFailure();
+    const result: unknown = await response.json();
+    if (typeof result !== 'object' || !result || !('result' in result)
+        || (result.result !== 'ok' && result.result !== 'not found')) throw cloudinaryFailure();
   } catch (error) {
     if (error instanceof InternalServerErrorException) throw error;
     throw cloudinaryFailure();

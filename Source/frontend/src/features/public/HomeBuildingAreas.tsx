@@ -11,7 +11,7 @@ function AreaCard({ building }: { building: FeaturedBuilding }) {
   const { t } = useI18n()
   const { formatMoney } = usePublicMoney()
   const { district, vacancyCount, lowestPrice } = building
-  const exterior = buildingExterior(building.code)
+  const exterior = buildingExterior(building)
   const image = exterior ?? districtImages[district] ?? '/images/rooms-hanoi-exterior.webp'
   return <Link className="home-building-card" to={{ pathname: '/phong', search: new URLSearchParams({ district }).toString() }}>
     <div className="home-building-image">

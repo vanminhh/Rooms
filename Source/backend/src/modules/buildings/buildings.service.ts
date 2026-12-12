@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -15,7 +16,11 @@ import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { lockViewingMapping } from '../../common/viewings/viewing-lock.js';
 import { syncRoomPrices } from '../pricing/room-price-sync.js';
+import { hashNestedRequest, runIdempotent } from '../pricing/pricing-idempotency.js';
+import { destroyRoomImageByAssetId, verifyBuildingImage } from '../files/files.service.js';
 import { assertBuildingPatchFields } from './building-write.guard.js';
+import { createBuildingSetup } from './building-setup.js';
+import type { BuildingSetupResult } from './building-setup.js';
 import { assertAssignableManager } from './manager-assignment.js';
 import type { BuildingView } from './buildings.types.js';
 import type { BuildingsQueryDto, CreateBuildingDto, UpdateBuildingDto } from './dto/buildings.dto.js';
@@ -40,6 +45,10 @@ function isBuildingCodeUniqueError(error: unknown): boolean {
 }
 
 function throwBuildingCodeConflict(error: unknown): never {
+  if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002' &&
+      JSON.stringify((error as { meta?: { target?: unknown } }).meta?.target).includes('photo_asset_id')) {
+    throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { photo: 'Ảnh đã được dùng cho tòa khác' } });
+  }
   if (isBuildingCodeUniqueError(error)) {
     throw new BadRequestException({
       code: ErrorCode.VALIDATION_FAILED,
@@ -52,6 +61,7 @@ function throwBuildingCodeConflict(error: unknown): never {
 
 @Injectable()
 export class BuildingsService {
+  private readonly logger = new Logger(BuildingsService.name);
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
@@ -84,15 +94,16 @@ export class BuildingsService {
     );
   }
 
-  async create(user: AuthUser, dto: CreateBuildingDto, ip?: string): Promise<BuildingView> {
+  async create(user: AuthUser, dto: CreateBuildingDto, ip?: string, idempotencyKey?: string): Promise<BuildingView & { setup?: BuildingSetupResult }> {
     if (user.role !== 'BOSS') throw new ForbiddenException(ErrorCode.FORBIDDEN);
     const managerId = dto.managerId ?? null;
-    if (dto.isActive === false && managerId !== null) throw new ConflictException(ErrorCode.CONFLICT_STATE);
-
-    let row: BuildingRecord;
     try {
-      row = await this.prisma.$transaction(async (tx) => {
+      return await this.prisma.$transaction(tx => runIdempotent(tx,
+        { actorId: user.id, route: 'POST /buildings', key: idempotencyKey, statusCode: 201 },
+        hashNestedRequest(dto), async () => {
+      if (dto.isActive === false && managerId !== null) throw new ConflictException(ErrorCode.CONFLICT_STATE);
       if (managerId !== null) await assertAssignableManager(tx, managerId);
+      const photo = dto.photo ? await this.lockAndVerifyPhoto(tx, dto.photo) : null;
       const building = await tx.building.create({
         data: {
           code: dto.code.toUpperCase(),
@@ -109,6 +120,9 @@ export class BuildingsService {
           floorCount: dto.floorCount,
           plannedRoomCount: dto.plannedRoomCount,
           internalNote: dto.internalNote?.trim() || null,
+          latitude: dto.latitude === undefined ? undefined : new Prisma.Decimal(dto.latitude),
+          longitude: dto.longitude === undefined ? undefined : new Prisma.Decimal(dto.longitude),
+          photoUrl: photo?.url, photoPublicId: photo?.publicId, photoAssetId: photo?.assetId,
         },
         include: BUILDING_INCLUDE,
         omit: STAFF_BUILDING_FIELDS,
@@ -125,14 +139,14 @@ export class BuildingsService {
           tx,
         );
       }
-        return building;
-      });
+      const setup = dto.services !== undefined || dto.utilityRates !== undefined || dto.settingOverrides !== undefined
+        ? await createBuildingSetup(tx, user, building.id, dto, ip) : undefined;
+      // No viewing can reference a just-created building inside this transaction.
+      return { ...this.toView(building, 0), ...(setup ? { setup } : {}) };
+      }));
     } catch (error) {
       throwBuildingCodeConflict(error);
     }
-
-    const count = await this.pendingViewingCounts([row.id]);
-    return this.toView(row, count.get(row.id) ?? 0);
   }
 
   async update(
@@ -145,10 +159,17 @@ export class BuildingsService {
     if (user.role !== 'BOSS' && user.role !== 'MANAGER') {
       throw new ForbiddenException(ErrorCode.FORBIDDEN);
     }
+    if ((dto.latitude === undefined) !== (dto.longitude === undefined)) {
+      throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: {
+        [dto.latitude === undefined ? 'latitude' : 'longitude']: 'Cần chọn cả vĩ độ và kinh độ',
+      } });
+    }
 
     let row: BuildingRecord;
+    let oldPhoto: string | null = null;
     try {
       row = await this.prisma.$transaction(async (tx) => {
+      const photo = dto.photo ? await this.lockAndVerifyPhoto(tx, dto.photo) : null;
       if (dto.managerId !== undefined || dto.isActive !== undefined) await lockViewingMapping(tx, true);
       await tx.$queryRaw<Array<{ id: number }>>`SELECT id FROM buildings WHERE id = ${id} FOR UPDATE`;
       const current = await tx.building.findUnique({
@@ -200,6 +221,13 @@ export class BuildingsService {
       if (dto.floorCount !== undefined) data.floorCount = dto.floorCount;
       if (dto.plannedRoomCount !== undefined) data.plannedRoomCount = dto.plannedRoomCount;
       if (dto.internalNote !== undefined) data.internalNote = dto.internalNote?.trim() || null;
+      if (dto.latitude !== undefined && dto.longitude !== undefined) {
+        data.latitude = new Prisma.Decimal(dto.latitude); data.longitude = new Prisma.Decimal(dto.longitude);
+      }
+      if (dto.photo !== undefined) {
+        data.photoUrl = photo?.url ?? null; data.photoPublicId = photo?.publicId ?? null; data.photoAssetId = photo?.assetId ?? null;
+        if (current.photoAssetId && current.photoAssetId !== photo?.assetId) oldPhoto = current.photoAssetId;
+      }
       if (statusChanged) data.isActive = finalIsActive;
       if (!finalIsActive) data.managerId = null;
 
@@ -248,8 +276,25 @@ export class BuildingsService {
       throwBuildingCodeConflict(error);
     }
 
+    if (oldPhoto) await this.destroyUnusedPhoto(oldPhoto);
     const count = await this.pendingViewingCounts([row.id]);
     return this.toView(row, count.get(row.id) ?? 0);
+  }
+
+  private async lockAndVerifyPhoto(tx: Prisma.TransactionClient, photo: NonNullable<CreateBuildingDto['photo']>) {
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('rooms.building.photo'), hashtext(${photo.assetId}))`;
+    return verifyBuildingImage(photo);
+  }
+
+  private async destroyUnusedPhoto(assetId: string) {
+    try {
+      await this.prisma.$transaction(async tx => {
+        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('rooms.building.photo'), hashtext(${assetId}))`;
+        if (!await tx.building.findUnique({ where: { photoAssetId: assetId }, select: { id: true } })) {
+          await destroyRoomImageByAssetId(assetId);
+        }
+      });
+    } catch { this.logger.error('Cloudinary building image deletion failed'); }
   }
 
   private listScope(user: AuthUser, query: BuildingsQueryDto): Prisma.BuildingWhereInput {
@@ -325,6 +370,9 @@ export class BuildingsService {
       floorCount: building.floorCount,
       plannedRoomCount: building.plannedRoomCount,
       internalNote: building.internalNote,
+      latitude: building.latitude == null ? null : Number(building.latitude),
+      longitude: building.longitude == null ? null : Number(building.longitude),
+      photoUrl: building.photoUrl ?? null,
       roomCount: building._count?.rooms,
       isActive: building.isActive,
       pendingViewingCount,

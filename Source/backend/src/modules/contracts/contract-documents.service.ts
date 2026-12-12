@@ -5,6 +5,7 @@ import { ErrorCode } from '../../common/errors/error-code.js';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { moneyInWords } from '../../common/money/money-words.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
+import { getSetting } from '../../common/settings/get-setting.js';
 import { scopeWhere } from '../../common/scope/scope.js';
 import { lockViewingMapping } from '../../common/viewings/viewing-lock.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -58,8 +59,8 @@ export class ContractDocumentsService {
         throw new InternalServerErrorException(ErrorCode.INTERNAL_ERROR);
       }
       const landlord = await tx.user.findFirst({ where: { role: 'BOSS', isActive: true }, orderBy: { id: 'asc' }, select: { fullName: true } });
-      const setting = await tx.setting.findUnique({ where: { key: 'contract_template' }, select: { value: true } });
-      return renderContractPrint(setting?.value, {
+      const setting = await getSetting(tx, 'contract_template', contract.buildingId);
+      return renderContractPrint(setting, {
         'contract.code': contract.code,
         'contract.startDate': printDate(contract.startDate), 'contract.endDate': printDate(contract.endDate),
         'contract.termMonths': String(contract.termMonths),

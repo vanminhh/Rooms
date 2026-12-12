@@ -1,0 +1,83 @@
+# Multi-building implementation progress
+
+The owner requested continuous work on 12/12/2026 and will verify and commit. No commit or push has been made by Codex. The plan and requirements are in [PLAN.md](plans/MB-1..MB-3/PLAN.md) and `docs/spec/`.
+
+## Implementation
+
+- CP-1 through CP-3: requirements D-56..D-63 are reflected in the spec; new/renewed contract codes carry the building prefix and staff/tenant invoices show the building code before the room code. The payment transfer content remains unchanged.
+- CP-4 and CP-5: Boss can create up to 60 rooms atomically, with editable prices and per-row errors. The three-step building wizard can prefill editable building setup, services, current prices and overrides; a failed room step can be retried without recreating the building.
+- CP-6 and CP-7: building-level bank account, contract template and default contact override system settings; their effective values are used by invoices, contracts, public contact and the bank webhook. Audit records identify the building. D-62 permits signing and issuing/viewing invoices without QR if no effective account is configured.
+- CP-8: new buildings use coordinates and optional verified exterior photos; the public directory and dependent pages use the API. Buildings without a model show their exterior and public rooms. D-63 hides rented rooms when current electricity or water prices are missing. The owner-approved removal of `Source/frontend/src/features/public/building-locations.ts` is complete, and `leaflet` / `@types/leaflet` were installed with approval.
+- Changes are in `Source/backend/prisma/`, `Source/backend/src/common/` and the affected buildings, rooms, pricing, settings, contracts, billing, bank, files and public modules; in `Source/frontend/src/features/`, `src/pages/`, `src/layouts/` and translations; and in the related tests, migration/backfill scripts, spec and plan.
+
+## Database and external assets
+
+- Before applying, `prisma migrate status` showed exactly the two owner-approved pending migrations: `20261212000000_building_settings` and `20261212010000_building_location_photo`. `prisma migrate deploy` applied both successfully to the configured Supabase database; a subsequent status reported `Database schema is up to date!`.
+- The owner-approved backfill ran once and reported `Buildings updated: 5`. A read-only query confirmed both coordinates and a photo for CG01, DD01, HD01, HM01 and TX01. The five Cloudinary image URLs each returned HTTP 200. The script does not replace pre-existing photos or coordinates.
+- The embedded PostgreSQL constraint checker passed 247/247 scenarios. Offline migration replay, effective-setting SQL and backfill checks passed 6/6.
+
+## Checks
+
+- Backend: the full unit/HTTP suite passed 4049/4049 across 195 files; backend lint passed with 0 errors and 3 pre-existing array-sort warnings. `npx tsc --noEmit -p tsconfig.build.json` passed.
+- Frontend: the full suite passed 1362/1362 after the map readiness and address-search race fixes, including four new picker tests. Frontend lint, TypeScript and the production build passed. Vite reported its chunk-size warning for bundles above 500 kB.
+- Browser review used a local fake API and fake building data. The wizard, editable fields, location controls and fallback on map failure were exercised; no real building was created. In this environment both OpenStreetMap tile and Nominatim DNS lookups returned `ENOTFOUND`, so successful map tiles and address search were not visually verified. The picker now displays an error and retry action and does not confirm an unseen map position.
+- PostgreSQL lock and bulk concurrency were covered with simulated transactions; a separate two-session PostgreSQL concurrency run remains unverified. E2E tests using the configured remote database were not run.
+
+## Independent review
+
+KẾT LUẬN: **DUYỆT**
+
+Phạm vi: thay đổi chưa commit · 158 file · +3.700/-358 dòng, gồm 33 file chưa được Git theo dõi.
+
+### Lỗi chặn
+
+Không còn phát hiện chặn trên bản mã đã rà.
+
+### Nên sửa
+
+- `Source/backend/src/modules/bank/sepay-webhook.spec.ts:91` – Test kiểm tra thứ tự gọi khóa bằng database giả lập; nên bổ sung test với hai phiên PostgreSQL độc lập để kiểm tra khóa shared/exclusive thực sự chờ nhau và giao dịch thanh toán giữ cấu hình ổn định đến commit.
+
+### Ghi chú
+
+Các vấn đề đã báo trong lúc review đã được sửa trên mã hiện tại, gồm đọc cấu hình theo một snapshot, khóa xử lý webhook, tránh ghi đè cache cài đặt, audit override, ảnh và backfill. D-63 đã giải quyết trường hợp thẻ phòng thuê dẫn tới 404 khi thiếu giá điện hoặc nước.
+
+Review này chỉ đọc; tôi không tự chạy test. Lệnh kiểm thử D-63 đang được phiên chính chạy lại.
+
+### Đã kiểm
+
+- Backend: thiết lập theo tòa, webhook, hóa đơn và VietQR, tạo tòa và phòng hàng loạt, idempotency, quyền, API công khai và xử lý ảnh.
+- Frontend: wizard, cài đặt theo tòa, tải ảnh, danh mục và thông tin phòng công khai.
+- Migration, constraint, backfill và các test liên quan.
+- Spec: `00-overview`, `01-architecture`, `02-database`, `11-buildings-rooms`, `12-pricing`, `14-contracts`, `16-billing`, `17-bank`, `20-reports-audit-settings` và `30-frontend`.
+
+The first review preceded the isolated map UI fixes and accompanying fixture/documentation adjustments. The same reviewer then checked those changes:
+
+KẾT LUẬN: **DUYỆT**
+
+Phạm vi: picker, CSS và test liên quan · 3 file · +289/-1 dòng so với HEAD; hai file mới được tính toàn bộ nội dung.
+
+### Lỗi chặn
+
+Không còn phát hiện chặn trên bản mã đã rà.
+
+### Nên sửa
+
+`Source/frontend/tests/p2/mb-building-location-picker.test.mjs:23` – Test dùng Leaflet giả lập, nên chưa xác nhận phép chiếu và tải tile trong trình duyệt thật. Nên kiểm tra thủ công thêm việc kéo, zoom, lỗi tile tại ghim và thử tải lại.
+
+### Ghi chú
+
+Bản sửa theo dõi tile tại vị trí ghim, giữ trạng thái tile đã tải khi di chuyển, bỏ qua event cũ và kết quả tìm từ lần mở trước. Điều kiện xác nhận cũng khóa khi đang tìm địa chỉ. Nút thử lại dùng chuỗi đã có bản dịch tiếng Anh.
+
+Review chỉ đọc; tôi không tự chạy test.
+
+### Đã kiểm
+
+`BuildingLocationPicker.tsx`, `property-workspace.css`, test picker mới, mã Leaflet liên quan và spec BLD-12, A-67, LOC-01.
+
+## Manual verification and assumptions
+
+In a test environment, sign in as Boss, open `/ql/toa-nha`, create a building using the location picker and optional image, edit the prefilled settings and rates, and try the room step including a validation error and retry. Check building-specific settings, public directory/footer, a building without a 3D model, invoice labels and QR fallback. A public rented room is hidden if either current utility rate is absent. Verify the OpenStreetMap picker and address search on a network where those services resolve.
+
+The plan's existing assumptions A-54..A-57, A-59..A-61, A-63..A-64 and A-66..A-73 were used; A-58, A-62 and A-65 were removed by earlier owner decisions. See the plan and `docs/spec/00-overview.md` for their full wording and the D-63 qualification of A-72.
+
+Suggested commit message for the owner: `feat(multi-building): implement MB-1..MB-6 (BLD-09/12, ROOM-12, BANK-09, BIL-23, PUB-08)`.

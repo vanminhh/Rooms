@@ -1,7 +1,7 @@
 import type { RoomType, RoomTypeLabel } from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
 import {
-  ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString,
+  Allow, ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString,
   Max, MaxLength, Min, MinLength, ValidateIf,
 } from 'class-validator';
 import { ROOM_FILTER_CODES, ROOM_TYPE_CODES } from '../../../common/catalog/catalog.js';
@@ -146,6 +146,35 @@ export class CreateRoomDto extends RoomAttributesDto {
   @ValidateIf((_object, value) => value !== undefined && value !== null)
   @IsBoolean({ message: 'Giá trị cho nuôi thú cưng không hợp lệ' })
   petsAllowed?: boolean | null;
+}
+
+export const BULK_ROWS_MAX = 60;
+
+// The service validates rows together with duplicate codes so one response contains
+// all row errors, including duplicates, without creating any room (ROOM-12).
+export class BulkRoomRowDto extends CreateRoomDto {
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsInt({ message: 'Giá phòng phải là số nguyên từ 1 đến 2147483647' })
+  @Min(1, { message: 'Giá phòng phải là số nguyên từ 1 đến 2147483647' })
+  @Max(2147483647, { message: 'Giá phòng phải là số nguyên từ 1 đến 2147483647' })
+  price?: number;
+}
+
+export class BulkCreateRoomsDto {
+  @Type(() => Number)
+  @IsInt({ message: 'Mã tòa không hợp lệ' })
+  @Min(1, { message: 'Mã tòa không hợp lệ' })
+  @Max(2147483647, { message: 'Mã tòa không hợp lệ' })
+  buildingId!: number;
+
+  @IsArray({ message: 'Danh sách phòng không hợp lệ' })
+  @ArrayMinSize(1, { message: 'Cần ít nhất một phòng' })
+  @ArrayMaxSize(BULK_ROWS_MAX, { message: 'Mỗi lần tạo tối đa 60 phòng' })
+  rows!: unknown[];
+
+  // Checked by the service together with every row, including malformed types.
+  @Allow()
+  effectiveFrom?: unknown;
 }
 
 export class UpdateRoomDto extends RoomAttributesDto {

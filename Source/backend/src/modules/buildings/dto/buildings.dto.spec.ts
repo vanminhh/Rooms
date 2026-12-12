@@ -23,6 +23,7 @@ async function errorsFor<T extends object>(type: new () => T, value: object): Pr
 const validCreate = {
   code: 'AB', name: 'Tòa', address: '1 phố', district: 'Ba Đình', ward: 'Phúc Xá',
   waterMode: WaterMode.PER_M3,
+  latitude: 21.034883, longitude: 105.787744,
 };
 
 describe('building DTO validation', () => {
