@@ -327,3 +327,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - PUB-08: update every public-directory API fixture, including login-flow fixtures, and wait for asynchronous building addresses before asserting the footer.
 - BLD-12: a Leaflet map can initialize while all map tiles fail; surface the failure and prevent confirming an unseen position.
 - BLD-12: track the loaded tile under the marker and ignore stale tile/search responses after retry or closing the picker.
+- BLD-12: when replacing a Leaflet map after a tile failure, disable zoom animation so its delayed completion cannot run after the map is removed.

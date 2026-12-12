@@ -38,6 +38,37 @@ test('BLD-12/A-67: Nominatim search uses one request with Vietnam parameters and
   } finally { globalThis.fetch = originalFetch }
 })
 
+test('BLD-12/A-67: a failed Nominatim request falls back to a Vietnam-only Photon result', async () => {
+  const originalFetch = globalThis.fetch; const calls = []
+  globalThis.fetch = async url => {
+    calls.push(String(url))
+    if (calls.length === 1) throw new TypeError('Failed to fetch')
+    return { ok: true, json: async () => ({ features: [{ properties: { countrycode: 'VN' }, geometry: { type: 'Point', coordinates: [105.82, 21.01] } }] }) }
+  }
+  try {
+    assert.deepEqual(await findBuildingPoint('Phố Mới, Hà Nội'), { latitude: 21.01, longitude: 105.82 })
+    assert.equal(calls.length, 2)
+    const fallback = new URL(calls[1])
+    assert.equal(fallback.hostname, 'photon.komoot.io')
+    assert.equal(fallback.searchParams.get('countrycode'), 'VN')
+    assert.equal(fallback.searchParams.get('q'), 'Phố Mới, Hà Nội')
+  } finally { globalThis.fetch = originalFetch }
+})
+
+test('BLD-12/A-67: the fallback cannot select a point outside Vietnam or invalid coordinates', async () => {
+  const originalFetch = globalThis.fetch
+  try {
+    for (const feature of [
+      { properties: { countrycode: 'US' }, geometry: { type: 'Point', coordinates: [-73.9, 40.7] } },
+      { properties: { countrycode: 'VN' }, geometry: { type: 'Point', coordinates: [105.8, 91] } },
+    ]) {
+      let calls = 0
+      globalThis.fetch = async () => ++calls === 1 ? { ok: false } : { ok: true, json: async () => ({ features: [feature] }) }
+      assert.equal(await findBuildingPoint('Phố Mới, Hà Nội'), null)
+    }
+  } finally { globalThis.fetch = originalFetch }
+})
+
 test('PUB-08/UI-21: a new active building without a model shows its exterior and available rooms', async () => {
   const app = await mountContractPage(HomeModelExplorer, { path: '/timphong', role: 'GUEST', rules: [
     { prefix: '/public/buildings', handler: call => call.url.endsWith('/public/buildings') ? ok([building, unlocated])

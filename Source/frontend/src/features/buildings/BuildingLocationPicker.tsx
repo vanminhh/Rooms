@@ -17,6 +17,7 @@ export function BuildingLocationPicker({ address, value, onChange, disabled }: {
   const [mapError, setMapError] = useState('')
   const [mapReady, setMapReady] = useState(false)
   const [mapVersion, setMapVersion] = useState(0)
+  const [mapProvider, setMapProvider] = useState<'osm' | 'topo'>('osm')
   const canvas = useRef<HTMLDivElement>(null)
   const map = useRef<LeafletMap | null>(null)
   const movePin = useRef<((next: BuildingPoint) => void) | null>(null)
@@ -31,26 +32,36 @@ export function BuildingLocationPicker({ address, value, onChange, disabled }: {
     if (!open || !canvas.current) return
     let cancelled = false
     let observer: ResizeObserver | undefined
+    let fallbackTimer: ReturnType<typeof setTimeout> | undefined
     void import('leaflet').then(L => {
       if (cancelled || !canvas.current) return
       const initial = latestPoint.current
-      const instance = L.map(canvas.current).setView([initial.latitude, initial.longitude], 16)
+      // Leaflet's animated zoom may finish after a failed layer has caused this map to be removed.
+      const instance = L.map(canvas.current, { zoomAnimation: false }).setView([initial.latitude, initial.longitude], 16)
       map.current = instance
-      const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19, attribution: '&copy; OpenStreetMap contributors',
+      const nativeZoom = mapProvider === 'osm' ? 19 : 17
+      const tiles = L.tileLayer(mapProvider === 'osm' ? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+        : 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19, maxNativeZoom: nativeZoom,
+        attribution: mapProvider === 'osm' ? '&copy; OpenStreetMap contributors'
+          : 'Map data: &copy; OpenStreetMap contributors, SRTM | Map style: &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>)',
       })
       const pin = L.marker([initial.latitude, initial.longitude], { draggable: true,
         icon: L.divIcon({ className: 'building-location-pin', html: '<span></span>', iconSize: [28, 36], iconAnchor: [14, 35] }),
       }).addTo(instance)
       const states = new Map<string, { tile: HTMLElement; state: 'pending' | 'loaded' | 'failed' }>()
       const key = (coords: Pick<Coords, 'x' | 'y' | 'z'>) => `${coords.z}/${coords.x}/${coords.y}`
-      let moving = false; let dragging = false
+      let moving = false; let dragging = false; let loadedOnce = false
       const refresh = () => {
         if (cancelled) return
-        const position = pin.getLatLng(); const zoom = Math.round(instance.getZoom())
+        const position = pin.getLatLng(); const zoom = Math.min(Math.round(instance.getZoom()), nativeZoom)
         const pixel = instance.project(position, zoom).unscaleBy(tiles.getTileSize()).floor()
         const state = states.get(key({ x: pixel.x, y: pixel.y, z: zoom }))?.state
         const visible = instance.getBounds().contains(position)
+        if (!moving && !dragging && visible && state === 'loaded') loadedOnce = true
+        if (mapProvider === 'osm' && !moving && !dragging && visible && state === 'failed') {
+          setMapReady(false); setMapError(''); setMapProvider('topo'); return
+        }
         setMapReady(!moving && !dragging && visible && state === 'loaded')
         setMapError(!moving && !dragging && visible && state === 'failed' ? tr('Không thể tải bản đồ. Vui lòng thử lại.') : '')
       }
@@ -77,6 +88,7 @@ export function BuildingLocationPicker({ address, value, onChange, disabled }: {
       instance.on('movestart', () => { moving = true; refresh() })
       instance.on('moveend', () => { moving = false; refresh() })
       instance.on('click', event => updatePoint({ latitude: event.latlng.lat, longitude: event.latlng.lng }))
+      if (mapProvider === 'osm') fallbackTimer = setTimeout(() => { if (!cancelled && !loadedOnce) setMapProvider('topo') }, 8000)
       tiles.addTo(instance)
       if (typeof ResizeObserver !== 'undefined') {
         observer = new ResizeObserver(() => { if (!cancelled) instance.invalidateSize() })
@@ -84,10 +96,10 @@ export function BuildingLocationPicker({ address, value, onChange, disabled }: {
       }
       refresh()
     }).catch(() => { if (!cancelled) setMapError(tr('Không thể tải bản đồ. Vui lòng thử lại.')) })
-    return () => { cancelled = true; observer?.disconnect(); map.current?.remove(); map.current = null; movePin.current = null; setMapReady(false) }
+    return () => { cancelled = true; clearTimeout(fallbackTimer); observer?.disconnect(); map.current?.remove(); map.current = null; movePin.current = null; setMapReady(false) }
     // The map is created only when opened; later changes are synchronized below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, mapVersion])
+  }, [open, mapVersion, mapProvider])
 
   async function search() {
     if (searching || Date.now() - lastSearch.current < 1000) return
@@ -118,7 +130,7 @@ export function BuildingLocationPicker({ address, value, onChange, disabled }: {
       {mapError && <FormError>{mapError}</FormError>}
       {!mapReady && <>
         <RoomsButton type="button" variant="outline" disabled={disabled} onClick={() => {
-          setMapError(''); setMapReady(false); setMapVersion(version => version + 1)
+          setMapError(''); setMapReady(false); setMapProvider('osm'); setMapVersion(version => version + 1)
         }}>{tr('Thử lại')}</RoomsButton></>}
       <div ref={canvas} className="building-location-map" aria-label={tr('Bản đồ chọn vị trí')} />
       <div className="building-setup-actions"><RoomsButton type="button" disabled={disabled || searching || !mapReady || !!mapError} onClick={() => {

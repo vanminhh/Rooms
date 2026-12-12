@@ -2,6 +2,13 @@
 
 The owner requested continuous work on 12/12/2026 and will verify and commit. No commit or push has been made by Codex. The plan and requirements are in [PLAN.md](plans/MB-1..MB-3/PLAN.md) and `docs/spec/`.
 
+## Map connectivity follow-up · 12/12/2026
+
+- The owner reported the deployed picker showing a grey map. The browser reported `ERR_NAME_NOT_RESOLVED` for both the OpenStreetMap tile server and Nominatim; a public OpenTopoMap tile and the Photon geocoder were reachable from the same machine.
+- The picker now falls back to OpenTopoMap with attribution when the primary tiles fail or take too long. The address search falls back to a Vietnam-filtered Photon query if Nominatim fails. Both providers are best-effort services. Zoom animation is disabled so a pending Leaflet animation cannot access a removed map during failover.
+- On the local frontend with a fake API, the real browser loaded the fallback tiles, searched an example Hà Nội address, dragged the pin, confirmed the resulting coordinates and zoomed to the maximum. No real building was created.
+- The complete frontend suite passed 1365/1365 after the fallback and zoom-animation fixes; frontend lint and production build passed.
+
 ## Implementation
 
 - CP-1 through CP-3: requirements D-56..D-63 are reflected in the spec; new/renewed contract codes carry the building prefix and staff/tenant invoices show the building code before the room code. The payment transfer content remains unchanged.

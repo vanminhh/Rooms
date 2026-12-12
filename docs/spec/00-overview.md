@@ -168,7 +168,7 @@ Decisions D-56..D-61: owner 12/12/2026, [multi-building plan](../change-multi-bu
 - **A-64** [ASSUMPTION, D-58] Prefill only existing per-building overrides from the source; a source key using the global value remains global in the new building. Every prefilled override is editable or removable before submission.
 - **A-65** [ASSUMPTION, withdrawn] Adding a room creates an empty row; the room code is entered manually.
 - **A-66** [ASSUMPTION, D-61] Only the Boss sets or changes building coordinates and its exterior image.
-- **A-67** [ASSUMPTION, D-61] The FE requests Nominatim only on the search button, at most once per second, using Vietnamese and Vietnam-only results; on no match, place the pin in central Hà Nội and ask the Boss to move it. Display OpenStreetMap attribution.
+- **A-67** [ASSUMPTION, D-61] The FE requests Nominatim only on the search button, at most once per second, using Vietnamese and Vietnam-only results; if Nominatim is unavailable it tries the Vietnam-filtered Photon service. On no match, place the pin in central Hà Nội and ask the Boss to move it. If the standard OpenStreetMap tiles fail or time out, the picker uses OpenTopoMap tiles from the same map data, with the required attribution.
 - **A-68** [ASSUMPTION, D-61] Store latitude and longitude together as nullable `Decimal(9,6)`, with valid coordinate ranges; return numbers in the API.
 - **A-69** [ASSUMPTION, D-61] An active building without coordinates still appears in the directory, contact forms and footer, but not geographic distance or map results. A missing exterior photo uses `/images/rooms-hanoi-exterior.webp`.
 - **A-70** [ASSUMPTION, D-61] The mapping of building codes to existing GLB models stays in code. An unmapped building has no 3D model.

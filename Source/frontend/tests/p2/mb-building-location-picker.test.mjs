@@ -16,19 +16,21 @@ class Events {
 function leafletFixture() {
   const maps = []; const layers = []; const markers = []
   const fake = {
-    map() {
+    map(_container, options) {
       const map = new Events()
+      map.options = options
       map.setView = () => map
-      map.getZoom = () => 16
-      map.project = point => ({ unscaleBy: () => ({ floor: () => ({ x: Math.floor(point.lng), y: Math.floor(point.lat) }) }) })
+      map.getZoom = () => map.zoom ?? 16
+      map.project = (point, zoom) => { map.projectedZoom = zoom; return { unscaleBy: () => ({ floor: () => ({ x: Math.floor(point.lng), y: Math.floor(point.lat) }) }) } }
       map.getBounds = () => ({ contains: () => map.visible !== false })
       map.panTo = () => { map.emit('movestart'); map.emit('moveend'); return map }
       map.invalidateSize = () => map
       map.remove = () => { map.removed = true }
       maps.push(map); return map
     },
-    tileLayer() {
+    tileLayer(url, options) {
       const layer = new Events()
+      layer.url = url; layer.options = options
       layer.addTo = () => layer
       layer.getTileSize = () => ({ x: 256, y: 256 })
       layers.push(layer); return layer
@@ -61,6 +63,30 @@ function picker(fixture, search) {
 const target = { z: 16, x: 105, y: 21 }
 const event = (coords, tile = {}) => ({ coords, tile })
 const click = (app, label) => dispatch(app.container, buttonByText(app.container, label), 'click')
+
+test('BLD-12: a failed OSM tile switches to the fallback map and confirms only a loaded pin tile', async () => {
+  const fixture = leafletFixture(); const chosen = []
+  const app = await mountContractPage(picker(fixture, async () => null), { props: { address: 'Hà Nội', value: null, onChange: value => chosen.push(value) } })
+  try {
+    click(app, 'Chọn vị trí trên bản đồ')
+    await until(() => fixture.layers.length === 1, 'primary map created')
+    assert.equal(fixture.maps[0].options.zoomAnimation, false, 'the map can be safely replaced during zoom')
+    assert.match(fixture.layers[0].url, /tile\.openstreetmap\.org/)
+    const failed = event(target)
+    fixture.layers[0].emit('tileloadstart', failed); fixture.layers[0].emit('tileerror', failed)
+    await until(() => fixture.layers.length === 2, 'fallback map created')
+    assert.match(fixture.layers[1].url, /tile\.opentopomap\.org/)
+    assert.match(fixture.layers[1].options.attribution, /OpenTopoMap/)
+    assert.ok(isDisabled(buttonByText(app.container, 'Xác nhận vị trí')))
+    fixture.maps[1].zoom = 19
+    const fallbackTile = event({ ...target, z: 17 })
+    fixture.layers[1].emit('tileloadstart', fallbackTile); fixture.layers[1].emit('tileload', fallbackTile)
+    await until(() => !isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'fallback tile under the pin loaded')
+    assert.equal(fixture.maps[1].projectedZoom, 17, 'fallback native zoom is used for tile readiness')
+    click(app, 'Xác nhận vị trí')
+    assert.deepEqual(chosen, [{ latitude: 21.028511, longitude: 105.804817 }])
+  } finally { await app.stop() }
+})
 
 test('BLD-12: only a loaded tile covering the pin permits confirmation; cached tiles survive map movement', async () => {
   const fixture = leafletFixture(); const chosen = []
@@ -98,13 +124,16 @@ test('BLD-12/LOC-01: failed or stale pin tiles do not enable confirmation and re
     await wait(20)
     assert.ok(isDisabled(buttonByText(app.container, 'Confirm location')), 'a late load for a replaced tile is ignored')
     layer.emit('tileerror', currentTile)
+    await until(() => fixture.layers.length === 2, 'fallback map created')
+    const fallbackTile = event(target)
+    fixture.layers[1].emit('tileloadstart', fallbackTile); fixture.layers[1].emit('tileerror', fallbackTile)
     await until(() => app.container.textContent.includes('Could not load the map.'), 'tile failure displayed')
     assert.ok(buttonByText(app.container, 'Retry'))
     click(app, 'Retry')
-    await until(() => fixture.layers.length === 2, 'map retry created a fresh layer')
+    await until(() => fixture.layers.length === 3, 'map retry created a fresh layer')
     assert.ok(isDisabled(buttonByText(app.container, 'Confirm location')))
     const retried = event(target)
-    fixture.layers[1].emit('tileloadstart', retried); fixture.layers[1].emit('tileload', retried)
+    fixture.layers[2].emit('tileloadstart', retried); fixture.layers[2].emit('tileload', retried)
     await until(() => !isDisabled(buttonByText(app.container, 'Confirm location')), 'retry loaded the pin tile')
   } finally { await app.stop() }
 })

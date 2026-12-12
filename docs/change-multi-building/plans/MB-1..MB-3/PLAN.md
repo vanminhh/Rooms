@@ -13,6 +13,9 @@
 >
 > Quyết định bổ sung ngày 12/12: **D-62** cho phép ký và phát hành/xem hóa đơn không có QR nếu cả tòa và hệ thống
 > chưa có tài khoản nhận; **D-63** ẩn phòng đang thuê khỏi danh mục công khai khi tòa thiếu giá điện hoặc nước hiện hành.
+>
+> Sửa lỗi kết nối 12/12: khi nguồn OpenStreetMap hoặc Nominatim không truy cập được, picker thử lần lượt
+> OpenTopoMap và Photon, vẫn dùng dữ liệu OpenStreetMap, lọc kết quả tìm tại Việt Nam và hiện ghi công theo nguồn bản đồ.
 
 ## 1. Mục tiêu và phạm vi
 
