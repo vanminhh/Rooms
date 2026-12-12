@@ -191,6 +191,7 @@ export function toPublicBuildingDetail(
 ): PublicBuildingDetail {
   return {
     ...toPublicBuildingSummary(building),
+    floorCount: building.floorCount ?? null,
     contact: toPublicContact(contact),
     rates: toPublicRates(rates),
     upcomingRates: rates.upcomingRates,

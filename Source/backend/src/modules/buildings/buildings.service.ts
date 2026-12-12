@@ -14,6 +14,7 @@ import { ErrorCode } from '../../common/errors/error-code.js';
 import { pageParams, paginated } from '../../common/pagination.js';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
+import { lockAdvisoryKey } from '../../common/prisma/advisory-lock.js';
 import { lockViewingMapping } from '../../common/viewings/viewing-lock.js';
 import { syncRoomPrices } from '../pricing/room-price-sync.js';
 import { hashNestedRequest, runIdempotent } from '../pricing/pricing-idempotency.js';
@@ -308,14 +309,14 @@ export class BuildingsService {
   }
 
   private async lockAndVerifyPhoto(tx: Prisma.TransactionClient, photo: NonNullable<CreateBuildingDto['photo']>) {
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('rooms.building.photo'), hashtext(${photo.assetId}))`;
+    await lockAdvisoryKey(tx, 'rooms.building.photo', photo.assetId);
     return verifyBuildingImage(photo);
   }
 
   private async destroyUnusedPhoto(assetId: string) {
     try {
       await this.prisma.$transaction(async tx => {
-        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('rooms.building.photo'), hashtext(${assetId}))`;
+        await lockAdvisoryKey(tx, 'rooms.building.photo', assetId);
         if (!await tx.building.findUnique({ where: { photoAssetId: assetId }, select: { id: true } })) {
           await destroyRoomImageByAssetId(assetId);
         }

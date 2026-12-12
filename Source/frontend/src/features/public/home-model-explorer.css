@@ -265,5 +265,61 @@
 
 .home-model-room-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
 .home-model-room-photos img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: .375rem; }
-.home-model-fallback { display: grid; align-content: center; gap: 8px; height: 100%; padding: 16px; text-align: center; }
-.home-model-fallback img { width: 100%; max-height: 340px; object-fit: cover; border-radius: 12px; }
+.home-model-stage--unmodeled { align-self: start; }
+.home-model-fallback { display: grid; gap: var(--rooms-grid-gap); min-width: 0; }
+.home-model-fallback-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--home-soft-line);
+  border-radius: 10px;
+  background: var(--model-card);
+  color: var(--rooms-text);
+  font-size: var(--rooms-type-body);
+  line-height: 1.45;
+}
+.home-model-fallback-notice svg { width: 20px; height: 20px; flex: none; }
+.home-model-fallback-notice strong { display: block; }
+.home-model-fallback-notice p { margin: 3px 0 0; color: var(--rooms-muted); }
+.home-model-fallback-photo {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  aspect-ratio: 1.55;
+  border-radius: 10px;
+  background: var(--model-panel);
+}
+.home-model-fallback-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.home-model-fallback-photo figcaption {
+  position: absolute;
+  inset: auto auto 10px 10px;
+  max-width: calc(100% - 20px);
+  padding: 5px 9px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--rooms-text) 85%, transparent);
+  color: var(--rooms-paper);
+  font-size: var(--rooms-type-caption);
+  font-weight: 600;
+}
+.home-model-fallback-photo .home-model-photo-placeholder { inset: auto auto 10px 10px; }
+.home-model-unmodeled-rooms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.home-model-unmodeled-rooms button {
+  --room-status: var(--model-available);
+  min-height: 44px;
+  padding: 7px 8px;
+  border: 1px solid var(--room-status);
+  border-radius: 6px;
+  color: var(--room-status);
+  background: color-mix(in srgb, var(--room-status) 8%, var(--rooms-paper));
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.home-model-unmodeled-rooms button[data-state="rented"] { --room-status: var(--model-rented); }
+.home-model-unmodeled-rooms button:focus-visible { outline: 2px solid var(--rooms-ink); outline-offset: 2px; }
+.home-model-empty { color: var(--rooms-muted); font-size: var(--rooms-type-body); }
+@media (max-width: 640px) {
+  .home-model-fallback-photo { aspect-ratio: 1.2; }
+}

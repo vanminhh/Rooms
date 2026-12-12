@@ -21,6 +21,14 @@ export class PublicBuildingsController {
     return this.buildings.directory();
   }
 
+  // The model explorer polls a distinct uncached path so a new building appears promptly.
+  @Public()
+  @Get('buildings/live-directory')
+  @Header('Cache-Control', 'no-store')
+  liveDirectory() {
+    return this.buildings.directory();
+  }
+
   @Public()
   @Get('buildings/featured')
   featured() {

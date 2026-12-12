@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useImperativeHandle, useState, type Ref } from 'react'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import type { Control, FieldErrors, FieldPath, UseFormRegister } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -12,6 +12,7 @@ import type { BuildingSetupDraft } from './building-setup'
 import { BuildingSettingFields } from './BuildingSettingFields'
 import { buildingSettingKeys, buildingSettingNames, emptyBuildingSetting, normalizeBuildingSetting } from './building-settings'
 type SetupPayload = Pick<CreateBuildingInput, 'services' | 'utilityRates' | 'settingOverrides'>
+export interface BuildingSetupStepHandle { goBack(): void }
 
 function UtilityFields({ index, control, register, errors, disabled, onRemove }: {
   index: number; control: Control<BuildingSetupDraft>; register: UseFormRegister<BuildingSetupDraft>;
@@ -34,10 +35,11 @@ function UtilityFields({ index, control, register, errors, disabled, onRemove }:
   </fieldset>
 }
 
-export function BuildingSetupStep({ initial, initialOverrides = [], onBack, onCreate }: {
+export function BuildingSetupStep({ initial, initialOverrides = [], onBack, onCreate, navigationRef }: {
   initial: BuildingSetupDraft; initialOverrides?: BuildingOverride[]
   onBack(draft: BuildingSetupDraft, overrides: BuildingOverride[]): void
   onCreate(payload: SetupPayload, draft: BuildingSetupDraft, overrides: BuildingOverride[]): Promise<void>
+  navigationRef?: Ref<BuildingSetupStepHandle>
 }) {
   const tr = useStaffText()
   const [formError, setFormError] = useState('')
@@ -49,6 +51,9 @@ export function BuildingSetupStep({ initial, initialOverrides = [], onBack, onCr
   const rates = useFieldArray({ control, name: 'utilityRates' })
   const includeRates = useWatch({ control, name: 'includeUtilityRates' })
   const currentRates = useWatch({ control, name: 'utilityRates' })
+  useImperativeHandle(navigationRef, () => ({
+    goBack() { if (!isSubmitting) onBack(getValues(), overrides) },
+  }), [getValues, isSubmitting, onBack, overrides])
 
   async function submit(values: BuildingSetupDraft) {
     setFormError('')

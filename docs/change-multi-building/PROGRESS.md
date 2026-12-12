@@ -2,6 +2,12 @@
 
 The owner requested continuous work on 12/12/2026 and will verify and commit. No commit or push has been made by Codex. The plan and requirements are in [PLAN.md](plans/MB-1..MB-3/PLAN.md) and `docs/spec/`.
 
+## Searchable ward and map-formatted address · 12/12/2026
+
+- D-68: the ward/commune field filters as the Boss types, including unaccented text and keyboard selection; name-prefix matches appear first. When the Boss confirms a pin, use Geoapify's house number and street to format the address, even if the provider's result differs from the typed text. If Geoapify identifies a different ward, show a warning and let the Boss decide whether to confirm.
+- **[ASSUMPTION] A-74:** if Geoapify does not return a street or omits a house number present in the entry, preserve the entered address and show a message. Do not rewrite an unchanged old building address when its pin is merely reconfirmed. A ward comparison is available only when the provider identifies a ward; map names may be outdated.
+- Verification: the complete frontend suite passed 1,393/1,393. An additional existing-building PATCH scenario was then added and the affected wizard suite passed 14/14. Frontend lint and production build passed; Vite reported its existing large-chunk warning. With the configured Geoapify key and a fake local API, `185 trích sài tây hồ hà nội` became `185 Phố Trích Sài` after pin confirmation; choosing a conflicting ward showed the warning without blocking confirmation. The ward filter was also checked with a keyboard and a 360×800 viewport. No actual building or database data was changed; touch on a physical phone and the deployed site were not tested.
+
 ## Current Hanoi address and confirmed location · 12/12/2026
 
 - D-66/D-67: Boss selects a current Hanoi ward/commune, enters the house and street, locates the address with Geoapify, adjusts the pin and confirms it. The 126 ward/commune names are based on the official Hanoi administrative list. Changing the address invalidates the confirmation. The public room and area filters use ward/commune names, including old ward names of buildings that have not yet been updated. Same-time viewings at different buildings always receive the travel-time reminder.
@@ -110,3 +116,90 @@ In a test environment, sign in as Boss, open `/ql/toa-nha`, create a building us
 The plan's existing assumptions A-54..A-57, A-59..A-61, A-63..A-64 and A-66..A-73 were used; A-58, A-62 and A-65 were removed by earlier owner decisions. See the plan and `docs/spec/00-overview.md` for their full wording and the D-63 qualification of A-72.
 
 Suggested commit message for the owner: `feat(multi-building): implement MB-1..MB-6 (BLD-09/12, ROOM-12, BANK-09, BIL-23, PUB-08)`.
+
+## 12/12/2026 · MB-WIZARD-RETURN / BLD-11 / BLD-12 / BANK-09
+
+Render logs for the owner's failing create showed Prisma could not deserialize the PostgreSQL `void` result of the photo advisory lock. The creation transaction rolled back. `lockAdvisoryKey` casts the result to text in both photo-lock paths, both building-settings writers and both bank shared-lock paths; lock names, modes and ordering are unchanged. The configured PostgreSQL was used only for a random-key, transaction-scoped lock test; no rows were created or changed. The owner's production form was not resubmitted.
+
+The wizard now lets the Boss revisit completed steps. Once created, step 1 edits the saved building and step 2 saves services, prices and settings individually; the unsaved room form remains mounted. A pending upload or save blocks navigation, fields cannot change during their save, and a version conflict can reload the building without losing the room draft, even if the building became locked. For an uncertain create response, recovery replays the same request and key while available; it can separately scan every page including locked buildings and warns that an earlier request could still finish. Only the recovery key, actor, code and start time enter tab session storage. Address lookup no longer pairs a cancelled search result with the earlier pin or treats an ambiguous old district name as a ward.
+
+Checks actually run:
+
+- Backend: `npm run test -- --maxWorkers=3` **4060/4060**, `npm run lint` and `npm run build` passed; lint emitted three existing array-sort warnings in `pricing.list.spec.ts`.
+- Prisma/PostgreSQL: `test/advisory-lock.e2e-spec.ts` **1/1**, covering shared and exclusive modes and their exclusion using unique transient keys. This does not simulate a complete webhook/account-change or photo attach/delete race.
+- Frontend: `npm run test:components` **1401/1401**, `npm run lint` and `npm run build` passed. Vite reported its existing large-chunk warning. The final focused wizard test ran **20/20** after the last copy adjustment.
+- Browser: on a local API fake, checked address search and confirmation, navigating back before and after create, editing the created building, preserving a room draft, opening the nested rate form and disabled fields/navigation during a delayed save. Mobile touch selection of the ward list has not been tested on a physical device.
+- `git diff --check` passed. No deployment or commit was made.
+
+### Independent review
+
+KẾT LUẬN: **DUYỆT**
+
+Phạm vi: thay đổi chưa commit · 25 file đã rà · +894/-73 dòng. Không tính `PLAN.md` theo giới hạn review.
+
+#### Lỗi chặn
+
+Không còn phát hiện chặn trên phiên bản đã rà.
+
+#### Nên sửa
+
+1. `Source/frontend/src/features/buildings/BuildingWizard.tsx:136` – Sau khi kiểm tra danh sách mà chưa thấy tòa, POST cũ vẫn có thể hoàn tất sau đó. Giao diện đã cảnh báo yêu cầu có thể còn xử lý, nhưng nên nói rõ việc bắt đầu lại có thể tạo trùng và ưu tiên thử lại bằng khóa cũ.
+
+#### Ghi chú
+
+- Khóa ảnh và cài đặt giữ nguyên namespace và chế độ khóa; webhook vẫn lấy khóa tài khoản chung trước khóa tài khoản của tòa.
+- `Source/backend/test/advisory-lock.e2e-spec.ts:10` kiểm tra loại trừ giữa hai chế độ khóa, chưa mô phỏng toàn bộ cuộc đua webhook với đổi tài khoản hoặc gắn ảnh với xóa ảnh.
+- `Source/frontend/src/features/buildings/BuildingWardField.tsx:44` cần được kiểm tra thêm bằng thao tác chạm trên điện thoại thật.
+- Review chỉ đọc; tôi không tự chạy kiểm thử.
+
+#### Đã kiểm
+
+Mã và kiểm thử liên quan đến advisory lock, webhook ngân hàng, ảnh và cài đặt tòa; wizard, form giá và dịch vụ, chọn địa chỉ, phục hồi yêu cầu tạo tòa; các spec **API-05, FILE-02, BANK-09, BLD-09..12, D-68, D-69, A-74, A-75 và KIT-05**.
+
+The review recommendation was applied immediately afterwards: the recovery UI explicitly says abandoning the request can still lead to another building being created, and places replay first. Assumptions A-75 and A-76 describe the separate saves, session-only drafts, recovery and conservative retry window. Suggested commit for the owner: `fix(multi-building): recover creation and allow wizard edits (BLD-11/12, BANK-09)`.
+
+## 13/12/2026 · MB-NO-3D-UI / D-70 / PUB-05 / PUB-08 / UI-21
+
+The owner clarified that a building without a 3D model should still show the public information already available. Its explorer now shows the requested exterior-photo layout, real entered floor count when present, availability, lowest available price, amenities, room buttons and links to the building inventory and directions. It does not infer a basement count. Missing or broken exterior photos are explicitly marked as illustrative. Existing ROOM-05 and D-63 eligibility rules still apply, including hiding occupied rooms when either current utility rate is missing.
+
+The public building detail query retrieves the floor count despite the global Prisma omit while keeping planned room count and internal notes private. The separate `/public/buildings/live-directory` route and polled inventory responses use `no-store` to avoid combining a client polling interval with a second CDN cache interval. This is documented as assumption A-77. The frontend and API must both be deployed; deploy the API first. No schema, dependency, real database data or deployment was changed for this checkpoint.
+
+The building is created at wizard step 2; step 3 adds rooms. Public pages are rendered from the stored building and room data rather than created as separate static pages. A new active building enters the public directory even with no rooms. A room must meet ROOM-05 to count as rentable. On an already open explorer, the live directory is refreshed every 60 seconds while visible.
+
+Checks actually run:
+
+- Backend: `npm run test -- --maxWorkers=3` **4065/4065** across 196 files; focused public HTTP suites **51/51**; `npm run lint` and `npm run build` passed. Lint reported three pre-existing array-sort warnings in `pricing.list.spec.ts`.
+- Frontend: `npm run test:components` **1412/1412**; `npm run lint` and `npm run build` passed. Vite reported its existing large-chunk warning. The focused home/public/create-flow suites ran **58/58**.
+- Prisma: a read-only query against the configured PostgreSQL verified that the detail-query override can return `floorCount` while the other planning fields remain omitted. No rows were created or changed.
+- Browser: a local, in-memory API fixture was used to inspect the no-model layout at desktop and mobile sizes, open a room preview, follow the building inventory link and open an occupied-room detail. This does not prove the complete wizard-to-database-to-production-browser flow.
+- `git diff --check` passed before this documentation update. No commit was made.
+
+### Independent review
+
+KẾT LUẬN: **DUYỆT**
+
+Phạm vi: thay đổi chưa commit liên quan MB-NO-3D-UI · 24 file · +579/-48 dòng. Số dòng gồm toàn bộ diff của các file dùng chung với công việc trước và một file test mới.
+
+#### Lỗi chặn
+
+Không phát hiện lỗi chặn trong phạm vi đã rà.
+
+#### Nên sửa
+
+1. `Source/frontend/src/pages/public/PublicBuildingPage.tsx:35`, `Source/frontend/src/features/public/HomeModelExplorer.tsx:51` – Khi tự làm mới, nội dung hoặc nút phòng đang được thay bằng trạng thái tải. Người dùng đang dùng bàn phím có thể mất vị trí focus; nên kiểm tra thủ công và cải thiện việc giữ focus.
+
+#### Ghi chú
+
+- `docs/spec/00-overview.md:188` – A-77 là giả định mới cho các endpoint `no-store`, điều chỉnh chính sách cache công khai trước đó. Cần nêu rõ giả định này trong báo cáo cho chủ.
+- Triển khai API trước frontend vì frontend mới gọi `/public/buildings/live-directory`. CDN cần tôn trọng `no-store`.
+- Tôi chỉ rà mã, không tự chạy test. Test luồng tạo tòa đến giao diện công khai dùng HTTP giả lập; nó chưa chứng minh luồng đầy đủ với backend và cơ sở dữ liệu thật. Chủ phiên báo đã kiểm tra riêng Prisma với PostgreSQL ở chế độ chỉ đọc, nhưng tôi không tự xác minh lần chạy đó.
+
+#### Đã kiểm
+
+Đã đọc các thay đổi ở controller, service, serializer và cấu hình cache public; explorer, preview phòng, trang `/toa/:id`, bản dịch và test liên quan. Đối chiếu `ROOM-05`, `D-63`, `D-70`, `PUB-04/05/08`, `UI-25`, `LOC-01` và `KIT-12` trong `docs/spec/`. Không thấy `.skip` hoặc `.only` trong các test đã rà.
+
+### Manual verification
+
+After deployment to a suitable test environment, create an active building with a confirmed location, its real floor count, current electricity and water rates, and at least one priced room. Open `/timphong#mo-hinh-3d`, select the building, inspect the exterior and public information, open available and occupied room details, follow the inventory link and check that directions use the confirmed pin. On an already open page allow up to 60 seconds for a new building to appear. An occupied room remains hidden when a current electricity or water rate is missing (D-63).
+
+Assumptions: A-77 is the described `no-store` exception, and the entered floor count is displayed without interpreting it as above-ground floors or inventing a basement. Suggested commit for the owner: `feat(multi-building): show buildings without 3D (PUB-05/08, UI-21, D-70)`.

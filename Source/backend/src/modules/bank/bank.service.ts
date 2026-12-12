@@ -1,6 +1,7 @@
 import { HttpException, HttpStatus, Inject, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
+import { lockAdvisoryKey } from '../../common/prisma/advisory-lock.js';
 import { getSetting } from '../../common/settings/get-setting.js';
 import { AuditService } from '../audit/audit.service.js';
 import { paymentReceivedNotice } from '../billing/payment-notice.js';
@@ -73,9 +74,9 @@ export class BankService {
       } });
       // BANK-09: keep the global/local fallback consistent until the payment commits.
       // Writers take the exclusive forms of these locks; always take global before building.
-      await t.$queryRaw`SELECT pg_advisory_xact_lock_shared(hashtext('rooms.settings'), hashtext('bank_account'))`;
+      await lockAdvisoryKey(t, 'rooms.settings', 'bank_account', 'shared');
       if (invoice) {
-        await t.$queryRaw`SELECT pg_advisory_xact_lock_shared(hashtext(${`building-settings:${invoice.contract.buildingId}`}), hashtext('bank_account'))`;
+        await lockAdvisoryKey(t, `building-settings:${invoice.contract.buildingId}`, 'bank_account', 'shared');
         const effective = await getSetting(t, 'bank_account', invoice.contract.buildingId);
         const expected = effective && typeof effective === 'object' && !Array.isArray(effective) ? effective.accountNo : null;
         if (typeof expected !== 'string' || !/^[A-Za-z0-9]{1,30}$/.test(expected) || tx.accountNumber !== expected) {

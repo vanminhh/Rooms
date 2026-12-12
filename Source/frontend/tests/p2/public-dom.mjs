@@ -217,7 +217,7 @@ export function fakeFetch(rules) {
   const calls = []
   globalThis.fetch = async (url, init = {}) => {
     if (String(url).startsWith('/api/v1/public/filters') && !rules.some(r => r.prefix.startsWith('/public/filters'))) return filtersResponse()
-    if (String(url) === '/api/v1/public/buildings' && !rules.some(r => r.prefix === '/public/buildings')) {
+    if (['/api/v1/public/buildings', '/api/v1/public/buildings/live-directory'].includes(String(url)) && !rules.some(r => r.prefix === '/public/buildings' || r.prefix === '/public/buildings/live-directory')) {
       return new Response(JSON.stringify({ data: PUBLIC_BUILDINGS_FIXTURE }), { status: 200, headers: { 'Content-Type': 'application/json' } })
     }
     // Older room-detail tests do not exercise availability and must not answer it with a room object.

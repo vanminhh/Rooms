@@ -11,11 +11,11 @@ const { AuthContext } = source('app/auth-context.ts')
 const { BuildingSelectionContext } = source('features/buildings/building-selection.ts')
 const { I18nProvider } = source('shared/i18n/index.ts')
 
-export async function mountContractPage(Page, { path = '/ql/hop-dong', routePath = path, state, props = {}, rules = [], role = 'MANAGER', language = 'vi', selection = 2, user, seed } = {}) {
+export async function mountContractPage(Page, { path = '/ql/hop-dong', routePath = path, state, props = {}, rules = [], role = 'MANAGER', language = 'vi', selection = 2, user, seed, routes = [] } = {}) {
   const calls = fakeFetch(rules)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false, gcTime: 0 } } })
   seed?.(client)
-  const router = createMemoryRouter([{ path: routePath, element: React.createElement(Page, props) }, { path: '*', element: React.createElement('p', null, 'Navigation target') }], { initialEntries: [{ pathname: path, state }] })
+  const router = createMemoryRouter([{ path: routePath, element: React.createElement(Page, props) }, ...routes, { path: '*', element: React.createElement('p', null, 'Navigation target') }], { initialEntries: [{ pathname: path, state }] })
   let selected = selection
   let locale = language
   let auth = { status: 'ready', user: user ?? { id: 12, role, fullName: 'Test account', buildings: [{ id: 2, code: 'B2', name: 'Building 2' }] }, retry() {}, refreshMe: async () => null }

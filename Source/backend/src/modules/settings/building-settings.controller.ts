@@ -4,6 +4,7 @@ import { IsDefined, IsIn } from 'class-validator';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import { CurrentUser, Roles, type AuthUser } from '../../common/guards/auth.decorators.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
+import { lockAdvisoryKey } from '../../common/prisma/advisory-lock.js';
 import { getBuildingSettingRows, OVERRIDABLE_KEYS, type OverridableKey } from '../../common/settings/get-setting.js';
 import { AuditService } from '../audit/audit.service.js';
 import { BuildingIdParamsDto } from '../buildings/dto/buildings.dto.js';
@@ -40,7 +41,7 @@ export class BuildingSettingsController {
   update(@CurrentUser() actor: AuthUser, @Param() params: BuildingIdParamsDto, @Body() dto: BuildingSettingUpdate, @Ip() ip: string) {
     const value = settingValue(dto.key, dto.value);
     return this.db.$transaction(async tx => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`building-settings:${params.id}`}), hashtext(${dto.key}))`;
+      await lockAdvisoryKey(tx, `building-settings:${params.id}`, dto.key);
       if (!await tx.building.findUnique({ where: { id: params.id }, select: { id: true } })) throw new NotFoundException(ErrorCode.NOT_FOUND);
       const where = { buildingId_key: { buildingId: params.id, key: dto.key } };
       const old = await tx.buildingSetting.findUnique({ where, select: { value: true } });
@@ -56,7 +57,7 @@ export class BuildingSettingsController {
   @Delete(':key')
   remove(@CurrentUser() actor: AuthUser, @Param() params: BuildingSettingParams, @Ip() ip: string) {
     return this.db.$transaction(async tx => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`building-settings:${params.id}`}), hashtext(${params.key}))`;
+      await lockAdvisoryKey(tx, `building-settings:${params.id}`, params.key);
       if (!await tx.building.findUnique({ where: { id: params.id }, select: { id: true } })) throw new NotFoundException(ErrorCode.NOT_FOUND);
       const where = { buildingId_key: { buildingId: params.id, key: params.key } };
       const old = await tx.buildingSetting.findUnique({ where, select: { value: true } });

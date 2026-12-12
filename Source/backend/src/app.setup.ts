@@ -44,8 +44,9 @@ export function configureApp(app: INestApplication): void {
       const http = context.switchToHttp();
       const req = http.getRequest<Request>();
       if (req.method !== 'GET' || !req.path.startsWith('/api/v1/public/')) return next.handle();
-      // The room-status model polls this inventory. Do not serve a cached occupancy snapshot.
-      if (req.path.startsWith('/api/v1/public/buildings/by-code/')) return next.handle();
+      // Polled inventory must not combine a 60s CDN cache with another 60s client poll.
+      if (/^\/api\/v1\/public\/buildings\/(?:live-directory|by-code\/[^/]+)\/?$/i.test(req.path) ||
+        (req.query.includeInventory === 'true' && req.params.id !== undefined && /^\/api\/v1\/public\/(buildings|rooms)\/[^/]+\/?$/i.test(req.path))) return next.handle();
       const res = http.getResponse<Response>();
       return next.handle().pipe(tap(() => {
         if (res.statusCode === 200) res.set('Cache-Control', 'public, max-age=0, s-maxage=60');

@@ -136,7 +136,7 @@ Scale: one chain of mini apartment buildings, hundreds of rooms. One server is e
 - **DEP-03** BE and DB run in the same region, Singapore (nearest to Hà Nội). The app uses the pooled `DATABASE_URL`; `DIRECT_URL` is for migrations only.
 - **DEP-04** Behind a proxy or CDN, Express `trust proxy` is set to the **exact number of proxies** in front of the BE (env `TRUST_PROXY_HOPS`, default 0), so `req.ip` is the visitor's IP for the per-IP limits (AUTH-04, VIEW-02) and audit logs. Never `true`: anyone could then fake `X-Forwarded-For`. Without it every visitor shares the proxy's IP, and the whole site gets only 5 viewing bookings per hour.
 - **DEP-05** `NODE_ENV` is required (`development`, `test` or `production`; added to `REQUIRED_ENV` and `.env.example`). Production runs with `production`, which makes the refresh cookie `Secure` (AUTH-T2); the app refuses to start without it instead of silently running with a non-secure cookie.
-- **DEP-06** A CDN (e.g. Cloudflare) in front of the origin caches public GET responses for 60 s (PUB-05) and blocks obvious bots. Its cache rule covers only `GET /api/v1/public/*`; CDNs do not cache JSON by default.
+- **DEP-06** A CDN (e.g. Cloudflare) in front of the origin caches eligible public GET responses for 60 s (PUB-05) and blocks obvious bots. Its cache rule covers only `GET /api/v1/public/*` and respects the `no-store` inventory exceptions in PUB-05; CDNs do not cache JSON by default.
 
 ### Go-live checklist (owner 08/11/2026)
 

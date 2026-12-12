@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { FormError, ImageUploader, RoomsButton, Spinner, TextField } from '../../components'
+import { ApiError } from '../../shared/api'
 import { applyApiError } from '../../shared/form-errors'
 import { listManagers } from '../managers/api'
 import { AmenityField, LegacyAmenities } from './AmenityField'
@@ -13,6 +14,7 @@ import type { BuildingNotesInput, BuildingView, CreateBuildingInput, UpdateBuild
 import { SelectField, TextAreaField } from './fields'
 import { waterModeLabels } from './labels'
 import { BuildingLocationPicker } from './BuildingLocationPicker'
+import { BuildingWardField } from './BuildingWardField'
 import type { BuildingPoint } from './building-location'
 import { HANOI_WARDS } from './hanoi-wards'
 import { uploadBuildingImage } from './upload'
@@ -61,10 +63,10 @@ function planningChanges(values: NotesFormValues, changed: Partial<Record<Planni
 }
 
 // Boss creates a building or edits every field (BLD-01, BLD-03). Lock/unlock is a separate control (BLD-06).
-export function BuildingForm({ building, initialValues, initialPhotoFile, sources, sourceId, onSourceChange, onNext, onSaved, onCancel }: {
+export function BuildingForm({ building, initialValues, initialPhotoFile, sources, sourceId, onSourceChange, onNext, onSaved, onCancel, onUploadingChange, onConflict }: {
   building?: BuildingView; initialValues?: CreateBuildingInput; sources?: BuildingView[]; sourceId?: number | null;
   initialPhotoFile?: File | null; onSourceChange?(id: number | null): void; onNext?(input: CreateBuildingInput, photoFile: File | null): void;
-  onSaved?(saved: BuildingView): void; onCancel?(): void
+  onSaved?(saved: BuildingView): void; onCancel?(): void; onUploadingChange?(uploading: boolean): void; onConflict?(): void
 }) {
   const tr = useStaffText()
   const queryClient = useQueryClient()
@@ -173,11 +175,13 @@ export function BuildingForm({ building, initialValues, initialPhotoFile, source
         expectedUpdatedAt: initialBuilding?.updatedAt,
       } : input)
     } catch (error) {
+      if (error instanceof ApiError && error.code === 'CONFLICT_STATE' && error.fields?.version) onConflict?.()
       setFormError(applyApiError(error, setError, adminFields))
     }
   }
 
-  return <form noValidate aria-busy={save.isPending} className="buildings-form" onSubmit={handleSubmit(onSubmit)}>
+  return <form noValidate aria-busy={save.isPending || uploading} className="buildings-form" onSubmit={handleSubmit(onSubmit)}>
+    <fieldset className="buildings-form-fields" disabled={save.isPending || uploading}>
     {onSourceChange && <SelectField name="wizardSource" label={tr('Áp dụng từ tòa')} value={sourceId == null ? '' : String(sourceId)} onChange={event => {
       const source = sources?.find(item => item.id === Number(event.target.value))
       onSourceChange(source?.id ?? null)
@@ -191,21 +195,22 @@ export function BuildingForm({ building, initialValues, initialPhotoFile, source
     </SelectField>}
     <TextField label={tr("Mã tòa")} autoComplete="off" error={errors.code?.message} {...register('code')} />
     <TextField label={tr("Tên tòa")} error={errors.name?.message} {...register('name')} />
-    <SelectField label={tr('Phường/xã')} error={errors.ward?.message} {...register('ward', { onChange: () => setNeedsConfirmation(true) })}>
-      <option value="">{tr('Chọn phường/xã')}</option>
-      {legacyWard && <option value={legacyWard}>{legacyWard} {tr('(địa chỉ cũ)')}</option>}
-      {HANOI_WARDS.map(item => <option key={item.code} value={item.name}>{item.name}</option>)}
-    </SelectField>
+    <Controller name="ward" control={control} render={({ field }) => <BuildingWardField value={field.value} legacyWard={legacyWard}
+      onChange={next => { field.onChange(next); setNeedsConfirmation(true) }} onBlur={field.onBlur} inputRef={field.ref} error={errors.ward?.message} />} />
     <TextField label={tr('Số nhà, ngõ, đường')} placeholder={tr('Ví dụ: 326 Nguyễn Huy Tưởng')}
       error={errors.address?.message} {...register('address', { onChange: () => setNeedsConfirmation(true) })} />
     {confirmedLocation && needsConfirmation && <p role="status">{tr('Địa chỉ đã thay đổi. Vui lòng xác nhận lại vị trí trên bản đồ.')}</p>}
-    <BuildingLocationPicker address={address?.trim() && ward?.trim() ? [address, ward, locationDistrict, 'Hà Nội'].filter(Boolean).join(', ') : ''}
-      value={position} onChange={point => { setConfirmedLocation({ point, addressKey }); setNeedsConfirmation(false); setLocationEdited(true) }}
+    <BuildingLocationPicker address={address?.trim() && ward?.trim() ? [address, ward, locationDistrict, 'Hà Nội'].filter(Boolean).join(', ') : ''} ward={ward}
+      value={position} onChange={(point, normalizedAddress) => {
+        const nextAddress = normalizedAddress && (!initialBuilding || addressChanged || needsConfirmation) ? normalizedAddress : address
+        if (nextAddress !== address) setValue('address', nextAddress, { shouldDirty: true, shouldValidate: true })
+        setConfirmedLocation({ point, addressKey: locationAddressKey(nextAddress, ward) }); setNeedsConfirmation(false); setLocationEdited(true)
+      }}
       disabled={save.isPending || uploading} canOpen={!!address?.trim() && !!ward?.trim()} />
     <fieldset className="building-setup-block" disabled={save.isPending}><legend>{tr('Ảnh ngoài tòa')}</legend>
       <ImageUploader images={preview ? [{ id: 1, url: preview, alt: tr('Ảnh ngoài tòa') }] : []} maxImages={1} maxBytes={5_000_000}
         accept="image/jpeg,image/png,image/webp" translate={tr}
-        onUpload={async file => { setUploading(true); try { const asset = await uploadBuildingImage(file); setPhoto(asset); setPhotoFile(file); setPreview(URL.createObjectURL(file)) } finally { setUploading(false) } }}
+        onUpload={async file => { setUploading(true); onUploadingChange?.(true); try { const asset = await uploadBuildingImage(file); setPhoto(asset); setPhotoFile(file); setPreview(URL.createObjectURL(file)) } finally { setUploading(false); onUploadingChange?.(false) } }}
         onDelete={async () => { setPhoto(null); setPhotoFile(null); setPreview(null) }} />
     </fieldset>
     <SelectField label={tr("Cách tính nước")} error={errors.waterMode?.message} {...register('waterMode')}>
@@ -227,6 +232,7 @@ export function BuildingForm({ building, initialValues, initialPhotoFile, source
     <TextAreaField label={tr("Mô tả")} rows={4} error={errors.description?.message} {...register('description')} />
     <PlanningFields register={register} errors={errors} />
     <FormError>{formError}</FormError>
+    </fieldset>
     <div className="buildings-form-actions">
       <RoomsButton type="submit" disabled={save.isPending || uploading}>{building ? tr("Lưu") : onNext ? tr('Tiếp tục') : tr("Tạo tòa nhà")}{save.isPending && <Spinner label={tr("Đang lưu")} />}</RoomsButton>
       {onCancel && <RoomsButton variant="outline" disabled={save.isPending || uploading} onClick={onCancel}>{tr("Hủy")}</RoomsButton>}

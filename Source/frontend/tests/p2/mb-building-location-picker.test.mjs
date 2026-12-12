@@ -59,6 +59,81 @@ test('BLD-12: an entered address is located automatically, then a dragged pin is
   } finally { await app.stop() }
 })
 
+test('BLD-12/D-68: a different map ward warns without blocking confirmation and applies the map address', async () => {
+  const chosen = []
+  const fixture = pickerFixture(async () => ({ latitude: 21.01, longitude: 105.82,
+    normalizedAddress: '185 Phố Trích Sài', mapWard: 'Phường Tây Hồ' }))
+  const app = await mountContractPage(fixture.Picker, { props: { address: '185 trích sài tây hồ hà nội, Phường Ba Đình, Hà Nội',
+    ward: 'Phường Ba Đình', value: null, onChange: (point, address) => chosen.push({ point, address }) } })
+  try {
+    click(app, 'Chọn vị trí trên bản đồ')
+    await until(() => fixture.maps.length === 1, 'map opened')
+    fixture.maps[0].callbacks.onReady()
+    await until(() => app.container.textContent.includes('Phường/xã bản đồ tìm được khác phường/xã đã chọn:'), 'ward warning')
+    assert.ok(app.container.textContent.includes('Phường Tây Hồ'))
+    assert.ok(app.container.textContent.includes('185 Phố Trích Sài'))
+    assert.equal(isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), false)
+    click(app, 'Xác nhận vị trí')
+    assert.deepEqual(chosen, [{ point: { latitude: 21.01, longitude: 105.82 }, address: '185 Phố Trích Sài' }])
+  } finally { await app.stop() }
+})
+
+test('BLD-12/D-68: reopening a normalized confirmed address keeps the chosen pin without another search', async () => {
+  const queries = []
+  const fixture = pickerFixture(async query => {
+    queries.push(query)
+    return { latitude: 21.01, longitude: 105.82, normalizedAddress: '185 Phố Trích Sài', mapWard: 'Phường Tây Hồ' }
+  })
+  function Form() {
+    const [street, setStreet] = React.useState('185 trích sài tây hồ hà nội')
+    const [value, setValue] = React.useState(null)
+    return React.createElement(fixture.Picker, { address: `${street}, Phường Tây Hồ, Hà Nội`, ward: 'Phường Tây Hồ', value,
+      onChange: (point, normalized) => { setStreet(normalized); setValue(point) } })
+  }
+  const app = await mountContractPage(Form)
+  try {
+    click(app, 'Chọn vị trí trên bản đồ')
+    await until(() => fixture.maps.length === 1, 'first map')
+    fixture.maps[0].callbacks.onReady()
+    await until(() => !isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'first search done')
+    click(app, 'Xác nhận vị trí')
+    await until(() => fixture.maps[0].destroyed, 'picker closed')
+    click(app, 'Chọn vị trí trên bản đồ')
+    await until(() => fixture.maps.length === 2, 'map reopened')
+    fixture.maps[1].callbacks.onReady()
+    await wait(1150)
+    assert.equal(queries.length, 1)
+    assert.deepEqual(fixture.maps[1].initial, { latitude: 21.01, longitude: 105.82 })
+  } finally { await app.stop() }
+})
+
+test('BLD-12/D-68: cancelling a new search cannot apply its address to the previously confirmed pin', async () => {
+  const chosen = []
+  const position = { latitude: 21.03, longitude: 105.78 }
+  const fixture = pickerFixture(async () => ({ latitude: 21.01, longitude: 105.82,
+    normalizedAddress: '185 Phố Trích Sài', mapWard: 'Phường Tây Hồ' }))
+  const app = await mountContractPage(fixture.Picker, { props: { address: 'Địa chỉ đã chọn, Hà Nội', value: position,
+    onChange: (point, address) => chosen.push({ point, address }) } })
+  try {
+    click(app, 'Chọn vị trí trên bản đồ')
+    await until(() => fixture.maps.length === 1, 'first map')
+    fixture.maps[0].callbacks.onReady()
+    await until(() => !isDisabled(buttonByText(app.container, 'Tìm trên bản đồ')), 'manual search available')
+    click(app, 'Tìm trên bản đồ')
+    await until(() => app.container.textContent.includes('185 Phố Trích Sài'), 'different search result')
+    click(app, 'Hủy')
+    await until(() => fixture.maps[0].destroyed, 'cancelled map closed')
+    click(app, 'Chọn vị trí trên bản đồ')
+    await until(() => fixture.maps.length === 2, 'map reopened')
+    fixture.maps[1].callbacks.onReady()
+    await until(() => !isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'old point ready')
+    assert.deepEqual(fixture.maps[1].initial, position)
+    assert.ok(!app.container.textContent.includes('185 Phố Trích Sài'))
+    click(app, 'Xác nhận vị trí')
+    assert.deepEqual(chosen, [{ point: position, address: undefined }])
+  } finally { await app.stop() }
+})
+
 test('BLD-12: an existing confirmed location is not replaced when its picker opens', async () => {
   const queries = []; const chosen = []; const position = { latitude: 21.03, longitude: 105.78 }
   const fixture = pickerFixture(async query => { queries.push(query); return null })

@@ -97,6 +97,7 @@ export interface PublicRoomDetail {
 }
 
 export interface PublicBuildingDetail extends PublicBuildingSummary {
+  floorCount: number | null;
   contact: PublicRoomDetail['contact'];
   rates: PublicRates;
   upcomingRates: PublicRateView[];

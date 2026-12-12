@@ -64,6 +64,8 @@ export class PublicBuildingsService {
       where: { ...(typeof reference === 'number' ? { id: reference } : reference),
         ...(includeInventory ? { isActive: true } : publicBuildingWhere(today)) },
       include: PUBLIC_BUILDING_INCLUDE,
+      // D-70: show the entered floor count publicly, while other planning fields stay omitted.
+      omit: { floorCount: false },
     });
     if (!building) throw new NotFoundException(ErrorCode.NOT_FOUND);
     const ratesRequest = loadPublicRates(this.prisma, building.id, today);

@@ -127,8 +127,18 @@ describe('CP-2 (BE-P2-30) · GET /public/buildings/:id HTTP contract', () => {
     expect(body.data.map((item: any) => item.code)).toEqual(['DD01', 'NEW01']);
     expect(body.data[0]).toMatchObject({ latitude: 21.034883, longitude: 105.787744, photoUrl: null });
     expect(body.data[1]).toMatchObject({ latitude: null, longitude: null });
+    expect(body.data[0]).not.toHaveProperty('floorCount');
     expect(JSON.stringify(body.data)).not.toMatch(/internalNote|private|managerId/);
     expect(headers['cache-control']).toContain('s-maxage=60');
+  });
+
+  it('PUB-05/A-77: the separately addressed live directory is uncached and includes active buildings', async () => {
+    const { body } = await request(app.getHttpServer()).get('/api/v1/public/buildings/live-directory')
+      .expect('Cache-Control', 'no-store').expect(200);
+    expect(body.data.map((item: { code: string }) => item.code)).toEqual(['DD01', 'NEW01']);
+    expect(JSON.stringify(body.data)).not.toMatch(/internalNote|private|managerId|plannedRoomCount/);
+    await request(app.getHttpServer()).get('/api/v1/public/Buildings/Live-Directory/')
+      .expect('Cache-Control', 'no-store').expect(200);
   });
 
   it('UI-21: resolves public inventory by stable building code without requiring a vacancy', async () => {
@@ -147,8 +157,32 @@ describe('CP-2 (BE-P2-30) · GET /public/buildings/:id HTTP contract', () => {
     await request(app.getHttpServer()).get('/api/v1/public/buildings/by-code/UNKNOWN').expect(404);
   });
 
+  it('PUB-08/D-70: building details expose the entered floor count without other planning fields', async () => {
+    buildingRecord = buildingRow({ floorCount: 4, plannedRoomCount: 24, internalNote: 'private planning note' });
+    roomRows = [];
+    for (const url of ['/api/v1/public/buildings/10?includeInventory=true', '/api/v1/public/buildings/by-code/DD01']) {
+      const { body } = await request(app.getHttpServer()).get(url).expect('Cache-Control', 'no-store').expect(200);
+      expect(body.data.floorCount).toBe(4);
+      expect(body.data).not.toHaveProperty('plannedRoomCount');
+      expect(body.data).not.toHaveProperty('internalNote');
+      expect(body.data).not.toHaveProperty('managerId');
+      expect((buildingFindFirst.mock.calls.at(-1)?.[0] as any)?.omit).toEqual({ floorCount: false });
+    }
+    buildingRecord = buildingRow({ floorCount: null });
+    const { body } = await request(app.getHttpServer()).get('/api/v1/public/buildings/by-code/DD01').expect(200);
+    expect(body.data.floorCount).toBeNull();
+  });
+
+  it('PUB-05/A-77: inventory details bypass shared cache for all accepted id paths', async () => {
+    roomRows = [];
+    for (const path of ['/api/v1/public/buildings/10/', '/api/v1/public/buildings/1e1', '/api/v1/public/Buildings/%31%30']) {
+      await request(app.getHttpServer()).get(`${path}?includeInventory=true`).expect('Cache-Control', 'no-store').expect(200);
+    }
+    await request(app.getHttpServer()).get('/api/v1/public/Buildings/By-Code/DD01/').expect('Cache-Control', 'no-store').expect(200);
+  });
+
   it('PUB-02: queries building.findFirst with exactly { id, ...publicBuildingWhere(today) } (no ad hoc public filter)', async () => {
-    await request(app.getHttpServer()).get('/api/v1/public/buildings/10').expect(200);
+    await request(app.getHttpServer()).get('/api/v1/public/buildings/10').expect('Cache-Control', 'public, max-age=0, s-maxage=60').expect(200);
     const call = buildingFindFirst.mock.calls.at(-1)?.[0] as any;
     expect(call.where).toEqual({ id: 10, ...publicBuildingWhere(today) });
   });

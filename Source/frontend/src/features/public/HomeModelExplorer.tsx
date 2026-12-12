@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
-import { RoomsButton, SectionHeading } from '../../components'
+import { IllustrationLabel, RoomsButton, SectionHeading } from '../../components'
 import { usePublicMoney } from './display-currency'
 import { useI18n } from '../../shared/i18n'
 import { getPublicFilters, publicQueryKeys } from './api'
@@ -39,18 +39,21 @@ export function HomeModelExplorer() {
   const [resetKey, setResetKey] = useState(0)
   const [showLofts, setShowLofts] = useState(false)
   const [preview, setPreview] = useState<RoomPreviewSelection | null>(null)
-  const locations = usePublicBuildings()
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null)
+  const locations = usePublicBuildings({ refetchInterval: 60_000, freshInventory: true })
   const publicBuildingLocations = useMemo(() => (locations.data ?? []).map(item => ({ ...item, modelId: modelIdForBuilding(item.code) })), [locations.data])
   const directory = useQuery({
     queryKey: ['public', 'model-buildings', lang, publicBuildingLocations.map(item => item.code).join(',')],
     queryFn: () => listModelBuildings(publicBuildingLocations), enabled: locations.data !== undefined,
     refetchOnMount: 'always', refetchOnWindowFocus: 'always', refetchInterval: 60_000,
   })
+  // Do not present stale prices or room statuses while a refresh is pending or has failed (PUB-05).
+  const currentDirectory = directory.isFetching || directory.isError ? undefined : directory.data
   const catalog = useQuery({ queryKey: [...publicQueryKeys.filters, lang], queryFn: getPublicFilters })
   const roomStatuses = useMemo(() => {
     const statuses = new Map<string, ModelRoomStatus>()
     for (const mapped of publicBuildingLocations) {
-      const publicRooms = modelListings(directory.data?.find(item => item.code === mapped.code))
+      const publicRooms = modelListings(currentDirectory?.find(item => item.code === mapped.code))
       const layout = findModelBuilding(mapped.modelId)
       if (!layout) continue
       for (const slot of layout.rooms) {
@@ -59,7 +62,7 @@ export function HomeModelExplorer() {
       }
     }
     return statuses
-  }, [directory.data, publicBuildingLocations])
+  }, [currentDirectory, publicBuildingLocations])
   const location = publicBuildingLocations.find(item => item.code === selectedCode)
   const model = location ? findModelBuilding(buildingId) : undefined
   const isHaDong = !!location && buildingId === haDongModel.id
@@ -68,8 +71,9 @@ export function HomeModelExplorer() {
   const isIllustration = Boolean(illustration)
   const haDongCutaway = isHaDong && floor === 1
   const noModel = !!location && !buildingId
+  const showRealPhoto = !!location?.photoUrl && failedPhoto !== location.photoUrl
   const buildingLabel = location ? { code: location.code, district: location.ward || location.district } : illustration
-  const building = location && directory.data?.find(item => item.code === location.code)
+  const building = location && currentDirectory?.find(item => item.code === location.code)
   const rooms = modelListings(building)
   const vacantRooms = building?.rooms ?? []
   const statusText = (status: ModelRoomStatus) => t(status === 'rented' ? 'home.model.rented' : 'home.model.available')
@@ -79,6 +83,7 @@ export function HomeModelExplorer() {
   const offPlan = rooms.filter(room => (floor === null || floor === room.floor)
     && !isHiddenGroundModelRoom(buildingId, room)
     && !listedModelRooms.some(slot => slot.floor === room.floor && slot.code === room.code))
+  const unmodeledRooms = noModel ? [...offPlan].sort((a, b) => a.floor - b.floor || a.code.localeCompare(b.code, undefined, { numeric: true })) : []
   const selected = model?.rooms.find(room => room.id === roomId)
   const listing = selected && rooms.find(room => room.floor === selected.floor && room.code === selected.code)
   const roomOptions = (isIllustration ? positionedRooms : listedModelRooms).filter(room => floor === null || room.floor === floor)
@@ -97,6 +102,7 @@ export function HomeModelExplorer() {
     setRoomId(null)
     setSide('iso')
     setShowLofts(false)
+    setFailedPhoto(null)
     setResetKey(key => key + 1)
   }
   const chooseRoom = (id: string) => {
@@ -140,7 +146,7 @@ export function HomeModelExplorer() {
       </ul>}
     </header>
     <div className="home-model-grid">
-      <div className="home-model-stage">
+      <div className={noModel ? 'home-model-stage home-model-stage--unmodeled' : 'home-model-stage'}>
         <div className="home-model-toolbar">
           <label className="home-model-picker">{t('areas.chooseBuilding')}
             <select value={location?.code ?? ''} onChange={event => chooseBuilding(modelIdForBuilding(event.target.value), event.target.value || null)}>
@@ -150,13 +156,25 @@ export function HomeModelExplorer() {
           </label>
           {!noModel && <button type="button" className="home-model-perspective" onClick={() => chooseView('iso')}>↺ {t('home.model.iso')}</button>}
         </div>
-        <div className="home-model-canvas">
-          {noModel && location ? <div className="home-model-fallback"><img src={location.photoUrl || '/images/rooms-hanoi-exterior.webp'} alt={t('home.model.exteriorCaption', { code: location.code, name: location.name })} />
-            <p>{t('home.model.exteriorCaption', { code: location.code, name: location.name })}</p><strong>{t('home.model.noModel')}</strong><p>{t('home.model.noModelHelp')}</p></div> :
+        {noModel && location ? <div className="home-model-fallback">
+          <div className="home-model-fallback-notice">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+              <path d="M12 2.75 20 7.3v9.4L12 21.25 4 16.7V7.3L12 2.75Z" /><path d="m4 7.3 8 4.55 8-4.55M12 11.85v9.4" />
+            </svg>
+            <div><strong>{t('home.model.noModel')}</strong><p>{t('home.model.noModelHelp')}</p></div>
+          </div>
+          <figure className="home-model-fallback-photo">
+            <img src={showRealPhoto ? location.photoUrl! : '/images/rooms-hanoi-exterior.webp'}
+              onError={() => { if (showRealPhoto) setFailedPhoto(location.photoUrl) }}
+              alt={t(showRealPhoto ? 'home.model.exteriorCaption' : 'home.model.placeholderCaption', { code: location.code, name: location.name })} />
+            {showRealPhoto ? <figcaption>{t('home.model.exteriorCaption', { code: location.code, name: location.name })}</figcaption>
+              : <IllustrationLabel className="home-model-photo-placeholder">{t('home.model.placeholderCaption', { code: location.code, name: location.name })}</IllustrationLabel>}
+          </figure>
+        </div> : <div className="home-model-canvas">
           <HomeModelCanvas buildingId={location ? buildingId : null} floor={floor} roomId={roomId} side={side} resetKey={resetKey}
             legacy={legacy} focus={focus} onPickFloor={chooseFloor} showLofts={showLofts}
-            roomStatuses={roomStatuses} onPickRoom={chooseRoom} onPickBuilding={chooseBuilding} />}
-        </div>
+            roomStatuses={roomStatuses} onPickRoom={chooseRoom} onPickBuilding={chooseBuilding} />
+        </div>}
         {model && <div className="home-model-controls">
           <div className="home-model-levels" role="group" aria-label={t('room.floor')}>
             <button type="button" aria-pressed={floor === null} onClick={() => chooseFloor(null)}>{t('home.model.exterior')}</button>
@@ -191,31 +209,34 @@ export function HomeModelExplorer() {
           <span className="home-model-code">{buildingLabel ? t('home.model.code', { code: buildingLabel.code, district: buildingLabel.district })
             : t('home.model.eyebrow')}</span>
           {isIllustration && <small>{t('home.model.illustration')}</small>}
-          {location && directory.data && <span className="home-model-badge">{t('home.district.availableCount', { count: vacantRooms.length })}</span>}
+          {location && building && <span className="home-model-badge">{t('home.district.availableCount', { count: vacantRooms.length })}</span>}
         </div>
         <h3>{name}</h3>
         {address && <p className="home-model-address">{address}</p>}
         {locations.isPending && <p role="status">{t('buildings.directory.loading')}</p>}
         {locations.isError && <div role="alert"><p>{t('buildings.directory.error')}</p>
           <RoomsButton variant="outline" onClick={() => void locations.refetch()}>{t('common.retry')}</RoomsButton></div>}
-        {model && <dl className="home-model-facts">
-          <div><dt>{t('home.model.scale')}</dt><dd>{isThanhXuan ? t('home.model.thanhXuanScale') : isHaDong ? t('home.model.haDongScale') : t('home.model.floors', { count: model.floors })}</dd></div>
+        {(model || noModel) && <dl className="home-model-facts">
+          {model && <div><dt>{t('home.model.scale')}</dt><dd>{isThanhXuan ? t('home.model.thanhXuanScale') : isHaDong ? t('home.model.haDongScale') : t('home.model.floors', { count: model.floors })}</dd></div>}
+          {noModel && building?.floorCount != null && <div><dt>{t('home.model.buildingScale')}</dt><dd>{t('home.model.buildingFloors', { count: building.floorCount })}</dd></div>}
           {building?.description && <div><dt>{t('home.model.description')}</dt><dd>{building.description}</dd></div>}
-          {!isIllustration && directory.data && <div><dt>{t('home.model.available')}</dt><dd>{t('home.district.availableCount', { count: vacantRooms.length })}</dd></div>}
+          {!isIllustration && building && <div><dt>{t('home.model.available')}</dt><dd>{t('home.district.availableCount', { count: vacantRooms.length })}</dd></div>}
           {fromPrice !== undefined && <div><dt>{t('home.model.price')}</dt><dd>{t('home.showcase.from', { price: formatMoney(fromPrice) })}</dd></div>}
           {building && building.amenities.length > 0 && catalog.data && <div><dt>{t('building.amenities.title')}</dt>
             <dd>{building.amenities.map(code => labelOf(code, catalog.data.amenities, lang)).join(', ')}</dd></div>}
         </dl>}
-        {location && directory.isPending && <p role="status">{t('rooms.list.loading')}</p>}
+        {location && directory.isFetching && <p role="status">{t('rooms.list.loading')}</p>}
         {location && directory.isError && <div role="alert"><p>{t('home.model.loadError')}</p>
           <RoomsButton variant="outline" onClick={() => void directory.refetch()}>{t('common.retry')}</RoomsButton></div>}
+        {noModel && !directory.isFetching && directory.isSuccess && !building && <div role="alert"><p>{t('home.model.buildingUnavailable')}</p>
+          <RoomsButton variant="outline" onClick={() => { void locations.refetch(); void directory.refetch() }}>{t('common.retry')}</RoomsButton></div>}
         <p className="home-model-note" aria-live="polite">{isThanhXuan
           ? selected ? [t('home.model.floor', { floor: selected.floor }), t('room.name', { code: selected.code }), selected.floor <= 2 ? t('home.model.studio') : null].filter(Boolean).join(' · ') : t('home.model.thanhXuanHint')
           : isHaDong
           ? haDongNote && selected ? t('room.name', { code: selected.code }) + ' · ' + t(haDongNote) : t('home.model.haDongHint')
           : selected
           ? [floorLabel(selected.floor), t('room.name', { code: selected.code }), listing ? statusText(listing.modelStatus) : t('home.model.noStatus')].join(' · ')
-          : noModel ? t('home.model.noModelHelp') : buildingId === 'DD01' && floor === 1 ? t('home.model.groundParking') : t(model ? 'home.model.hint' : 'home.model.choose')}</p>
+          : noModel ? t('home.model.chooseRoomList') : buildingId === 'DD01' && floor === 1 ? t('home.model.groundParking') : t(model ? 'home.model.hint' : 'home.model.choose')}</p>
         {roomOptions.length > 0 && <div className="home-model-room-options" role="group" aria-label={t('home.model.chooseRoom')}>
           {roomOptions.map(room => {
             const status = roomStatuses.get(room.id)
@@ -231,7 +252,12 @@ export function HomeModelExplorer() {
               <img loading="lazy" src={url} alt={t('home.model.roomPhoto', { code: selected.code, count: index + 1 })} />
             </a>)}
         </div>}
-        {offPlan.length > 0 && <div className="home-model-off-plan"><p>{t(noModel ? 'home.model.rooms' : 'home.model.offPlan')}</p>
+        {noModel && unmodeledRooms.length > 0 && <div className="home-model-unmodeled-rooms" role="group" aria-label={t('home.model.rooms')}>
+          {unmodeledRooms.map(room => <button key={room.id} type="button" data-state={room.modelStatus}
+            aria-label={`${t('room.name', { code: room.code })} · ${statusText(room.modelStatus)}`} onClick={() => openRoom(room)}>{t('room.name', { code: room.code })}</button>)}
+        </div>}
+        {noModel && building && unmodeledRooms.length === 0 && <p className="home-model-empty">{t('home.model.noViewableRooms')}</p>}
+        {!noModel && offPlan.length > 0 && <div className="home-model-off-plan"><p>{t('home.model.offPlan')}</p>
           <div>{offPlan.map(room => <button key={room.id} type="button" data-state={room.modelStatus} onClick={() => openRoom(room)}>{t('room.name', { code: room.code })} · {statusText(room.modelStatus)} ↗</button>)}</div>
         </div>}
         {noModel && otherUnavailableRooms(building).map(room => <p key={room.id} className="home-model-note">
@@ -239,8 +265,9 @@ export function HomeModelExplorer() {
         </p>)}
         {(!isIllustration || building) && <div className="home-model-links">
           {listing && <button type="button" className="home-model-primary" onClick={() => openRoom(listing)}>{t(listing.modelStatus === 'rented' ? 'home.model.openRentedRoom' : 'home.model.openRoom', { code: listing.code })}</button>}
-          {building ? <Link to={`/phong?buildingId=${building.id}`} className={listing ? undefined : 'home-model-primary'}>{t('home.model.list')}</Link>
-            : <Link to="/phong" className="home-model-primary">{t('home.findVacant')}</Link>}
+          {building ? <Link to={noModel ? `/toa/${building.id}` : `/phong?buildingId=${building.id}`} className={listing ? undefined : 'home-model-primary'}>{t('home.model.list')}</Link>
+            : location && noModel ? <Link to={`/toa/${location.id}`} className="home-model-primary">{t('home.model.list')}</Link>
+            : <Link to={location ? `/phong?buildingId=${location.id}` : '/phong'} className="home-model-primary">{t('home.findVacant')}</Link>}
           {location && mapDirections(location) ? <a href={mapDirections(location) ?? undefined} target="_blank" rel="noopener noreferrer">{t('areas.directions')} ↗</a>
             : <Link to="/khu-vuc">{t('home.showcase.map')} ↗</Link>}
         </div>}

@@ -2,8 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { listPublicBuildings, publicQueryKeys } from './api'
 import type { PublicBuildingLocation } from './api'
 
-export function usePublicBuildings() {
-  return useQuery({ queryKey: publicQueryKeys.buildings, queryFn: listPublicBuildings })
+export function usePublicBuildings(options?: { refetchInterval?: number; freshInventory?: boolean }) {
+  const freshInventory = options?.freshInventory === true
+  return useQuery({ queryKey: freshInventory ? [...publicQueryKeys.buildings, 'fresh-inventory'] : publicQueryKeys.buildings,
+    queryFn: () => listPublicBuildings(freshInventory), refetchInterval: options?.refetchInterval })
 }
 
 export function publicBuildingAddress(building: Pick<PublicBuildingLocation, 'address' | 'ward' | 'district'>) {

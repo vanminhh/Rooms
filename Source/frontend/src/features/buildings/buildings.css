@@ -8,6 +8,8 @@
 .rooms-theme .building-wizard-steps li[aria-current] { color: var(--rooms-text); font-weight: 700; }
 .rooms-theme .building-wizard-steps span { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--rooms-line); border-radius: 50%; }
 .rooms-theme .building-wizard-steps li[aria-current] span { border-color: var(--rooms-ink); }
+.rooms-theme .building-wizard-steps .building-wizard-step-button { min-height: 40px; padding: 4px; gap: 6px; border-color: transparent; font-size: inherit; font-weight: 600; color: var(--rooms-text); }
+.rooms-theme .building-wizard-steps .building-wizard-step-button:hover:not(:disabled) { background: var(--rooms-sand); }
 .rooms-theme .building-wizard-created { padding: 12px 16px; border-left: 3px solid var(--rooms-gold); background: var(--rooms-sand); }
 .rooms-theme .building-setup { display: grid; gap: 16px; }
 .rooms-theme .building-setup > :is(p, h3) { margin: 0; }
@@ -17,6 +19,12 @@
 .rooms-theme :is(.building-setup-grid, .building-setup-tier) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr)); align-items: end; gap: 12px; }
 .rooms-theme .building-setup-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .rooms-theme .buildings-textarea { min-height: 112px; resize: vertical; }
+.rooms-theme .building-ward-field { position: relative; min-width: 0; }
+.rooms-theme .building-ward-menu { position: absolute; z-index: 20; top: 100%; left: 0; right: 0; max-height: 230px; overflow-y: auto; background: var(--rooms-paper); border: 1px solid var(--rooms-line); box-shadow: 0 8px 18px #0002; }
+.rooms-theme .building-ward-menu ul { margin: 0; padding: 4px; list-style: none; }
+.rooms-theme .building-ward-menu button { display: block; width: 100%; padding: 10px 12px; border: 0; text-align: left; color: var(--rooms-text); background: transparent; cursor: pointer; }
+.rooms-theme .building-ward-menu button:hover, .rooms-theme .building-ward-menu button[data-active] { background: var(--rooms-sand); }
+.rooms-theme .building-ward-menu p { margin: 0; padding: 12px; color: var(--rooms-muted); }
 .rooms-theme .buildings-notice { margin: 0 0 16px; padding: 12px 16px; border-left: 4px solid var(--rooms-ink); background: var(--rooms-paper); color: var(--rooms-text); }
 .rooms-theme .buildings-lock { margin-bottom: 32px; }
 .rooms-theme .buildings-section { display: grid; gap: 16px; margin-top: 40px; }
@@ -46,3 +54,4 @@
 .building-location-pin span { display: block; width: 24px; height: 24px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #ad5a37; border: 3px solid white; box-shadow: 0 2px 5px #0005; }
 .building-location-picker { display: grid; gap: 8px; }
 .building-location-nudge { display: flex; flex-wrap: wrap; gap: 8px; }
+.buildings-form-fields { display: contents; }

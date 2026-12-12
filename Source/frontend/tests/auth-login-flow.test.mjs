@@ -208,7 +208,7 @@ function makeFetch({ session = null, contact = { phone: '0900000001', zaloUrl: '
     else if (path === '/public/contact') result = contact === 'error' ? err(500, 'INTERNAL_ERROR', 'Có lỗi xảy ra, vui lòng thử lại sau') : { status: 200, body: { data: contact } }
     // FE-P2-14: the public homepage also loads the vacancy catalog and its filters.
     else if (path === '/public/locations') result = { status: 200, body: { data: [] } }
-    else if (path === '/public/buildings') result = { status: 200, body: { data: PUBLIC_BUILDINGS_FIXTURE } }
+    else if (path === '/public/buildings' || path === '/public/buildings/live-directory') result = { status: 200, body: { data: PUBLIC_BUILDINGS_FIXTURE } }
     else if (path === '/public/filters') result = { status: 200, body: { data: { roomTypes: [], amenities: [] } } }
     else if (path.startsWith('/public/rooms')) result = { status: 200, body: { data: [], meta: { page: 1, limit: 20, total: 0 } } }
     else if (path.startsWith('/me/contracts?')) result = { status: 200, body: { data: [], meta: { page: 1, limit: 100, total: 0 } } }

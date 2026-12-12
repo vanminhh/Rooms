@@ -14,7 +14,8 @@
     min-width: 0; border: 1px solid var(--catalog-line);
     border-radius: var(--rooms-radius-button); background: var(--catalog-panel);
   }
-  & .public-building-hero { display: grid; overflow: hidden; }
+  & .public-building-hero { position: relative; display: grid; overflow: hidden; }
+  & .public-building-photo-label { right: auto; left: 14px; }
   & .public-building-exterior {
     display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
   }

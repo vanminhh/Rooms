@@ -115,6 +115,7 @@ export interface PublicRoomDetail extends PublicRoomAttributes {
 }
 
 export interface PublicBuildingDetail extends PublicBuildingSummary {
+  floorCount?: number | null // Optional while an older API version is being deployed.
   contact: PublicRoomDetail['contact']
   rates: PublicRates
   upcomingRates: PublicRateView[]
@@ -166,8 +167,8 @@ export const publicQueryKeys = {
   buildings: ['public', 'buildings'] as const,
 }
 
-export function listPublicBuildings(): Promise<PublicBuildingLocation[]> {
-  return apiRequest<PublicBuildingLocation[]>('/public/buildings')
+export function listPublicBuildings(freshInventory = false): Promise<PublicBuildingLocation[]> {
+  return apiRequest<PublicBuildingLocation[]>(freshInventory ? '/public/buildings/live-directory' : '/public/buildings')
 }
 
 export function listPublicLocations(): Promise<PublicLocation[]> {

@@ -1,19 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FormError, RoomsButton, Spinner } from '../../components'
 import { useStaffText } from '../../shared/i18n/staff'
-import { findBuildingPoint, type BuildingPoint } from './building-location'
+import { findBuildingPoint, type BuildingPoint, type BuildingSearchResult } from './building-location'
 import { createGeoapifyBuildingMap, BuildingMapError, type BuildingMapControls, type BuildingMapFailure } from './geoapify-building-map'
 
 const HANOI: BuildingPoint = { latitude: 21.028511, longitude: 105.804817 }
 
-export function BuildingLocationPicker({ address, value, onChange, disabled, canOpen = true }: {
-  address: string; value: BuildingPoint | null; onChange(value: BuildingPoint): void; disabled?: boolean; canOpen?: boolean
+function comparableWard(value: string) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().trim().replace(/^(phuong|xa)\s+/u, '')
+}
+
+export function BuildingLocationPicker({ address, ward = '', value, onChange, disabled, canOpen = true }: {
+  address: string; ward?: string; value: BuildingPoint | null; onChange(value: BuildingPoint, normalizedAddress?: string): void; disabled?: boolean; canOpen?: boolean
 }) {
   const tr = useStaffText()
   const [open, setOpen] = useState(false)
   const [point, setPoint] = useState<BuildingPoint>(value ?? HANOI)
   const [searchingFor, setSearchingFor] = useState<string | null>(null)
   const [locatedAddress, setLocatedAddress] = useState(value ? address.trim() : '')
+  const [result, setResult] = useState<{ query: string; value: BuildingSearchResult } | null>(null)
   const [message, setMessage] = useState('')
   const [mapError, setMapError] = useState<BuildingMapFailure | null>(null)
   const [mapReady, setMapReady] = useState(false)
@@ -28,6 +33,8 @@ export function BuildingLocationPicker({ address, value, onChange, disabled, can
   const currentAddress = useRef(address.trim())
   const searching = searchingFor === address.trim()
   const awaitingLocation = !!address.trim() && locatedAddress !== address.trim()
+  const located = result?.query === address.trim() ? result.value : null
+  const wardMismatch = !!located?.mapWard && !!ward && comparableWard(located.mapWard) !== comparableWard(ward)
 
   useEffect(() => { currentAddress.current = address.trim() }, [address])
   useEffect(() => () => { searchVersion.current++; clearTimeout(searchTimer.current) }, [])
@@ -40,11 +47,12 @@ export function BuildingLocationPicker({ address, value, onChange, disabled, can
     try {
       const found = await findBuildingPoint(query)
       if (version !== searchVersion.current) return
-      const next = found ?? HANOI
+      const next = found ? { latitude: found.latitude, longitude: found.longitude } : HANOI
       latestPoint.current = next; setPoint(next); controls.current?.setPoint(next)
+      setResult(found ? { query, value: found } : null)
       setLocatedAddress(query)
       if (!found) setMessage(tr('Không tìm thấy địa chỉ, hãy kéo ghim tới vị trí tòa.'))
-    } catch { if (version === searchVersion.current) { setLocatedAddress(query); setMessage(tr('Không thể tìm địa chỉ trên bản đồ.')) } }
+    } catch { if (version === searchVersion.current) { setResult(null); setLocatedAddress(query); setMessage(tr('Không thể tìm địa chỉ trên bản đồ.')) } }
     finally { if (version === searchVersion.current) setSearchingFor(null) }
   }, [tr])
 
@@ -83,7 +91,7 @@ export function BuildingLocationPicker({ address, value, onChange, disabled, can
     return () => { clearTimeout(timer); invalidateSearch() }
   }, [address, invalidateSearch, locatedAddress, mapReady, open, search, value])
 
-  function close() { searchVersion.current++; clearTimeout(searchTimer.current); setSearchingFor(null); setMessage(''); setOpen(false) }
+  function close() { searchVersion.current++; clearTimeout(searchTimer.current); setSearchingFor(null); setResult(null); setMessage(''); setOpen(false) }
   function nudge(latitude: number, longitude: number) {
     const next = {
       latitude: Number(Math.max(-90, Math.min(90, latestPoint.current.latitude + latitude)).toFixed(6)),
@@ -101,7 +109,8 @@ export function BuildingLocationPicker({ address, value, onChange, disabled, can
     {value && <p>{tr('Vị trí đã chọn')}: {value.latitude.toFixed(6)}, {value.longitude.toFixed(6)}</p>}
     {!open && <RoomsButton type="button" variant="outline" disabled={disabled || !canOpen} onClick={() => {
       latestPoint.current = value ?? HANOI; setPoint(value ?? HANOI)
-      if (!value) { selectedAddress.current = ''; setLocatedAddress('') }
+      if (!value) { selectedAddress.current = ''; setLocatedAddress(''); setResult(null) }
+      else { selectedAddress.current = address.trim(); setLocatedAddress(address.trim()) }
       setMapError(null); setOpen(true)
     }}>{tr('Chọn vị trí trên bản đồ')}</RoomsButton>}
     {open && <>
@@ -109,6 +118,9 @@ export function BuildingLocationPicker({ address, value, onChange, disabled, can
       <RoomsButton type="button" variant="outline" disabled={disabled || searching || awaitingLocation || !mapReady || !address.trim()}
         onClick={() => void search(address.trim())}>{tr('Tìm trên bản đồ')}{searching && <Spinner label={tr('Đang tìm')} />}</RoomsButton>
       {message && <p role="status">{message}</p>}
+      {located?.normalizedAddress && <p role="status">{tr('Địa chỉ bản đồ tìm được:')} <strong>{located.normalizedAddress}</strong></p>}
+      {located && !located.normalizedAddress && <p role="status">{tr('Bản đồ chưa nhận diện đủ số nhà và đường; địa chỉ đã nhập sẽ được giữ lại.')}</p>}
+      {wardMismatch && <p role="status">{tr('Phường/xã bản đồ tìm được khác phường/xã đã chọn:')} <strong>{located?.mapWard}</strong>. {tr('Tên trên bản đồ có thể là tên cũ; hãy kiểm tra trước khi xác nhận.')}</p>}
       {mapError && <FormError>{errorText}</FormError>}
       {mapError && <RoomsButton type="button" variant="outline" disabled={disabled} onClick={() => {
         setMapError(null); setMapReady(false); setMapVersion(version => version + 1)
@@ -128,7 +140,7 @@ export function BuildingLocationPicker({ address, value, onChange, disabled, can
       </div>
       <div className="building-setup-actions"><RoomsButton type="button" disabled={disabled || !canOpen || searching || awaitingLocation || !mapReady || !!mapError} onClick={() => {
         selectedAddress.current = address.trim()
-        onChange({ latitude: Number(point.latitude.toFixed(6)), longitude: Number(point.longitude.toFixed(6)) }); close()
+        onChange({ latitude: Number(point.latitude.toFixed(6)), longitude: Number(point.longitude.toFixed(6)) }, located?.normalizedAddress); close()
       }}>{tr('Xác nhận vị trí')}</RoomsButton>
         <RoomsButton type="button" variant="outline" disabled={disabled} onClick={close}>{tr('Hủy')}</RoomsButton></div>
     </>}

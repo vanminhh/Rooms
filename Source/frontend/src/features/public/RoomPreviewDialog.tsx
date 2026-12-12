@@ -19,13 +19,14 @@ export function RoomPreviewDialog({ selection, onClose, animateOpen }: { animate
     queryKey: selection.includeInventory ? publicQueryKeys.roomInventory(selection.id ?? 0, lang) : [...publicQueryKeys.room(selection.id ?? 0), lang],
     queryFn: () => selection.includeInventory ? getPublicRoom(selection.id!, true) : getPublicRoom(selection.id!),
     refetchOnMount: selection.includeInventory ? 'always' : undefined,
+    refetchInterval: selection.includeInventory ? 60_000 : undefined,
     enabled: selection.id !== undefined,
     retry: false,
   })
   const catalog = useQuery({ queryKey: [...publicQueryKeys.filters, lang], queryFn: getPublicFilters, enabled: detail.isSuccess })
   const unavailable = selection.id === undefined || (detail.error instanceof ApiError && detail.error.status === 404)
   // A refresh can remove a listing. Hide cached content as soon as the public endpoint rejects it.
-  const room = detail.isSuccess && (!selection.includeInventory || !detail.isFetching) ? detail.data : undefined
+  const room = detail.isSuccess && !detail.isFetching ? detail.data : undefined
   const rented = room !== undefined && 'status' in room
   const images = room ? [...room.images].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id) : []
   const index = Math.min(photoIndex, Math.max(0, images.length - 1))
@@ -34,7 +35,7 @@ export function RoomPreviewDialog({ selection, onClose, animateOpen }: { animate
   return <EditDialog animateOpen={animateOpen} animateDismiss={animateOpen !== undefined} title={`${t('room.name', { code: selection.code })} · ${selection.building}`} closeLabel={t('nav.close')} onClose={onClose}>
     <div className="room-preview">
       {unavailable ? <p role="status">{t('room.preview.unavailable')}</p>
-        : detail.isPending || (selection.includeInventory && detail.isFetching) ? <>
+        : detail.isPending || detail.isFetching ? <>
           <div className="room-preview-gallery" aria-hidden="true"><figure /></div>
           <div className="room-preview-info"><p role="status">{t('rooms.list.loading')}</p></div>
         </>

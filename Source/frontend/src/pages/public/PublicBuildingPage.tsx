@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
+import { IllustrationLabel } from '../../components'
 import { buildingExterior, getPublicBuilding, getPublicFilters, publicQueryKeys } from '../../features/public/api'
 import type { PublicBuildingDetail, PublicFiltersView } from '../../features/public/api'
 import { labelOf, roomTypeText } from '../../features/public/attributes'
@@ -30,7 +32,7 @@ export function PublicBuildingPage() {
   if (!valid || (building.error instanceof ApiError && building.error.status === 404)) return <NotFoundPage />
 
   return <ListState
-    status={building.status}
+    status={building.isFetching ? 'pending' : building.status}
     error={building.error}
     isEmpty={false}
     loadingLabel={t('rooms.building.loading')}
@@ -48,7 +50,9 @@ export function BuildingDetail({ building, catalog, catalogLoading = false }: { 
     a.floor - b.floor || a.code.localeCompare(b.code, 'vi', { numeric: true }))
   const roomCount = orderedRooms.length
   const vacantCount = building.rooms.length
-  const exterior = buildingExterior(building)
+  const [failedPhoto, setFailedPhoto] = useState<{ id: number; url: string } | null>(null)
+  const showRealPhoto = !!building.photoUrl && !(failedPhoto?.id === building.id && failedPhoto.url === building.photoUrl)
+  const exterior = buildingExterior(showRealPhoto ? building : { photoUrl: null })
   const saved = useSavedRooms()
   const amenities = catalogLoading ? [] : building.amenities // wait for the labels instead of showing codes
   return <article className="room-catalog public-building">
@@ -59,7 +63,10 @@ export function BuildingDetail({ building, catalog, catalogLoading = false }: { 
         <span aria-current="page">{building.name}</span>
       </nav>
       <header className="public-building-hero">
-        {exterior && <img className="public-building-exterior" src={exterior} alt={building.name} />}
+        {exterior && <img className="public-building-exterior" src={exterior}
+          alt={showRealPhoto ? building.name : t('home.model.placeholderCaption', { code: building.code, name: building.name })}
+          onError={() => { if (showRealPhoto && building.photoUrl) setFailedPhoto({ id: building.id, url: building.photoUrl }) }} />}
+        {!showRealPhoto && <IllustrationLabel className="public-building-photo-label">{t('home.illustration')}</IllustrationLabel>}
         <div className="public-building-intro">
           <p className="rooms-eyebrow">{t('building.title', { code: building.code })}</p>
           <h1>{building.name}</h1>

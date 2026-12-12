@@ -51,8 +51,8 @@ export function ServiceForm({ buildingId, service, onClose }: { buildingId: numb
   }
 
   return <form noValidate aria-busy={save.isPending} className="buildings-form" onSubmit={handleSubmit(onSubmit)}>
-    <TextField label={tr("Tên dịch vụ")} autoComplete="off" error={errors.name?.message} {...register('name')} />
-    {!service && <SelectField label={tr("Đơn vị tính")} error={errors.unit?.message} {...register('unit')}>
+    <TextField label={tr("Tên dịch vụ")} autoComplete="off" disabled={save.isPending} error={errors.name?.message} {...register('name')} />
+    {!service && <SelectField label={tr("Đơn vị tính")} disabled={save.isPending} error={errors.unit?.message} {...register('unit')}>
       <option value="">{tr("Chọn đơn vị tính")}</option>
       {Object.entries(serviceUnitLabels).map(([value, label]) => <option key={value} value={value}>{tr(label)}</option>)}
     </SelectField>}

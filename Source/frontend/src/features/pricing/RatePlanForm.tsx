@@ -106,20 +106,20 @@ export function RatePlanForm({ buildingId, kind, serviceId, services, prefillTie
 
   return <form noValidate aria-busy={propose.isPending} className="pricing-form" onSubmit={handleSubmit(onSubmit)}>
     <p className="pricing-form-title">{tr("Đề xuất đơn giá")}{serviceName ? ` · ${serviceName}` : ''}</p>
-    <TextField label={tr("Áp dụng từ ngày")} type="date" min={todayHanoi()} error={errors.effectiveFrom?.message} {...register('effectiveFrom')} />
+    <TextField label={tr("Áp dụng từ ngày")} type="date" min={todayHanoi()} disabled={propose.isPending} error={errors.effectiveFrom?.message} {...register('effectiveFrom')} />
     {isTiered
       ? fields.map((field, index) => <div key={field.id} className="pricing-tier">
         <p className="pricing-tier-title">{tr("Bậc")} {index + 1}</p>
         {index === fields.length - 1
           ? <p className="pricing-tier-open">{tr("Bậc cuối không giới hạn")}</p>
-          : <TextField label={tr("Cận trên (kWh)")} type="number" inputMode="numeric" min={1} step={1} {...register(`tiers.${index}.upTo`, { setValueAs: toUpTo })} />}
-        <TextField label={tr("Đơn giá (đ)")} type="number" inputMode="numeric" min={0} step={1} error={errors.tiers?.[index] ? TIER_MESSAGE : undefined} {...register(`tiers.${index}.unitPrice`, { valueAsNumber: true })} />
-        {fields.length > 1 && <RoomsButton variant="outline" aria-label={`${tr("Xóa bậc ")}${index + 1}`} onClick={() => removeTier(index)}>{tr("Xóa bậc")}</RoomsButton>}
+          : <TextField label={tr("Cận trên (kWh)")} type="number" inputMode="numeric" min={1} step={1} disabled={propose.isPending} {...register(`tiers.${index}.upTo`, { setValueAs: toUpTo })} />}
+        <TextField label={tr("Đơn giá (đ)")} type="number" inputMode="numeric" min={0} step={1} disabled={propose.isPending} error={errors.tiers?.[index] ? TIER_MESSAGE : undefined} {...register(`tiers.${index}.unitPrice`, { valueAsNumber: true })} />
+        {fields.length > 1 && <RoomsButton variant="outline" disabled={propose.isPending} aria-label={`${tr("Xóa bậc ")}${index + 1}`} onClick={() => removeTier(index)}>{tr("Xóa bậc")}</RoomsButton>}
       </div>)
-      : <TextField label={unitPriceLabel} type="number" inputMode="numeric" min={0} step={1} error={errors.tiers?.[0] ? TIER_MESSAGE : undefined} {...register('tiers.0.unitPrice', { valueAsNumber: true })} />}
-    {isTiered && <div><RoomsButton variant="outline" onClick={addTier}>{tr("Thêm bậc")}</RoomsButton></div>}
+      : <TextField label={unitPriceLabel} type="number" inputMode="numeric" min={0} step={1} disabled={propose.isPending} error={errors.tiers?.[0] ? TIER_MESSAGE : undefined} {...register('tiers.0.unitPrice', { valueAsNumber: true })} />}
+    {isTiered && <div><RoomsButton variant="outline" disabled={propose.isPending} onClick={addTier}>{tr("Thêm bậc")}</RoomsButton></div>}
     {planError && <p className="rooms-field-error">{planError}</p>}
-    <TextField label={tr("Lý do (tuỳ chọn)")} autoComplete="off" {...register('reason')} />
+    <TextField label={tr("Lý do (tuỳ chọn)")} autoComplete="off" disabled={propose.isPending} {...register('reason')} />
     <FormError>{formError}</FormError>
     <div className="rooms-dialog-actions">
       <RoomsButton variant="outline" disabled={propose.isPending} onClick={onCancel}>{tr("Đóng")}</RoomsButton>

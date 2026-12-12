@@ -57,6 +57,12 @@ describe('CP-1 (BE-P2-29) · /public/locations HTTP contract', () => {
     expect(res.body.data).toEqual([]);
   });
 
+  it('PUB-05/A-77: featured listings remain shared-cacheable even if an unused inventory query is present', async () => {
+    buildingFindMany.mockResolvedValueOnce([]);
+    await request(app.getHttpServer()).get('/api/v1/public/buildings/featured?includeInventory=true')
+      .expect('Cache-Control', 'public, max-age=0, s-maxage=60').expect(200);
+  });
+
   it('BLD-05: districts A→Z, wards A→Z inside each, roomCount summed across buildings sharing a ward', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/public/locations').expect(200);
     expect(res.body.data).toEqual([

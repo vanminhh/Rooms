@@ -123,9 +123,16 @@ describe('CP-2 (BE-P2-30) · GET /public/rooms/:id HTTP contract', () => {
   });
 
   it('PUB-02: queries room.findFirst with exactly { id, ...publicRoomWhere(today) } (no ad hoc public filter)', async () => {
-    await request(app.getHttpServer()).get('/api/v1/public/rooms/101').expect(200);
+    await request(app.getHttpServer()).get('/api/v1/public/rooms/101').expect('Cache-Control', 'public, max-age=0, s-maxage=60').expect(200);
     const call = roomFindFirst.mock.calls.at(-1)?.[0] as any;
     expect(call.where).toEqual({ id: 101, ...publicRoomWhere(today) });
+  });
+
+  it('PUB-05/A-77: inventory room details bypass shared cache for all accepted id paths', async () => {
+    roomRow = room({ _count: { contracts: 0 } });
+    for (const path of ['/api/v1/public/rooms/101/', '/api/v1/public/rooms/1.01e2', '/api/v1/public/Rooms/%31%30%31']) {
+      await request(app.getHttpServer()).get(`${path}?includeInventory=true`).expect('Cache-Control', 'no-store').expect(200);
+    }
   });
 
   it('PUB-02: a room id that does not exist or is not public gives the same 404 NOT_FOUND body', async () => {
@@ -148,7 +155,7 @@ describe('CP-2 (BE-P2-30) · GET /public/rooms/:id HTTP contract', () => {
       : null;
     const url = '/api/v1/public/rooms/101';
     roomFindFirst.mockImplementationOnce(findRoom);
-    const { body } = await request(app.getHttpServer()).get(url + '?includeInventory=true').expect(200);
+    const { body } = await request(app.getHttpServer()).get(url + '?includeInventory=true').expect('Cache-Control', 'no-store').expect(200);
     expect(body.data).toMatchObject({ status: 'Đang thuê', code: '203', description: occupied.description, price: occupied.price, images: [photo] });
     for (const key of ['deposit', 'estimate', 'monthlyEstimate', 'contracts', '_count', 'internalNote']) expect(body.data).not.toHaveProperty(key);
     expect(JSON.stringify(body.data)).not.toMatch(/Private signer|Private note/);

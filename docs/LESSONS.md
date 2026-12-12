@@ -1,8 +1,10 @@
 # Lessons – mistakes already made in this project
 
+- Cast PostgreSQL advisory-lock `void` results before Prisma reads them, and test the actual query against PostgreSQL; a mocked database missed the production create-with-photo failure. [BLD-12 / BANK-09, 12/12/2026]
 - A Geoapify console action can copy an entire API URL instead of its key; extract only the provider's `apiKey` at build time rather than passing the full URL as a credential. [BLD-12, 12/12/2026]
 - Reset the located-address state when reopening an invalidated pin; otherwise the map can allow confirming the Hà Nội fallback without searching again. [BLD-12, 12/12/2026]
 - Check existing idempotency replays before applying stricter validation, so a successful old building request can still be retried. [API-05 / BLD-01, 12/12/2026]
+- Keep derived form state in render or event handlers; synchronous state updates in effects fail the React Hooks lint rule. [BLD-12 / D-68, 12/12/2026]
 
 Read this before the first task of any part. Each line is a mistake that really happened (source in brackets) and the rule that prevents it. Keep it short: one line per lesson, no stories.
 
@@ -334,3 +336,4 @@ Read this before the first task of any part. Each line is a mistake that really 
 - BLD-12: when replacing a Leaflet map after a tile failure, disable zoom animation so its delayed completion cannot run after the map is removed.
 - BLD-12: wait for React effect cleanup before asserting that a closed map has been disposed.
 - Frontend TypeScript uses `erasableSyntaxOnly`; declare class fields explicitly instead of constructor parameter properties.
+- PUB-08: public inventory HTTP fixtures must include contract status and contract counts, even when a test focuses on the building, so status derivation exercises a realistic room projection.

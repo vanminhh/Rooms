@@ -92,7 +92,7 @@ it('BANK-09: locks global and building account settings before reading the effec
   const trace: string[] = [];
   db.$queryRaw.mockImplementation(async (strings: TemplateStringsArray, ...values: unknown[]) => {
     const sql = strings.join('?');
-    if (sql.includes('pg_advisory_xact_lock_shared') && sql.includes('rooms.settings')) trace.push('global lock');
+    if (sql.includes('pg_advisory_xact_lock_shared') && values.includes('rooms.settings')) trace.push('global lock');
     if (sql.includes('pg_advisory_xact_lock_shared') && values.includes('building-settings:1')) trace.push('building lock');
     return await fixtureSettingQuery(db, strings, ...values) ?? [];
   });
