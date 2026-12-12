@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
 import { defineConfig, loadEnv } from 'vite'
+import { normalizeGeoapifyKey } from './src/features/buildings/geoapify-key-config.ts'
 
 function vercelApiOrigin(): string {
   // Vercel proxies REST. The socket must reach that same backend directly for upgrade.
@@ -18,6 +19,7 @@ export default defineConfig(({ mode, command }) => ({
   // import.meta.env, so the Node tests can load the auth pages without Vite.
   define: {
     __GOOGLE_CLIENT_ID__: JSON.stringify(loadEnv(mode, process.cwd(), 'VITE_').VITE_GOOGLE_CLIENT_ID ?? ''),
+    __GEOAPIFY_API_KEY__: JSON.stringify(normalizeGeoapifyKey(loadEnv(mode, process.cwd(), 'VITE_').VITE_GEOAPIFY_API_KEY ?? '')),
     __CHAT_SOCKET_ORIGIN__: JSON.stringify(command === 'build' && process.env.VERCEL === '1' ? vercelApiOrigin() : ''),
   },
   plugins: [react(), babel({ presets: [reactCompilerPreset()] })],

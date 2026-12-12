@@ -1,27 +1,24 @@
 export interface BuildingPoint { latitude: number; longitude: number }
 
-// Both services use OpenStreetMap data and are called only for an explicit search.
+declare const __GEOAPIFY_API_KEY__: string | undefined
+
+export function geoapifyApiKey(): string {
+  return typeof __GEOAPIFY_API_KEY__ === 'string' ? __GEOAPIFY_API_KEY__.trim() : ''
+}
+
+// BLD-12: geocoding uses the same provider as the map and stays within Vietnam.
 export async function findBuildingPoint(address: string): Promise<BuildingPoint | null> {
-  const query = new URLSearchParams({ q: address, format: 'jsonv2', countrycodes: 'vn', limit: '1', 'accept-language': 'vi' })
-  try {
-    const response = await fetch(`https://nominatim.openstreetmap.org/search?${query}`, { signal: AbortSignal.timeout(6000) })
-    if (!response.ok) throw new Error('Nominatim unavailable')
-    const data: unknown = await response.json()
-    if (!Array.isArray(data)) throw new Error('Invalid Nominatim response')
-    const first = data[0] as { lat?: unknown; lon?: unknown } | undefined
-    if (!first || typeof first.lat !== 'string' || typeof first.lon !== 'string') return null
-    return validPoint(Number(first.lat), Number(first.lon))
-  } catch {
-    const fallback = new URLSearchParams({ q: address, countrycode: 'VN', limit: '1' })
-    const response = await fetch(`https://photon.komoot.io/api/?${fallback}`, { signal: AbortSignal.timeout(6000) })
-    if (!response.ok) throw new Error('Không thể tìm địa chỉ trên bản đồ.')
-    const data: unknown = await response.json()
-    if (!data || typeof data !== 'object' || !('features' in data) || !Array.isArray(data.features)) throw new Error('Invalid Photon response')
-    const first = data.features[0] as { properties?: { countrycode?: unknown }; geometry?: { type?: unknown; coordinates?: unknown } } | undefined
-    if (first?.properties?.countrycode !== 'VN' || first.geometry?.type !== 'Point' || !Array.isArray(first.geometry.coordinates)) return null
-    const [longitude, latitude] = first.geometry.coordinates
-    return typeof latitude === 'number' && typeof longitude === 'number' ? validPoint(latitude, longitude) : null
-  }
+  const key = geoapifyApiKey()
+  if (!key) throw new Error('Geoapify is not configured')
+  const query = new URLSearchParams({ text: address, format: 'json', filter: 'countrycode:vn', lang: 'vi', limit: '1', apiKey: key })
+  const response = await fetch(`https://api.geoapify.com/v1/geocode/search?${query}`, { signal: AbortSignal.timeout(6000) })
+  if (!response.ok) throw new Error('Geoapify geocoding unavailable')
+  const data: unknown = await response.json()
+  if (!data || typeof data !== 'object' || !('results' in data) || !Array.isArray(data.results)) throw new Error('Invalid Geoapify response')
+  const first = data.results[0] as { country_code?: unknown; lat?: unknown; lon?: unknown } | undefined
+  if (!first) return null
+  if (first.country_code !== 'vn' || typeof first.lat !== 'number' || typeof first.lon !== 'number') return null
+  return validPoint(first.lat, first.lon)
 }
 
 function validPoint(latitude: number, longitude: number): BuildingPoint | null {

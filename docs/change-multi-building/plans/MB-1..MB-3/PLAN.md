@@ -16,6 +16,13 @@
 >
 > Sửa lỗi kết nối 12/12: khi nguồn OpenStreetMap hoặc Nominatim không truy cập được, picker thử lần lượt
 > OpenTopoMap và Photon, vẫn dùng dữ liệu OpenStreetMap, lọc kết quả tìm tại Việt Nam và hiện ghi công theo nguồn bản đồ.
+>
+> **D-64, chủ 12/12:** đổi picker sang Google Maps; sau khi nhập địa chỉ, tự tìm vị trí, cho kéo ghim rồi xác nhận.
+> Chủ tự cấu hình Google Maps API key và Map ID; tìm địa chỉ vẫn dùng Nominatim/Photon. Quyết định này thay phần
+> "không dùng Google Maps API key" và phần nền OpenStreetMap/OpenTopoMap của kế hoạch gốc.
+>
+> **D-65, chủ 12/12:** thay nhà cung cấp của D-64 bằng Geoapify cho cả bản đồ và tìm địa chỉ; vẫn tự tìm sau khi nhập,
+> cho kéo ghim rồi xác nhận. Chủ tự cấu hình API key của Geoapify; hiện đầy đủ ghi công và dùng gói miễn phí.
 
 ## 1. Mục tiêu và phạm vi
 

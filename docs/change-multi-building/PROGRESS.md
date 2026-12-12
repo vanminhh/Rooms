@@ -2,6 +2,20 @@
 
 The owner requested continuous work on 12/12/2026 and will verify and commit. No commit or push has been made by Codex. The plan and requirements are in [PLAN.md](plans/MB-1..MB-3/PLAN.md) and `docs/spec/`.
 
+## Geoapify location picker · 12/12/2026
+
+- The owner chose Geoapify after Google billing could not be configured. The existing Leaflet dependency renders Geoapify tiles and its geocoder searches the entered address within Vietnam. The Boss can adjust and confirm the pin; existing selected positions are preserved when reopening an unchanged address.
+- The owner supplies `VITE_GEOAPIFY_API_KEY` in `.env.local` and the frontend build environment, without adding the key to git. The free plan does not require a payment card and requires provider/data attribution; tile and geocoder requests share its quota. No new dependency or database change is needed.
+- Verification: all 1,373 frontend tests passed before the key-format follow-up; afterward the 23 focused cases, lint, and production build passed. A production build using a synthetic URL embedded its key only, not the rest of the URL. With the owner's key and a fake local API, real Geoapify tiles loaded, an example Hà Nội address was located automatically, a previously confirmed position was reopened, and dragging the pin changed the coordinates in the form. No real building was created. A missing key showed an error and disabled confirmation.
+- The configuration accepts either the key alone or a copied Geoapify URL: only its `apiKey` parameter is embedded at build time. The owner can use the same configuration in Vercel and restrict allowed referrers to the deployed domains.
+
+## Google Maps location picker · 12/12/2026 (superseded by Geoapify)
+
+- The owner chose Google Maps with a draggable pin. The existing address fields are searched automatically after typing pauses; the result is adjustable before confirming. Existing confirmed positions are preserved when reopening an unchanged address. Search remains Vietnam-filtered Nominatim/Photon and displays its attribution.
+- The owner supplies `VITE_GOOGLE_MAPS_API_KEY` and `VITE_GOOGLE_MAPS_MAP_ID` in the frontend build environment (for example, Vercel); no key is stored in the repository. Enable Maps JavaScript API and restrict the key to the site's allowed HTTP referrers and API. A production Google Cloud project requires billing enabled even within the free usage allowance. A Google Maps Demo Key and `DEMO_MAP_ID` can be used only for testing.
+- The Google SDK is loaded on demand without a new npm dependency. A missing configuration, authentication failure or loading failure prevents confirming an unseen location and gives a retry/error message.
+- Verification: all 1,371 frontend tests passed, lint and production build passed, and `git diff --check` found no whitespace errors. In a browser with a fake API and no map key, the picker showed the missing-configuration message and disabled location confirmation. A live Google map still requires the owner's key and Map ID.
+
 ## Map connectivity follow-up · 12/12/2026
 
 - The owner reported the deployed picker showing a grey map. The browser reported `ERR_NAME_NOT_RESOLVED` for both the OpenStreetMap tile server and Nominatim; a public OpenTopoMap tile and the Photon geocoder were reachable from the same machine.

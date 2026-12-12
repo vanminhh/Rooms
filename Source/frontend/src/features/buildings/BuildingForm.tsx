@@ -164,7 +164,7 @@ export function BuildingForm({ building, initialValues, initialPhotoFile, source
     <TextField label={tr("Địa chỉ")} error={errors.address?.message} {...register('address')} />
     <TextField label={tr("Quận/huyện")} error={errors.district?.message} {...register('district')} />
     <TextField label={tr("Phường/xã")} error={errors.ward?.message} {...register('ward')} />
-    <BuildingLocationPicker address={[address, ward, district, 'Hà Nội'].filter(Boolean).join(', ')} value={position} onChange={setPosition} disabled={save.isPending || uploading} />
+    <BuildingLocationPicker address={address?.trim() ? [address, ward, district, 'Hà Nội'].filter(Boolean).join(', ') : ''} value={position} onChange={setPosition} disabled={save.isPending || uploading} />
     <fieldset className="building-setup-block" disabled={save.isPending}><legend>{tr('Ảnh ngoài tòa')}</legend>
       <ImageUploader images={preview ? [{ id: 1, url: preview, alt: tr('Ảnh ngoài tòa') }] : []} maxImages={1} maxBytes={5_000_000}
         accept="image/jpeg,image/png,image/webp" translate={tr}

@@ -4,6 +4,8 @@ import type { Lang } from './core'
 // Source-language keys only describe application copy. Building names and user-entered values pass through separately.
 const english: Readonly<Record<string, string>> = {
   'Vị trí tòa nhà': 'Building location',
+  'Nhập địa chỉ để tự tìm vị trí, sau đó kéo ghim tới đúng cổng tòa.': 'Enter the address to find its location, then drag the pin to the entrance.',
+  'Chưa cấu hình bản đồ. Vui lòng liên hệ quản trị viên.': 'The map is not configured. Please contact an administrator.',
   'Vị trí đã chọn': 'Selected location',
   'Chọn vị trí trên bản đồ': 'Choose a location on the map',
   'Tìm địa chỉ rồi kéo ghim tới đúng cổng tòa.': 'Find the address, then drag the pin to the building entrance.',

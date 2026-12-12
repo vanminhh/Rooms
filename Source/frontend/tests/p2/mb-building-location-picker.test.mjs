@@ -6,182 +6,206 @@ import { React, source, mountContractPage, until, wait, buttonByText, dispatch, 
 
 const require = createRequire(import.meta.url)
 
-class Events {
-  handlers = new Map()
-  on(name, callback) { this.handlers.set(name, callback); return this }
-  emit(name, event = {}) { this.handlers.get(name)?.(event) }
+class FakeBuildingMapError extends Error {
+  constructor(reason) { super(reason); this.reason = reason }
 }
 
-// Leaflet and Nominatim are external edges; the picker itself runs unchanged.
-function leafletFixture() {
-  const maps = []; const layers = []; const markers = []
-  const fake = {
-    map(_container, options) {
-      const map = new Events()
-      map.options = options
-      map.setView = () => map
-      map.getZoom = () => map.zoom ?? 16
-      map.project = (point, zoom) => { map.projectedZoom = zoom; return { unscaleBy: () => ({ floor: () => ({ x: Math.floor(point.lng), y: Math.floor(point.lat) }) }) } }
-      map.getBounds = () => ({ contains: () => map.visible !== false })
-      map.panTo = () => { map.emit('movestart'); map.emit('moveend'); return map }
-      map.invalidateSize = () => map
-      map.remove = () => { map.removed = true }
-      maps.push(map); return map
+// Map rendering and geocoding are external edges; the picker runs unchanged.
+function pickerFixture(search, failure) {
+  const maps = []
+  const api = {
+    BuildingMapError: FakeBuildingMapError,
+    async createGeoapifyBuildingMap(_element, initial, callbacks) {
+      if (failure) throw new FakeBuildingMapError(failure)
+      const map = { initial, callbacks, moves: [], destroyed: false,
+        setPoint(point) { this.moves.push(point) }, destroy() { this.destroyed = true } }
+      maps.push(map)
+      return map
     },
-    tileLayer(url, options) {
-      const layer = new Events()
-      layer.url = url; layer.options = options
-      layer.addTo = () => layer
-      layer.getTileSize = () => ({ x: 256, y: 256 })
-      layers.push(layer); return layer
-    },
-    marker(initial) {
-      const marker = new Events()
-      marker.position = { lat: initial[0], lng: initial[1] }
-      marker.addTo = () => marker
-      marker.setLatLng = ([lat, lng]) => { marker.position = { lat, lng }; return marker }
-      marker.getLatLng = () => marker.position
-      markers.push(marker); return marker
-    },
-    divIcon: () => ({}),
   }
-  return { fake, maps, layers, markers }
-}
-
-function picker(fixture, search) {
   const mod = { exports: {} }
   runTestModule(draftFirst('src/features/buildings/BuildingLocationPicker.tsx'), mod, id => {
-    if (id === 'leaflet') return fixture.fake
     if (id === '../../components') return source('components/index.ts')
     if (id === '../../shared/i18n/staff') return source('shared/i18n/staff.ts')
     if (id === './building-location') return { findBuildingPoint: search }
+    if (id === './geoapify-building-map') return api
     return require(id)
   })
-  return mod.exports.BuildingLocationPicker
+  return { Picker: mod.exports.BuildingLocationPicker, maps }
 }
 
-const target = { z: 16, x: 105, y: 21 }
-const event = (coords, tile = {}) => ({ coords, tile })
 const click = (app, label) => dispatch(app.container, buttonByText(app.container, label), 'click')
 
-test('BLD-12: a failed OSM tile switches to the fallback map and confirms only a loaded pin tile', async () => {
-  const fixture = leafletFixture(); const chosen = []
-  const app = await mountContractPage(picker(fixture, async () => null), { props: { address: 'Hà Nội', value: null, onChange: value => chosen.push(value) } })
+test('BLD-12: an entered address is located automatically, then a dragged pin is confirmed', async () => {
+  let resolveSearch; const queries = []; const chosen = []
+  const fixture = pickerFixture(query => { queries.push(query); return new Promise(resolve => { resolveSearch = resolve }) })
+  const app = await mountContractPage(fixture.Picker, { props: { address: 'Xuân Thủy, Cầu Giấy, Hà Nội', value: null, onChange: value => chosen.push(value) } })
   try {
     click(app, 'Chọn vị trí trên bản đồ')
-    await until(() => fixture.layers.length === 1, 'primary map created')
-    assert.equal(fixture.maps[0].options.zoomAnimation, false, 'the map can be safely replaced during zoom')
-    assert.match(fixture.layers[0].url, /tile\.openstreetmap\.org/)
-    const failed = event(target)
-    fixture.layers[0].emit('tileloadstart', failed); fixture.layers[0].emit('tileerror', failed)
-    await until(() => fixture.layers.length === 2, 'fallback map created')
-    assert.match(fixture.layers[1].url, /tile\.opentopomap\.org/)
-    assert.match(fixture.layers[1].options.attribution, /OpenTopoMap/)
-    assert.ok(isDisabled(buttonByText(app.container, 'Xác nhận vị trí')))
-    fixture.maps[1].zoom = 19
-    const fallbackTile = event({ ...target, z: 17 })
-    fixture.layers[1].emit('tileloadstart', fallbackTile); fixture.layers[1].emit('tileload', fallbackTile)
-    await until(() => !isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'fallback tile under the pin loaded')
-    assert.equal(fixture.maps[1].projectedZoom, 17, 'fallback native zoom is used for tile readiness')
+    await until(() => fixture.maps.length === 1, 'Google map created')
+    fixture.maps[0].callbacks.onReady()
+    await until(() => queries.length === 1, 'address found automatically')
+    assert.deepEqual(queries, ['Xuân Thủy, Cầu Giấy, Hà Nội'])
+    assert.ok(isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'the search must finish before confirmation')
+    resolveSearch({ latitude: 21.034883, longitude: 105.787744 })
+    await until(() => !isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'located position ready')
+    assert.deepEqual(fixture.maps[0].moves.at(-1), { latitude: 21.034883, longitude: 105.787744 })
+    fixture.maps[0].callbacks.onMoveStart()
+    fixture.maps[0].callbacks.onMove({ latitude: 21.0349, longitude: 105.7878 })
+    await wait(20)
     click(app, 'Xác nhận vị trí')
-    assert.deepEqual(chosen, [{ latitude: 21.028511, longitude: 105.804817 }])
+    assert.deepEqual(chosen, [{ latitude: 21.0349, longitude: 105.7878 }])
+    await until(() => fixture.maps[0].destroyed, 'map disposed after confirmation')
   } finally { await app.stop() }
 })
 
-test('BLD-12: only a loaded tile covering the pin permits confirmation; cached tiles survive map movement', async () => {
-  const fixture = leafletFixture(); const chosen = []
-  const app = await mountContractPage(picker(fixture, async () => null), { props: { address: 'Hà Nội', value: null, onChange: value => chosen.push(value) } })
+test('BLD-12: an existing confirmed location is not replaced when its picker opens', async () => {
+  const queries = []; const chosen = []; const position = { latitude: 21.03, longitude: 105.78 }
+  const fixture = pickerFixture(async query => { queries.push(query); return null })
+  const app = await mountContractPage(fixture.Picker, { props: { address: 'Địa chỉ cũ, Hà Nội', value: position, onChange: value => chosen.push(value) } })
   try {
     click(app, 'Chọn vị trí trên bản đồ')
-    await until(() => fixture.layers.length === 1, 'map created')
-    const layer = fixture.layers[0]; const map = fixture.maps[0]
-    const pinTile = event(target); const neighbor = event({ z: 16, x: 106, y: 21 })
-    layer.emit('tileloadstart', pinTile); layer.emit('tileloadstart', neighbor)
-    layer.emit('tileload', neighbor)
-    await wait(20)
-    assert.ok(isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'a loaded neighboring tile is insufficient')
-    layer.emit('tileload', pinTile); layer.emit('tileerror', neighbor)
-    await until(() => !isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'pin tile loaded')
-    map.emit('movestart')
-    await until(() => isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'moving locks confirmation')
-    map.emit('moveend')
-    await until(() => !isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'cached pin tile still valid')
-    map.visible = false; map.emit('moveend')
-    await until(() => isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'off-screen pin cannot be confirmed')
-    assert.deepEqual(chosen, [])
+    await until(() => fixture.maps.length === 1, 'Google map created')
+    assert.deepEqual(fixture.maps[0].initial, position)
+    fixture.maps[0].callbacks.onReady()
+    await until(() => !isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'existing position ready')
+    await wait(1150)
+    assert.deepEqual(queries, [])
+    click(app, 'Xác nhận vị trí')
+    assert.deepEqual(chosen, [position])
   } finally { await app.stop() }
 })
 
-test('BLD-12/LOC-01: failed or stale pin tiles do not enable confirmation and retry is translated', async () => {
-  const fixture = leafletFixture()
-  const app = await mountContractPage(picker(fixture, async () => null), { language: 'en', props: { address: 'Hà Nội', value: null, onChange() {} } })
-  try {
-    click(app, 'Choose a location on the map')
-    await until(() => fixture.layers.length === 1, 'map created')
-    const layer = fixture.layers[0]; const oldTile = event(target); const currentTile = event(target)
-    layer.emit('tileloadstart', oldTile); layer.emit('tileloadstart', currentTile)
-    layer.emit('tileload', oldTile)
-    await wait(20)
-    assert.ok(isDisabled(buttonByText(app.container, 'Confirm location')), 'a late load for a replaced tile is ignored')
-    layer.emit('tileerror', currentTile)
-    await until(() => fixture.layers.length === 2, 'fallback map created')
-    const fallbackTile = event(target)
-    fixture.layers[1].emit('tileloadstart', fallbackTile); fixture.layers[1].emit('tileerror', fallbackTile)
-    await until(() => app.container.textContent.includes('Could not load the map.'), 'tile failure displayed')
-    assert.ok(buttonByText(app.container, 'Retry'))
-    click(app, 'Retry')
-    await until(() => fixture.layers.length === 3, 'map retry created a fresh layer')
-    assert.ok(isDisabled(buttonByText(app.container, 'Confirm location')))
-    const retried = event(target)
-    fixture.layers[2].emit('tileloadstart', retried); fixture.layers[2].emit('tileload', retried)
-    await until(() => !isDisabled(buttonByText(app.container, 'Confirm location')), 'retry loaded the pin tile')
-  } finally { await app.stop() }
-})
-
-test('BLD-12/A-67: an in-flight address search cannot confirm or move a newly reopened picker', async () => {
-  const fixture = leafletFixture(); const chosen = []; let resolveSearch
-  const pending = new Promise(resolve => { resolveSearch = resolve })
-  const app = await mountContractPage(picker(fixture, () => pending), { props: { address: 'Hà Nội', value: null, onChange: value => chosen.push(value) } })
+test('BLD-12: a late search from a closed picker cannot move the new map', async () => {
+  const pending = []; const chosen = []
+  const fixture = pickerFixture(() => new Promise(resolve => { pending.push(resolve) }))
+  const app = await mountContractPage(fixture.Picker, { props: { address: 'Hà Nội', value: null, onChange: value => chosen.push(value) } })
   try {
     click(app, 'Chọn vị trí trên bản đồ')
-    await until(() => fixture.layers.length === 1, 'map created')
-    const tile = event(target)
-    fixture.layers[0].emit('tileloadstart', tile); fixture.layers[0].emit('tileload', tile)
-    await until(() => !isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'pin tile loaded')
-    click(app, 'Tìm trên bản đồ')
-    await until(() => isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'search locks confirmation')
+    await until(() => fixture.maps.length === 1, 'first map')
+    fixture.maps[0].callbacks.onReady()
+    await until(() => pending.length === 1, 'first search')
     click(app, 'Hủy')
     await until(() => buttonByText(app.container, 'Chọn vị trí trên bản đồ'), 'picker closed')
     click(app, 'Chọn vị trí trên bản đồ')
-    await until(() => fixture.layers.length === 2, 'picker reopened')
-    const nextTile = event(target)
-    fixture.layers[1].emit('tileloadstart', nextTile); fixture.layers[1].emit('tileload', nextTile)
-    await until(() => !isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'reopened map ready')
-    resolveSearch({ latitude: 42, longitude: 100 })
-    await wait(30)
+    await until(() => fixture.maps.length === 2, 'new map')
+    fixture.maps[1].callbacks.onReady()
+    await until(() => pending.length === 2, 'new search')
+    pending[0]({ latitude: 42, longitude: 100 })
+    await wait(20)
+    assert.deepEqual(fixture.maps[1].moves, [])
+    pending[1]({ latitude: 21.04, longitude: 105.8 })
+    await until(() => !isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'new search ready')
     click(app, 'Xác nhận vị trí')
-    assert.deepEqual(chosen, [{ latitude: 21.028511, longitude: 105.804817 }])
+    assert.deepEqual(chosen, [{ latitude: 21.04, longitude: 105.8 }])
   } finally { await app.stop() }
 })
 
-test('BLD-12/A-67: an address found before Leaflet loads places the pin at that same location', async () => {
-  const fixture = leafletFixture(); const actualLeaflet = fixture.fake; const chosen = []; let resolveLeaflet
-  fixture.fake = { __esModule: true, then: resolve => { resolveLeaflet = () => resolve(actualLeaflet) } }
-  const app = await mountContractPage(picker(fixture, async () => ({ latitude: 22, longitude: 106 })), {
-    props: { address: 'Hà Nội', value: null, onChange: value => chosen.push(value) },
-  })
+test('BLD-12: dragging while an address search is pending keeps the chosen location', async () => {
+  let resolveSearch; const chosen = []
+  const fixture = pickerFixture(() => new Promise(resolve => { resolveSearch = resolve }))
+  const app = await mountContractPage(fixture.Picker, { props: { address: 'Hà Nội', value: null, onChange: value => chosen.push(value) } })
   try {
     click(app, 'Chọn vị trí trên bản đồ')
-    await until(() => resolveLeaflet, 'Leaflet import waiting')
-    click(app, 'Tìm trên bản đồ')
-    await until(() => !isDisabled(buttonByText(app.container, 'Tìm trên bản đồ')), 'search finished before import')
-    resolveLeaflet()
-    await until(() => fixture.layers.length === 1, 'map created after search')
-    assert.deepEqual(fixture.markers[0].position, { lat: 22, lng: 106 })
-    const tile = event({ z: 16, x: 106, y: 22 })
-    fixture.layers[0].emit('tileloadstart', tile); fixture.layers[0].emit('tileload', tile)
-    await until(() => !isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'found position tile loaded')
+    await until(() => fixture.maps.length === 1, 'Google map')
+    fixture.maps[0].callbacks.onReady()
+    await until(() => resolveSearch, 'search in progress')
+    fixture.maps[0].callbacks.onMoveStart()
+    fixture.maps[0].callbacks.onMove({ latitude: 21.1, longitude: 105.9 })
+    resolveSearch({ latitude: 22, longitude: 106 })
+    await until(() => !isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'manual location ready')
+    assert.deepEqual(fixture.maps[0].moves, [])
     click(app, 'Xác nhận vị trí')
-    assert.deepEqual(chosen, [{ latitude: 22, longitude: 106 }])
+    assert.deepEqual(chosen, [{ latitude: 21.1, longitude: 105.9 }])
+  } finally { await app.stop() }
+})
+
+test('BLD-12: changing the address while the map is open starts a new search and ignores the old result', async () => {
+  const pending = []; const queries = []; const chosen = []; let setAddress
+  const fixture = pickerFixture(query => { queries.push(query); return new Promise(resolve => { pending.push(resolve) }) })
+  function Form() {
+    const [address, updateAddress] = React.useState('Địa chỉ cũ, Hà Nội')
+    setAddress = updateAddress
+    return React.createElement(fixture.Picker, { address, value: null, onChange: value => chosen.push(value) })
+  }
+  const app = await mountContractPage(Form)
+  try {
+    click(app, 'Chọn vị trí trên bản đồ')
+    await until(() => fixture.maps.length === 1, 'Google map')
+    fixture.maps[0].callbacks.onReady()
+    await until(() => pending.length === 1, 'first address search')
+    setAddress('Địa chỉ mới, Hà Nội')
+    await until(() => pending.length === 2, 'new address search')
+    pending[0]({ latitude: 22, longitude: 106 })
+    await wait(20)
+    assert.deepEqual(fixture.maps[0].moves, [])
+    pending[1]({ latitude: 21.04, longitude: 105.8 })
+    await until(() => !isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'new address ready')
+    assert.deepEqual(queries, ['Địa chỉ cũ, Hà Nội', 'Địa chỉ mới, Hà Nội'])
+    click(app, 'Xác nhận vị trí')
+    assert.deepEqual(chosen, [{ latitude: 21.04, longitude: 105.8 }])
+  } finally { await app.stop() }
+})
+
+test('BLD-12/LOC-01: missing configuration or map load failure prevents confirmation', async () => {
+  for (const reason of ['CONFIG', 'LOAD']) {
+    const fixture = pickerFixture(async () => null, reason === 'CONFIG' ? reason : undefined)
+    const app = await mountContractPage(fixture.Picker, { language: 'en', props: { address: '', value: null, onChange() {} } })
+    try {
+      click(app, 'Choose a location on the map')
+      if (reason === 'LOAD') {
+        await until(() => fixture.maps.length === 1, 'Geoapify map')
+        fixture.maps[0].callbacks.onReady()
+        await until(() => !isDisabled(buttonByText(app.container, 'Confirm location')), 'map ready')
+        fixture.maps[0].callbacks.onError('LOAD')
+      }
+      await until(() => app.container.textContent.includes(reason === 'CONFIG' ? 'The map is not configured.' : 'Could not load the map.'), 'map error')
+      assert.ok(isDisabled(buttonByText(app.container, 'Confirm location')))
+      assert.ok(buttonByText(app.container, 'Retry'))
+    } finally { await app.stop() }
+  }
+})
+
+test('BLD-12: a failed map cannot confirm until the tiles recover', async () => {
+  const fixture = pickerFixture(async () => null)
+  const app = await mountContractPage(fixture.Picker, { props: { address: '', value: null, onChange() {} } })
+  try {
+    click(app, 'Chọn vị trí trên bản đồ')
+    await until(() => fixture.maps.length === 1, 'Google map')
+    fixture.maps[0].callbacks.onError('LOAD')
+    await until(() => app.container.textContent.includes('Không thể tải bản đồ'), 'map load error')
+    assert.ok(isDisabled(buttonByText(app.container, 'Xác nhận vị trí')))
+    fixture.maps[0].callbacks.onReady()
+    await until(() => !isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'map recovered')
+  } finally { await app.stop() }
+})
+
+test('BLD-12: moving or zooming a located map does not repeatedly search the same address', async () => {
+  const queries = []; const fixture = pickerFixture(async query => { queries.push(query); return { latitude: 21.03, longitude: 105.8 } })
+  const app = await mountContractPage(fixture.Picker, { props: { address: 'Xuân Thủy, Hà Nội', value: null, onChange() {} } })
+  try {
+    click(app, 'Chọn vị trí trên bản đồ')
+    await until(() => fixture.maps.length === 1, 'map created')
+    fixture.maps[0].callbacks.onReady()
+    await until(() => fixture.maps[0].moves.length === 1, 'address search completed')
+    fixture.maps[0].callbacks.onPending()
+    fixture.maps[0].callbacks.onReady()
+    await wait(1200)
+    assert.deepEqual(queries, ['Xuân Thủy, Hà Nội'])
+  } finally { await app.stop() }
+})
+
+test('BLD-12: when the address is not found, the user can select a position manually', async () => {
+  const chosen = []; const fixture = pickerFixture(async () => null)
+  const app = await mountContractPage(fixture.Picker, { props: { address: 'Địa chỉ không có', value: null, onChange: value => chosen.push(value) } })
+  try {
+    click(app, 'Chọn vị trí trên bản đồ')
+    await until(() => fixture.maps.length === 1, 'Google map')
+    fixture.maps[0].callbacks.onReady()
+    await until(() => app.container.textContent.includes('Không tìm thấy địa chỉ'), 'not found message')
+    fixture.maps[0].callbacks.onMove({ latitude: 21.02, longitude: 105.85 })
+    await wait(20)
+    click(app, 'Xác nhận vị trí')
+    assert.deepEqual(chosen, [{ latitude: 21.02, longitude: 105.85 }])
   } finally { await app.stop() }
 })

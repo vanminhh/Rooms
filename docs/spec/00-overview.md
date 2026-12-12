@@ -152,6 +152,8 @@ Decisions D-56..D-61: owner 12/12/2026, [multi-building plan](../change-multi-bu
 | D-61 | Active buildings appear in the public building directory from the API. The Boss selects new-building coordinates on an OpenStreetMap map and may upload an exterior image; existing buildings may lack coordinates. A building without a 3D model shows its exterior image, a notice and its rooms. GLB models remain manually maintained in code. |
 | D-62 | If neither the building nor the global settings has a receiving account, signing and issuing/viewing an invoice still work; no VietQR is shown (owner 12/12/2026). |
 | D-63 | When an active building lacks an approved current electricity or water rate, its already rented rooms are hidden from public inventory; the active building remains in the directory (owner 12/12/2026). |
+| D-64 | The Boss selects a building location by entering the address manually, automatically locating it, adjusting the pin and confirming the coordinates (owner 12/12/2026). The original Google Maps provider was replaced by D-65. |
+| D-65 | The building location picker uses Geoapify for map tiles and address geocoding because Google billing could not be set up. The owner configures a Geoapify API key; the free plan can be used commercially with the required attributions (owner 12/12/2026). |
 
 ## Assumptions (not yet confirmed — implement, keep easy to change)
 
@@ -168,7 +170,7 @@ Decisions D-56..D-61: owner 12/12/2026, [multi-building plan](../change-multi-bu
 - **A-64** [ASSUMPTION, D-58] Prefill only existing per-building overrides from the source; a source key using the global value remains global in the new building. Every prefilled override is editable or removable before submission.
 - **A-65** [ASSUMPTION, withdrawn] Adding a room creates an empty row; the room code is entered manually.
 - **A-66** [ASSUMPTION, D-61] Only the Boss sets or changes building coordinates and its exterior image.
-- **A-67** [ASSUMPTION, D-61] The FE requests Nominatim only on the search button, at most once per second, using Vietnamese and Vietnam-only results; if Nominatim is unavailable it tries the Vietnam-filtered Photon service. On no match, place the pin in central Hà Nội and ask the Boss to move it. If the standard OpenStreetMap tiles fail or time out, the picker uses OpenTopoMap tiles from the same map data, with the required attribution.
+- **A-67** [ASSUMPTION, D-61, D-64, D-65] The FE automatically searches the completed address after a pause while the picker is open, and also offers an explicit retry. Search Geoapify with a Vietnam filter. On no match, place the pin in central Hà Nội and ask the Boss to move it. Show the provider and data-source attributions, and prevent confirming until the map tile under the pin is visible.
 - **A-68** [ASSUMPTION, D-61] Store latitude and longitude together as nullable `Decimal(9,6)`, with valid coordinate ranges; return numbers in the API.
 - **A-69** [ASSUMPTION, D-61] An active building without coordinates still appears in the directory, contact forms and footer, but not geographic distance or map results. A missing exterior photo uses `/images/rooms-hanoi-exterior.webp`.
 - **A-70** [ASSUMPTION, D-61] The mapping of building codes to existing GLB models stays in code. An unmapped building has no 3D model.

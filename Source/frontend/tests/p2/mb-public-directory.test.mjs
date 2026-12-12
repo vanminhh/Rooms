@@ -5,6 +5,7 @@ import { React, source, mountContractPage, ok, until, find, selectOption } from 
 const { mapEmbed, mapDirections } = source('features/public/usePublicBuildings.ts')
 const { rankedBuildings } = source('features/public/nearby-search.ts')
 const { findBuildingPoint } = source('features/buildings/building-location.ts')
+const { normalizeGeoapifyKey } = source('features/buildings/geoapify-key-config.ts')
 const canvasModule = source('features/public/HomeModelCanvas.tsx')
 canvasModule.HomeModelCanvas = () => React.createElement('div', { 'data-test-model': 'canvas' })
 const { HomeModelExplorer } = source('features/public/HomeModelExplorer.tsx')
@@ -16,6 +17,15 @@ const room = { id: 99, code: '201', floor: 2, areaM2: 25, price: 3000000, maxOcc
   buildingCode: 'NEW01', buildingName: 'Tòa mới', district: 'Quận B', ward: 'Phường A', imageUrl: null,
   roomTypes: [], roomType: null, hasBalcony: null, hasWindow: null, petsAllowed: null, buildingAmenities: [] }
 
+test('BLD-12: Geoapify configuration accepts a key or a provider URL without exposing the URL', () => {
+  assert.equal(normalizeGeoapifyKey('  example-key  '), 'example-key')
+  assert.equal(normalizeGeoapifyKey('https://api.geoapify.com/v1/geocode/search?text=example&apiKey=example-key&lang=vi'), 'example-key')
+  assert.equal(normalizeGeoapifyKey('apiKey=example-key&lang=vi'), 'example-key')
+  assert.equal(normalizeGeoapifyKey('https://example.com/?apiKey=example-key'), '')
+  assert.equal(normalizeGeoapifyKey('http://api.geoapify.com/?apiKey=example-key'), '')
+  assert.equal(normalizeGeoapifyKey('https://api.geoapify.com/?text=example'), '')
+})
+
 test('PUB-08/UI-41: map URLs and nearby results use API coordinates, excluding a building without coordinates', () => {
   assert.equal(mapEmbed(building, 'en'), 'https://www.google.com/maps?q=21.01,105.82&hl=en&z=16&output=embed')
   assert.equal(mapDirections(building), 'https://www.google.com/maps/dir/?api=1&destination=21.01,105.82')
@@ -23,50 +33,63 @@ test('PUB-08/UI-41: map URLs and nearby results use API coordinates, excluding a
   assert.deepEqual(rankedBuildings({ latitude: 21, longitude: 105.8 }, [unlocated, building]).map(item => item.code), ['NEW01'])
 })
 
-test('BLD-12/A-67: Nominatim search uses one request with Vietnam parameters and handles no result', async () => {
+test('BLD-12/A-67: Geoapify search uses Vietnam parameters and handles no result', async () => {
   const originalFetch = globalThis.fetch
   const calls = []
-  globalThis.fetch = async url => { calls.push(String(url)); return { ok: true, json: async () => [] } }
+  globalThis.__GEOAPIFY_API_KEY__ = 'fake-test-key'
+  globalThis.fetch = async url => { calls.push(String(url)); return { ok: true, json: async () => ({ results: [] }) } }
   try {
     assert.equal(await findBuildingPoint('Phố Mới, Hà Nội'), null)
     assert.equal(calls.length, 1)
     const url = new URL(calls[0])
-    assert.equal(url.hostname, 'nominatim.openstreetmap.org')
-    assert.equal(url.searchParams.get('countrycodes'), 'vn')
-    assert.equal(url.searchParams.get('format'), 'jsonv2')
+    assert.equal(url.hostname, 'api.geoapify.com')
+    assert.equal(url.searchParams.get('filter'), 'countrycode:vn')
+    assert.equal(url.searchParams.get('text'), 'Phố Mới, Hà Nội')
+    assert.equal(url.searchParams.get('format'), 'json')
+    assert.equal(url.searchParams.get('lang'), 'vi')
     assert.equal(url.searchParams.get('limit'), '1')
-  } finally { globalThis.fetch = originalFetch }
+  } finally { globalThis.fetch = originalFetch; delete globalThis.__GEOAPIFY_API_KEY__ }
 })
 
-test('BLD-12/A-67: a failed Nominatim request falls back to a Vietnam-only Photon result', async () => {
+test('BLD-12/A-67: Geoapify coordinates are read from the first Vietnamese result', async () => {
   const originalFetch = globalThis.fetch; const calls = []
+  globalThis.__GEOAPIFY_API_KEY__ = 'fake-test-key'
   globalThis.fetch = async url => {
     calls.push(String(url))
-    if (calls.length === 1) throw new TypeError('Failed to fetch')
-    return { ok: true, json: async () => ({ features: [{ properties: { countrycode: 'VN' }, geometry: { type: 'Point', coordinates: [105.82, 21.01] } }] }) }
+    return { ok: true, json: async () => ({ results: [{ country_code: 'vn', lon: 105.82, lat: 21.01 }] }) }
   }
   try {
     assert.deepEqual(await findBuildingPoint('Phố Mới, Hà Nội'), { latitude: 21.01, longitude: 105.82 })
-    assert.equal(calls.length, 2)
-    const fallback = new URL(calls[1])
-    assert.equal(fallback.hostname, 'photon.komoot.io')
-    assert.equal(fallback.searchParams.get('countrycode'), 'VN')
-    assert.equal(fallback.searchParams.get('q'), 'Phố Mới, Hà Nội')
-  } finally { globalThis.fetch = originalFetch }
+    assert.equal(calls.length, 1)
+  } finally { globalThis.fetch = originalFetch; delete globalThis.__GEOAPIFY_API_KEY__ }
 })
 
-test('BLD-12/A-67: the fallback cannot select a point outside Vietnam or invalid coordinates', async () => {
+test('BLD-12/A-67: geocoding cannot select a point outside Vietnam or invalid coordinates', async () => {
   const originalFetch = globalThis.fetch
+  globalThis.__GEOAPIFY_API_KEY__ = 'fake-test-key'
   try {
-    for (const feature of [
-      { properties: { countrycode: 'US' }, geometry: { type: 'Point', coordinates: [-73.9, 40.7] } },
-      { properties: { countrycode: 'VN' }, geometry: { type: 'Point', coordinates: [105.8, 91] } },
+    for (const result of [
+      { country_code: 'us', lon: -73.9, lat: 40.7 },
+      { country_code: 'vn', lon: 105.8, lat: 91 },
+      { country_code: 'vn', lon: null, lat: 21 },
     ]) {
-      let calls = 0
-      globalThis.fetch = async () => ++calls === 1 ? { ok: false } : { ok: true, json: async () => ({ features: [feature] }) }
+      globalThis.fetch = async () => ({ ok: true, json: async () => ({ results: [result] }) })
       assert.equal(await findBuildingPoint('Phố Mới, Hà Nội'), null)
     }
-  } finally { globalThis.fetch = originalFetch }
+  } finally { globalThis.fetch = originalFetch; delete globalThis.__GEOAPIFY_API_KEY__ }
+})
+
+test('BLD-12: a missing key or failed geocoding request is reported without using another provider', async () => {
+  const originalFetch = globalThis.fetch; let calls = 0
+  globalThis.fetch = async () => { calls++; return { ok: false } }
+  try {
+    delete globalThis.__GEOAPIFY_API_KEY__
+    await assert.rejects(findBuildingPoint('Hà Nội'), /not configured/)
+    assert.equal(calls, 0)
+    globalThis.__GEOAPIFY_API_KEY__ = 'fake-test-key'
+    await assert.rejects(findBuildingPoint('Hà Nội'), /unavailable/)
+    assert.equal(calls, 1)
+  } finally { globalThis.fetch = originalFetch; delete globalThis.__GEOAPIFY_API_KEY__ }
 })
 
 test('PUB-08/UI-21: a new active building without a model shows its exterior and available rooms', async () => {

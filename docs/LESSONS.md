@@ -1,5 +1,7 @@
 # Lessons – mistakes already made in this project
 
+- A Geoapify console action can copy an entire API URL instead of its key; extract only the provider's `apiKey` at build time rather than passing the full URL as a credential. [BLD-12, 12/12/2026]
+
 Read this before the first task of any part. Each line is a mistake that really happened (source in brackets) and the rule that prevents it. Keep it short: one line per lesson, no stories.
 
 **Adding a lesson.** At a checkpoint, if something failed and cost a retry (a wrong assumption, a broken old test, a command that needed a special setup), add one line under the right heading: `- <rule>. <what happened, one clause> [<task ID>, dd/mm/yyyy]`. Do not add things the spec or `CLAUDE.md` already says, and do not add one-off typos. If a lesson stops being true, delete it.
@@ -328,3 +330,5 @@ Read this before the first task of any part. Each line is a mistake that really 
 - BLD-12: a Leaflet map can initialize while all map tiles fail; surface the failure and prevent confirming an unseen position.
 - BLD-12: track the loaded tile under the marker and ignore stale tile/search responses after retry or closing the picker.
 - BLD-12: when replacing a Leaflet map after a tile failure, disable zoom animation so its delayed completion cannot run after the map is removed.
+- BLD-12: wait for React effect cleanup before asserting that a closed map has been disposed.
+- Frontend TypeScript uses `erasableSyntaxOnly`; declare class fields explicitly instead of constructor parameter properties.
