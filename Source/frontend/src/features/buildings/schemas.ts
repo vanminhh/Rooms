@@ -13,7 +13,7 @@ export const buildingFormSchema = z.object({
   code: z.string().regex(/^[A-Za-z0-9]{2,6}$/, CODE_MESSAGE),
   name: requiredText(100, 'Tên tòa tối đa 100 ký tự'),
   address: requiredText(255, 'Địa chỉ tối đa 255 ký tự'),
-  district: requiredText(50, 'Quận/huyện tối đa 50 ký tự'),
+  district: z.string().trim().max(50, 'Quận/huyện tối đa 50 ký tự'),
   ward: requiredText(50, 'Phường/xã tối đa 50 ký tự'),
   waterMode: z.enum(['PER_M3', 'PER_PERSON'], { error: () => staffText('Cách tính nước không hợp lệ') }),
   dueDays: z.number({ error: DUE_DAYS_MESSAGE }).int(DUE_DAYS_MESSAGE).min(1, DUE_DAYS_MESSAGE).max(31, DUE_DAYS_MESSAGE),

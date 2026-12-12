@@ -68,7 +68,7 @@ export interface CreateBuildingInput extends BuildingPlanningInput {
   photo?: RoomImageAsset | null
 }
 
-export type UpdateBuildingInput = Partial<CreateBuildingInput> & { isActive?: boolean }
+export type UpdateBuildingInput = Partial<CreateBuildingInput> & { isActive?: boolean; expectedUpdatedAt?: string }
 
 // BLD-02: a manager may edit only these two fields of his own buildings.
 export interface BuildingNotesInput extends BuildingPlanningInput {
@@ -113,6 +113,7 @@ function buildingBody(input: UpdateBuildingInput) {
     latitude: input.latitude,
     longitude: input.longitude,
     photo: input.photo,
+    expectedUpdatedAt: input.expectedUpdatedAt,
   }
 }
 

@@ -48,7 +48,7 @@ const OLD_PRIVATE_TEXT = 'Lịch hẹn mới: Khách riêng tư 0901234567, /ql/
 const REPLY = 'Bạn muốn tìm việc sửa vòi ở tòa nào?';
 
 interface UserRow extends TeamMember { isActive: boolean; passwordHash: string; mustChangePassword: boolean; phone: string; email: string }
-interface BuildingRow { id: number; code: string; name: string; district: string; managerId: number | null; isActive: boolean }
+interface BuildingRow { id: number; code: string; name: string; district: string; ward: string; managerId: number | null; isActive: boolean }
 interface MessageRow {
   id: number; threadId: number; senderId: number | null; kind: 'TEXT' | 'BOT' | 'TASK_PROPOSAL'; body: string | null;
   imageAssetId: string | null; imageDeletedAt: Date | null; payload: Prisma.JsonValue;
@@ -193,11 +193,11 @@ beforeEach(() => {
   }]));
   groupMembers = new Set([MANAGER, OTHER_MANAGER]);
   buildings = [
-    { id: 10, code: 'CG01', name: 'Nhà Cầu Giấy', district: 'Cầu Giấy', managerId: MANAGER, isActive: true },
-    { id: 20, code: 'DD01', name: 'Nhà Đống Đa', district: 'Đống Đa', managerId: OTHER_MANAGER, isActive: true },
-    { id: 30, code: 'HM01', name: 'Nhà Hoàng Mai', district: 'Hoàng Mai', managerId: null, isActive: true },
-    { id: 40, code: 'KT01', name: 'Nhà không quản lý', district: 'Long Biên', managerId: 5, isActive: true },
-    { id: 50, code: 'CG02', name: 'Nhà đã khóa', district: 'Cầu Giấy', managerId: MANAGER, isActive: false },
+    { id: 10, code: 'CG01', name: 'Nhà Cầu Giấy', district: 'Cầu Giấy', ward: 'Dịch Vọng', managerId: MANAGER, isActive: true },
+    { id: 20, code: 'DD01', name: 'Nhà Đống Đa', district: 'Đống Đa', ward: 'Láng Hạ', managerId: OTHER_MANAGER, isActive: true },
+    { id: 30, code: 'HM01', name: 'Nhà Hoàng Mai', district: 'Hoàng Mai', ward: 'Hoàng Văn Thụ', managerId: null, isActive: true },
+    { id: 40, code: 'KT01', name: 'Nhà không quản lý', district: 'Long Biên', ward: 'Bồ Đề', managerId: 5, isActive: true },
+    { id: 50, code: 'CG02', name: 'Nhà đã khóa', district: 'Cầu Giấy', ward: 'Dịch Vọng', managerId: MANAGER, isActive: false },
   ];
   messages = [];
   tasks = [];
@@ -734,6 +734,14 @@ describe('TEAM-09 team lookup tools', () => {
     expect(result).toEqual([{ userId: BOSS, name: 'Boss', role: 'BOSS', buildings: [
       { id: 30, code: 'HM01', name: 'Nhà Hoàng Mai', district: 'Hoàng Mai' },
       { id: 40, code: 'KT01', name: 'Nhà không quản lý', district: 'Long Biên' },
+    ] }]);
+  });
+
+  it('TEAM-09/D-66: resolves the manager by a current ward when the old district is empty', async () => {
+    Object.assign(buildings[0], { code: 'HN01', name: 'Tòa A', district: '', ward: 'Phường Cầu Giấy' });
+    const result = await lookup('find_assignee', 'Phường Cầu Giấy');
+    expect(result).toEqual([{ userId: MANAGER, name: 'Quản lý Cầu Giấy', role: 'MANAGER', buildings: [
+      { id: 10, code: 'HN01', name: 'Tòa A', district: '' },
     ] }]);
   });
 

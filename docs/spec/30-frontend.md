@@ -42,6 +42,8 @@ The middle of `/timphong` follows `public-home_02.png` (UI-20/21, owner 01/12/20
 
 **UI-41 / PUB-08:** Public building selectors, footer, contact and geographical views read active buildings from the API. A mapped building's Google embed and directions use its saved coordinates; an active building without coordinates still appears in non-map directories and forms. Missing exterior photos use the shared default (D-61, A-69).
 
+**UI-41 / D-66:** Boss selects a current Hà Nội ward/commune, enters the street address and confirms the searched or adjusted pin; changing the address invalidates its confirmation. Public area and room filters show wards/communes, including legacy ward names until their buildings are updated.
+
 Boss also gets "Tạo nhiều phòng" on `/ql/phong` (ROOM-12): add a blank row, enter each room code, or prefill other values from the first row. Every row remains editable; show all validation errors on their rows and create none until the whole submission is valid.
 
 **UI-21, owner 07/12/2026.** The 3D selector also offers the illustrative Hà Đông house. The front view focuses on Hà Đông. Overhead and rear views show the alley and its opposite row of houses. The single-storey cutaway has three selectable rooms 101–103 with optional loft display. Illustrative rooms use neutral markers and show layout notes. A published room link or availability status requires a corresponding public inventory record.

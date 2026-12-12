@@ -32,19 +32,19 @@ export function PublicAreasPage() {
 
 function AreaDirectory({ buildings }: { buildings: PublicBuildingDetail[] }) {
   const { t } = useI18n()
-  const [district, setDistrict] = useState('')
+  const [ward, setWard] = useState('')
   const [selectedId, setSelectedId] = useState<number | null>(null)
-  const districts = [...new Set(buildings.map(item => item.district))]
-  const activeDistrict = districts.includes(district) ? district : ''
-  const visible = activeDistrict ? buildings.filter(building => building.district === activeDistrict) : buildings
+  const wards = [...new Set(buildings.map(item => item.ward).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'))
+  const activeWard = wards.includes(ward) ? ward : ''
+  const visible = activeWard ? buildings.filter(building => building.ward === activeWard) : buildings
   const selected = buildings.find(item => item.id === selectedId)
   return <>
     <section aria-labelledby="area-directory-title">
       <div className="area-list-bar">
         <h2 id="area-directory-title">{t('areas.directory')} <span aria-live="polite">{visible.length}</span></h2>
         <div className="area-chips" role="group" aria-label={t('nav.area')}>
-          {['', ...districts].map(name => <FilterChip key={name} selected={activeDistrict === name}
-            onClick={() => setDistrict(name)}>{name || t('areas.all')}</FilterChip>)}
+          {['', ...wards].map(name => <FilterChip key={name} selected={activeWard === name}
+            onClick={() => setWard(name)}>{name || t('areas.all')}</FilterChip>)}
         </div>
       </div>
       <div className="area-cards">{visible.map(building => {
@@ -55,7 +55,7 @@ function AreaDirectory({ buildings }: { buildings: PublicBuildingDetail[] }) {
             ? <img loading="lazy" src={cover.imageUrl} alt={t('areaPhoto.caption', { room: cover.code, building: building.name })} />
             : <><img loading="lazy" src={districtImages[building.district] ?? '/images/rooms-hanoi-exterior.webp'} alt="" />
               </>}</div>
-          <div className="area-card-copy"><p className="rooms-eyebrow">{building.district}</p><h3>{building.name}</h3>
+          <div className="area-card-copy"><p className="rooms-eyebrow">{building.ward}</p><h3>{building.name}</h3>
             <p>{[building.address, building.ward].filter(Boolean).join(', ')}</p>
             <button className="area-card-open" type="button" onClick={() => setSelectedId(building.id)}
               aria-label={t('areas.openNamed', { name: building.name })}>{t('areas.open')} <span aria-hidden="true">→</span></button>

@@ -68,7 +68,7 @@ export function HomeModelExplorer() {
   const isIllustration = Boolean(illustration)
   const haDongCutaway = isHaDong && floor === 1
   const noModel = !!location && !buildingId
-  const buildingLabel = location ? { code: location.code, district: location.district } : illustration
+  const buildingLabel = location ? { code: location.code, district: location.ward || location.district } : illustration
   const building = location && directory.data?.find(item => item.code === location.code)
   const rooms = modelListings(building)
   const vacantRooms = building?.rooms ?? []

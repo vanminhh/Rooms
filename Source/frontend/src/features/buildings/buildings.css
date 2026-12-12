@@ -45,3 +45,4 @@
 .building-location-pin { background: transparent; border: 0; }
 .building-location-pin span { display: block; width: 24px; height: 24px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #ad5a37; border: 3px solid white; box-shadow: 0 2px 5px #0005; }
 .building-location-picker { display: grid; gap: 8px; }
+.building-location-nudge { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -9,11 +9,12 @@ import { applyApiError } from '../../shared/form-errors'
 import { listManagers } from '../managers/api'
 import { AmenityField, LegacyAmenities } from './AmenityField'
 import { createBuilding, updateBuilding, updateBuildingNotes } from './api'
-import type { BuildingNotesInput, BuildingView, CreateBuildingInput } from './api'
+import type { BuildingNotesInput, BuildingView, CreateBuildingInput, UpdateBuildingInput } from './api'
 import { SelectField, TextAreaField } from './fields'
 import { waterModeLabels } from './labels'
 import { BuildingLocationPicker } from './BuildingLocationPicker'
 import type { BuildingPoint } from './building-location'
+import { HANOI_WARDS } from './hanoi-wards'
 import { uploadBuildingImage } from './upload'
 import type { RoomImageAsset } from '../rooms/api'
 import { buildingFormSchema, buildingNotesFormSchema } from './schemas'
@@ -27,6 +28,10 @@ const notesFields = ['amenities', 'description', 'floorCount', 'plannedRoomCount
 
 type AdminFormValues = z.infer<typeof adminFormSchema>
 type NotesFormValues = z.infer<typeof notesFormSchema>
+
+function locationAddressKey(address?: string, ward?: string) {
+  return JSON.stringify([address?.trim() ?? '', ward?.trim() ?? ''])
+}
 
 const optionalNumber = { setValueAs: (value: string | number | null) => value === '' || value == null ? null : Number(value) }
 type PlanningField = 'floorCount' | 'plannedRoomCount' | 'internalNote'
@@ -64,10 +69,19 @@ export function BuildingForm({ building, initialValues, initialPhotoFile, source
   const tr = useStaffText()
   const queryClient = useQueryClient()
   const [formError, setFormError] = useState('')
-  const [position, setPosition] = useState<BuildingPoint | null>(() => {
+  const [confirmedLocation, setConfirmedLocation] = useState<{ point: BuildingPoint; addressKey: string } | null>(() => {
     const latitude = initialValues?.latitude ?? building?.latitude, longitude = initialValues?.longitude ?? building?.longitude
-    return latitude == null || longitude == null ? null : { latitude, longitude }
+    return latitude == null || longitude == null ? null : {
+      point: { latitude, longitude },
+      addressKey: locationAddressKey(initialValues?.address ?? building?.address, initialValues?.ward ?? building?.ward),
+    }
   })
+  const [needsConfirmation, setNeedsConfirmation] = useState(false)
+  const [locationEdited, setLocationEdited] = useState(false)
+  const [initialBuilding] = useState(() => building && ({
+    addressKey: locationAddressKey(building.address, building.ward),
+    ward: building.ward, district: building.district, updatedAt: building.updatedAt,
+  }))
   const [photo, setPhoto] = useState<RoomImageAsset | null | undefined>(initialValues?.photo)
   const [photoFile, setPhotoFile] = useState<File | null>(initialPhotoFile ?? null)
   const [preview, setPreview] = useState<string | null>(() => initialPhotoFile ? URL.createObjectURL(initialPhotoFile) : building?.photoUrl ?? null)
@@ -101,34 +115,42 @@ export function BuildingForm({ building, initialValues, initialPhotoFile, source
       : initialValues ? { ...planningDefaults(), ...initialValues, initialStatus: initialValues.isActive === false ? 'locked' : 'active',
         managerId: initialValues.managerId == null ? '' : String(initialValues.managerId), amenities: initialValues.amenities ?? [],
         description: initialValues.description ?? '', internalNote: initialValues.internalNote ?? '' }
-      : { ...planningDefaults(), initialStatus: 'active', dueDays: 5, managerId: '', amenities: [], description: '' },
+      : { ...planningDefaults(), initialStatus: 'active', dueDays: 5, managerId: '', amenities: [], description: '', district: '', ward: '', address: '' },
   })
 
   const initialStatus = useWatch({ control, name: 'initialStatus' })
   const address = useWatch({ control, name: 'address' })
-  const district = useWatch({ control, name: 'district' })
   const ward = useWatch({ control, name: 'ward' })
   const creatingLocked = !building && initialStatus === 'locked'
+  const addressKey = locationAddressKey(address, ward)
+  const addressChanged = !!initialBuilding && addressKey !== initialBuilding.addressKey
+  const position = !needsConfirmation && confirmedLocation?.addressKey === addressKey ? confirmedLocation.point : null
+  const legacyWard = initialBuilding?.ward && !HANOI_WARDS.some(item => item.name === initialBuilding.ward) ? initialBuilding.ward : null
+  const locationDistrict = initialBuilding && !addressChanged ? initialBuilding.district : ''
 
   const save = useMutation({
-    mutationFn: (input: CreateBuildingInput) => building ? updateBuilding(building.id, input) : createBuilding(input),
+    mutationFn: (input: UpdateBuildingInput) => building ? updateBuilding(building.id, input) : createBuilding(input as CreateBuildingInput),
     onSuccess: saved => {
       void queryClient.invalidateQueries({ queryKey: ['buildings'] })
       void queryClient.invalidateQueries({ queryKey: ['managers'] })
+      void queryClient.invalidateQueries({ queryKey: ['public'] })
       onSaved?.(saved)
     },
   })
 
   async function onSubmit(values: AdminFormValues) {
     setFormError('')
-    if (!building && !position) { setFormError(tr('Vui lòng xác nhận vị trí tòa trên bản đồ.')); return }
+    if ((!building || addressChanged) && !HANOI_WARDS.some(item => item.name === values.ward)) {
+      setError('ward', { message: tr('Vui lòng chọn phường/xã hiện hành.') }); return
+    }
+    if ((!building || addressChanged || needsConfirmation) && !position) { setFormError(tr('Vui lòng xác nhận vị trí tòa trên bản đồ.')); return }
     const input: CreateBuildingInput = {
       ...(initialValues ? { floorCount: values.floorCount, plannedRoomCount: values.plannedRoomCount, internalNote: values.internalNote?.trim() || null } : planningChanges(values, dirtyFields)),
       isActive: creatingLocked ? false : undefined,
       code: values.code,
       name: values.name,
       address: values.address,
-      district: values.district,
+      district: locationDistrict,
       ward: values.ward,
       waterMode: values.waterMode,
       dueDays: values.dueDays,
@@ -141,7 +163,15 @@ export function BuildingForm({ building, initialValues, initialPhotoFile, source
     }
     if (onNext && !building) { onNext(input, photoFile); return }
     try {
-      await save.mutateAsync(input)
+      await save.mutateAsync(building ? {
+        ...input,
+        address: addressChanged ? input.address : undefined,
+        ward: addressChanged ? input.ward : undefined,
+        district: addressChanged ? input.district : undefined,
+        latitude: addressChanged || locationEdited ? input.latitude : undefined,
+        longitude: addressChanged || locationEdited ? input.longitude : undefined,
+        expectedUpdatedAt: initialBuilding?.updatedAt,
+      } : input)
     } catch (error) {
       setFormError(applyApiError(error, setError, adminFields))
     }
@@ -161,10 +191,17 @@ export function BuildingForm({ building, initialValues, initialPhotoFile, source
     </SelectField>}
     <TextField label={tr("Mã tòa")} autoComplete="off" error={errors.code?.message} {...register('code')} />
     <TextField label={tr("Tên tòa")} error={errors.name?.message} {...register('name')} />
-    <TextField label={tr("Địa chỉ")} error={errors.address?.message} {...register('address')} />
-    <TextField label={tr("Quận/huyện")} error={errors.district?.message} {...register('district')} />
-    <TextField label={tr("Phường/xã")} error={errors.ward?.message} {...register('ward')} />
-    <BuildingLocationPicker address={address?.trim() ? [address, ward, district, 'Hà Nội'].filter(Boolean).join(', ') : ''} value={position} onChange={setPosition} disabled={save.isPending || uploading} />
+    <SelectField label={tr('Phường/xã')} error={errors.ward?.message} {...register('ward', { onChange: () => setNeedsConfirmation(true) })}>
+      <option value="">{tr('Chọn phường/xã')}</option>
+      {legacyWard && <option value={legacyWard}>{legacyWard} {tr('(địa chỉ cũ)')}</option>}
+      {HANOI_WARDS.map(item => <option key={item.code} value={item.name}>{item.name}</option>)}
+    </SelectField>
+    <TextField label={tr('Số nhà, ngõ, đường')} placeholder={tr('Ví dụ: 326 Nguyễn Huy Tưởng')}
+      error={errors.address?.message} {...register('address', { onChange: () => setNeedsConfirmation(true) })} />
+    {confirmedLocation && needsConfirmation && <p role="status">{tr('Địa chỉ đã thay đổi. Vui lòng xác nhận lại vị trí trên bản đồ.')}</p>}
+    <BuildingLocationPicker address={address?.trim() && ward?.trim() ? [address, ward, locationDistrict, 'Hà Nội'].filter(Boolean).join(', ') : ''}
+      value={position} onChange={point => { setConfirmedLocation({ point, addressKey }); setNeedsConfirmation(false); setLocationEdited(true) }}
+      disabled={save.isPending || uploading} canOpen={!!address?.trim() && !!ward?.trim()} />
     <fieldset className="building-setup-block" disabled={save.isPending}><legend>{tr('Ảnh ngoài tòa')}</legend>
       <ImageUploader images={preview ? [{ id: 1, url: preview, alt: tr('Ảnh ngoài tòa') }] : []} maxImages={1} maxBytes={5_000_000}
         accept="image/jpeg,image/png,image/webp" translate={tr}

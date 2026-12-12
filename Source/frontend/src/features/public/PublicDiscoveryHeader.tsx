@@ -44,9 +44,10 @@ function HeaderIcon({ name }: { name: IconName }) {
   </svg>
 }
 
-function catalogHref(keyword: string, district: string, newest = false) {
+function catalogHref(keyword: string, ward: string, district: string, newest = false) {
   const params = new URLSearchParams()
   if (keyword) params.set('q', keyword)
+  if (ward) params.set('ward', ward)
   if (district) params.set('district', district)
   if (newest) params.set('sort', 'newest')
   const query = params.toString()
@@ -61,6 +62,7 @@ export function PublicDiscoveryHeader({ account }: { account: ReactNode }) {
   const navigate = useNavigate()
   const params = new URLSearchParams(pathname === '/phong' || pathname === '/phong/' ? search : '')
   const buildings = usePublicBuildings()
+  const ward = buildings.data?.find(location => location.ward === params.get('ward'))?.ward ?? ''
   const district = buildings.data?.find(location => location.district === params.get('district'))?.district ?? ''
   const active = readNearby(params, state?.nearbyPoint)
   const [input, setInput] = useState(() => (params.get('q') ?? '').trim().slice(0, ROOM_KEYWORD_LIMIT))
@@ -103,7 +105,7 @@ export function PublicDiscoveryHeader({ account }: { account: ReactNode }) {
       if (keyword) params.set('q', keyword)
       else params.delete('q')
       void navigate({ pathname: '/phong', search: params.toString() }, { state })
-    } else void navigate(catalogHref(keyword, district))
+    } else void navigate(catalogHref(keyword, ward, district))
     window.scrollTo(0, 0)
   }
 
@@ -177,7 +179,7 @@ export function PublicDiscoveryHeader({ account }: { account: ReactNode }) {
             <HeaderIcon name="search" />
           </button>
         </div>
-        {showSuggestions && <RoomSuggestions id={suggestionsId} keyword={keyword} district={district}
+        {showSuggestions && <RoomSuggestions id={suggestionsId} keyword={keyword} ward={ward} district={district}
           onSelect={closePanel} />}
       </form>
     </div>
@@ -206,8 +208,8 @@ export function PublicDiscoveryHeader({ account }: { account: ReactNode }) {
   </header>
 }
 
-function RoomSuggestions({ id, keyword, district, onSelect }: {
-  id: string; keyword: string; district: string; onSelect: () => void
+function RoomSuggestions({ id, keyword, ward, district, onSelect }: {
+  id: string; keyword: string; ward: string; district: string; onSelect: () => void
 }) {
   const { t, lang } = useI18n()
   const { formatMoney } = usePublicMoney()
@@ -219,7 +221,7 @@ function RoomSuggestions({ id, keyword, district, onSelect }: {
   }, [keyword, settledKeyword])
 
   const waiting = keyword !== settledKeyword
-  const query = { q: settledKeyword || undefined, district: district || undefined, sort: 'newest' as const, page: 1, limit: 4 }
+  const query = { q: settledKeyword || undefined, ward: ward || undefined, district: district || undefined, sort: 'newest' as const, page: 1, limit: 4 }
   const rooms = useQuery({
     queryKey: [...publicQueryKeys.rooms(query), lang],
     queryFn: () => listPublicRooms(query),
@@ -232,7 +234,7 @@ function RoomSuggestions({ id, keyword, district, onSelect }: {
     className="public-discovery-panel public-discovery-suggestions">
     <div className="public-discovery-panel-heading">
       <h2 id={`${id}-title`}>{t(keyword ? 'rooms.list.results' : 'home.header.suggestions')}</h2>
-      <span>{district || t('home.header.hanoi')}</span>
+      <span>{ward || district || t('home.header.hanoi')}</span>
     </div>
     {waiting || rooms.isPending ? <p className="public-discovery-status" role="status">{t('rooms.list.loading')}</p>
       : rooms.isError ? <p className="public-discovery-status" role="status">{t('home.header.suggestionsError')}</p>
@@ -241,12 +243,12 @@ function RoomSuggestions({ id, keyword, district, onSelect }: {
             <a className="public-discovery-result" href={`/phong/${room.id}`} onClick={onSelect}>
               <span className="public-discovery-result-icon"><HeaderIcon name="door" /></span>
               <span className="public-discovery-result-copy">
-                <strong>{t('room.name', { code: room.code })} · {room.district}</strong>
+                <strong>{t('room.name', { code: room.code })} · {room.ward}</strong>
                 <small>{room.buildingName} · {formatMoney(room.price)} {t('rooms.price.month')}</small>
               </span>
             </a>
           </li>)}</ul>}
-    <a className="public-discovery-result public-discovery-result-all" href={catalogHref(keyword, district, true)} onClick={onSelect}>
+    <a className="public-discovery-result public-discovery-result-all" href={catalogHref(keyword, ward, district, true)} onClick={onSelect}>
       <span className="public-discovery-result-icon"><HeaderIcon name="arrow" /></span>
       <span>{t(keyword ? 'home.header.allResults' : 'home.header.updatedRooms')}</span>
     </a>

@@ -98,7 +98,7 @@ export function RoomDetailView({ room, statusBadge, estimatePanel, rateTable, co
     <div className="public-detail-topbar">
       <nav className="public-detail-breadcrumb" aria-label={t('room.detail.breadcrumb')}>
         <Link to="/timphong">{t('room.detail.home')}</Link><span aria-hidden="true">›</span>
-        <Link to={`/phong?district=${encodeURIComponent(building.district)}`}>{building.district}</Link><span aria-hidden="true">›</span>
+        <Link to={`/phong?ward=${encodeURIComponent(building.ward)}`}>{building.ward}</Link><span aria-hidden="true">›</span>
         <Link to={`/toa/${building.id}`}>{building.name}</Link><span aria-hidden="true">›</span>
         <span aria-current="page">{t('room.name', { code: room.code })}</span>
       </nav>
@@ -116,7 +116,7 @@ export function RoomDetailView({ room, statusBadge, estimatePanel, rateTable, co
           <div className="public-detail-title">
             <div className="public-detail-kicker"><span className="public-detail-code">{t('room.detail.code', { code: room.code })}</span>{statusBadge}</div>
             <h1>{t('room.name', { code: room.code })} <span>· {building.name}</span></h1>
-            <p className="public-room-address"><span>{t('room.floor')} {room.floor}</span><span>{building.address}, {building.ward}, {building.district}</span></p>
+            <p className="public-room-address"><span>{t('room.floor')} {room.floor}</span><span>{[building.address, building.ward, building.district].filter(Boolean).join(', ')}</span></p>
           </div>
         </header>
         <RoomGallery key={room.id} room={room} />

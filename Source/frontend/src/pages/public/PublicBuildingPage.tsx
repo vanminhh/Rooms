@@ -63,10 +63,10 @@ export function BuildingDetail({ building, catalog, catalogLoading = false }: { 
         <div className="public-building-intro">
           <p className="rooms-eyebrow">{t('building.title', { code: building.code })}</p>
           <h1>{building.name}</h1>
-          <p className="public-building-address">{building.address}, {building.ward}, {building.district}</p>
+          <p className="public-building-address">{[building.address, building.ward, building.district].filter(Boolean).join(', ')}</p>
           {building.description && <p className="public-building-description">{building.description}</p>}
           <dl className="public-building-facts" aria-label={t('building.facts')}>
-            <div><dt>{t('building.area')}</dt><dd>{building.ward}, {building.district}</dd></div>
+            <div><dt>{t('building.area')}</dt><dd>{[building.ward, building.district].filter(Boolean).join(', ')}</dd></div>
             <div><dt>{t('building.water')}</dt><dd>{t(building.waterMode === 'PER_M3' ? 'building.water.meter' : 'building.water.person')}</dd></div>
             <div><dt>{t('building.rooms')}</dt><dd>{vacantCount.toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN')}</dd></div>
           </dl>

@@ -85,7 +85,7 @@ const featuredBuildings = [
   { id: 1, code: 'CG01', name: 'Tòa Cầu Giấy', district: 'Cầu Giấy', vacancyCount: 5, lowestPrice: 3000000 },
   { id: 5, code: 'TX01', name: 'Tòa Thanh Xuân', district: 'Thanh Xuân', vacancyCount: 3, lowestPrice: 5000000 },
   { id: 3, code: 'HM01', name: 'Tòa Hoàng Mai', district: 'Hoàng Mai', vacancyCount: 0, lowestPrice: null },
-].map(b => ({ ...b, address: '1 Xuân Thủy', ward: '', description: null }))
+].map(b => ({ ...b, address: '1 Xuân Thủy', ward: b.district, description: null }))
 
 test('UI-20/PUB-01: the portrait card shows the hero photo without an overlay caption', async () => {
   const app = await mountHome([])
@@ -105,17 +105,19 @@ function publicRoomList(rooms) {
     const limit = Number(params.get('limit'))
     const matches = rooms.filter(room =>
       (!params.has('district') || room.district === params.get('district')) &&
+      (!params.has('ward') || room.ward === params.get('ward')) &&
       (!params.has('buildingId') || String(room.buildingId) === params.get('buildingId')))
     return ok(matches.slice(0, limit), { page: 1, limit, total: matches.length })
   } }
 }
 
-test('PUB-01/UI-21: page through vacancies in groups of three, wrap, save and filter by district', async () => {
+test('PUB-01/UI-21/D-66: page through vacancies, save and filter by ward', async () => {
   const rooms = Array.from({ length: 8 }, (_, i) => room({
     id: i + 1, code: `B${200 + i}`, price: 2_000_000 + i * 100_000,
-    district: i < 2 ? 'Cầu Giấy' : 'Đống Đa', buildingId: i < 2 ? 1 : 2,
+    district: i < 2 ? 'Cầu Giấy' : 'Đống Đa', ward: i < 2 ? 'Dịch Vọng' : 'Ô Chợ Dừa', buildingId: i < 2 ? 1 : 2,
   }))
-  const locations = [location({ district: 'Cầu Giấy', roomCount: 2 }), location({ district: 'Đống Đa', roomCount: 6 })]
+  const locations = [location({ district: 'Cầu Giấy', roomCount: 2, wards: [{ ward: 'Dịch Vọng', roomCount: 2 }] }),
+    location({ district: 'Đống Đa', roomCount: 6, wards: [{ ward: 'Ô Chợ Dừa', roomCount: 6 }] })]
   const app = await mountHome([
     publicRoomList(rooms),
     { prefix: '/public/locations', method: 'GET', handler: () => ok(locations) },
@@ -143,15 +145,15 @@ test('PUB-01/UI-21: page through vacancies in groups of three, wrap, save and fi
     await until(() => firstHref() === '/phong/1', 'next wraps to the first three rooms')
     turn('Nhóm phòng tiếp theo')
     await until(() => firstHref() === '/phong/4', 'next group')
-    const district = find(section, n => n.tagName === 'BUTTON' && n.textContent.includes('Đống Đa'))[0]
+    const district = find(section, n => n.tagName === 'BUTTON' && n.textContent.includes('Ô Chợ Dừa'))[0]
     assert.match(district.textContent, /6/)
     dispatch(app.container, district, 'click')
-    const districtUrl = '/phong?' + new URLSearchParams({ district: 'Đống Đa' })
+    const districtUrl = '/phong?' + new URLSearchParams({ ward: 'Ô Chợ Dừa' })
     await until(() => find(section, n => n.tagName === 'A' && n.getAttribute('href') === districtUrl).length > 0, 'all six rooms link')
     assert.deepEqual(roomCards(app.container).map(card => find(card, n => n.tagName === 'A')[0].getAttribute('href')), ['/phong/3', '/phong/4', '/phong/5'])
     turn('Nhóm phòng tiếp theo')
     await until(() => firstHref() === '/phong/6', 'second district group')
-    assert.ok(app.calls.some(call => new URL(call.url, 'http://localhost').searchParams.get('district') === 'Đống Đa'))
+    assert.ok(app.calls.some(call => new URL(call.url, 'http://localhost').searchParams.get('ward') === 'Ô Chợ Dừa'))
     assert.ok(!app.calls.some(call => call.url.includes('/public/featured-rooms')))
   } finally { await app.stop() }
 })
@@ -243,17 +245,17 @@ test('UI-20/PUB-01: nearby action ranks all vacancies including rooms beyond the
   } finally { delete navigator.geolocation; await app.stop() }
 })
 
-test('UI-20: hero summarizes vacancies by district from /public/locations; filter uses approved labels', async () => {
+test('UI-20/D-66: hero summarizes vacancies by ward from /public/locations', async () => {
   const locations = [
-    location({ district: 'Cầu Giấy', roomCount: 5, wards: [{ ward: 'Dịch Vọng', roomCount: 3 }] }),
+    location({ district: 'Cầu Giấy', roomCount: 5, wards: [{ ward: 'Dịch Vọng', roomCount: 5 }] }),
     location({ district: 'Đống Đa', roomCount: 2, wards: [{ ward: 'Láng Hạ', roomCount: 1 }, { ward: 'Ô Chợ Dừa', roomCount: 1 }] }),
   ]
   const app = await mountHome([
     { prefix: '/public/locations', method: 'GET', handler: () => ok(locations) },
   ])
-  await until(() => app.container.textContent.includes('7 phòng trống tại Cầu Giấy và Đống Đa'), 'hero totals')
+  await until(() => app.container.textContent.includes('7 phòng trống tại Dịch Vọng, Láng Hạ và Ô Chợ Dừa'), 'hero totals')
   for (const needle of [
-    'Quận / Khu vực', 'Giá thuê / tháng', 'Loại phòng', 'Diện tích', 'Lọc phòng trống',
+    'Phường / xã', 'Giá thuê / tháng', 'Loại phòng', 'Diện tích', 'Lọc phòng trống',
   ]) assert.ok(app.container.textContent.includes(needle), `missing "${needle}"`)
   const form = searchForm(app.container)
   assert.deepEqual(find(form, n => n.tagName === 'SELECT').map(n => n.name), ['roomType', 'maxPrice', 'area', 'district'])
@@ -334,7 +336,7 @@ test('UI-08: an available room with imageUrl=null shows "Chưa có ảnh"; one w
 // ======================================================================================
 // #6 clicking a district navigates to /phong?district=... (exactly one param, encoded)
 // ======================================================================================
-test('FE-P2-15: clicking a district card navigates to /phong with exactly one district param, encoded, no extra query', async () => {
+test('FE-P2-15/D-66: clicking a building card navigates to its ward filter', async () => {
   const locations = [location({ district: 'Cầu Giấy', roomCount: 5 })]
   const app = await mountHome([
     { prefix: '/public/locations', method: 'GET', handler: () => ok(locations) },
@@ -342,7 +344,7 @@ test('FE-P2-15: clicking a district card navigates to /phong with exactly one di
   const areas = sectionByLabel(app.container, 'Khu vực')
   await until(() => find(areas, n => n.tagName === 'A' && n.textContent.includes('Cầu Giấy')).length > 0, 'district link')
   const link = find(areas, n => n.tagName === 'A' && n.textContent.includes('Cầu Giấy'))[0]
-  const expected = `/phong?${new URLSearchParams({ district: 'Cầu Giấy' }).toString()}`
+  const expected = `/phong?${new URLSearchParams({ ward: 'Cầu Giấy' }).toString()}`
   assert.equal(link.getAttribute('href'), expected)
   dispatch(app.container, link, 'click')
   await until(() => app.path() === expected, 'navigated')
@@ -364,10 +366,10 @@ test('D-2: the home-page budget select has exactly the 5 ceilings plus "Tất c�
 // ======================================================================================
 // #8/#9/#10 RoomSearch submit -> navigation
 // ======================================================================================
-test('D-2: submitting a district + "Đến 3.000.000 đ" navigates to /phong?district=...&maxPrice=3000000', async () => {
+test('D-2/D-66: submitting a ward and budget navigates with ward and maxPrice', async () => {
   const app = await mountHome(emptyRules)
   await searchAndSubmit(app, { district: 'Cầu Giấy', maxPrice: '3000000' })
-  const expected = `/phong?${new URLSearchParams({ district: 'Cầu Giấy', maxPrice: '3000000' }).toString()}`
+  const expected = `/phong?${new URLSearchParams({ ward: 'Cầu Giấy', maxPrice: '3000000' }).toString()}`
   await until(() => app.path() === expected, `navigated (got ${app.path()})`)
   await app.stop()
 })

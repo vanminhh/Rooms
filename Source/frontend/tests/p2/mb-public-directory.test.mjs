@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { React, source, mountContractPage, ok, until, find, selectOption } from '../p3/contracts-dom.mjs'
+import { React, source, mountContractPage, ok, until, find, selectOption, dispatch, buttonByText } from '../p3/contracts-dom.mjs'
 
 const { mapEmbed, mapDirections } = source('features/public/usePublicBuildings.ts')
 const { rankedBuildings } = source('features/public/nearby-search.ts')
@@ -9,6 +9,7 @@ const { normalizeGeoapifyKey } = source('features/buildings/geoapify-key-config.
 const canvasModule = source('features/public/HomeModelCanvas.tsx')
 canvasModule.HomeModelCanvas = () => React.createElement('div', { 'data-test-model': 'canvas' })
 const { HomeModelExplorer } = source('features/public/HomeModelExplorer.tsx')
+const { PublicAreasPage } = source('pages/public/PublicAreasPage.tsx')
 
 const building = { id: 42, code: 'NEW01', name: 'Tòa mới', address: '1 Phố Mới', ward: 'Phường A', district: 'Quận B',
   latitude: 21.01, longitude: 105.82, photoUrl: '/images/new-building.jpg' }
@@ -31,6 +32,31 @@ test('PUB-08/UI-41: map URLs and nearby results use API coordinates, excluding a
   assert.equal(mapDirections(building), 'https://www.google.com/maps/dir/?api=1&destination=21.01,105.82')
   assert.equal(mapEmbed(unlocated, 'vi'), null)
   assert.deepEqual(rankedBuildings({ latitude: 21, longitude: 105.8 }, [unlocated, building]).map(item => item.code), ['NEW01'])
+})
+
+test('PUB-08/UI-41/D-66: a new ward without a district appears on the area map and directions use the saved pin', async () => {
+  const current = { ...building, ward: 'Phường Thanh Xuân', district: '', latitude: 21.001, longitude: 105.802 }
+  const legacy = { ...unlocated, ward: 'Dịch Vọng', district: 'Cầu Giấy' }
+  const details = item => ({ ...item, waterMode: 'PER_M3', amenities: [], description: null, rooms: [], rates: {}, upcomingRates: [] })
+  const app = await mountContractPage(PublicAreasPage, { path: '/khu-vuc', role: 'GUEST', rules: [
+    { prefix: '/public/buildings/42', handler: () => ok(details(current)) },
+    { prefix: '/public/buildings/43', handler: () => ok(details(legacy)) },
+    { prefix: '/public/buildings', handler: () => ok([current, legacy]) },
+  ] })
+  try {
+    await until(() => buttonByText(app.container, 'Phường Thanh Xuân'), 'current ward chip')
+    assert.ok(buttonByText(app.container, 'Dịch Vọng'), 'the old ward remains selectable')
+    assert.equal(find(app.container, node => node.tagName === 'BUTTON' && node.textContent.trim() === 'Tất cả').length, 1)
+    const frame = find(app.container, node => node.tagName === 'IFRAME')[0]
+    assert.equal(new URL(frame.getAttribute('src')).searchParams.get('q'), '21.001,105.802')
+    dispatch(app.container, buttonByText(app.container, 'Phường Thanh Xuân'), 'click')
+    await until(() => !app.container.textContent.includes('Chưa có vị trí'), 'filter by current ward')
+    const open = find(app.container, node => node.tagName === 'BUTTON' && node.getAttribute('class')?.includes('area-card-open'))[0]
+    dispatch(app.container, open, 'click')
+    await until(() => find(app.container, node => node.tagName === 'A' && node.getAttribute('href')?.includes('maps/dir/')).length, 'directions link')
+    const directions = find(app.container, node => node.tagName === 'A' && node.getAttribute('href')?.includes('maps/dir/'))[0]
+    assert.equal(new URL(directions.getAttribute('href')).searchParams.get('destination'), '21.001,105.802')
+  } finally { await app.stop() }
 })
 
 test('BLD-12/A-67: Geoapify search uses Vietnam parameters and handles no result', async () => {

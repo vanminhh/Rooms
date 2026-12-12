@@ -24,6 +24,7 @@ import type { BuildingSetupResult } from './building-setup.js';
 import { assertAssignableManager } from './manager-assignment.js';
 import type { BuildingView } from './buildings.types.js';
 import type { BuildingsQueryDto, CreateBuildingDto, UpdateBuildingDto } from './dto/buildings.dto.js';
+import { HANOI_WARD_NAMES } from './hanoi-wards.js';
 
 const STAFF_BUILDING_FIELDS = { floorCount: false, plannedRoomCount: false, internalNote: false } as const;
 const BUILDING_INCLUDE = {
@@ -34,6 +35,13 @@ const BUILDING_INCLUDE = {
 type BuildingRecord = PrismaTypes.BuildingGetPayload<{ include: typeof BUILDING_INCLUDE }>;
 
 const PENDING_VIEWING_STATUSES = ['NEW', 'CONFIRMED'] as const;
+
+function assertCurrentAddress(ward: string, district: string): void {
+  const fields: Record<string, string> = {};
+  if (!HANOI_WARD_NAMES.has(ward.trim())) fields.ward = 'Vui lòng chọn phường/xã hiện hành của Hà Nội.';
+  if (district.trim()) fields.district = 'Địa chỉ mới không dùng quận/huyện.';
+  if (Object.keys(fields).length) throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields });
+}
 
 function isBuildingCodeUniqueError(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false;
@@ -101,6 +109,7 @@ export class BuildingsService {
       return await this.prisma.$transaction(tx => runIdempotent(tx,
         { actorId: user.id, route: 'POST /buildings', key: idempotencyKey, statusCode: 201 },
         hashNestedRequest(dto), async () => {
+      assertCurrentAddress(dto.ward, dto.district ?? '');
       if (dto.isActive === false && managerId !== null) throw new ConflictException(ErrorCode.CONFLICT_STATE);
       if (managerId !== null) await assertAssignableManager(tx, managerId);
       const photo = dto.photo ? await this.lockAndVerifyPhoto(tx, dto.photo) : null;
@@ -110,8 +119,8 @@ export class BuildingsService {
           isActive: dto.isActive,
           name: dto.name,
           address: dto.address,
-          district: dto.district,
-          ward: dto.ward,
+          district: dto.district?.trim() ?? '',
+          ward: dto.ward.trim(),
           waterMode: dto.waterMode,
           dueDays: dto.dueDays ?? 5,
           managerId,
@@ -183,6 +192,23 @@ export class BuildingsService {
       }
       this.assertBuildingScope(user, current);
       const previousManagerId = current.managerId;
+      if (dto.expectedUpdatedAt !== undefined && new Date(dto.expectedUpdatedAt).getTime() !== current.updatedAt.getTime()) {
+        throw new ConflictException({ code: ErrorCode.CONFLICT_STATE, fields: {
+          version: 'Thông tin tòa đã thay đổi. Vui lòng tải lại trước khi lưu.',
+        } });
+      }
+
+      // BLD-12: a changed address must be accompanied by a newly confirmed point.
+      const addressChanged = (dto.address !== undefined && dto.address.trim() !== current.address.trim()) ||
+        (dto.ward !== undefined && dto.ward.trim() !== current.ward.trim()) ||
+        (dto.district !== undefined && dto.district.trim() !== current.district.trim());
+      if (addressChanged && (dto.latitude === undefined || dto.longitude === undefined)) {
+        throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: {
+          latitude: 'Vui lòng xác nhận lại vị trí tòa trên bản đồ.',
+          longitude: 'Vui lòng xác nhận lại vị trí tòa trên bản đồ.',
+        } });
+      }
+      if (addressChanged) assertCurrentAddress(dto.ward ?? current.ward, dto.district ?? current.district);
 
       const finalIsActive = dto.isActive ?? current.isActive;
       if (!finalIsActive && dto.managerId !== undefined && dto.managerId !== null) {
@@ -205,8 +231,8 @@ export class BuildingsService {
       if (dto.code !== undefined) data.code = dto.code.toUpperCase();
       if (dto.name !== undefined) data.name = dto.name;
       if (dto.address !== undefined) data.address = dto.address;
-      if (dto.district !== undefined) data.district = dto.district;
-      if (dto.ward !== undefined) data.ward = dto.ward;
+      if (dto.district !== undefined) data.district = dto.district.trim();
+      if (dto.ward !== undefined) data.ward = dto.ward.trim();
       if (dto.waterMode !== undefined) data.waterMode = dto.waterMode;
       if (dto.dueDays !== undefined) data.dueDays = dto.dueDays;
       if (dto.managerId !== undefined) data.managerId = dto.managerId;

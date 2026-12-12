@@ -42,7 +42,7 @@ test('UI-21/PUB-08/KIT-11: khu vực có số phòng và ảnh mặt tiền từ
   assert.match(page, /<HomeBuildingAreas/)
   assert.match(areas, /id="khu-vuc"/)
   assert.match(areas, /featured\.data\.map\(/)
-  assert.match(areas, /new URLSearchParams\({ district }\)/)
+  assert.match(areas, /new URLSearchParams\({ ward }\)/)
   assert.match(areas, /districtImages\[district\]/)
   assert.match(areas, /buildingExterior\(building\)/)
   assert.match(invitation, /usePublicBuildings\(\)/)

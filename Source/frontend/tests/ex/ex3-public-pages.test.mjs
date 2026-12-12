@@ -28,12 +28,12 @@ const catalog = {
   roomTypes: [{ code: 'LOFT', label: 'Có gác xép', labelEn: 'Loft' }],
 }
 
-test('LOC-01, LOC-04, LOC-05, FE-EX-10: English home keeps VND and district data while translating its copy and singular count', async () => {
+test('LOC-01, LOC-04, LOC-05, D-66: English home keeps VND and ward data while translating its copy', async () => {
   fakeFetch([
     { prefix: '/public/rooms?', handler: () => ok([room], { page: 1, limit: 100, total: 1 }) },
     { prefix: '/public/buildings/5', handler: () => ok({ id: 5, name: 'Tòa Sen', district: room.district, address: 'Số 1', ward: room.ward, rooms: [room] }) },
     { prefix: '/public/filters', handler: () => ok(catalog) },
-    { prefix: '/public/locations', handler: () => ok([{ district: 'Cầu Giấy', roomCount: 1, wards: [] }]) },
+    { prefix: '/public/locations', handler: () => ok([{ district: 'Cầu Giấy', roomCount: 1, wards: [{ ward: 'Dịch Vọng', roomCount: 1 }] }]) },
     { prefix: '/public/contact', handler: () => ok(null) },
   ])
   const { PublicHomePage } = mod('pages/public/PublicHomePage.tsx')
@@ -44,14 +44,14 @@ test('LOC-01, LOC-04, LOC-05, FE-EX-10: English home keeps VND and district data
     const form = find(app.container, n => n.tagName === 'FORM' && n.attributes.class === 'home-room-search')[0]
     await until(() => form.textContent.includes('Loft'), 'English room type')
     const labels = find(form, n => n.tagName === 'LABEL').map(n => n.textContent)
-    for (const label of ['Room type', 'Monthly rent', 'Area', 'District / Area']) {
+    for (const label of ['Room type', 'Monthly rent', 'Area', 'Ward / Commune']) {
       assert.ok(labels.some(text => text.startsWith(label)), label)
     }
     assert.match(vacancies.textContent, /2\.984\.000 đ/)
     assert.match(vacancies.textContent, /Rooms available today/)
     assert.match(app.container.textContent, /Explore a building, floor by floor/)
     assert.match(app.container.textContent, /1 available room/)
-    assert.match(app.container.textContent, /Cầu Giấy/)
+    assert.match(app.container.textContent, /Dịch Vọng/)
     assert.match(app.container.textContent, /Find available rooms/)
     assert.match(app.container.textContent, /Featured building locations/)
     assert.match(app.container.textContent, /The names and stories below are illustrative/)

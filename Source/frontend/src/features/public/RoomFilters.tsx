@@ -9,6 +9,7 @@ import type { PublicFiltersView, PublicLocation } from './api'
 import { filterSchemaFor } from './room-filters'
 import type { FilterFormValues, PublicFilters } from './room-filters'
 import { useSearchPresets } from './search-presets'
+import { wardLocations } from './ward-locations'
 import './public.css'
 
 export type { PublicFilters } from './room-filters'
@@ -50,8 +51,6 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
       </select>
     </label>
   }
-  const district = useWatch({ control, name: 'district' })
-
   // Every URL change (apply, reset, page, "Bỏ lọc tòa") replaces the form; a bad URL value shows its message at once.
   useEffect(() => {
     reset(values)
@@ -59,20 +58,20 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
   }, [reset, trigger, values])
   useEffect(() => { void trigger() }, [lang, trigger])
 
-  // The ward list follows the chosen district; with no district it lists every ward once.
-  const scope = district ? locations.filter(item => item.district === district) : locations
-  const wards = [...new Set(scope.flatMap(item => item.wards.map(ward => ward.ward)))]
+  const wards = wardLocations(locations)
 
   const typeOptions = roomTypeOptions(catalog, values.roomType)
   const chips: { label: string; clear: Partial<PublicFilters> }[] = []
   const add = (label: string, clear: Partial<PublicFilters>) => chips.push({ label, clear })
   if (values.q) add(values.q, { q: '' })
-  if (values.district) add(values.district, { district: '', ward: '' })
   if (values.ward) add(values.ward, { ward: '' })
   const optionLabel = (code: string, options: PublicFiltersView['amenities'] = []) => {
     const option = options.find(item => item.code === code)
     return (lang === 'en' && option?.labelEn) || option?.label || code
   }
+  const applyForm = (data: FilterFormValues) => onChange({
+    ...values, ...data, district: data.ward !== values.ward ? '' : values.district,
+  })
   if (values.roomType) add(optionLabel(values.roomType, typeOptions), { roomType: '' })
   for (const key of ['minPrice', 'maxPrice', 'minArea', 'maxArea', 'minOccupants', 'floor'] as const) {
     if (values[key]) add(t(`rooms.filters.${key}`) + ' · ' + values[key], { [key]: '' })
@@ -81,7 +80,13 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
     if (values[key]) add(t(`rooms.filters.${key}`), { [key]: false })
   }
   for (const code of values.amenities) add(optionLabel(code, catalog?.amenities), { amenities: values.amenities.filter(item => item !== code) })
-  return <form className="public-filters" data-expanded={expanded || Object.keys(errors).length > 0} noValidate onSubmit={handleSubmit(data => { onChange({ ...values, ...data }); setExpanded(false) })}>
+  return <form className="public-filters" data-expanded={expanded || Object.keys(errors).length > 0} noValidate onSubmit={handleSubmit(data => {
+    applyForm(data); setExpanded(false)
+  })}>
+    {values.district && <div className="public-building-filter" role="status">
+      <span>{t('rooms.filters.legacyDistrict', { district: values.district })}</span>
+      <RoomsButton variant="outline" onClick={() => onChange({ ...values, district: '' })}>{t('rooms.filters.removeLegacyDistrict')}</RoomsButton>
+    </div>}
     <div className="catalog-primary-fields">
       <label className="rooms-field">
         <span className="rooms-field-label">{t('rooms.filters.roomType')}</span>
@@ -95,19 +100,16 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
       {preset(t('home.search.budget'), t('home.search.allBudgets'), prices, 'minPrice', 'maxPrice', minPrice, maxPrice)}
       {preset(t('room.area'), t('rooms.filters.allAreas'), areas, 'minArea', 'maxArea', minArea, maxArea)}
       <label className="rooms-field">
-        <span className="rooms-field-label">{t('rooms.filters.district')}</span>
-        <Controller control={control} name="district" render={({ field }) => (
-          <select {...field} className="rooms-field-input" onChange={event => {
-            field.onChange(event.target.value)
-            setValue('ward', '')
-          }}>
-            <option value="">{t('rooms.filters.allDistricts')}</option>
-            {locations.map(item => <option key={item.district} value={item.district}>{item.district}</option>)}
+        <span className="rooms-field-label">{t('rooms.filters.ward')}</span>
+        <Controller control={control} name="ward" render={({ field }) => (
+          <select {...field} className="rooms-field-input">
+            <option value="">{t('rooms.filters.allWards')}</option>
+            {wards.map(item => <option key={item.ward} value={item.ward}>{item.ward}</option>)}
           </select>
         )} />
       </label>
     </div>
-    <details className="catalog-advanced" open={Boolean(values.ward || errors.minPrice || errors.maxPrice || values.minOccupants || values.floor
+    <details className="catalog-advanced" open={Boolean(errors.minPrice || errors.maxPrice || values.minOccupants || values.floor
       || values.amenities.length || values.balcony || values.window || values.pets || errors.minArea || errors.maxArea || errors.floor || errors.minOccupants) || undefined}>
       <summary>{t('rooms.filters.advanced')}</summary>
       <div className="catalog-advanced-fields">
@@ -117,15 +119,6 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
         <TextField type="number" inputMode="numeric" min="0" label={t('rooms.filters.maxPrice')} placeholder={t('rooms.filters.noLimit')}
           error={errors.maxPrice?.message} {...register('maxPrice')} />
       </div>
-        <label className="rooms-field">
-          <span className="rooms-field-label">{t('rooms.filters.ward')}</span>
-          <Controller control={control} name="ward" render={({ field }) => (
-            <select {...field} className="rooms-field-input">
-              <option value="">{t('rooms.filters.allWards')}</option>
-              {wards.map(ward => <option key={ward} value={ward}>{ward}</option>)}
-            </select>
-          )} />
-        </label>
         <div className="public-filter-prices">
           <TextField type="number" inputMode="decimal" min="0" step="0.1" label={t('rooms.filters.minArea')} placeholder={t('rooms.filters.noLimit')}
             error={errors.minArea?.message} {...register('minArea')} />
@@ -158,7 +151,7 @@ export function RoomFilters({ locations, catalog, values, onChange, onReset }: {
       <Controller control={control} name="sort" render={({ field }) => (
         <div className="catalog-sort">
           <label className="catalog-sort-label"><span className="rooms-field-label" id="room-sort-label">{t('rooms.filters.sort')}</span>
-          <select {...field} onChange={event => { field.onChange(event); if (window.matchMedia('(max-width: 700px)').matches && !expanded) void handleSubmit(data => onChange({ ...values, ...data }))() }} aria-labelledby="room-sort-label" className="rooms-field-input">
+          <select {...field} onChange={event => { field.onChange(event); if (window.matchMedia('(max-width: 700px)').matches && !expanded) void handleSubmit(applyForm)() }} aria-labelledby="room-sort-label" className="rooms-field-input">
             {sortOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select></label>
           <div className="catalog-sort-options" role="group" aria-labelledby="room-sort-label">

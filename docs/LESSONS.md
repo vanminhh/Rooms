@@ -1,6 +1,8 @@
 # Lessons – mistakes already made in this project
 
 - A Geoapify console action can copy an entire API URL instead of its key; extract only the provider's `apiKey` at build time rather than passing the full URL as a credential. [BLD-12, 12/12/2026]
+- Reset the located-address state when reopening an invalidated pin; otherwise the map can allow confirming the Hà Nội fallback without searching again. [BLD-12, 12/12/2026]
+- Check existing idempotency replays before applying stricter validation, so a successful old building request can still be retried. [API-05 / BLD-01, 12/12/2026]
 
 Read this before the first task of any part. Each line is a mistake that really happened (source in brackets) and the rule that prevents it. Keep it short: one line per lesson, no stories.
 

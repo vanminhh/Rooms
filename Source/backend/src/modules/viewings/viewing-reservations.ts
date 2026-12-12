@@ -75,8 +75,6 @@ export async function reserveViewingHour(tx: Prisma.TransactionClient, room: Res
   }
   const overlaps = holds.filter(row => row.id !== excludeId && row.buildingId !== room.buildingId && row.guestPhone === phone);
   if (overlaps.length && acceptOverlap !== true) {
-    const district = room.building.district.trim().toLowerCase();
-    const differentDistrict = overlaps.some(row => row.district.trim().toLowerCase() !== district);
-    throw new ConflictException({ code: ErrorCode.VIEWING_OVERLAP_WARNING, fields: { visitAt: differentDistrict ? VIEWING_FIELDS.overlapDistrict : VIEWING_FIELDS.overlap } });
+    throw new ConflictException({ code: ErrorCode.VIEWING_OVERLAP_WARNING, fields: { visitAt: VIEWING_FIELDS.overlap } });
   }
 }

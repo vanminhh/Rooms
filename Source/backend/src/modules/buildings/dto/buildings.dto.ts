@@ -7,6 +7,7 @@ import {
   IsDefined,
   IsEnum,
   IsIn,
+  IsISO8601,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -163,10 +164,10 @@ export class CreateBuildingDto extends BuildingPlanningDto {
   @MaxLength(255, { message: 'Địa chỉ tối đa 255 ký tự' })
   address!: string;
 
+  @ValidateIf((_object, value) => value !== undefined)
   @IsString({ message: REQUIRED_TEXT_MESSAGE })
-  @IsNotEmpty({ message: REQUIRED_TEXT_MESSAGE })
   @MaxLength(50, { message: 'Quận/huyện tối đa 50 ký tự' })
-  district!: string;
+  district?: string;
 
   @IsString({ message: REQUIRED_TEXT_MESSAGE })
   @IsNotEmpty({ message: REQUIRED_TEXT_MESSAGE })
@@ -200,6 +201,10 @@ export class CreateBuildingDto extends BuildingPlanningDto {
 }
 
 export class UpdateBuildingDto extends BuildingPlanningDto {
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsISO8601({ strict: true }, { message: 'Phiên bản tòa không hợp lệ' })
+  expectedUpdatedAt?: string;
+
   @ValidateIf((_object, value) => value !== undefined)
   @IsNumber({ maxDecimalPlaces: 6 }, { message: 'Vĩ độ không hợp lệ' })
   @Min(-90, { message: 'Vĩ độ không hợp lệ' })
@@ -237,7 +242,6 @@ export class UpdateBuildingDto extends BuildingPlanningDto {
 
   @ValidateIf((_object, value) => value !== undefined)
   @IsString({ message: REQUIRED_TEXT_MESSAGE })
-  @IsNotEmpty({ message: REQUIRED_TEXT_MESSAGE })
   @MaxLength(50, { message: 'Quận/huyện tối đa 50 ký tự' })
   district?: string;
 

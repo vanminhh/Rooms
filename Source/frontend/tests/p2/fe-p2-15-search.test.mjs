@@ -99,16 +99,18 @@ async function mountRooms(initialPath, rules) {
 function formOf(app) { return find(app.container, n => n.tagName === 'FORM')[0] }
 function submit(app) { dispatch(app.container, formOf(app), 'submit') }
 
-test('UI-22/KIT-12: the Hoàng Mai district shortcut shows its bundled exterior image', async () => {
+test('UI-22/KIT-12/D-66: the Hoàng Mai ward shortcut shows its building exterior image', async () => {
   const app = await mountRooms('/phong', [
-    locationsRule([{ district: 'Hoàng Mai', roomCount: 5, wards: [] }]), roomsRule([]),
+    locationsRule([{ district: 'Hoàng Mai', roomCount: 5, wards: [{ ward: 'Hoàng Mai', roomCount: 5 }] }]),
+    { prefix: '/public/buildings', method: 'GET', handler: () => ok([{ id: 7, code: 'HM01', name: 'Tòa Hoàng Mai', address: 'Hoàng Mai', district: 'Hoàng Mai', ward: 'Hoàng Mai', latitude: 21, longitude: 105, photoUrl: '/images/hoang-mai/exterior.jpg' }]) },
+    roomsRule([]),
   ])
   try {
     const shortcut = () => find(app.container, n => n.tagName === 'BUTTON' && n.textContent.includes('Hoàng Mai'))[0]
     await until(() => shortcut()?.querySelector('img')?.getAttribute('src') === '/images/hoang-mai/exterior.jpg', 'Hoàng Mai photo loaded from building directory')
     const src = shortcut().querySelector('img')?.getAttribute('src')
     assert.equal(src, '/images/hoang-mai/exterior.jpg')
-    assert.ok(existsSync(new URL('../../public' + src, import.meta.url)), 'district photo ships with the frontend')
+    assert.ok(existsSync(new URL('../../public' + src, import.meta.url)), 'building photo ships with the frontend')
   } finally { await app.stop() }
 })
 
@@ -159,8 +161,9 @@ test('PUB-07/UI-22: saved room ids survive remount, keyword applies before pagin
 test('FE-P2-15 #1: opening /phong with a full query fills the form and requests exactly those params + page=1&limit=20', async () => {
   const initial = `/phong?${new URLSearchParams({ district: 'Cầu Giấy', ward: 'Dịch Vọng', minPrice: '2000000', maxPrice: '3000000', sort: 'newest' })}`
   const app = await mountRooms(initial, [roomsRule([]), locationsRule([{ district: 'Cầu Giấy', roomCount: 1, wards: [{ ward: 'Dịch Vọng', roomCount: 1 }] }])])
-  await until(() => selectedOptionValue(byName(app.container, 'district')) === 'Cầu Giấy', 'district filled')
-  assert.equal(selectedOptionValue(byName(app.container, 'ward')), 'Dịch Vọng')
+  await until(() => app.container.textContent.includes('Đang lọc theo quận cũ: Cầu Giấy'), 'legacy district displayed')
+  await until(() => selectedOptionValue(byName(app.container, 'ward')) === 'Dịch Vọng', 'ward filled')
+  assert.equal(byName(app.container, 'district'), undefined)
   assert.equal(byName(app.container, 'minPrice').value, '2000000')
   assert.equal(byName(app.container, 'maxPrice').value, '3000000')
   assert.equal(selectedOptionValue(byName(app.container, 'sort')), 'newest')
@@ -527,45 +530,40 @@ const locationsWithWards = [
   { district: 'Cầu Giấy', roomCount: 10, wards: [{ ward: 'Dịch Vọng', roomCount: 5 }, { ward: 'Nghĩa Đô', roomCount: 5 }] },
   { district: 'Đống Đa', roomCount: 8, wards: [{ ward: 'Nghĩa Đô', roomCount: 4 }, { ward: 'Khương Thượng', roomCount: 4 }] },
 ]
-test('FE-P2-15 #12 (ROOM-05): ward options follow the selected district; with no district, every ward of every district, deduped, in API order', async () => {
+test('FE-P2-15 #12 (ROOM-05/D-66): ward options include all locations without duplicate names or a district selector', async () => {
   const app = await mountRooms('/phong', [roomsRule([]), locationsRule(locationsWithWards)])
-  await until(() => find(app.container, n => n.tagName === 'OPTION' && n.textContent === 'Cầu Giấy').length === 1, 'locations loaded')
-  const districtOptions = find(byName(app.container, 'district'), n => n.tagName === 'OPTION').map(o => o.textContent)
-  assert.deepEqual(districtOptions, ['Tất cả quận', 'Cầu Giấy', 'Đống Đa'])
-  let wardOptions = find(byName(app.container, 'ward'), n => n.tagName === 'OPTION').map(o => o.textContent)
-  assert.deepEqual(wardOptions, ['Tất cả phường', 'Dịch Vọng', 'Nghĩa Đô', 'Khương Thượng'])
-  selectValue(app.container, byName(app.container, 'district'), 'Cầu Giấy')
-  await until(() => find(byName(app.container, 'ward'), n => n.tagName === 'OPTION').length === 3, 'ward narrowed')
-  wardOptions = find(byName(app.container, 'ward'), n => n.tagName === 'OPTION').map(o => o.textContent)
-  assert.deepEqual(wardOptions, ['Tất cả phường', 'Dịch Vọng', 'Nghĩa Đô'])
+  await until(() => find(byName(app.container, 'ward'), n => n.tagName === 'OPTION' && n.textContent === 'Dịch Vọng').length === 1, 'locations loaded')
+  assert.equal(byName(app.container, 'district'), undefined)
+  const wardOptions = find(byName(app.container, 'ward'), n => n.tagName === 'OPTION').map(o => o.textContent)
+  assert.deepEqual(wardOptions, ['Tất cả phường / xã', 'Dịch Vọng', 'Khương Thượng', 'Nghĩa Đô'])
   await app.stop()
 })
 
 // ======================================================================================
 // #13
 // ======================================================================================
-test('FE-P2-15 #13 (ROOM-05): changing district while a ward is selected resets the ward to empty; after "Áp dụng bộ lọc" the URL drops ward', async () => {
+test('FE-P2-15 #13 (ROOM-05/D-66): selecting a different ward clears a legacy district filter', async () => {
   const app = await mountRooms(`/phong?${new URLSearchParams({ district: 'Cầu Giấy', ward: 'Dịch Vọng' })}`, [roomsRule([]), locationsRule(locationsWithWards)])
   await until(() => selectedOptionValue(byName(app.container, 'ward')) === 'Dịch Vọng', 'ward preselected')
-  selectValue(app.container, byName(app.container, 'district'), 'Đống Đa')
-  await until(() => selectedOptionValue(byName(app.container, 'ward')) === '', 'ward cleared in the form')
+  selectValue(app.container, byName(app.container, 'ward'), 'Khương Thượng')
+  await until(() => selectedOptionValue(byName(app.container, 'ward')) === 'Khương Thượng', 'new ward selected')
   submit(app)
-  await until(() => !app.path().includes('ward'), `applied (got ${app.path()})`)
-  assert.ok(app.path().includes('district='), 'district kept')
+  await until(() => new URLSearchParams(app.path().split('?')[1]).get('ward') === 'Khương Thượng', `applied (got ${app.path()})`)
+  assert.equal(new URLSearchParams(app.path().split('?')[1]).get('district'), null, 'legacy district cleared')
   await app.stop()
 })
 
 // ======================================================================================
 // #14
 // ======================================================================================
-test('FE-P2-15 #14 (§3 mockup+BE copy): "Tất cả quận"/"Tất cả phường" options, "Không giới hạn" placeholders on both price fields, every filter control has a <label>', async () => {
+test('FE-P2-15 #14 (§3 mockup+BE copy/D-66): ward option, price placeholders and filter labels', async () => {
   const app = await mountRooms('/phong', [roomsRule([]), locationsRule()])
   await until(() => formOf(app) !== undefined, 'loaded')
-  assert.ok(app.container.textContent.includes('Tất cả quận'))
-  assert.ok(app.container.textContent.includes('Tất cả phường'))
+  assert.ok(app.container.textContent.includes('Tất cả phường / xã'))
+  assert.equal(byName(app.container, 'district'), undefined)
   assert.equal(byName(app.container, 'minPrice').getAttribute('placeholder'), 'Không giới hạn')
   assert.equal(byName(app.container, 'maxPrice').getAttribute('placeholder'), 'Không giới hạn')
-  for (const name of ['district', 'ward', 'minPrice', 'maxPrice', 'sort']) {
+  for (const name of ['ward', 'minPrice', 'maxPrice', 'sort']) {
     const control = byName(app.container, name)
     assert.ok(control, `missing control ${name}`)
     assert.ok(hasLabel(app.container, control), `${name} has no <label>`)

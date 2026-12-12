@@ -14,6 +14,7 @@ import { allPages } from '../../shared/api'
 import { rankedBuildings } from './nearby-search'
 import { usePublicBuildings } from './usePublicBuildings'
 import { HomeVacancyCarousel } from './HomeVacancyCarousel'
+import { wardLocations } from './ward-locations'
 import './home-vacant-rooms.css'
 
 function VacantRoomCard({ room, catalog, distanceLabel, saved, onToggle, onPreview }: {
@@ -46,7 +47,7 @@ function VacantRoomCard({ room, catalog, distanceLabel, saved, onToggle, onPrevi
     </div>
     <div className="home-vacancy-copy">
       <p className="home-vacancy-building">{room.buildingName} · {t('room.floor')} {room.floor}</p>
-      <h3>{roomName} · {room.district}</h3>
+      <h3>{roomName} · {room.ward}</h3>
       {distanceLabel && <p className="home-vacancy-distance">{distanceLabel}</p>}
       <dl className="home-vacancy-facts">
         <div><dt>{t('room.area')}</dt><dd>{room.areaM2.toLocaleString('vi-VN')} m²</dd></div>
@@ -77,26 +78,27 @@ function VacantRoomCard({ room, catalog, distanceLabel, saved, onToggle, onPrevi
 export function HomeVacantRooms({ origin }: { origin?: GeolocationCoordinates }) {
   const buildings = usePublicBuildings()
   const { lang, t } = useI18n()
-  const [district, setDistrict] = useState('')
+  const [ward, setWard] = useState('')
   const [preview, setPreview] = useState<(PublicRoomListItem & { animateOpen: boolean }) | null>(null)
   const saved = useSavedRooms()
   const locations = useQuery({ queryKey: [...publicQueryKeys.locations, lang], queryFn: listPublicLocations })
+  const wards = wardLocations(locations.data ?? [])
   const catalog = useQuery({ queryKey: [...publicQueryKeys.filters, lang], queryFn: getPublicFilters })
   const rooms = useQuery({
-    queryKey: ['public', 'home-vacancies', district, lang],
-    queryFn: () => allPages(page => listPublicRooms({ page, limit: 100, district: district || undefined })),
+    queryKey: ['public', 'home-vacancies', ward, lang],
+    queryFn: () => allPages(page => listPublicRooms({ page, limit: 100, ward: ward || undefined })),
   })
   const distances = new Map<string, number>(origin ? rankedBuildings(origin, buildings.data ?? []).map(b => [b.code, b.km]) : [])
   const vacancies = rooms.data ?? []
   const byPrice = [...vacancies].sort((a, b) => a.price - b.price || a.id - b.id)
-  const firstPerBuilding = !district && !origin ? (buildings.data ?? []).flatMap(building =>
+  const firstPerBuilding = !ward && !origin ? (buildings.data ?? []).flatMap(building =>
     byPrice.find(room => room.buildingCode === building.code) ?? []) : []
   const firstIds = new Set(firstPerBuilding.map(room => room.id))
   const showcase = [...firstPerBuilding, ...vacancies.filter(room => !firstIds.has(room.id))]
   const visible = origin ? vacancies.filter(room => distances.has(room.buildingCode)).sort((a, b) =>
     (distances.get(a.buildingCode) ?? Infinity) - (distances.get(b.buildingCode) ?? Infinity)) : showcase
-  const total = locations.data?.reduce((sum, item) => sum + item.roomCount, 0) ?? (district ? undefined : rooms.data?.length)
-  const moreRooms = { pathname: '/phong', search: district ? new URLSearchParams({ district }).toString() : '' }
+  const total = locations.data?.reduce((sum, item) => sum + item.roomCount, 0) ?? (ward ? undefined : rooms.data?.length)
+  const moreRooms = { pathname: '/phong', search: ward ? new URLSearchParams({ ward }).toString() : '' }
 
   return <section id="phong-trong" className="home-vacancies" aria-labelledby="home-vacancies-title">
     <div className="home-vacancies-heading">
@@ -104,18 +106,18 @@ export function HomeVacantRooms({ origin }: { origin?: GeolocationCoordinates })
         <span id="home-vacancies-title">{t(origin ? 'nearby.title' : 'home.vacant.title')}</span>
       </SectionHeading>
       <div className="home-vacancies-filters" role="group" aria-label={t('rooms.district.quickLabel')}>
-        <FilterChip selected={!district} count={total} onClick={() => setDistrict('')}>{t('home.vacant.all')}</FilterChip>
-        {locations.data?.map(item => <FilterChip key={item.district} count={item.roomCount}
-          selected={district === item.district} onClick={() => setDistrict(item.district)}>{item.district}</FilterChip>)}
-        {district && !locations.data?.some(item => item.district === district) && <FilterChip selected
-          count={rooms.data?.length} onClick={() => setDistrict('')}>{district}</FilterChip>}
+        <FilterChip selected={!ward} count={total} onClick={() => setWard('')}>{t('home.vacant.all')}</FilterChip>
+        {wards.map(item => <FilterChip key={item.ward} count={item.roomCount}
+          selected={ward === item.ward} onClick={() => setWard(item.ward)}>{item.ward}</FilterChip>)}
+        {ward && !wards.some(item => item.ward === ward) && <FilterChip selected
+          count={rooms.data?.length} onClick={() => setWard('')}>{ward}</FilterChip>}
         {locations.isError && <RoomsButton variant="outline" onClick={() => void locations.refetch()}>{t('home.vacant.retryDistricts')}</RoomsButton>}
       </div>
     </div>
     <ListState status={rooms.status} error={rooms.error} isEmpty={!visible.length}
-      loadingLabel={t('rooms.list.loading')} emptyTitle={t(district ? 'rooms.list.empty' : 'rooms.list.noVacancy')}
+      loadingLabel={t('rooms.list.loading')} emptyTitle={t(ward ? 'rooms.list.empty' : 'rooms.list.noVacancy')}
       onRetry={() => void rooms.refetch()} emptyHint={<Link to="/phong">{t('home.featured.all')}</Link>}>
-      <HomeVacancyCarousel key={district + (origin ? ':nearby' : '')} previewOpen={preview !== null}>
+      <HomeVacancyCarousel key={ward + (origin ? ':nearby' : '')} previewOpen={preview !== null}>
         {visible.map(room => <VacantRoomCard key={room.id} room={room} catalog={catalog.data}
           distanceLabel={origin && (distances.has(room.buildingCode)
             ? t('nearby.distance', { km: distances.get(room.buildingCode)!.toLocaleString(lang, { maximumFractionDigits: 1 }) })

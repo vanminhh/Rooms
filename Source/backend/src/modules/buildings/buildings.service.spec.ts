@@ -48,7 +48,7 @@ const boss = { id: 1, role: 'BOSS', mustChangePassword: false, buildingIds: null
 describe('BE-P2-11/12 · BuildingsService', () => {
   it('BLD-01, BLD-06, API-01/02: Boss creates building with default due day and uppercase code; audits assigned manager', async () => {
     const h = harness();
-    const result = await h.service.create(boss, { code: 'hn02', name: 'Tòa 2', address: 'Phố B', district: 'Ba Đình', ward: 'Phúc Xá', waterMode: 'PER_M3', managerId: 2 } as any, '127.0.0.1');
+    const result = await h.service.create(boss, { code: 'hn02', name: 'Tòa 2', address: 'Phố B', district: '', ward: 'Phường Ba Đình', waterMode: 'PER_M3', managerId: 2 } as any, '127.0.0.1');
     expect(result.code).toBe('HN02');
     expect(result.dueDays).toBe(5);
     expect(result.managerId).toBe(2);
@@ -57,7 +57,7 @@ describe('BE-P2-11/12 · BuildingsService', () => {
 
   it('BLD-02: Boss creates a locked building with separate planning fields', async () => {
     const h = harness();
-    const input = { code: 'HM02', name: 'New', address: 'A', district: 'B', ward: 'C', waterMode: 'PER_M3' as const, isActive: false,
+    const input = { code: 'HM02', name: 'New', address: 'A', district: '', ward: 'Phường Hoàng Mai', waterMode: 'PER_M3' as const, isActive: false,
       floorCount: 6, plannedRoomCount: 0, internalNote: ' staff only ', description: 'Public' };
     const result = await h.service.create(boss, input);
     expect(result).toMatchObject({ isActive: false, floorCount: 6, plannedRoomCount: 0, internalNote: 'staff only', description: 'Public' });
@@ -79,7 +79,7 @@ describe('BE-P2-11/12 · BuildingsService', () => {
   it('BLD-03: assigning a manager with two existing buildings conflicts, including inactive buildings', async () => {
     const h = harness();
     h.state.buildings.push(building({ id: 11, managerId: 2, isActive: false }), building({ id: 12, managerId: 2 }));
-    await expect(h.service.create(boss, { code: 'HN03', name: 'Tòa 3', address: 'X', district: 'Y', ward: 'Z', waterMode: 'PER_M3', managerId: 2 } as any)).rejects.toThrow('MANAGER_MAX_2_BUILDINGS');
+    await expect(h.service.create(boss, { code: 'HN03', name: 'Tòa 3', address: 'X', district: '', ward: 'Phường Cầu Giấy', waterMode: 'PER_M3', managerId: 2 } as any)).rejects.toThrow('MANAGER_MAX_2_BUILDINGS');
     expect(h.tx.building.create).not.toHaveBeenCalled();
   });
 
@@ -87,7 +87,7 @@ describe('BE-P2-11/12 · BuildingsService', () => {
     for (const candidate of [manager(2, 'MANAGER', false), manager(2, 'BOSS'), null]) {
       const h = harness();
       h.state.users = candidate ? [candidate] : [];
-      try { await h.service.create(boss, { code: 'HN02', name: 'Tòa', address: 'X', district: 'Y', ward: 'Z', waterMode: 'PER_M3', managerId: 2 } as any); throw new Error('expected rejection'); }
+      try { await h.service.create(boss, { code: 'HN02', name: 'Tòa', address: 'X', district: '', ward: 'Phường Cầu Giấy', waterMode: 'PER_M3', managerId: 2 } as any); throw new Error('expected rejection'); }
       catch (error) { expect(error).toBeInstanceOf(BadRequestException); expect((error as BadRequestException).getResponse()).toMatchObject({ code: 'VALIDATION_FAILED', fields: { managerId: expect.any(String) } }); }
       expect(h.tx.building.create).not.toHaveBeenCalled();
     }
@@ -219,7 +219,7 @@ describe('BLD-08 · amenity codes and old free text', () => {
     h.state.buildings[0] = building({ managerId: 2, amenities: ['wifi cũ'] });
     const user = { id: 2, role: 'MANAGER', mustChangePassword: false, buildingIds: [10] } as any;
     await expect(h.service.update(user, 10, { legacyAmenities: [] } as any)).resolves.toMatchObject({ legacyAmenities: [] });
-    const created = await h.service.create(boss, { code: 'hn09', name: 'Tòa 9', address: 'X', district: 'Y', ward: 'Z', waterMode: 'PER_M3', amenities: ['PARKING', 'ELEVATOR'] } as any);
+    const created = await h.service.create(boss, { code: 'hn09', name: 'Tòa 9', address: 'X', district: '', ward: 'Phường Cầu Giấy', waterMode: 'PER_M3', amenities: ['PARKING', 'ELEVATOR'] } as any);
     expect(created).toMatchObject({ amenities: ['ELEVATOR', 'PARKING'], legacyAmenities: [] });
   });
 });

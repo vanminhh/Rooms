@@ -113,6 +113,34 @@ const checkboxByLabel = (c, label) => {
 }
 const emptyRooms = { prefix: '/public/rooms', handler: () => ok([], { page: 1, limit: 20, total: 0 }) }
 
+test('PUB-08/D-66: a legacy district link shows its active filter and allows clearing it', async () => {
+  const app = await mountRooms('/phong?district=C%E1%BA%A7u+Gi%E1%BA%A5y', [emptyRooms])
+  try {
+    await until(() => app.container.textContent.includes('Đang lọc theo quận cũ: Cầu Giấy'), 'legacy filter notice')
+    assert.ok(buttonByText(app.container, 'Bỏ lọc quận cũ'))
+    dispatch(app.container, buttonByText(app.container, 'Bỏ lọc quận cũ'), 'click')
+    await until(() => !new URLSearchParams(app.search()).has('district'), 'old filter removed')
+  } finally { await app.stop() }
+})
+
+test('PUB-08/D-66: changing ward then sorting on mobile clears a legacy district filter', async () => {
+  const original = window.matchMedia
+  window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} })
+  const app = await mountRooms('/phong?district=C%E1%BA%A7u+Gi%E1%BA%A5y', [emptyRooms])
+  try {
+    await until(() => byName(app.container, 'ward')?.options.some(option => option.value === 'Dịch Vọng'), 'ward option')
+    const ward = byName(app.container, 'ward')
+    ward.value = 'Dịch Vọng'
+    dispatch(app.container, ward, 'change')
+    await wait(30)
+    const sort = byName(app.container, 'sort')
+    sort.value = 'newest'
+    dispatch(app.container, sort, 'change')
+    await until(() => new URLSearchParams(app.search()).get('ward') === 'Dịch Vọng', 'ward applied')
+    assert.equal(new URLSearchParams(app.search()).has('district'), false)
+  } finally { window.matchMedia = original; await app.stop() }
+})
+
 test('PUB-06, FE-EX-19: every filter in the URL goes to /public/rooms in one request, and the options come from /public/filters', async () => {
   const app = await mountRooms('/phong?minArea=20&floor=3&amenities=ELEVATOR,SAUNA&balcony=true&roomType=LOFT', [emptyRooms])
   await until(() => roomCalls(app.calls).length >= 1, 'rooms request')

@@ -27,7 +27,7 @@ function BuildingEditor({ building, isBoss }: { building: BuildingView; isBoss: 
     {scopeError && <FormError>{scopeError}</FormError>}
     {open && <EditDialog closeLabel={tr("Đóng biểu mẫu")} title={`${tr("Sửa tòa ")}${building.code} · ${building.name}`} onClose={close}>
       {isBoss
-        ? <BuildingForm key={building.updatedAt} building={building} onSaved={() => { close(); setScopeError(''); void refreshMe().catch((error: Error) => setScopeError(error.message)) }} onCancel={close} />
+        ? <BuildingForm key={building.id} building={building} onSaved={() => { close(); setScopeError(''); void refreshMe().catch((error: Error) => setScopeError(error.message)) }} onCancel={close} />
         : <BuildingNotesForm building={building} onSaved={close} onCancel={close} />}
     </EditDialog>}
   </>
@@ -73,7 +73,7 @@ export function BuildingDetailPage() {
     <SectionHeading eyebrow={`${tr("Tòa ")}${building.code}`}>{building.name}</SectionHeading>
     <p><Link className="buildings-link" to="/ql/toa-nha">{tr("Quay lại danh sách tòa")}</Link></p>
     <dl className="buildings-facts">
-      <div><dt>{tr("Địa chỉ")}</dt><dd>{building.address}, {building.ward}, {building.district}</dd></div>
+      <div><dt>{tr("Địa chỉ")}</dt><dd>{[building.address, building.ward, building.district].filter(Boolean).join(', ')}</dd></div>
       <div><dt>{tr("Cách tính nước")}</dt><dd>{tr(waterModeLabels[building.waterMode])}</dd></div>
       <div><dt>{tr("Số ngày thu")}</dt><dd>{building.dueDays} {tr("ngày")}</dd></div>
       <div><dt>{tr("Quản lý")}</dt><dd>{managerText(building.manager)}</dd></div>

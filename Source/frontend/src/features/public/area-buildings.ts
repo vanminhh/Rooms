@@ -14,7 +14,7 @@ export async function listAreaBuildings(): Promise<PublicBuildingDetail[]> {
     }
   }))
   return buildings.filter((item): item is PublicBuildingDetail => item !== null)
-    .sort((a, b) => a.district.localeCompare(b.district, 'vi') || a.name.localeCompare(b.name, 'vi') || a.id - b.id)
+    .sort((a, b) => a.ward.localeCompare(b.ward, 'vi') || a.name.localeCompare(b.name, 'vi') || a.id - b.id)
 }
 
 // By code, so a building with no vacancies can still show its rented rooms.

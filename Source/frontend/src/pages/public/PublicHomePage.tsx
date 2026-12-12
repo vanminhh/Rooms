@@ -9,6 +9,7 @@ import { HomeModelExplorer } from '../../features/public/HomeModelExplorer'
 import { HomeResidentStories } from '../../features/public/HomeResidentStories'
 import { HomeVacantRooms } from '../../features/public/HomeVacantRooms'
 import { HomeViewingInvitation } from '../../features/public/HomeViewingInvitation'
+import { wardLocations } from '../../features/public/ward-locations'
 import { useSearchPresets } from '../../features/public/search-presets'
 import { useI18n } from '../../shared/i18n'
 import '../../features/public/home-lower.css'
@@ -39,7 +40,7 @@ const steps = [
 
 function roomsSearch({ district, maxPrice, area, roomType }: RoomSearchValues): string {
   const params = new URLSearchParams()
-  if (district) params.set('district', district)
+  if (district) params.set('ward', district)
   if (maxPrice === '5000000+') params.set('minPrice', '5000000')
   else if (maxPrice) params.set('maxPrice', maxPrice)
   if (area?.endsWith('+')) params.set('minArea', area.slice(0, -1))
@@ -68,7 +69,7 @@ export function PublicHomePage() {
   const locations = useQuery({ queryKey: [...publicQueryKeys.locations, lang], queryFn: listPublicLocations })
   const catalog = useQuery({ queryKey: [...publicQueryKeys.filters, lang], queryFn: getPublicFilters })
   const availableRoomCount = locations.data?.reduce((sum, item) => sum + item.roomCount, 0)
-  const districts = locations.data?.filter(item => item.roomCount > 0).map(item => item.district) ?? []
+  const districts = wardLocations(locations.data ?? []).filter(item => item.roomCount > 0).map(item => item.ward)
   const summary = availableRoomCount === undefined ? t('home.hero.network')
     : districts.length ? t('home.hero.inventory', { count: availableRoomCount, districts: new Intl.ListFormat(lang).format(districts) })
     : t('home.hero.available', { count: availableRoomCount })
@@ -100,7 +101,7 @@ export function PublicHomePage() {
       </section>
 
       <div className="public-search">
-        <RoomSearch districts={locations.data?.map(item => item.district) ?? []} budgets={budgets}
+        <RoomSearch districts={wardLocations(locations.data ?? []).map(item => item.ward)} budgets={budgets}
           districtLabel={t('home.search.district')} budgetLabel={t('home.search.budget')} submitLabel={t('home.search.submit')}
           allDistrictsLabel={t('home.search.allDistricts')} allBudgetsLabel={t('home.search.allBudgets')}
           catalog={{

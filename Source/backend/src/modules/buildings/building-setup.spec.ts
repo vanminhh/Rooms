@@ -4,9 +4,10 @@ import { validate } from 'class-validator';
 import { BuildingsService } from './buildings.service.js';
 import { CreateBuildingDto } from './dto/buildings.dto.js';
 import { todayHanoi } from '../../common/date/today.js';
+import { hashNestedRequest } from '../pricing/pricing-idempotency.js';
 
 const boss: any = { id: 1, role: 'BOSS', buildingIds: null, mustChangePassword: false };
-const base: any = { code: 'CG02', name: 'New building', address: 'Street', district: 'Cầu Giấy', ward: 'Dịch Vọng', waterMode: 'PER_M3', latitude: 21.034883, longitude: 105.787744 };
+const base: any = { code: 'CG02', name: 'New building', address: 'Street', district: '', ward: 'Phường Cầu Giấy', waterMode: 'PER_M3', latitude: 21.034883, longitude: 105.787744 };
 const electric = { kind: 'ELECTRIC' as const, tiers: [
   { tierNo: 1, upTo: 50, unitPrice: 3000 }, { tierNo: 2, upTo: null, unitPrice: 3500 },
 ] };
@@ -122,6 +123,17 @@ describe('BLD-10 / RATE-07 explicit building setup', () => {
     expect(f.state.audits).toHaveLength(4);
     await expect(f.service.create(boss, { ...dto, name: 'Other' }, undefined, 'building-key')).rejects.toMatchObject({ status: 409 });
     expect(f.state.buildings).toHaveLength(1);
+  });
+
+  it('API-05/D-66: replays an already-created legacy address but rejects a new legacy-address request', async () => {
+    const f = fixture();
+    const legacy = { ...base, district: 'Cầu Giấy', ward: 'Dịch Vọng' };
+    const response = { id: 33, code: 'CG02', ward: 'Dịch Vọng', district: 'Cầu Giấy' };
+    f.state.keys.push({ actorId: boss.id, route: 'POST /buildings', key: 'old-key',
+      requestHash: hashNestedRequest(legacy), responseJson: response, expiresAt: new Date(Date.now() + 3600_000) });
+    await expect(f.service.create(boss, legacy, undefined, 'old-key')).resolves.toEqual(response);
+    await expect(f.service.create(boss, legacy, undefined, 'new-key')).rejects.toMatchObject({ status: 400 });
+    expect(f.state.buildings).toEqual([]);
   });
 
   it('API-05: a failed setup writes neither the building nor the replay key', async () => {

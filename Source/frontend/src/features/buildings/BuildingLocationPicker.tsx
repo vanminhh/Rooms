@@ -6,8 +6,8 @@ import { createGeoapifyBuildingMap, BuildingMapError, type BuildingMapControls, 
 
 const HANOI: BuildingPoint = { latitude: 21.028511, longitude: 105.804817 }
 
-export function BuildingLocationPicker({ address, value, onChange, disabled }: {
-  address: string; value: BuildingPoint | null; onChange(value: BuildingPoint): void; disabled?: boolean
+export function BuildingLocationPicker({ address, value, onChange, disabled, canOpen = true }: {
+  address: string; value: BuildingPoint | null; onChange(value: BuildingPoint): void; disabled?: boolean; canOpen?: boolean
 }) {
   const tr = useStaffText()
   const [open, setOpen] = useState(false)
@@ -84,6 +84,14 @@ export function BuildingLocationPicker({ address, value, onChange, disabled }: {
   }, [address, invalidateSearch, locatedAddress, mapReady, open, search, value])
 
   function close() { searchVersion.current++; clearTimeout(searchTimer.current); setSearchingFor(null); setMessage(''); setOpen(false) }
+  function nudge(latitude: number, longitude: number) {
+    const next = {
+      latitude: Number(Math.max(-90, Math.min(90, latestPoint.current.latitude + latitude)).toFixed(6)),
+      longitude: Number(Math.max(-180, Math.min(180, latestPoint.current.longitude + longitude)).toFixed(6)),
+    }
+    searchVersion.current++; clearTimeout(searchTimer.current); setSearchingFor(null); setLocatedAddress(currentAddress.current); setMessage('')
+    latestPoint.current = next; setPoint(next); controls.current?.setPoint(next)
+  }
 
   const errorText = mapError === 'CONFIG' ? tr('Chưa cấu hình bản đồ. Vui lòng liên hệ quản trị viên.')
     : tr('Không thể tải bản đồ. Vui lòng thử lại.')
@@ -91,8 +99,10 @@ export function BuildingLocationPicker({ address, value, onChange, disabled }: {
   return <div className="building-location-picker">
     <p className="rooms-field-label">{tr('Vị trí tòa nhà')}</p>
     {value && <p>{tr('Vị trí đã chọn')}: {value.latitude.toFixed(6)}, {value.longitude.toFixed(6)}</p>}
-    {!open && <RoomsButton type="button" variant="outline" disabled={disabled} onClick={() => {
-      latestPoint.current = value ?? HANOI; setPoint(value ?? HANOI); setMapError(null); setOpen(true)
+    {!open && <RoomsButton type="button" variant="outline" disabled={disabled || !canOpen} onClick={() => {
+      latestPoint.current = value ?? HANOI; setPoint(value ?? HANOI)
+      if (!value) { selectedAddress.current = ''; setLocatedAddress('') }
+      setMapError(null); setOpen(true)
     }}>{tr('Chọn vị trí trên bản đồ')}</RoomsButton>}
     {open && <>
       <p>{tr('Nhập địa chỉ để tự tìm vị trí, sau đó kéo ghim tới đúng cổng tòa.')}</p>
@@ -104,7 +114,19 @@ export function BuildingLocationPicker({ address, value, onChange, disabled }: {
         setMapError(null); setMapReady(false); setMapVersion(version => version + 1)
       }}>{tr('Thử lại')}</RoomsButton>}
       <div ref={canvas} className="building-location-map" aria-label={tr('Bản đồ chọn vị trí')} />
-      <div className="building-setup-actions"><RoomsButton type="button" disabled={disabled || searching || awaitingLocation || !mapReady || !!mapError} onClick={() => {
+      <p>{tr('Có thể dùng các nút mũi tên để dịch ghim từng bước khoảng 1 mét.')}</p>
+      <div className="building-location-nudge" role="group" aria-label={tr('Điều chỉnh ghim bằng bàn phím')}>
+        {([
+          ['↑', 'Dịch ghim lên trên', 0.00001, 0],
+          ['↓', 'Dịch ghim xuống dưới', -0.00001, 0],
+          ['←', 'Dịch ghim sang trái', 0, -0.00001],
+          ['→', 'Dịch ghim sang phải', 0, 0.00001],
+        ] as const).map(([symbol, label, latitude, longitude]) =>
+          <RoomsButton key={symbol} type="button" variant="outline" aria-label={tr(label)}
+            disabled={disabled || !canOpen || searching || awaitingLocation || !mapReady || !!mapError}
+            onClick={() => nudge(latitude, longitude)}>{symbol}</RoomsButton>)}
+      </div>
+      <div className="building-setup-actions"><RoomsButton type="button" disabled={disabled || !canOpen || searching || awaitingLocation || !mapReady || !!mapError} onClick={() => {
         selectedAddress.current = address.trim()
         onChange({ latitude: Number(point.latitude.toFixed(6)), longitude: Number(point.longitude.toFixed(6)) }); close()
       }}>{tr('Xác nhận vị trí')}</RoomsButton>

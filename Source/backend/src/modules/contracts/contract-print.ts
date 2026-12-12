@@ -41,6 +41,10 @@ export function renderContractPrint(setting: unknown, values: ContractPrintValue
     return '';
   });
   if (remainder.includes('{{') || remainder.includes('}}')) throw invalidTemplate();
+  // Only normalize the recognizable ward, district, ... address sequence.
+  if (!values['building.district'].trim()) {
+    template = template.replace(/({{\s*building\.ward\s*}})[ \t]*,[ \t]*{{\s*building\.district\s*}}(?=[ \t]*,)/g, '$1');
+  }
   let content = template.replace(placeholder, (_whole, raw: string) => values[raw.trim() as keyof ContractPrintValues]);
   if (isDraft && !content.startsWith(CONTRACT_DRAFT_LABEL)) content = `${CONTRACT_DRAFT_LABEL}\n\n${content}`;
   return { content, isDraft };

@@ -76,7 +76,7 @@ const dueDateSchema = { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' } as c
 export function teamBotTools(db: PrismaService, member: TeamMember, deps: TeamBotToolDeps): BetaRunnableTool[] {
   return [
     betaTool({
-      name: 'find_assignee', description: 'Tìm thành viên đang hoạt động theo tên, mã tòa, tên tòa hoặc quận. Chỉ trả id, tên, vai trò và các tòa phụ trách; nhiều kết quả thì hỏi lại.',
+      name: 'find_assignee', description: 'Tìm thành viên đang hoạt động theo tên, mã tòa, tên tòa, phường/xã hoặc quận cũ. Chỉ trả id, tên, vai trò và các tòa phụ trách; nhiều kết quả thì hỏi lại.',
       inputSchema: textSchema,
       run: input => guarded(async () => {
         const text = lookupText(input.text);
@@ -93,6 +93,7 @@ export function teamBotTools(db: PrismaService, member: TeamMember, deps: TeamBo
               { code: { contains: text, mode: 'insensitive' } },
               { name: { contains: text, mode: 'insensitive' } },
               { district: { contains: text, mode: 'insensitive' } },
+              { ward: { contains: text, mode: 'insensitive' } },
             ] },
             select: { ...buildingSelect, manager: { select: { ...memberSelect, isActive: true } } },
             orderBy: { id: 'asc' },

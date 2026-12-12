@@ -10,6 +10,7 @@ import { ListState } from '../../features/public/ListState'
 import { RoomCard } from '../../features/public/RoomCard'
 import { roomTypeOptions, roomTypeText } from '../../features/public/attributes'
 import { districtImages } from '../../features/public/district-images'
+import { wardLocations } from '../../features/public/ward-locations'
 import { useSavedRooms } from '../../features/public/saved-rooms'
 import { useSearchPresets } from '../../features/public/search-presets'
 import { RoomFilters } from '../../features/public/RoomFilters'
@@ -101,8 +102,8 @@ export function PublicRoomsPage() {
   }
   const apply = (next: PublicFilters) => setFilters(filtersToParams(next))
   const reset = () => setParams(savedOnly ? { saved: '1' } : {})
-  const selectDistrict = (district: string) => {
-    apply({ ...values, district, ward: '' })
+  const selectWard = (ward: string) => {
+    apply({ ...values, district: '', ward })
     titleRef.current?.focus()
   }
   const goToPage = (target: number) => {
@@ -112,6 +113,7 @@ export function PublicRoomsPage() {
   }
 
   const totalLocations = locations.data?.reduce((sum, item) => sum + item.roomCount, 0) ?? 0
+  const wards = wardLocations(locations.data ?? [])
   const totalPages = rooms.data ? Math.max(1, Math.ceil(rooms.data.meta.total / rooms.data.meta.limit)) : 1
 
   // Removing a saved room can make the last page disappear, including in another tab.
@@ -159,10 +161,10 @@ export function PublicRoomsPage() {
         titleRef.current?.focus({ preventScroll: true })
         window.scrollTo({ top: window.scrollY + (intro.current?.getBoundingClientRect().top ?? 0) - barTop - 8 })
       }}>{t('rooms.filters.toggle')}</button>
-      <select aria-label={t('home.search.district')} value={values.district}
-        onChange={e => apply({ ...values, district: e.target.value, ward: '' })}>
+      <select aria-label={t('home.search.district')} value={values.ward}
+        onChange={e => apply({ ...values, district: '', ward: e.target.value })}>
         <option value="">{t('home.search.district')}</option>
-        {locations.data?.map(({ district }) => <option key={district}>{district}</option>)}
+        {wards.map(item => <option key={item.ward}>{item.ward}</option>)}
       </select>
       <select aria-label={t('home.search.roomType')} value={values.roomType} onChange={e => apply({ ...values, roomType: e.target.value })}>
         <option value="">{t('home.search.roomType')}</option>
@@ -231,16 +233,16 @@ export function PublicRoomsPage() {
       <section className="catalog-districts" aria-label={t('rooms.district.quickLabel')}>
         <div className="public-results-heading">
           <h2>{t('rooms.district.quickTitle')}</h2>
-          <FilterChip selected={!values.district} count={totalLocations} onClick={() => selectDistrict('')}>{t('rooms.district.all')}</FilterChip>
+          <FilterChip selected={!values.ward && !values.district} count={totalLocations} onClick={() => selectWard('')}>{t('rooms.district.all')}</FilterChip>
         </div>
         {locations.isPending && <p role="status">{t('rooms.district.loading')}</p>}
         {locations.isError && <RoomsButton variant="outline" onClick={() => void locations.refetch()}>{t('common.retry')}</RoomsButton>}
         <div className="catalog-district-grid">
-          {locations.data?.map(item => <button key={item.district} type="button" className="catalog-district"
-            aria-pressed={values.district === item.district} onClick={() => selectDistrict(item.district)}>
-            <img src={buildings.data?.find(building => building.district === item.district && building.photoUrl)?.photoUrl
-              ?? districtImages[item.district] ?? '/images/rooms-hanoi-exterior.webp'} alt="" loading="lazy" />
-            <strong>{item.district}</strong>
+          {wards.map(item => <button key={item.ward} type="button" className="catalog-district"
+            aria-pressed={values.ward === item.ward} onClick={() => selectWard(item.ward)}>
+            <img src={buildings.data?.find(building => building.ward === item.ward && building.photoUrl)?.photoUrl
+              ?? districtImages[item.ward] ?? '/images/rooms-hanoi-exterior.webp'} alt="" loading="lazy" />
+            <strong>{item.ward}</strong>
             <span className="catalog-district-count">{t('home.district.availableCount', { count: item.roomCount })}</span>
           </button>)}
         </div>

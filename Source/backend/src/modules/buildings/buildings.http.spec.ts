@@ -65,7 +65,7 @@ describe('BE-P2-11 · buildings HTTP', () => {
   }
 
   it('BLD-01, API-01/02: Boss POST returns 201 and one data envelope with uppercased code and defaults', async () => {
-    const response = await request(app.getHttpServer()).post('/api/v1/buildings').set('Authorization', await auth(1, 'BOSS')).send({ code: 'hn01', name: 'Tòa 1', address: 'Phố A', district: 'Ba Đình', ward: 'Phúc Xá', waterMode: 'PER_M3', latitude: 21.034883, longitude: 105.787744 }).expect(201);
+    const response = await request(app.getHttpServer()).post('/api/v1/buildings').set('Authorization', await auth(1, 'BOSS')).send({ code: 'hn01', name: 'Tòa 1', address: 'Phố A', district: '', ward: 'Phường Ba Đình', waterMode: 'PER_M3', latitude: 21.034883, longitude: 105.787744 }).expect(201);
     expect(response.body.data).toMatchObject({ code: 'HN01', dueDays: 5, managerId: null, pendingViewingCount: 0 });
     expect(response.body.data).not.toHaveProperty('password');
   });
@@ -106,7 +106,7 @@ describe('BE-P2-11 · buildings HTTP', () => {
     const response = await request(app.getHttpServer())
       .post('/api/v1/buildings')
       .set('Authorization', await auth(1, 'BOSS'))
-      .send({ code: 'HN01', name: 'Tòa', address: 'A', district: 'B', ward: 'C', waterMode: 'PER_M3', latitude: 21.034883, longitude: 105.787744 })
+      .send({ code: 'HN01', name: 'Tòa', address: 'A', district: '', ward: 'Phường Cầu Giấy', waterMode: 'PER_M3', latitude: 21.034883, longitude: 105.787744 })
       .expect(400);
 
     expect(response.body).toEqual({
@@ -125,6 +125,72 @@ describe('BE-P2-11 · buildings HTTP', () => {
     await request(app.getHttpServer()).post('/api/v1/buildings').set('Authorization', await auth(1, 'BOSS'))
       .send({ ...base, latitude: 91, longitude: 105 }).expect(400);
     expect(records.size).toBe(0);
+  });
+
+  it('BLD-01/12/D-66: Boss creates a current-ward address without an old district', async () => {
+    const response = await request(app.getHttpServer()).post('/api/v1/buildings').set('Authorization', await auth(1, 'BOSS'))
+      .send({ code: 'HN02', name: 'Tòa mới', address: '326 Nguyễn Huy Tưởng', ward: 'Phường Thanh Xuân',
+        waterMode: 'PER_M3', latitude: 21.001, longitude: 105.802 }).expect(201);
+    expect(response.body.data).toMatchObject({ ward: 'Phường Thanh Xuân', district: '', latitude: 21.001, longitude: 105.802 });
+  });
+
+  it('BLD-01/D-66: rejects an old, unknown or non-Hanoi ward and a district on a new building', async () => {
+    const base = { code: 'HN02', name: 'Tòa mới', address: '1 phố', ward: 'Phường Cầu Giấy',
+      waterMode: 'PER_M3', latitude: 21.03, longitude: 105.79 };
+    const token = await auth(1, 'BOSS');
+    for (const [body, field] of [
+      [{ ...base, ward: 'Dịch Vọng' }, 'ward'],
+      [{ ...base, ward: 'Phường Bến Nghé' }, 'ward'],
+      [{ ...base, ward: 'Phường Không Có' }, 'ward'],
+      [{ ...base, district: 'Cầu Giấy' }, 'district'],
+    ] as const) {
+      const response = await request(app.getHttpServer()).post('/api/v1/buildings').set('Authorization', token).send(body).expect(400);
+      expect(response.body.error.fields[field]).toBeTruthy();
+    }
+    expect(records.size).toBe(0);
+  });
+
+  it('BLD-12/D-66: an address change requires both confirmed coordinates; unrelated edits preserve the old address', async () => {
+    records.set(10, { id: 10, code: 'HN01', name: 'Tòa', address: 'A', district: 'Cầu Giấy', ward: 'Dịch Vọng', waterMode: 'PER_M3',
+      dueDays: 5, managerId: null, manager: null, amenities: [], description: null, isActive: true,
+      latitude: null, longitude: null, photoUrl: null, photoPublicId: null, photoAssetId: null, createdAt: new Date(), updatedAt: new Date() });
+    const token = await auth(1, 'BOSS');
+    await request(app.getHttpServer()).patch('/api/v1/buildings/10').set('Authorization', token)
+      .send({ description: 'Mô tả' }).expect(200);
+    expect(records.get(10)).toMatchObject({ address: 'A', ward: 'Dịch Vọng', district: 'Cầu Giấy', latitude: null, longitude: null });
+    for (const body of [{ address: 'B' }, { ward: 'Phường Cầu Giấy' }, { district: '' }]) {
+      const failed = await request(app.getHttpServer()).patch('/api/v1/buildings/10').set('Authorization', token).send(body).expect(400);
+      expect(failed.body.error.fields).toMatchObject({ latitude: expect.any(String), longitude: expect.any(String) });
+      expect(records.get(10)).toMatchObject({ address: 'A', ward: 'Dịch Vọng', district: 'Cầu Giấy' });
+    }
+    const oldWard = await request(app.getHttpServer()).patch('/api/v1/buildings/10').set('Authorization', token)
+      .send({ address: 'B', district: '', latitude: 21.03, longitude: 105.79 }).expect(400);
+    expect(oldWard.body.error.fields.ward).toBeTruthy();
+    const oldDistrict = await request(app.getHttpServer()).patch('/api/v1/buildings/10').set('Authorization', token)
+      .send({ ward: 'Phường Cầu Giấy', latitude: 21.03, longitude: 105.79 }).expect(400);
+    expect(oldDistrict.body.error.fields.district).toBeTruthy();
+    const saved = await request(app.getHttpServer()).patch('/api/v1/buildings/10').set('Authorization', token)
+      .send({ address: 'B', ward: 'Phường Cầu Giấy', district: '', latitude: 21.03, longitude: 105.79 }).expect(200);
+    expect(saved.body.data).toMatchObject({ address: 'B', ward: 'Phường Cầu Giấy', district: '', latitude: 21.03, longitude: 105.79 });
+  });
+
+  it('BLD-12/D-66: a stale tab cannot replace the location of a newer address', async () => {
+    const currentTime = new Date('2026-12-12T10:00:01.000Z');
+    records.set(10, { id: 10, code: 'HN01', name: 'Tòa', address: 'Địa chỉ B', district: '', ward: 'Phường Cầu Giấy', waterMode: 'PER_M3',
+      dueDays: 5, managerId: null, manager: null, amenities: [], description: null, isActive: true,
+      latitude: 21.04, longitude: 105.8, photoUrl: null, photoPublicId: null, photoAssetId: null, createdAt: new Date(), updatedAt: currentTime });
+    const token = await auth(1, 'BOSS');
+    const stale = await request(app.getHttpServer()).patch('/api/v1/buildings/10').set('Authorization', token)
+      .send({ latitude: 21.03, longitude: 105.79, expectedUpdatedAt: '2026-12-12T10:00:00.000Z' }).expect(409);
+    expect(stale.body.error.code).toBe('CONFLICT_STATE');
+    expect(stale.body.error.fields.version).toBeTruthy();
+    expect(records.get(10)).toMatchObject({ address: 'Địa chỉ B', latitude: 21.04, longitude: 105.8 });
+    await request(app.getHttpServer()).patch('/api/v1/buildings/10').set('Authorization', token)
+      .send({ description: 'Mô tả cũ', expectedUpdatedAt: '2026-12-12T10:00:00.000Z' }).expect(409);
+    expect(records.get(10).description).toBeNull();
+    await request(app.getHttpServer()).patch('/api/v1/buildings/10').set('Authorization', token)
+      .send({ latitude: 21.03, longitude: 105.79, expectedUpdatedAt: currentTime.toISOString() }).expect(200);
+    expect(Number(records.get(10).latitude)).toBe(21.03);
   });
 
   it('BLD-12: partial coordinates fail and managers cannot edit location or image', async () => {

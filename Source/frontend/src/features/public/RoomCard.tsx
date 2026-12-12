@@ -99,7 +99,7 @@ export function RoomCard({ room, ctaLabel, listing }: RoomCardProps): ReactEleme
     {photo}
     <h3>{t('room.name', { code: room.code })}</h3>
     <p>{room.buildingName}</p>
-    <p>{room.ward}, {room.district}</p>
+    <p>{[room.ward, room.district].filter(Boolean).join(', ')}</p>
     <dl className="public-room-facts">
       <div><dt>{t('room.rent')}</dt><dd className="public-room-rent">{price}</dd></div>
       <div><dt>{t('room.area')}</dt><dd>{room.areaM2.toLocaleString('vi-VN')} m²</dd></div>

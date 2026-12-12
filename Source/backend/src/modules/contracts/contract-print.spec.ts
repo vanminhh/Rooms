@@ -62,6 +62,19 @@ describe('CON-22 / D-36 / Q-15: plain-text contract template rendering', () => {
       .toEqual({ content: 'Nguyễn Văn An — 29/04/2027', isDraft: false });
   });
 
+  it('CON-22/D-66: missing district renders the default and saved address without an extra comma', () => {
+    const withoutDistrict = { ...values, 'building.ward': 'Phường Cầu Giấy', 'building.district': '' };
+    const standard = renderContractPrint(null, withoutDistrict);
+    expect(standard.content).toContain('12 Phố A, Phường Cầu Giấy, Hà Nội');
+    expect(standard.content).not.toContain('Phường Cầu Giấy, , Hà Nội');
+    const saved = renderContractPrint({ content: 'Địa chỉ: {{building.address}}, {{ building.ward }}, {{ building.district }}, Hà Nội.\n{{tenant.fullName}}', isDraft: false }, withoutDistrict);
+    expect(saved.content).toBe('Địa chỉ: 12 Phố A, Phường Cầu Giấy, Hà Nội.\nNguyễn Văn An');
+    expect(renderContractPrint({ content: 'Địa chỉ: {{building.ward}}, {{building.district}}, Hà Nội', isDraft: false }, values).content)
+      .toBe('Địa chỉ: Dịch Vọng, Cầu Giấy, Hà Nội');
+    const unrelated = 'Điều A,\n\n{{building.district}}Điều B';
+    expect(renderContractPrint({ content: unrelated, isDraft: false }, withoutDistrict).content).toBe('Điều A,\n\nĐiều B');
+  });
+
   it('CON-22: inserted values stay literal through one substitution pass, including dollar replacement patterns', () => {
     const literal = "{{room.code}} $& $` $' $$";
     const input = { ...values, 'tenant.fullName': literal, 'contract.terms': '{{tenant.passwordHash}}' };

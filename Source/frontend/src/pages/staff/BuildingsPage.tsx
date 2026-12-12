@@ -64,7 +64,7 @@ function BuildingList({ selectedBuildingId }: { selectedBuildingId: BuildingSele
               <p className="buildings-item-title">{building.name} · {building.code}</p>
               <StatusBadge tone={building.isActive ? 'available' : 'maintenance'}>{tr(building.isActive ? 'Đang hoạt động' : 'Đã khóa')}</StatusBadge>
             </div>
-            <p className="buildings-item-meta">{building.address}, {building.ward}, {building.district}</p>
+            <p className="buildings-item-meta">{[building.address, building.ward, building.district].filter(Boolean).join(', ')}</p>
             <p className="buildings-item-meta">{tr('Quản lý')} · {managerText(building.manager)} · {tr('Nước')} · {tr(waterModeLabels[building.waterMode])}
               {building.roomCount != null && <> · {building.roomCount} {tr('phòng')}</>}</p>
           </div>

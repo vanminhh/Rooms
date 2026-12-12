@@ -57,7 +57,7 @@ export function AreaBuildingDialog({ building, onClose }: { building: PublicBuil
             <img src={item.url} alt="" loading="lazy" />
           </button>)}</div>}
       </div>
-      <div className="area-address"><p className="rooms-eyebrow">{building.district}</p><p>{address}</p>
+      <div className="area-address"><p className="rooms-eyebrow">{building.ward}</p><p>{address}</p>
         {building.description && <p>{building.description}</p>}
         {catalog.data && building.amenities.length > 0 && <ul className="public-tags">{building.amenities.map(code =>
           <li key={code}>{labelOf(code, catalog.data.amenities, lang)}</li>)}</ul>}

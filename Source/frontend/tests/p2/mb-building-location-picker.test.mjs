@@ -76,6 +76,107 @@ test('BLD-12: an existing confirmed location is not replaced when its picker ope
   } finally { await app.stop() }
 })
 
+test('BLD-12/D-66: reopening after an address change searches again even when the old text is restored', async () => {
+  const pending = []; const queries = []; let setForm
+  const fixture = pickerFixture(query => { queries.push(query); return new Promise(resolve => { pending.push(resolve) }) })
+  function Form() {
+    const [state, update] = React.useState({ address: 'A, Hà Nội', value: null })
+    setForm = update
+    return React.createElement(fixture.Picker, { ...state, onChange: value => update(current => ({ ...current, value })) })
+  }
+  const app = await mountContractPage(Form)
+  try {
+    click(app, 'Chọn vị trí trên bản đồ')
+    await until(() => fixture.maps.length === 1, 'first map')
+    fixture.maps[0].callbacks.onReady()
+    await until(() => pending.length === 1, 'first address search')
+    pending[0]({ latitude: 21.03, longitude: 105.78 })
+    await until(() => !isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'first location ready')
+    click(app, 'Xác nhận vị trí')
+    await until(() => fixture.maps[0].destroyed, 'first map closed')
+    setForm({ address: 'B, Hà Nội', value: null })
+    await wait(30)
+    setForm({ address: 'A, Hà Nội', value: null })
+    await wait(30)
+    click(app, 'Chọn vị trí trên bản đồ')
+    await until(() => fixture.maps.length === 2, 'second map')
+    fixture.maps[1].callbacks.onReady()
+    await until(() => pending.length === 2, 'restored address searched again')
+    assert.deepEqual(queries, ['A, Hà Nội', 'A, Hà Nội'])
+    assert.ok(isDisabled(buttonByText(app.container, 'Xác nhận vị trí')))
+    pending[1]({ latitude: 21.03, longitude: 105.78 })
+    await until(() => !isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'revalidated location ready')
+    assert.deepEqual(fixture.maps[1].moves.at(-1), { latitude: 21.03, longitude: 105.78 })
+  } finally { await app.stop() }
+})
+
+test('BLD-12/D-66: cancelling a located address and reopening cannot confirm the Hanoi fallback without searching', async () => {
+  const pending = []; const queries = []
+  const fixture = pickerFixture(query => { queries.push(query); return new Promise(resolve => { pending.push(resolve) }) })
+  const app = await mountContractPage(fixture.Picker, { props: { address: 'B, Hà Nội', value: null, onChange() {} } })
+  try {
+    click(app, 'Chọn vị trí trên bản đồ')
+    await until(() => fixture.maps.length === 1, 'first map')
+    fixture.maps[0].callbacks.onReady()
+    await until(() => pending.length === 1, 'first search')
+    pending[0]({ latitude: 21.04, longitude: 105.79 })
+    await until(() => !isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'first location ready')
+    click(app, 'Hủy')
+    await until(() => fixture.maps[0].destroyed, 'first map closed')
+    click(app, 'Chọn vị trí trên bản đồ')
+    await until(() => fixture.maps.length === 2, 'second map')
+    fixture.maps[1].callbacks.onReady()
+    await until(() => pending.length === 2, 'address searched again after cancellation')
+    assert.deepEqual(queries, ['B, Hà Nội', 'B, Hà Nội'])
+    assert.ok(isDisabled(buttonByText(app.container, 'Xác nhận vị trí')))
+    pending[1]({ latitude: 21.04, longitude: 105.79 })
+    await until(() => !isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'second location ready')
+    assert.deepEqual(fixture.maps[1].moves.at(-1), { latitude: 21.04, longitude: 105.79 })
+  } finally { await app.stop() }
+})
+
+test('BLD-12/D-66: clearing the address while the map is open still allows cancelling', async () => {
+  let setComplete
+  const fixture = pickerFixture(async () => ({ latitude: 21.04, longitude: 105.79 }))
+  function Form() {
+    const [complete, update] = React.useState(true)
+    setComplete = update
+    return React.createElement(fixture.Picker, { address: complete ? 'B, Hà Nội' : '', canOpen: complete, value: null, onChange() {} })
+  }
+  const app = await mountContractPage(Form)
+  try {
+    click(app, 'Chọn vị trí trên bản đồ')
+    await until(() => fixture.maps.length === 1, 'map opened')
+    fixture.maps[0].callbacks.onReady()
+    await until(() => !isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'located address')
+    setComplete(false)
+    await wait(30)
+    assert.ok(isDisabled(buttonByText(app.container, 'Xác nhận vị trí')))
+    assert.equal(isDisabled(buttonByText(app.container, 'Hủy')), false)
+    click(app, 'Hủy')
+    await until(() => fixture.maps[0].destroyed, 'map closed')
+  } finally { await app.stop() }
+})
+
+test('BLD-12/KIT-05: directional buttons move the pin and confirmation uses the adjusted point', async () => {
+  const chosen = []
+  const fixture = pickerFixture(async () => ({ latitude: 21.04, longitude: 105.79 }))
+  const app = await mountContractPage(fixture.Picker, { props: { address: 'B, Hà Nội', value: null, onChange: point => chosen.push(point) } })
+  try {
+    click(app, 'Chọn vị trí trên bản đồ')
+    await until(() => fixture.maps.length === 1, 'map opened')
+    fixture.maps[0].callbacks.onReady()
+    await until(() => !isDisabled(buttonByText(app.container, 'Xác nhận vị trí')), 'located address')
+    click(app, '↑')
+    await wait(30)
+    click(app, '→')
+    await wait(30)
+    assert.deepEqual(fixture.maps[0].moves.at(-1), { latitude: 21.04001, longitude: 105.79001 })
+    click(app, 'Xác nhận vị trí')
+    assert.deepEqual(chosen, [{ latitude: 21.04001, longitude: 105.79001 }])
+  } finally { await app.stop() }
+})
+
 test('BLD-12: a late search from a closed picker cannot move the new map', async () => {
   const pending = []; const chosen = []
   const fixture = pickerFixture(() => new Promise(resolve => { pending.push(resolve) }))

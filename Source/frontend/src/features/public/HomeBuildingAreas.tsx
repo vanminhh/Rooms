@@ -10,13 +10,13 @@ import './home-building-areas.css'
 function AreaCard({ building }: { building: FeaturedBuilding }) {
   const { t } = useI18n()
   const { formatMoney } = usePublicMoney()
-  const { district, vacancyCount, lowestPrice } = building
+  const { district, ward, vacancyCount, lowestPrice } = building
   const exterior = buildingExterior(building)
   const image = exterior ?? districtImages[district] ?? '/images/rooms-hanoi-exterior.webp'
-  return <Link className="home-building-card" to={{ pathname: '/phong', search: new URLSearchParams({ district }).toString() }}>
+  return <Link className="home-building-card" to={{ pathname: '/phong', search: new URLSearchParams({ ward }).toString() }}>
     <div className="home-building-image">
       <img loading="lazy" src={image} alt={exterior ? building.name : ''} />
-      <span className="home-building-district">{t('home.showcase.district', { district })}</span>
+      <span className="home-building-district">{ward}</span>
     </div>
     <div className="home-building-details">
       <h3>{building.name}</h3>

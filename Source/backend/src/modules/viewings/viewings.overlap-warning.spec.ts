@@ -4,8 +4,8 @@ import { translateField } from '../../common/i18n/messages.js';
 import { BookViewingDto, CreateViewingDto, UpdateViewingDto } from './dto/viewings.dto.js';
 import { setupViewings, BOSS, MANAGER, GUEST, HOUR, NOW } from '../../../test/fixtures/viewing-prisma.js';
 
-const warning = 'Khách đã có lịch xem ở tòa khác vào cùng giờ. Bạn có muốn tiếp tục?';
-const travel = 'Khách đã có lịch xem ở tòa thuộc quận khác vào cùng giờ. Vui lòng cân nhắc thời gian di chuyển trước khi tiếp tục.';
+const warning = 'Khách đã có lịch xem ở tòa khác vào cùng giờ. Vui lòng cân nhắc thời gian di chuyển trước khi tiếp tục.';
+const travel = warning;
 const warningResponse = (text: string) => ({ status: 409, response: { code: 'VIEWING_OVERLAP_WARNING', fields: { visitAt: text } } });
 const book = { roomId: 301, visitAt: HOUR };
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(NOW); });
@@ -36,6 +36,18 @@ describe('VIEW-16a owner option B: acknowledge guest overlaps', () => {
       expect(error.getResponse()).toEqual({ code: 'VIEWING_OVERLAP_WARNING', fields: { visitAt: warning } });
     }
     expect((await service.listMine(GUEST, {})).data).toEqual([]);
+  });
+  it.each([
+    ['old and new addresses', 'Cầu Giấy', ''],
+    ['two new addresses', '', ''],
+    ['two old addresses in the same district', 'Cầu Giấy', 'Cầu Giấy'],
+  ])('VIEW-16a/D-67: %s always includes the travel reminder', async (_label, firstDistrict, secondDistrict) => {
+    const { db, service } = setupViewings();
+    Object.assign(db.buildings[0], { district: firstDistrict });
+    Object.assign(db.buildings[2], { district: secondDistrict });
+    db.add({ guestPhone: '0900000004' });
+    await expect(service.book(GUEST, book)).rejects.toMatchObject(warningResponse(warning));
+    expect(db.rows).toHaveLength(1);
   });
   it('VIEW-03/16a: manual creation can proceed after warning and sends no mail', async () => {
     const { db, service, send } = setupViewings();
@@ -97,9 +109,8 @@ describe('VIEW-16a owner option B: acknowledge guest overlaps', () => {
     vi.setSystemTime(new Date(HOUR));
     await expect(service.book(GUEST, { ...book, acceptOverlap: true })).rejects.toMatchObject({ status: 400 });
   });
-  it('VIEW-16a/LOC-02: both fixed warning messages have English translations', () => {
-    expect(translateField(warning, 'en')).toBe('The guest already has a viewing at another building at this time. Do you want to continue?');
-    expect(translateField(travel, 'en')).toBe('The guest already has a viewing in another district at this time. Please consider travel time before continuing.');
+  it('VIEW-16a/LOC-02: the travel reminder has an English translation', () => {
+    expect(translateField(warning, 'en')).toBe('The guest already has a viewing at another building at this time. Please consider travel time before continuing.');
   });
 });
 
