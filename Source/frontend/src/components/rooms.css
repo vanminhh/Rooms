@@ -1,6 +1,10 @@
 .rooms-theme {
   --rooms-page-background: #f7f2e8;
   --rooms-sand: #f8f2e6;
+  --rooms-warm-sand: #f8f2e6;
+  --rooms-warm-line: #ddd5c0;
+  --rooms-warm-gold-text: #775830;
+  --rooms-choice-selected: #e1efcc;
   --rooms-receipt-paper: #fcf9ee;
   --rooms-receipt-ink: #173f38;
   --rooms-receipt-gold: #aa8449;

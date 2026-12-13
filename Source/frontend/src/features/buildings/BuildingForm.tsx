@@ -217,7 +217,8 @@ export function BuildingForm({ building, initialValues, initialPhotoFile, source
       <option value="">{tr("Chọn cách tính nước")}</option>
       {Object.entries(waterModeLabels).map(([value, label]) => <option key={value} value={value}>{tr(label)}</option>)}
     </SelectField>
-    <TextField label={tr("Số ngày thu (1–31)")} type="number" inputMode="numeric" min={1} max={31} error={errors.dueDays?.message} {...register('dueDays', { valueAsNumber: true })} />
+    <TextField label={tr(onNext ? 'Số ngày thu' : 'Số ngày thu (1–31)')} title={onNext ? '1–31' : undefined}
+      type="number" inputMode="numeric" min={1} max={31} error={errors.dueDays?.message} {...register('dueDays', { valueAsNumber: true })} />
     </div>
     <SelectField disabled={creatingLocked} label={tr("Quản lý phụ trách")} error={errors.managerId?.message} {...register('managerId')}>
       <option value="">{tr("Chưa gán quản lý")}</option>
@@ -228,7 +229,7 @@ export function BuildingForm({ building, initialValues, initialPhotoFile, source
     <div className="building-info-right">
     <div className="building-info-pair building-info-photo-status">
     <fieldset className="building-setup-block building-info-photo" disabled={save.isPending}><legend>{tr('Ảnh ngoài tòa')}</legend>
-      <ImageUploader images={preview ? [{ id: 1, url: preview, alt: tr('Ảnh ngoài tòa') }] : []} maxImages={1} maxBytes={5_000_000}
+      <ImageUploader images={preview ? [{ id: 1, url: preview, alt: tr('Ảnh ngoài tòa') }] : []} maxImages={1} maxBytes={5_000_000} compact={!!onNext}
         accept="image/jpeg,image/png,image/webp" translate={tr}
         onUpload={async file => { setUploading(true); onUploadingChange?.(true); try { const asset = await uploadBuildingImage(file); setPhoto(asset); setPhotoFile(file); setPreview(URL.createObjectURL(file)) } finally { setUploading(false); onUploadingChange?.(false) } }}
         onDelete={async () => { setPhoto(null); setPhotoFile(null); setPreview(null) }} />

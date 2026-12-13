@@ -5,6 +5,7 @@ import { FormError, Spinner } from './FormFields'
 
 export type ImageUploaderProps = {
   translate?(source: string): string
+  compact?: boolean
   images: { id: number; url: string; alt: string }[]
   maxImages: number
   maxBytes: number
@@ -15,7 +16,7 @@ export type ImageUploaderProps = {
 }
 
 // Size and type are checked here, before onUpload, so a rejected file never starts an upload.
-export function ImageUploader({ images, maxImages, maxBytes, accept, onUpload, onDelete, onReorder, translate = text => text }: ImageUploaderProps) {
+export function ImageUploader({ images, maxImages, maxBytes, accept, onUpload, onDelete, onReorder, compact = false, translate = text => text }: ImageUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -61,7 +62,8 @@ export function ImageUploader({ images, maxImages, maxBytes, accept, onUpload, o
 
   return <div className="rooms-uploader">
     <div className="rooms-uploader-head">
-      <p className="rooms-uploader-hint">{images.length}/{maxImages} {translate('ảnh · mỗi ảnh tối đa {size} MB').replace('{size}', String(limitMb))}</p>
+      <p className="rooms-uploader-hint">{images.length}/{maxImages} {compact ? translate('ảnh') : translate('ảnh · mỗi ảnh tối đa {size} MB').replace('{size}', String(limitMb))}
+        {compact && <span className="rooms-visually-hidden"> · {translate('mỗi ảnh tối đa {size} MB').replace('{size}', String(limitMb))}</span>}</p>
       <RoomsButton variant="outline" disabled={!canAdd || busy} onClick={() => inputRef.current?.click()}>{translate('Thêm ảnh')}</RoomsButton>
     </div>
     <input ref={inputRef} type="file" accept={accept} className="rooms-visually-hidden" tabIndex={-1} aria-label={translate('Chọn ảnh tải lên')} disabled={!canAdd || busy} onChange={pick} />
@@ -69,7 +71,7 @@ export function ImageUploader({ images, maxImages, maxBytes, accept, onUpload, o
     {busy && <Spinner label={translate('Đang xử lý ảnh')} />}
     <FormError>{error}</FormError>
     {images.length === 0
-      ? <p className="rooms-empty">{translate('Chưa có ảnh. Bấm “Thêm ảnh” để tải ảnh lên.')}</p>
+      ? <p className="rooms-empty">{translate(compact ? 'Chưa có ảnh mặt tiền' : 'Chưa có ảnh. Bấm “Thêm ảnh” để tải ảnh lên.')}</p>
       : <ol className="rooms-uploader-list">
         {images.map((image, index) => <li key={image.id} className="rooms-uploader-item">
           <img src={image.url} alt={image.alt || translate('Ảnh {n}').replace('{n}', String(index + 1))} />

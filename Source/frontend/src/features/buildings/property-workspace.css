@@ -124,24 +124,24 @@
     & .room-building-summary dt { font-size: var(--rooms-type-caption); }
     & .room-building-summary dd { margin: 0; font: 500 var(--rooms-type-card)/1.3 var(--property-heading); }
 
-    & .rooms-edit-dialog { width: min(660px, calc(100vw - 32px)); padding: 0; max-height: calc(100dvh - 40px); background: var(--property-paper); border: 1px solid var(--property-line); border-radius: 6px; }
+    & .rooms-edit-dialog:not(.building-wizard-dialog) { width: min(660px, calc(100vw - 32px)); padding: 0; max-height: calc(100dvh - 40px); background: var(--property-paper); border: 1px solid var(--property-line); border-radius: 6px; }
     & .rooms-edit-dialog::backdrop { background: rgb(15 39 33 / 45%); backdrop-filter: blur(3px); }
     & .rooms-edit-dialog[data-placement="side"] { inset: 0 0 0 auto; margin: 0; width: min(510px, 100%); max-width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; }
-    & .rooms-edit-dialog-head { border-bottom: 1px solid var(--property-line); align-items: center; }
-    & .rooms-edit-dialog-head .rooms-eyebrow { margin: 0 0 4px; font: 650 var(--rooms-type-label)/1.4 var(--ui-family); color: var(--rooms-muted); }
-    & .rooms-edit-dialog-head button { width: 44px; padding: 0; border-color: transparent; background: transparent; }
-    & .rooms-edit-dialog-body { padding: 20px; }
-    & .rooms-edit-dialog-body :is(.buildings-form,.staff-room-form) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px; }
-    & .rooms-edit-dialog-body :is(fieldset,.building-location-picker,.rooms-field:has(textarea),.rooms-field:has([name="address"],[name="furniture"]),.rooms-form-error,.buildings-form-actions,.staff-room-form-actions) { grid-column: 1 / -1; }
-    & .rooms-edit-dialog-body .rooms-field-input { background: var(--property-card); border: 1px solid var(--property-line); border-radius: 3px; }
-    & .building-initial-status { min-width: 0; margin: 0; padding: 0; border: 0; }
-    & .building-initial-status label { display: inline-flex; gap: 6px; align-items: center; margin: 8px 14px 0 0; }
-    & .rooms-edit-dialog-body .buildings-amenities { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    & .rooms-edit-dialog:not(.building-wizard-dialog) .rooms-edit-dialog-head { border-bottom: 1px solid var(--property-line); align-items: center; }
+    & .rooms-edit-dialog:not(.building-wizard-dialog) .rooms-edit-dialog-head .rooms-eyebrow { margin: 0 0 4px; font: 650 var(--rooms-type-label)/1.4 var(--ui-family); color: var(--rooms-muted); }
+    & .rooms-edit-dialog:not(.building-wizard-dialog) .rooms-edit-dialog-head button { width: 44px; padding: 0; border-color: transparent; background: transparent; }
+    & .rooms-edit-dialog:not(.building-wizard-dialog) .rooms-edit-dialog-body { padding: 20px; }
+    & .rooms-edit-dialog:not(.building-wizard-dialog) .rooms-edit-dialog-body :is(.buildings-form,.staff-room-form) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px; }
+    & .rooms-edit-dialog:not(.building-wizard-dialog) .rooms-edit-dialog-body :is(fieldset,.building-location-picker,.rooms-field:has(textarea),.rooms-field:has([name="address"],[name="furniture"]),.rooms-form-error,.buildings-form-actions,.staff-room-form-actions) { grid-column: 1 / -1; }
+    & .rooms-edit-dialog:not(.building-wizard-dialog) .rooms-edit-dialog-body .rooms-field-input { background: var(--property-card); border: 1px solid var(--property-line); border-radius: 3px; }
+    & .rooms-edit-dialog:not(.building-wizard-dialog) .building-initial-status { min-width: 0; margin: 0; padding: 0; border: 0; }
+    & .rooms-edit-dialog:not(.building-wizard-dialog) .building-initial-status label { display: inline-flex; gap: 6px; align-items: center; margin: 8px 14px 0 0; }
+    & .rooms-edit-dialog:not(.building-wizard-dialog) .rooms-edit-dialog-body .buildings-amenities { grid-template-columns: repeat(2,minmax(0,1fr)); }
     & :is(.property-edit-photo,.property-rate-picker) { display: grid; gap: 10px; }
     & .property-photo-actions, & .property-edit-facts { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
     & .property-edit-facts { margin: 14px 0; padding-block: 12px; border-block: 1px solid var(--property-line); }
     & :is(.buildings-form-actions,.staff-room-form-actions) { flex-direction: row-reverse; justify-content: flex-start; }
-    & .rooms-edit-dialog :is(.buildings-form-actions,.staff-room-form-actions) { position: sticky; bottom: -20px; z-index: 1; margin-inline: -20px; padding: 12px 20px; border-top: 1px solid var(--property-line); background: var(--property-panel); }
+    & .rooms-edit-dialog:not(.building-wizard-dialog) :is(.buildings-form-actions,.staff-room-form-actions) { position: sticky; bottom: -20px; z-index: 1; margin-inline: -20px; padding: 12px 20px; border-top: 1px solid var(--property-line); background: var(--property-panel); }
 
     & .property-chip { padding: 3px 8px; background: var(--property-panel); border: 1px solid var(--property-line); border-radius: 3px; }
     & .property-rate-board { overflow: clip; background: var(--property-panel); }
@@ -191,7 +191,7 @@
 }
 @media (max-width: 560px) {
   .rooms-theme[data-rooms-ui] .layout-main[data-property] {
-    & .rooms-edit-dialog-body :is(.buildings-form,.staff-room-form) { grid-template-columns: minmax(0,1fr); }
+    & .rooms-edit-dialog:not(.building-wizard-dialog) .rooms-edit-dialog-body :is(.buildings-form,.staff-room-form) { grid-template-columns: minmax(0,1fr); }
     & .property-approval-card dl { gap: 8px; }
     & .property-approval-card dl > div { flex-basis: 100%; }
     & .property-approval-card dl > div + div { padding: 8px 0 0; border-top: 1px solid var(--property-line); }

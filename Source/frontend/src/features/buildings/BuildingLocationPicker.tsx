@@ -106,7 +106,9 @@ export function BuildingLocationPicker({ address, ward = '', value, onChange, di
 
   return <div className="building-location-picker">
     <p className="rooms-field-label">{tr('Vị trí tòa nhà')}</p>
-    {value && <p>{tr('Vị trí đã chọn')}: {value.latitude.toFixed(6)}, {value.longitude.toFixed(6)}</p>}
+    {(value || !open) && <p className="building-location-value">{value
+      ? <><span className="rooms-visually-hidden">{tr('Vị trí đã chọn')}: </span>{value.latitude.toFixed(6)}, {value.longitude.toFixed(6)}</>
+      : tr('Chưa chọn vị trí')}</p>}
     {!open && <RoomsButton type="button" variant="outline" disabled={disabled || !canOpen} onClick={() => {
       latestPoint.current = value ?? HANOI; setPoint(value ?? HANOI)
       if (!value) { selectedAddress.current = ''; setLocatedAddress(''); setResult(null) }

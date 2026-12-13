@@ -100,7 +100,10 @@ export function BuildingWizard({ onClose }: { onClose(created: boolean): void })
     if (recovery) void queryClient.invalidateQueries({ queryKey: ['buildings'] })
     onClose(created !== null)
   }
-  const title = created ? `${tr('Đã tạo tòa')} ${created.code}` : tr('Thêm tòa nhà mới')
+  const roomsStep = step === 3 && !recovery
+  const title = created ? `${tr('Đã tạo tòa')} ${created.code}` : roomsStep
+    ? `${tr('Quản lý hệ thống')} / ${tr('Thêm tòa nhà mới')}` : tr('Thêm tòa nhà mới')
+  const eyebrow = roomsStep ? `${tr('Quản lý hệ thống')} › ${tr('Thêm tòa nhà mới')}` : tr('Quản lý hệ thống')
   const initialSetup = setupDraft ?? (sourceId === null ? { services: [], includeUtilityRates: true, utilityRates: [] } : sourceSetup.data?.setup)
   const initialOverrides = overrideDraft ?? sourceSetup.data?.overrides ?? []
 
@@ -148,7 +151,7 @@ export function BuildingWizard({ onClose }: { onClose(created: boolean): void })
     } else if (step === 3 && target < 3) setStep(target)
   }
 
-  return <EditDialog className="building-wizard-dialog" eyebrow={tr('Quản lý hệ thống')} title={title} closeLabel={tr('Đóng biểu mẫu')} onClose={finish}>
+  return <EditDialog className={`building-wizard-dialog${roomsStep ? ' building-wizard-dialog--rooms' : ''}`} eyebrow={eyebrow} title={title} closeLabel={tr('Đóng biểu mẫu')} onClose={finish}>
     {recovery ? <div className="building-setup">
       <p role="status">{tr('Chưa xác định được tòa đã được tạo hay chưa:')} <strong>{recovery.code}</strong>.</p>
       <p>{tr('Hãy kiểm tra kết quả hoặc xem danh sách tòa trước khi bắt đầu lại.')}</p>
@@ -174,10 +177,14 @@ export function BuildingWizard({ onClose }: { onClose(created: boolean): void })
         const current = step === target
         const complete = !current && (target < step || (!!created && target < 3))
         const badge = <span className="building-wizard-number" aria-hidden="true">{complete ? '✓' : target}</span>
+        const copy = roomsStep ? <span className="building-wizard-step-copy">
+          <small>{tr('Bước')} {target} · {tr(current ? 'Đang chọn' : 'Đã xong')}</small>
+          <span>{tr(label)}</span>
+        </span> : tr(label)
         return <li key={label} aria-current={current ? 'step' : undefined} data-complete={complete || undefined} ref={current ? activeStep : undefined} tabIndex={current ? -1 : undefined}>
           {!current && (created || complete) ? <RoomsButton type="button" variant="outline" magnetic={false} className="building-wizard-step-button"
-            aria-label={tr(label)} disabled={busy} onClick={() => navigate(target)}>{badge}{tr(label)}</RoomsButton>
-            : <div className="building-wizard-step-label">{badge}{tr(label)}</div>}
+            aria-label={tr(label)} disabled={busy} onClick={() => navigate(target)}>{badge}{copy}</RoomsButton>
+            : <div className="building-wizard-step-label">{badge}{copy}</div>}
         </li>
       })}
     </ol>
@@ -193,7 +200,7 @@ export function BuildingWizard({ onClose }: { onClose(created: boolean): void })
       {sourceId !== null && sourceSetup.isError && <div className="buildings-state"><FormError>{sourceSetup.error.message}</FormError>
         <RoomsButton type="button" variant="outline" onClick={() => void sourceSetup.refetch()}>{tr('Thử lại')}</RoomsButton>
         <RoomsButton type="button" variant="outline" onClick={() => setStep(1)}>{tr('Quay lại')}</RoomsButton></div>}
-      {initialSetup && <BuildingSetupStep key={sourceId ?? 'blank'} initial={initialSetup} initialOverrides={initialOverrides}
+      {initialSetup && <BuildingSetupStep key={sourceId ?? 'blank'} initial={initialSetup} initialOverrides={initialOverrides} waterMode={details.waterMode}
         navigationRef={setupStep} serverError={createError ?? undefined}
         onBack={(draft, overrides) => { setSetupDraft(draft); setOverrideDraft(overrides); setStep(1) }}
         onNext={(payload, draft, overrides) => {

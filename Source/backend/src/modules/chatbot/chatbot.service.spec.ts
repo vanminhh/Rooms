@@ -15,7 +15,7 @@ import type { ChatRequestDto } from './dto/chat.dto.js';
 const LIST_ITEM = {
   id: 101, code: 'A101', floor: 1, areaM2: 30, price: 3_000_000, maxOccupants: 2, buildingId: 10, buildingCode: 'DD01',
   buildingName: 'Dương Đình 1', district: 'Cầu Giấy', ward: 'Dịch Vọng', imageUrl: 'https://img/101.jpg', roomType: 'STUDIO',
-  hasBalcony: true, hasWindow: true, petsAllowed: false, buildingAmenities: ['PARKING'],
+  hasBalcony: true, hasWindow: true, petsAllowed: false, buildingAmenities: ['PARKING'], roomTypes: ['STUDIO'],
 };
 const ROOM_DETAIL = {
   ...LIST_ITEM, furniture: [], description: null, deposit: 3_000_000, monthlyEstimate: 3_250_000,
@@ -93,6 +93,8 @@ describe('ChatbotService (CHAT-01..07)', () => {
 
   it('CHAT-40: the frozen instructions fall back to the page list when the current page guide does not cover the question', () => {
     expect(CHAT_INSTRUCTIONS).toContain('page_guide with no path');
+    expect(CHAT_INSTRUCTIONS).toContain('/toi/lich-hen/<id>');
+    expect(CHAT_INSTRUCTIONS).toContain('at most two page_guide calls'); // the 4-call budget (CHAT-06) must not run out
   });
 
   it('CHAT-06: no API key -> 503 CHAT_UNAVAILABLE', async () => {
@@ -250,6 +252,16 @@ describe('chatTools (CHAT-02, PUB-01..04)', () => {
       expect(out).toContain('Giờ giấc tự do');
       expect(out).not.toContain('FREE_HOURS');
     }
+  });
+
+  it('CHAT-04: room types are names, never catalog codes', async () => {
+    const s = stubs();
+    s.rooms.list.mockResolvedValueOnce(new Paginated([{ ...LIST_ITEM, roomType: 'ONE_BEDROOM', roomTypes: ['APARTMENT', 'TWO_BEDROOM'] }] as never, { page: 1, limit: 5, total: 1 }));
+    const out = await tool('search_rooms', s).run({});
+    expect(out).toContain('Căn hộ');
+    expect(out).toContain('1 phòng ngủ');
+    expect(out).toContain('2 phòng ngủ');
+    expect(out).not.toMatch(/APARTMENT|ONE_BEDROOM|TWO_BEDROOM/);
   });
 
   it('CHAT-04 (English): amenity names follow the visitor language', async () => {

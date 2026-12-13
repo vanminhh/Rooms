@@ -12,6 +12,7 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Tests and expected values
 
+- Compare each building wizard step with its own reference inside the real `data-property` staff shell; shared dialog selectors can override width, padding and fields, and the final step has a distinct header [BLD-11, 13/12/2026].
 - Read the DOM node after awaiting the frontend polling helper. The helper waits for a match and returns no value [BLD-11, 13/12/2026].
 
 - Type-check constructor fixtures when injecting a class with private fields. Method-only bot doubles passed Vitest but needed an explicit erased cast to pass TypeScript [BE-TEAM-05, 08/12/2026].

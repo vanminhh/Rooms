@@ -2,7 +2,7 @@ import { betaTool } from '@anthropic-ai/sdk/helpers/beta/json-schema';
 import { Logger, NotFoundException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { AMENITIES, AMENITY_CODES, ROOM_TYPE_CODES } from '../../common/catalog/catalog.js';
+import { AMENITIES, AMENITY_CODES, type CatalogItem, ROOM_TYPE_CODES, ROOM_TYPES } from '../../common/catalog/catalog.js';
 import type { Lang } from '../../common/i18n/locale.js';
 import type { PublicBuildingsService } from '../buildings/public-buildings.service.js';
 import { PublicIdParamsDto, PublicRoomsQueryDto } from '../rooms/dto/public-rooms.dto.js';
@@ -17,16 +17,21 @@ export const LOOKUP_FAILED_TEXT = 'The lookup failed. Suggest calling the buildi
 
 const logger = new Logger('ChatTools');
 
-// Amenity codes become catalog names, so the bot never shows FREE_HOURS-style codes (CHAT-04).
-const amenityNames = (codes: string[], lang: Lang) =>
-  codes.flatMap(code => AMENITIES.filter(a => a.code === code).map(a => (lang === 'en' ? a.labelEn : a.label)));
+// Catalog codes become names, so the bot never shows codes such as FREE_HOURS or APARTMENT (CHAT-04).
+// 1- and 2-bedroom labels match the frontend (room.type.oneBedroom / twoBedrooms).
+const ROOM_TYPE_NAMES: readonly CatalogItem[] = [
+  ...ROOM_TYPES, { code: 'ONE_BEDROOM', label: '1 phòng ngủ', labelEn: 'One bedroom' }, { code: 'TWO_BEDROOM', label: '2 phòng ngủ', labelEn: 'Two bedrooms' },
+];
+const catalogNames = (items: readonly CatalogItem[], codes: string[], lang: Lang) =>
+  codes.flatMap(code => items.filter(a => a.code === code).map(a => (lang === 'en' ? a.labelEn : a.label)));
 
 // Only the fields the bot needs, plus the page link it hands out (CHAT-05).
 const listItem = (r: PublicRoomListItem, lang: Lang) => ({
   id: r.id, code: r.code, link: `/phong/${r.id}`, building: r.buildingName, buildingId: r.buildingId,
   district: r.district, ward: r.ward, floor: r.floor, areaM2: r.areaM2, price: r.price,
-  maxOccupants: r.maxOccupants, roomType: r.roomType, roomTypes: r.roomTypes, hasBalcony: r.hasBalcony, hasWindow: r.hasWindow,
-  petsAllowed: r.petsAllowed, amenities: amenityNames(r.buildingAmenities, lang),
+  maxOccupants: r.maxOccupants, roomType: catalogNames(ROOM_TYPE_NAMES, r.roomType ? [r.roomType] : [], lang)[0] ?? null,
+  roomTypes: catalogNames(ROOM_TYPE_NAMES, r.roomTypes, lang), hasBalcony: r.hasBalcony, hasWindow: r.hasWindow,
+  petsAllowed: r.petsAllowed, amenities: catalogNames(AMENITIES, r.buildingAmenities, lang),
 });
 
 // Room filters shared by search_rooms and rooms_near_landmark (CHAT-02, CHAT-13).
@@ -176,7 +181,9 @@ export function chatTools(rooms: PublicRoomsService, buildings: PublicBuildingsS
         return guarded(async () => {
           const { images, ...room } = await rooms.detail(id, lang);
           return {
-            ...room, building: { ...room.building, amenities: amenityNames(room.building.amenities, lang) },
+            ...room, roomType: catalogNames(ROOM_TYPE_NAMES, room.roomType ? [room.roomType] : [], lang)[0] ?? null,
+            roomTypes: catalogNames(ROOM_TYPE_NAMES, room.roomTypes, lang),
+            building: { ...room.building, amenities: catalogNames(AMENITIES, room.building.amenities, lang) },
             photoCount: images.length, link: `/phong/${room.id}`,
           };
         });
@@ -197,7 +204,7 @@ export function chatTools(rooms: PublicRoomsService, buildings: PublicBuildingsS
         if (id === null) return NOT_FOUND_TEXT;
         return guarded(async () => {
           const building = await buildings.detail(id);
-          return { ...building, amenities: amenityNames(building.amenities, lang), rooms: building.rooms.map((r) => listItem(r, lang)) };
+          return { ...building, amenities: catalogNames(AMENITIES, building.amenities, lang), rooms: building.rooms.map((r) => listItem(r, lang)) };
         });
       },
     }),

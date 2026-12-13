@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form'
 import type { FieldPath } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -7,7 +7,7 @@ import { Checkbox, EditDialog, FormError, RoomsButton, Spinner, TextField } from
 import { ApiError } from '../../shared/api'
 import { useI18n } from '../../shared/i18n'
 import { useStaffText } from '../../shared/i18n/staff'
-import { SelectField, TextAreaField } from '../buildings/fields'
+import { CurrencyField, SelectField, TextAreaField } from '../buildings/fields'
 import { getPublicFilters, publicQueryKeys } from '../public/api'
 import { newIdempotencyKey } from '../pricing/api'
 import { bulkCreateRooms } from './api'
@@ -38,6 +38,7 @@ export function BulkRoomsForm({ buildingId, onSaved, onCancel, cancelLabel, wiza
 }) {
   const tr = useStaffText()
   const { lang } = useI18n()
+  const facilityId = useId()
   const queryClient = useQueryClient()
   const [formError, setFormError] = useState('')
   const [floorFilter, setFloorFilter] = useState<number | null>(null)
@@ -121,16 +122,18 @@ export function BulkRoomsForm({ buildingId, onSaved, onCancel, cancelLabel, wiza
     {!roomsAllowed && <p>{tr('Tòa đang khóa. Hãy mở khóa trước khi thêm phòng.')}</p>}
     <div hidden={!roomsAllowed} className="staff-bulk-editor">
     <div className="staff-bulk-toolbar">
-    <TextField label={tr('Ngày áp dụng giá (để trống là hôm nay)')} type="date" disabled={busy} error={errors.effectiveFrom?.message} {...register('effectiveFrom')} />
+    <TextField label={tr(wizard ? 'Ngày áp dụng giá' : 'Ngày áp dụng giá (để trống là hôm nay)')} type="date" disabled={busy}
+      aria-describedby={wizard ? `${facilityId}-effective-from-hint` : undefined} error={errors.effectiveFrom?.message} {...register('effectiveFrom')} />
+    {wizard && <span id={`${facilityId}-effective-from-hint`} className="rooms-visually-hidden">{tr('Để trống là hôm nay')}</span>}
     <div className="staff-bulk-actions">
-      {wizard && <RoomsButton type="button" variant="sand" aria-expanded={quickAdd} disabled={busy || remainingSlots < 1} onClick={() => setQuickAdd(value => !value)}>{tr('Tạo nhanh theo tầng')}</RoomsButton>}
-      <RoomsButton type="button" variant="outline" disabled={busy || remainingSlots < 1} onClick={() => { setFloorFilter(null); append(emptyBulkRoom()) }}>{tr(wizard ? 'Thêm 1 phòng' : 'Thêm phòng')}</RoomsButton>
+      {wizard && <RoomsButton type="button" variant="sand" className="staff-bulk-add-floor" aria-expanded={quickAdd} disabled={busy || remainingSlots < 1} onClick={() => setQuickAdd(value => !value)}>{tr('Tạo nhanh theo tầng')}</RoomsButton>}
+      <RoomsButton type="button" variant="outline" className={wizard ? 'staff-bulk-add-room' : undefined} disabled={busy || remainingSlots < 1} onClick={() => { setFloorFilter(null); append(emptyBulkRoom()) }}>{tr(wizard ? 'Thêm 1 phòng' : 'Thêm phòng')}</RoomsButton>
       <RoomsButton type="button" variant="outline" title={wizard ? tr('Áp dụng giống phòng đầu') : undefined} disabled={busy || fields.length < 2}
         onClick={() => { replace(applyFirstRoom(getValues('rows'))); clearErrors() }}>{tr(wizard ? 'Áp dụng mẫu hàng loạt' : 'Áp dụng giống phòng đầu')}</RoomsButton>
-      <span className="staff-bulk-count">{wizard
-        ? tr('{count} / {limit} phòng').replace('{count}', String(fields.length)).replace('{limit}', String(BULK_ROOM_LIMIT))
-        : `${fields.length}/${BULK_ROOM_LIMIT}`}</span>
+      {!wizard && <span className="staff-bulk-count">{fields.length}/{BULK_ROOM_LIMIT}</span>}
     </div>
+    {wizard && <div className="staff-bulk-counter"><span className="staff-bulk-count">{tr('{count} / {limit} phòng')
+      .replace('{count}', String(fields.length)).replace('{limit}', String(BULK_ROOM_LIMIT))}</span></div>}
     {wizard && quickAdd && <div className="staff-bulk-quick" onKeyDown={event => {
       if (event.key === 'Enter' && (event.target as HTMLElement).tagName === 'INPUT') {
         event.preventDefault()
@@ -162,10 +165,22 @@ export function BulkRoomsForm({ buildingId, onSaved, onCancel, cancelLabel, wiza
             {...register(`rows.${index}.floor`, { onChange: () => setFloorFilter(null) })} />
           <TextField label={tr('Diện tích (m²)')} type="number" step="0.1" min={0.1} error={rowErrors?.areaM2?.message} {...register(`rows.${index}.areaM2`)} />
           <TextField label={tr('Số người tối đa')} type="number" min={1} error={rowErrors?.maxOccupants?.message} {...register(`rows.${index}.maxOccupants`)} />
-          <TextField label={tr('Giá phòng (đồng)')} type="number" min={1} error={rowErrors?.price?.message} {...register(`rows.${index}.price`)} />
+          {wizard ? <Controller control={control} name={`rows.${index}.price`} render={({ field }) => {
+            const { onChange, ...rest } = field
+            return <CurrencyField label={tr('Giá phòng (đồng)')} error={rowErrors?.price?.message} {...rest} onValueChange={onChange} />
+          }} /> : <TextField label={tr('Giá phòng (đồng)')} type="number" min={1} error={rowErrors?.price?.message} {...register(`rows.${index}.price`)} />}
           <TextField label={tr('Nội thất (cách nhau bằng dấu phẩy)')} error={rowErrors?.furniture?.message} {...register(`rows.${index}.furniture`)} />
           <div className="staff-bulk-facilities">{([['hasBalcony', 'Ban công'], ['hasWindow', 'Cửa sổ'], ['petsAllowed', 'Cho nuôi thú cưng']] as const).map(([name, label]) =>
-            <SelectField key={name} label={tr(label)} error={rowErrors?.[name]?.message} {...register(`rows.${index}.${name}`)}>
+            wizard ? <div className="staff-bulk-facility-field" key={name}>
+              <label className="staff-bulk-facility" data-value={rows[index]?.[name] || 'unset'}>
+                <select aria-label={tr(label)} aria-invalid={!!rowErrors?.[name]} aria-describedby={rowErrors?.[name] ? `${facilityId}-${index}-${name}` : undefined}
+                  {...register(`rows.${index}.${name}`)}>
+                  <option value="">{tr('Chưa nhập')}</option><option value="true">{tr('Có')}</option><option value="false">{tr('Không')}</option>
+                </select>
+                <span aria-hidden="true">{rows[index]?.[name] === 'true' ? '✓ ' : rows[index]?.[name] === 'false' ? '× ' : ''}{tr(label)}</span>
+              </label>
+              {rowErrors?.[name]?.message && <p className="rooms-field-error" id={`${facilityId}-${index}-${name}`}>{rowErrors[name].message}</p>}
+            </div> : <SelectField key={name} label={tr(label)} error={rowErrors?.[name]?.message} {...register(`rows.${index}.${name}`)}>
               <option value="">{tr('Chưa nhập')}</option><option value="true">{tr('Có')}</option><option value="false">{tr('Không')}</option>
             </SelectField>)}</div>
         <details className="staff-bulk-types" open={!wizard || undefined}>
@@ -184,11 +199,13 @@ export function BulkRoomsForm({ buildingId, onSaved, onCancel, cancelLabel, wiza
         </fieldset>
         </details>
         </div>
-        <details><summary>{tr('Mô tả và ghi chú')}</summary><div className="staff-bulk-row-grid">
-          <TextAreaField label={tr('Mô tả')} rows={2} error={rowErrors?.description?.message} {...register(`rows.${index}.description`)} />
-          <TextAreaField label={tr('Ghi chú nội bộ')} rows={2} error={rowErrors?.internalNote?.message} {...register(`rows.${index}.internalNote`)} />
-        </div></details>
-        <RoomsButton className="staff-bulk-remove" type="button" variant="outline" disabled={!wizard && fields.length === 1} onClick={() => remove(index)}>{tr('Xóa dòng')}</RoomsButton>
+        <div className="staff-bulk-row-tools">
+          <details><summary>{tr('Mô tả và ghi chú')}</summary><div className="staff-bulk-row-grid">
+            <TextAreaField label={tr('Mô tả')} rows={2} error={rowErrors?.description?.message} {...register(`rows.${index}.description`)} />
+            <TextAreaField label={tr('Ghi chú nội bộ')} rows={2} error={rowErrors?.internalNote?.message} {...register(`rows.${index}.internalNote`)} />
+          </div></details>
+          <RoomsButton className="staff-bulk-remove" type="button" variant="outline" disabled={!wizard && fields.length === 1} onClick={() => remove(index)}>{tr('Xóa dòng')}</RoomsButton>
+        </div>
       </fieldset>
     })}</div>
     </div>
