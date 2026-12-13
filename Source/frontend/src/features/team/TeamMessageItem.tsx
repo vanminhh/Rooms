@@ -74,7 +74,7 @@ function Proposal({ message, userId, boss, scope }: ItemProps) {
       <RoomsButton disabled={decide.isPending} onClick={() => decide.mutate('confirm')}>Xác nhận</RoomsButton>
       <RoomsButton variant="outline" disabled={decide.isPending} onClick={() => decide.mutate('cancel')}>Hủy</RoomsButton>
     </div>}
-    <FormError>{decide.error?.message}</FormError>
+    {state === 'PENDING' && <FormError>{decide.error?.message}</FormError>}
   </div>
 }
 

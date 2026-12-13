@@ -991,7 +991,7 @@ test('The requesting manager can confirm a viewing transfer in the group', async
   assert.equal(callsTo(app, team + '/proposals/19/confirm', 'POST').length, 1)
 })
 
-test('TEAM-10: cancel after another session decided a card shows the conflict and the latest state', async t => {
+test('TEAM-10: a card decided in another session shows the latest state and clears the stale error', async t => {
   const card = msg(8, 'Thẻ của tôi', { kind: 'TASK_PROPOSAL', payload: { type: 'proposal', senderId: 2 }, proposalState: 'PENDING' })
   const app = await boot(t, { histories: { 10: [card] }, rules: [
     { prefix: team + '/proposals/8/cancel', method: 'POST', handler: () => {
@@ -1001,7 +1001,8 @@ test('TEAM-10: cancel after another session decided a card shows the conflict an
   ] })
   await until(() => button(app, 'Hủy'), 'my pending card')
   click(app, button(app, 'Hủy'))
-  await until(() => text(app).includes('Đã xác nhận') && text(app).includes('Thẻ đã được xử lý'), 'conflict and current state')
+  await until(() => text(app).includes('Đã xác nhận'), 'current state')
+  assert.equal(text(app).includes('Thẻ đã được xử lý'), false)
   assert.equal(button(app, 'Xác nhận'), undefined)
   assert.equal(callsTo(app, team + '/proposals/8/cancel', 'POST').length, 1)
 })
