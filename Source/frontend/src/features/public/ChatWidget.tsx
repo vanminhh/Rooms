@@ -5,7 +5,7 @@ import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react'
 import { Link } from 'react-router'
 import { chatKeyDown, pastedPhotos } from './chat-input'
 import { TextAreaField } from '../buildings/fields'
-import { FormError, RoomsButton, Spinner, TextField } from '../../components'
+import { ChatReplyAction, ChatReplyQuote, FormError, RoomsButton, Spinner, TextField } from '../../components'
 import { usePublicMoney } from './display-currency'
 import { useI18n } from '../../shared/i18n'
 import { getPublicRoom, publicQueryKeys } from './api'
@@ -14,7 +14,7 @@ import {
   CHAT_IMAGE_TYPES, CHAT_MAX_CHARS, chatErrorKey, imageSrc, isAbortError, pickImageError, prepareImage,
   roomIdsOfReply, sendChat, splitRoomLinks,
 } from './chat'
-import type { ChatImage, ChatMessage, ChatMode } from './chat'
+import type { ChatImage, ChatMessage, ChatMode, ChatQuote } from './chat'
 import { ManagerChatPanel } from './ManagerChatPanel'
 import type { ManagerChatEntry } from './ManagerChatPanel'
 import './chat-widget.css'
@@ -129,6 +129,8 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
   const [filter, setFilter] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState('')
+  const [quote, setQuote] = useState<ChatQuote | undefined>()
+  const composer = useRef<HTMLFormElement>(null)
   const [image, setImage] = useState<ChatImage | null>(null)
   const [imageError, setImageError] = useState<ImageErrorKey | null>(null)
   const chat = useMutation({
@@ -138,6 +140,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
     onSuccess: ({ reply }, { next, image: sentImage, signal }) => {
       if (signal.aborted) return
       setMessages([...next, { role: 'assistant', content: reply }])
+      setQuote(current => current === next.at(-1)?.quote ? undefined : current)
       setDraft(current => (current.trim() === next[next.length - 1].content ? '' : current))
       setImage(current => (current === sentImage ? null : current))
     },
@@ -164,7 +167,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
     const controller = new AbortController()
     abortRef.current = controller
     setDraft(current => current.trim() === text ? '' : current)
-    chat.mutate({ next: [...messages, { role: 'user', content: text, ...(image ? { imageUrl: imageSrc(image) } : {}) }], image, signal: controller.signal })
+    chat.mutate({ next: [...messages, { role: 'user', content: text, quote, ...(image ? { imageUrl: imageSrc(image) } : {}) }], image, signal: controller.signal })
   }
   function stopReply() {
     const pending = chat.variables
@@ -217,6 +220,16 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
   const phone = roomOnScreen?.contact?.phone ?? fallbackPhone ?? null
 
   const assistantLabel = t('chat.page.assistant')
+  const greeting = t(staff ? 'chat.staff.intro' : mode === 'tenant' ? 'chat.tenant.intro' : 'chat.intro')
+  function replyAction(role: ChatQuote['role'], content: string) {
+    return <ChatReplyAction onClick={() => {
+      setQuote({ role, excerpt: Array.from(content).slice(0, 160).join('') })
+      composer.current?.querySelector('textarea')?.focus()
+    }} />
+  }
+  function quoteAuthor(selected: ChatQuote) {
+    return selected.role === 'user' ? t('chat.you') : assistantLabel
+  }
   const managerLabel = t('chat.page.manager')
   const hotlineLabel = t('chat.contactHotline')
   const hotlineHref = fallbackPhone ? `tel:${fallbackPhone}` : '/timphong#lien-he'
@@ -272,11 +285,13 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
         onClick={() => setManagerEntry({ source: 'DIRECT', draft: '' })}>{t('chat.manager.direct')}</RoomsButton>}
       <div className="chat-widget-body" ref={bodyRef}>
         <ol className="chat-widget-log" aria-live="polite">
-          <li className="chat-widget-msg chat-widget-msg--assistant"><span className="rooms-visually-hidden">{t('chat.bot')}: </span>{t(staff ? 'chat.staff.intro' : mode === 'tenant' ? 'chat.tenant.intro' : 'chat.intro')}</li>
-          {(chat.isPending ? chat.variables.next : messages).map((m, i) => <li key={i} className={`chat-widget-msg chat-widget-msg--${m.role}`}>
+          <li className="chat-widget-msg chat-widget-msg--assistant rooms-chat-reply-target"><span className="rooms-visually-hidden">{t('chat.bot')}: </span>{greeting}{replyAction('assistant', greeting)}</li>
+          {(chat.isPending ? chat.variables.next : messages).map((m, i) => <li key={i} className={`chat-widget-msg chat-widget-msg--${m.role} rooms-chat-reply-target`}>
+            {m.quote && <ChatReplyQuote author={quoteAuthor(m.quote)} excerpt={m.quote.excerpt} />}
             <span className="rooms-visually-hidden">{t(m.role === 'user' ? 'chat.you' : 'chat.bot')}: </span>
             {m.imageUrl && <img className="chat-widget-msg-image" src={m.imageUrl} alt={t('chat.imageAlt')} />}
             {splitRoomLinks(m.content).map((part, j) => part.href ? <a key={j} href={part.href}>{part.text}</a> : part.text)}
+            {replyAction(m.role, m.content)}
             {m.role === 'assistant' && !staff && roomIdsOfReply(m.content).map(id => <ChatRoomCard key={id} roomId={id} />)}
             {m.role === 'assistant' && tenantId && <RoomsButton variant="outline" magnetic={false} className="manager-chat-handoff"
               onClick={() => {
@@ -303,9 +318,10 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
           : errorKey && <p>{t(errorKey)}</p>}
         {mode === 'public' && errorKey && errorKey !== 'chat.failed' && phone && <p>{t('chat.phone', { phone })}</p>}
       </>}</FormError>
-      <form className="chat-widget-form" onSubmit={submit} onKeyDown={chatKeyDown} onPaste={event => {
+      <form ref={composer} className="chat-widget-form" onSubmit={submit} onKeyDown={chatKeyDown} onPaste={event => {
         if (!chat.isPending) void attachImage(pastedPhotos(event)[0])
       }}>
+          {quote && <ChatReplyQuote author={quoteAuthor(quote)} excerpt={quote.excerpt} onCancel={() => setQuote(undefined)} />}
           {image && <div className="chat-widget-attached">
             <img src={imageSrc(image)} alt={t('chat.imageAlt')} />
             <RoomsButton variant="outline" magnetic={false} className="chat-widget-icon" aria-label={t('chat.removeImage')}

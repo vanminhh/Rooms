@@ -72,7 +72,23 @@ describe('POST /api/v1/public/chat (CHAT-01..07)', () => {
     expect((toolRunner.mock.calls[1] as unknown as [{ messages: { content: string }[] }])[0].messages[0].content).toHaveLength(500);
   });
 
+  it('CHAT-01/09/11: a quoted excerpt accompanies only the current question, independently of its length and image', async () => {
+    const quote = { role: 'assistant', excerpt: 'Phòng có ban công' };
+    const question = 'a'.repeat(500);
+    await post({ messages: [user('Hi'), assistant('Hello'), user(question)], quote, image: { mediaType: 'image/jpeg', data: 'AAAA' } }).expect(200);
+    const [call] = toolRunner.mock.calls[0] as unknown as [{ messages: unknown[] }];
+    expect(call.messages).toEqual([user('Hi'), assistant('Hello'), {
+      role: 'user', content: [
+        { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'AAAA' } },
+        { type: 'text', text: 'Quoted message selected by the user: ' + JSON.stringify(quote) },
+        { type: 'text', text: question },
+      ],
+    }]);
+  });
+
   it.each([
+    ['quote role', { messages: [user('a')], quote: { role: 'system', excerpt: 'abc' } }, 'quote.role'],
+    ['quote length', { messages: [user('a')], quote: { role: 'user', excerpt: 'a'.repeat(161) } }, 'quote.excerpt'],
     ['no messages', { messages: [] }, 'messages'],
     ['21 messages', { messages: Array.from({ length: 21 }, (_, i) => (i % 2 === 0 ? user('a') : assistant('b'))) }, 'messages'],
     ['two user messages in a row', { messages: [user('a'), user('b'), user('c')] }, 'messages'],

@@ -25,15 +25,14 @@ const unavailable = () => new ServiceUnavailableException(ErrorCode.CHAT_UNAVAIL
 // CHAT-11: the image goes with the last visitor message only; earlier turns stay text.
 export function modelMessages(dto: ChatRequestDto): BetaMessageParam[] {
   const last = dto.messages.length - 1;
-  return dto.messages.map((m, i) => (i === last && dto.image
-    ? {
-        role: m.role,
-        content: [
-          { type: 'image', source: { type: 'base64', media_type: dto.image.mediaType, data: dto.image.data } },
-          { type: 'text', text: m.content },
-        ],
-      }
-    : { role: m.role, content: m.content }));
+  return dto.messages.map((m, i) => {
+    if (i !== last || (!dto.image && !dto.quote)) return { role: m.role, content: m.content };
+    const content: (Anthropic.Beta.BetaImageBlockParam | BetaTextBlockParam)[] = [];
+    if (dto.image) content.push({ type: 'image', source: { type: 'base64', media_type: dto.image.mediaType, data: dto.image.data } });
+    if (dto.quote) content.push({ type: 'text', text: 'Quoted message selected by the user: ' + JSON.stringify(dto.quote) });
+    content.push({ type: 'text', text: m.content });
+    return { role: m.role, content };
+  });
 }
 
 function replyText(message: BetaMessage): string {

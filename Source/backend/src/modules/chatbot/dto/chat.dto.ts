@@ -1,7 +1,7 @@
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsObject, IsOptional, Matches, Max, Min,
-  Validate, ValidateNested, ValidatorConstraint, type ValidationArguments, type ValidatorConstraintInterface,
+  IsString, Length, Validate, ValidateIf, ValidateNested, ValidatorConstraint, type ValidationArguments, type ValidatorConstraintInterface,
 } from 'class-validator';
 
 // A-29: at most 20 messages per conversation, at most 500 characters per visitor message (after trim).
@@ -18,6 +18,7 @@ const TURNS_MSG = 'Hội thoại phải xen kẽ khách và trợ lý, bắt đ�
 const ROOM_MSG = 'Mã phòng không hợp lệ';
 const IMAGE_MSG = 'Ảnh không hợp lệ';
 const PAGE_MSG = 'Đường dẫn trang không hợp lệ';
+const QUOTE_MSG = 'Trích dẫn không hợp lệ';
 const IMAGE_TYPE_MSG = 'Ảnh phải là JPG, PNG hoặc WebP';
 const IMAGE_DATA_MSG = 'Ảnh phải là base64 và không quá 1,5 MB';
 
@@ -76,7 +77,22 @@ export class ChatImageDto {
   data!: string;
 }
 
+class ChatQuoteDto {
+  @IsIn(['user', 'assistant'], { message: ROLE_MSG })
+  role!: 'user' | 'assistant';
+
+  @IsString({ message: QUOTE_MSG })
+  @Length(1, 160, { message: QUOTE_MSG })
+  excerpt!: string;
+}
+
 export class ChatRequestDto {
+  @ValidateIf((_dto, value) => value !== undefined)
+  @IsObject({ message: QUOTE_MSG })
+  @ValidateNested()
+  @Type(() => ChatQuoteDto)
+  quote?: ChatQuoteDto;
+
   @IsArray({ message: COUNT_MSG })
   @ArrayMinSize(1, { message: COUNT_MSG })
   @ArrayMaxSize(CHAT_MAX_MESSAGES, { message: COUNT_MSG })

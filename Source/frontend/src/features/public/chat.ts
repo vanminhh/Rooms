@@ -5,9 +5,11 @@ import { t } from '../../shared/i18n/core'
 export const CHAT_MAX_MESSAGES = 20
 export const CHAT_MAX_CHARS = 500
 
+export interface ChatQuote { role: 'user' | 'assistant'; excerpt: string }
 export interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
+  quote?: ChatQuote
   /** Shown in this tab only (CHAT-11); never sent again with later questions. */
   imageUrl?: string
 }
@@ -71,8 +73,10 @@ const CHAT_PATH: Record<ChatMode, string> = { public: '/public/chat', staff: '/s
 // CHAT-27: the page path goes along only when it fits the BE rule, so an odd URL never blocks the question.
 const PAGE = /^\/[a-z0-9/-]{0,199}$/
 export function sendChat(messages: ChatMessage[], roomId?: number, image?: ChatImage, signal?: AbortSignal, mode: ChatMode = 'public', page?: string): Promise<{ reply: string }> {
+  const quote = messages.at(-1)?.quote
   const body = {
     messages: messages.slice(-(CHAT_MAX_MESSAGES - 1)).map(({ role, content }) => ({ role, content })),
+    ...(quote && { quote }),
     ...(roomId === undefined || mode === 'staff' ? {} : { roomId }),
     ...(page && PAGE.test(page) ? { page } : {}),
     ...(image ? { image } : {}),

@@ -366,6 +366,52 @@ test('CHAT-09: expanding opens the chat page with the same conversation and draf
   } finally { await app.stop() }
 })
 
+test('CHAT-01/09: reply to the greeting survives expand and retry and sends the quote only with that question', async () => {
+  storage()
+  let count = 0
+  const app = await boot('/phong', () => ++count === 1 ? fail(503, 'CHAT_UNAVAILABLE', BUSY) : ok({ reply: 'Đã nhận câu hỏi' }))
+  try {
+    dispatch(app.container, toggle(app), 'click')
+    await until(() => byLabel(app, 'Trả lời'), 'greeting reply')
+    dispatch(app.container, byLabel(app, 'Trả lời'), 'click')
+    dispatch(app.container, byLabel(app, 'Phóng to'), 'click')
+    await until(() => byLabel(app, 'Thu nhỏ') && byLabel(app, 'Hủy trả lời'), 'selected quote on page')
+    const question = 'a'.repeat(500)
+    await openAndAsk(app, question)
+    await until(() => alertText(app) && input(app).value === question, 'failed reply restored')
+    dispatch(app.container, formOf(input(app)), 'submit')
+    await until(() => logText(app).includes('Đã nhận câu hỏi') && !byLabel(app, 'Hủy trả lời'), 'successful reply')
+    const [first, retry] = chatCalls(app.calls).map(c => JSON.parse(c.body))
+    assert.deepEqual(first, retry)
+    assert.equal(first.quote.role, 'assistant')
+    assert.match(first.quote.excerpt, /Xin chào/)
+    assert.equal(first.messages.at(-1).content, question)
+    fill(app.container, input(app), 'Câu khác')
+    dispatch(app.container, formOf(input(app)), 'submit')
+    await until(() => chatCalls(app.calls).length === 3, 'ordinary question')
+    const followup = JSON.parse(chatCalls(app.calls).at(-1).body)
+    assert.equal(followup.quote, undefined)
+    assert.equal(followup.messages[0].quote, undefined)
+  } finally { await app.stop() }
+})
+
+test('CHAT-01/09/20/30: all three assistants receive a selected excerpt older than the outgoing history', async () => {
+  const { sendChat } = mod('features/public/chat.ts')
+  const history = Array.from({ length: 22 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: 'Tin ' + i }))
+  const quote = { role: 'user', excerpt: history[0].content }
+  const routes = { public: '/public/chat', tenant: '/me/chat', staff: '/staff/chat' }
+  const calls = fakeFetch(Object.values(routes).map(prefix => ({ prefix, method: 'POST', handler: () => ok({ reply: 'OK' }) })))
+  for (const [mode, path] of Object.entries(routes)) {
+    await sendChat([...history, { role: 'user', content: 'Hỏi tiếp', quote }], undefined, undefined, undefined, mode)
+    const call = calls.at(-1)
+    assert.equal(call.url, '/api/v1' + path)
+    const payload = JSON.parse(call.body)
+    assert.deepEqual(payload.quote, quote)
+    assert.equal(payload.messages.length, 19)
+    assert.deepEqual(payload.messages[0], history[4])
+  }
+})
+
 // ---------- CHAT-09 icons, CHAT-11 image, CHAT-12 stop ----------
 // The browser edges the image path needs (createImageBitmap, canvas) are faked; the widget, chat.ts and api.ts are real.
 function fakeCanvas() {

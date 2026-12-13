@@ -33,6 +33,7 @@ Before you start: root `CLAUDE.md`, `Source/frontend/CLAUDE.md`, `docs/LESSONS.m
 | [x] | FE-CHAT-54 | Staff thread, private photos and socket updates (CHAT-52, CHAT-54, CHAT-55, CHAT-62) | staff-chat and tenant regression tests |
 | [x] | FE-CHAT-55 | Full chat page with channel search and role-specific navigation. Expand and restore the existing chat with its current draft and conversation (CHAT-09, CHAT-50, CHAT-58, LOC-01). | route, widget, manager handoff and staff chat checks |
 | [x] | FE-CHAT-56 | GUEST accounts get the manager channel and its direct button. A Boss thread has no building, and the staff inbox labels it "Khách chưa thuê" (CHAT-50, CHAT-61). | manager-chat and staff-chat UI tests; owner manual walk passed 03/12/2026 |
+| [x] | FE-CHAT-57 | Reply to an assistant or user message in the floating and full chat (CHAT-01/07/09/20/30) | Source preview, cancel, retry and old-history selection checked. |
 
 ## Issues log
 
