@@ -287,3 +287,7 @@ Independent review: DUYỆT. No blocking findings and no additional recommendati
 - Full suites passed: backend 4122/4122, frontend 1427/1427. Both builds passed. Frontend lint passed; backend lint reported three existing pricing warnings and zero errors. The frontend chat suite passed 72/72. Desktop Edge with a mock API verified hover, focus, Enter, sending in both directions and the quote after reload.
 - Independent review: DUYỆT. No blocking findings or required changes. The reviewer checked source scoping and the existing composite FK, HTTP and socket payloads, the shared reply action, read-only threads, retry state, translations and UI tests. Review was static.
 - Migration `20261213000000_manager_chat_replies` remains pending for the project database. The live two-account walkthrough follows migration deployment.
+
+### 13/12/2026 · Reply deployment
+
+With owner approval, Prisma applied `20261213000000_manager_chat_replies` to the Rooms Supabase database and confirmed all 30 migrations were up to date. Vercel and Render both reported successful deployment of `3be9685`. The public chat page returned 200 and served the manager reply UI. The health endpoint returned 200 both directly on Render and through Vercel. A two-account message exchange on the live site is unverified.

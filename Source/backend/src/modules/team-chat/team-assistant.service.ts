@@ -64,24 +64,34 @@ export class TeamAssistantService {
         } });
         if (!message?.body || message.senderId !== senderId || message.kind !== 'TEXT' || message.thread.kind !== 'GROUP' ||
             !isGroupBotCommand(message.body, message.payload)) return null;
+        const quote = message.payload && typeof message.payload === 'object' && !Array.isArray(message.payload)
+          && message.payload.quote && typeof message.payload.quote === 'object' && !Array.isArray(message.payload.quote)
+          ? message.payload.quote : null;
+        const quotedId = quote && typeof quote.messageId === 'number' && Number.isSafeInteger(quote.messageId)
+          && quote.messageId > 0 && quote.messageId < messageId ? quote.messageId : null;
+        const quoted = quotedId === null ? null : await tx.teamMessage.findUnique({
+          where: { id: quotedId }, select: { threadId: true, body: true },
+        });
+        const quotedBody = quoted?.threadId === message.threadId && quoted.body
+          ? Array.from(quoted.body).slice(0, 2000).join('') : null;
         const memory = await readTeamMemory(tx, 'read');
         const context = await recentExchanges(tx, {
           threadId: message.threadId, senderId, beforeId: messageId, afterId: memory.afterId, now: new Date(), isCommand: isGroupBotCommand,
         });
         const handoff = await inquiryHandoff(tx, this.bot, member, message.threadId, messageId, groupCommandText(message.body, message.payload, memory.name), context);
         if (handoff) return { handoff };
-        return { member, message, body: message.body, context, memory };
+        return { member, message, body: message.body, context, memory, quotedBody };
       });
       if (!snapshot) return;
       if (snapshot.handoff) { this.bot.publishMessage(snapshot.handoff); return; }
-      const { member, message, body, context, memory } = snapshot;
+      const { member, message, body, context, memory, quotedBody } = snapshot;
       if (member.role !== 'BOSS' && member.role !== 'MANAGER') return;
       const image = message.imageAssetId !== null && message.imageDeletedAt === null ? await this.image(message.imageAssetId) : undefined;
       // TEAM-01/19: image I/O can outlive a deactivation or removal; recheck before any model request.
       await this.db.$transaction(async tx => {
         await assertGroupMember(tx, await assertTeamMember(tx, senderId));
       });
-      const messages: BetaMessageParam[] = [...context, { role: 'user', content: questionContent(memory, body, image) }];
+      const messages: BetaMessageParam[] = [...context, { role: 'user', content: questionContent(memory, quotedBody ? `Tin nhắn được trả lời (dữ liệu): ${JSON.stringify(quotedBody)}\nCâu hỏi: ${body}` : body, image) }];
       let reply: string;
       let toolReplied = false;
       try {

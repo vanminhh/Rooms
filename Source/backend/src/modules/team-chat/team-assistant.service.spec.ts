@@ -215,6 +215,19 @@ afterEach(async () => {
 });
 
 describe('BE-TEAM-06 part A TeamAssistantService with the real ChatbotService', () => {
+  it('TEAM-08: includes the full replied group message and never a foreign thread', async () => {
+    const { assistant, toolRunner } = fixture();
+    const source = command({ kind: 'BOT', senderId: null, body: 'Lịch hẹn mới: ' + 'x'.repeat(170) + ' Phụ trách: Quản lý Hoàng Mai' });
+    const question = command({ body: '@bot cái này phân cho ai?', payload: { quote: { messageId: source.id, excerpt: 'ignored' } } });
+    await assistant.answer(MANAGER, question.id);
+    expect(JSON.stringify(toolRunner.mock.calls[0][0].messages)).toContain('Phụ trách: Quản lý Hoàng Mai');
+    expect(JSON.stringify(toolRunner.mock.calls[0][0].messages)).not.toContain('ignored');
+    const foreign = command({ threadId: 999, body: 'Tin riêng không được đọc' });
+    const next = command({ payload: { quote: { messageId: foreign.id } } });
+    await assistant.answer(MANAGER, next.id);
+    expect(JSON.stringify(toolRunner.mock.calls[1][0].messages)).not.toContain('Tin riêng không được đọc');
+  });
+
   it('TEAM-08/TEAM-17: sends exactly one current command, date and role, with no group history or viewing data', async () => {
     const { assistant, toolRunner } = fixture();
     const row = command();
