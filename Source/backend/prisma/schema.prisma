@@ -944,18 +944,22 @@ model ChatConversation {
 }
 
 model ChatMessage {
-  id             Int             @id @default(autoincrement())
-  conversationId Int             @map("conversation_id")
-  kind           ChatMessageKind
-  senderId       Int?            @map("sender_id") // null ⇔ SYSTEM (CHECK)
-  body           String?         @db.VarChar(2000)
-  imageAssetId   String?         @unique @map("image_asset_id") @db.VarChar(64) // private Cloudinary asset (CHAT-55)
-  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  id               Int             @id @default(autoincrement())
+  conversationId   Int             @map("conversation_id")
+  replyToMessageId Int?            @map("reply_to_message_id")
+  kind             ChatMessageKind
+  senderId         Int?            @map("sender_id") // null ⇔ SYSTEM (CHECK)
+  body             String?         @db.VarChar(2000)
+  imageAssetId     String?         @unique @map("image_asset_id") @db.VarChar(64) // private Cloudinary asset (CHAT-55)
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz
 
   conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User?            @relation("ChatSender", fields: [senderId], references: [id], onDelete: Restrict)
+  replyTo      ChatMessage?     @relation("ChatMessageReplies", fields: [conversationId, replyToMessageId], references: [conversationId, id], onDelete: NoAction, onUpdate: NoAction, map: "chat_messages_reply_source_fkey")
+  replies      ChatMessage[]    @relation("ChatMessageReplies")
 
-  @@index([conversationId, id])
+  @@unique([conversationId, id])
+  @@index([conversationId, replyToMessageId])
   @@map("chat_messages")
 }
 

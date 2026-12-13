@@ -273,3 +273,8 @@ Frontend build thoát 0. Chạy lại đúng hai tệp UI chat đạt 25/25. Ki�
 
 - 09/12/2026 · CHAT-61: widened the staff conversation pane and added building-aware All, Unread, Read and Prospective customer filters. The staff shell and narrow-screen thread navigation are shared with the existing inbox.
 - CHAT-61: added accent-insensitive name search above the building filter, across all authorized inbox pages.
+
+2026-12-13 | CHAT-52/56 · CP-5 schema checkpoint | Owner approved editing the Prisma schema and creating migration 20261213000000_manager_chat_replies. No migration was applied to a project database. The nullable reply_to_message_id and composite foreign key only reference a source from the same conversation. A CHECK rejects self-replies. Conversation purge still removes the entire thread. Prisma validate passed. The offline schema-to-schema diff matched the column, indexes and foreign key in the migration file. The embedded schema checker passed 251/251, including four new scenarios.
+
+Independent review: DUYỆT. No blocking findings and no additional recommendations for the schema step. Reviewed the Prisma model, migration, constraints.sql, checker cases, the existing conversation deletion path and CHAT-52/56. The optional column keeps earlier messages readable; the composite FK rejects cross-conversation references; the existing conversation cascade and the new purge test cover deleting the source and reply together. Review was static and used no database connection.
+- Backend regression: 4119/4119 across 201 files. Lint: 0 errors and 3 existing pricing test warnings.

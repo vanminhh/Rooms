@@ -280,9 +280,15 @@ cases.push(
 const CHAT_CONV = `INSERT INTO chat_conversations (id, building_id, tenant_id, last_exchange_at, updated_at) VALUES (900,1,4,now(),now());`;
 const BOSS_CHAT = `INSERT INTO chat_conversations (building_id, tenant_id, last_exchange_at, updated_at) VALUES (NULL,4,now(),now());`;
 const CHAT_MSG = `${CHAT_CONV} INSERT INTO chat_messages (conversation_id, kind, sender_id, body, image_asset_id) VALUES`;
+const CHAT_SOURCE = `${CHAT_CONV} INSERT INTO chat_messages (id, conversation_id, kind, sender_id, body) VALUES (910,900,'TEXT',4,'Source');`;
+const CHAT_REPLY = "INSERT INTO chat_messages (id,conversation_id,kind,sender_id,body,reply_to_message_id) VALUES";
 cases.push(
   ['CHAT-51', 'A tenant text message is stored', `${CHAT_MSG} (900,'TEXT',4,'Phòng em bị dột',NULL)`, 'ok'],
   ['CHAT-51', 'A staff image-only message is stored', `${CHAT_MSG} (900,'TEXT',2,NULL,'a1')`, 'ok'],
+  ['CHAT-52', 'A reply requires an existing source', `${CHAT_CONV} ${CHAT_REPLY} (911,900,'TEXT',2,'Reply',910)`, 'chat_messages_reply_source_fkey'],
+  ['CHAT-52', 'A reply cannot quote another conversation', `${CHAT_SOURCE} INSERT INTO chat_conversations (id,building_id,tenant_id,last_exchange_at,updated_at) VALUES (901,1,5,now(),now()); ${CHAT_REPLY} (911,901,'TEXT',2,'Reply',910)`, 'chat_messages_reply_source_fkey'],
+  ['CHAT-52', 'A reply cannot quote itself', `${CHAT_CONV} ${CHAT_REPLY} (911,900,'TEXT',2,'Reply',911)`, 'chat_messages_reply_not_self'],
+  ['CHAT-56', 'Purging a conversation removes its source and reply together', `${CHAT_SOURCE} ${CHAT_REPLY} (911,900,'TEXT',2,'Reply',910); DELETE FROM chat_conversations WHERE id=900; DO $$ BEGIN IF EXISTS (SELECT FROM chat_messages WHERE conversation_id=900) THEN RAISE EXCEPTION 'reply_purge_failed'; END IF; END $$`, 'ok'],
   ['CHAT-60', 'A system message is stored', `${CHAT_MSG} (900,'SYSTEM',NULL,'Đã chuyển từ trợ lý ảo',NULL)`, 'ok'],
   ['CHAT-51', 'A text message needs a body or an image', `${CHAT_MSG} (900,'TEXT',4,NULL,NULL)`, 'chat_messages_kind_shape'],
   ['CHAT-52', 'A blank body is refused', `${CHAT_MSG} (900,'TEXT',4,'   ',NULL)`, 'chat_messages_body_not_blank'],

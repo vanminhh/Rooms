@@ -205,6 +205,7 @@ ALTER TABLE service_inquiries
 
 -- CHAT-51 (D-53): a TEXT message has a sender and a body or image; a SYSTEM message has neither sender nor image.
 ALTER TABLE chat_messages
+  ADD CONSTRAINT chat_messages_reply_not_self CHECK (reply_to_message_id <> id),
   ADD CONSTRAINT chat_messages_body_not_blank CHECK (body IS NULL OR length(btrim(body)) > 0),
   ADD CONSTRAINT chat_messages_kind_shape CHECK (
     (kind = 'TEXT' AND sender_id IS NOT NULL AND (body IS NOT NULL OR image_asset_id IS NOT NULL))
