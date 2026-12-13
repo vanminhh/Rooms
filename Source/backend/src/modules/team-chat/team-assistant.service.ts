@@ -12,7 +12,7 @@ import { signedContractAssetUrl } from '../files/files.service.js';
 import { TasksService } from './tasks.service.js';
 import { TeamBotService } from './team-bot.service.js';
 import { TEAM_BOT_BUSY, teamBotSystem, teamDmSystem } from './team-bot-prompt.js';
-import { isGroupBotCommand } from './team-mentions.js';
+import { groupCommandText, isGroupBotCommand } from './team-mentions.js';
 import { recentExchanges } from './team-bot-context.js';
 import { inquiryHandoff } from './inquiry-handoff.js';
 import { isCurrentTeamMemory, parseMemoryCommand, readTeamMemory, type TeamBotMemory } from './team-dm-memory.js';
@@ -68,7 +68,7 @@ export class TeamAssistantService {
         const context = await recentExchanges(tx, {
           threadId: message.threadId, senderId, beforeId: messageId, afterId: memory.afterId, now: new Date(), isCommand: isGroupBotCommand,
         });
-        const handoff = await inquiryHandoff(tx, this.bot, member, message.threadId, messageId, message.body, context, memory.name);
+        const handoff = await inquiryHandoff(tx, this.bot, member, message.threadId, messageId, groupCommandText(message.body, message.payload, memory.name), context);
         if (handoff) return { handoff };
         return { member, message, body: message.body, context, memory };
       });
@@ -134,7 +134,7 @@ export class TeamAssistantService {
         }
         const context = await recentExchanges(tx, { threadId: message.threadId, senderId, beforeId: messageId, afterId: memoryAfterId,
           now: new Date(), includePhotoOnly: true, isCommand: body => parseMemoryCommand(body) === null });
-        const handoff = await inquiryHandoff(tx, this.bot, member, message.threadId, messageId, body, context);
+        const handoff = await inquiryHandoff(tx, this.bot, member, message.threadId, messageId, body.replace(/^@bot\s+/iu, ''), context);
         if (handoff) return { handoff };
         return { threadId: message.threadId, body, imageAssetId: message.imageDeletedAt ? null : message.imageAssetId, memory, context };
       });

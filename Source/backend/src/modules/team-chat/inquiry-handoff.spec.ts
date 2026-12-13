@@ -41,7 +41,7 @@ describe('INQ-04 — Boss inquiry handoff command', () => {
     const question = bot.insertBot.mock.calls[0][2] as string;
     expect(question).toContain('Yêu cầu #42');
     await inquiryHandoff(tx as unknown as Prisma.TransactionClient, bot as unknown as TeamBotService, boss, 7, 28,
-      '@Rio Huy, hạn 12/12/2099, hằng ngày', [{ role: 'assistant', content: question }], 'Rio');
+      '@Huy, hạn 12/12/2099, hằng ngày', [{ role: 'assistant', content: question }]);
     expect(bot.postProposal).toHaveBeenCalledWith(tx, expect.any(String), expect.objectContaining({
       inquiryId: 42, assigneeId: 8, repeat: 'DAILY', dueDate: '2099-12-12',
     }), 7);

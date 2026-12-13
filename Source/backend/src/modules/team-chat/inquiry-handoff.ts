@@ -29,16 +29,14 @@ function handoffOptions(text: string) {
 
 // Handle an explicit inquiry handoff before ordinary task generation, in the authenticated message transaction.
 export async function inquiryHandoff(tx: Prisma.TransactionClient, bot: TeamBotService, member: TeamMember,
-  threadId: number, replyTo: number, body: string, context: BetaMessageParam[] = [], botName?: string | null) {
+  threadId: number, replyTo: number, body: string, context: BetaMessageParam[] = []) {
   let text = fold(body).replace(/\b(giao|chuyen|phan cong)\s+#(?=\s*\d)/gu, '$1 yeu cau #');
   const previous = context.at(-1);
   const lastQuestion = previous?.role === 'assistant' && typeof previous.content === 'string' ? previous.content : '';
   const pendingId = /^Yêu cầu #(\d+) đang chờ thông tin giao việc\./u.exec(lastQuestion)?.[1];
   let continuation = false;
   if (pendingId && !/\bhủy\b/iu.test(body) && !text.includes('#') && !/\b(?:cam on|thoi|hop dong)\b|[?]/u.test(text)) {
-    const prefix = botName && '@' + fold(botName) + ' ';
-    const answer = (prefix && text.startsWith(prefix) ? text.slice(prefix.length) : text.replace(/^@bot\s+/u, ''))
-      .replace(/^(?:cho|giao cho)\s+/u, '');
+    const answer = text.replace(/^(?:cho|giao cho)\s+/u, '');
     text = 'giao yeu cau #' + pendingId + ' cho ' + answer;
     continuation = true;
   }

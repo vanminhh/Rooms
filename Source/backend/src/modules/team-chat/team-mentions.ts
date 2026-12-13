@@ -7,13 +7,35 @@ import { readTeamMemory } from './team-dm-memory.js';
 import { TEAM_MEMBER_WHERE } from './team-membership.js';
 
 export function isGroupBotCommand(body: string | null, payload: unknown): boolean {
-  if (!body?.startsWith('@')) return false;
+  if (!body) return false;
   if (payload && typeof payload === 'object') {
+    if ('botCommand' in payload && payload.botCommand === true) return true;
     if ('mentions' in payload && Array.isArray(payload.mentions) && payload.mentions.some((entry: unknown) =>
       entry && typeof entry === 'object' && 'start' in entry && entry.start === 0)) return false;
-    if ('botCommand' in payload && payload.botCommand === true) return true;
   }
   return BOT_COMMAND.test(body);
+}
+
+// Older stored commands used a leading handle. New sends record the exact mention
+// so command parsers can retain the text on either side, even after a bot rename.
+export function groupCommandText(body: string, payload: unknown, legacyName?: string | null) {
+  const tag = payload && typeof payload === 'object' && 'botTag' in payload ? payload.botTag : null;
+  let start = 0;
+  let name = BOT_COMMAND.test(body) ? 'bot' : legacyName;
+  if (tag && typeof tag === 'object' && 'start' in tag && typeof tag.start === 'number' && 'name' in tag && typeof tag.name === 'string') {
+    start = tag.start;
+    name = tag.name;
+  }
+  const tail = body.slice(start + 1).normalize('NFC');
+  if (!name || body[start] !== '@' || !matchesHandle(tail, name)) return body;
+  const before = body.slice(0, start).trimEnd();
+  const after = tail.slice(name.length).trimStart();
+  return before ? [before, after].filter(Boolean).join(' ') : after.replace(/^[,:]\s*/u, '');
+}
+
+function matchesHandle(tail: string, name: string) {
+  return tail.slice(0, name.length).toLowerCase() === name.toLowerCase() &&
+    !/^[\p{L}\p{M}\p{N}_@]/u.test(tail.slice(name.length));
 }
 
 // TEAM-21: offsets are UTF-16 indices in the trimmed message, as in textarea.selectionStart.
@@ -46,11 +68,18 @@ async function groupMentionPayload(tx: Prisma.TransactionClient, { body, mention
 // Resolve the team's handle once so later renames cannot change a stored message's meaning.
 export async function groupMessagePayload(tx: Prisma.TransactionClient, dto: SendTeamMessageDto, senderId: number) {
   const tags = await groupMentionPayload(tx, dto, senderId);
-  if (!dto.body?.startsWith('@') || tags?.mentions[0]?.start === 0 || BOT_COMMAND.test(dto.body)) return tags;
+  const body = dto.body ?? '';
+  const positions = Array.from(body.matchAll(/(?<![\p{L}\p{M}\p{N}_@])@/gu), match => match.index)
+    .filter(start => !tags?.mentions.some(span => start >= span.start && start < span.end));
+  if (!positions.length) return tags;
   const { name } = await readTeamMemory(tx);
-  if (!name) return tags;
-  const text = dto.body.slice(1).normalize('NFC');
-  const prefix = text.slice(0, name.length);
-  if (prefix.toLowerCase() !== name.toLowerCase() || /^[\p{L}\p{M}\p{N}_]/u.test(text.slice(prefix.length))) return tags;
-  return { ...(tags ?? { type: 'bot_command' }), botCommand: true };
+  for (const start of positions) {
+    const tail = body.slice(start + 1).normalize('NFC');
+    for (const handle of name ? [name, 'bot'] : ['bot']) {
+      if (matchesHandle(tail, handle)) {
+        return { ...(tags ?? { type: 'bot_command' }), botCommand: true, botTag: { start, name: handle } };
+      }
+    }
+  }
+  return tags;
 }

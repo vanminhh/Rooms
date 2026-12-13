@@ -1,6 +1,6 @@
 import type { BetaTextBlockParam } from '@anthropic-ai/sdk/resources/beta/messages/messages.js';
 
-export const BOT_COMMAND = /^@bot(?![\p{L}\p{N}_])/iu;
+export const BOT_COMMAND = /^@bot(?![\p{L}\p{M}\p{N}_@])/iu;
 export const TEAM_BOT_CAPABILITY = 'Mình giúp giao, sửa, dừng, báo xong việc, hướng dẫn dùng Rooms và nhắn nhanh cho cả nhóm. Muốn xem số liệu tòa nhà thì hỏi chatbot trợ lý nhé.';
 export const TEAM_BOT_BUSY = 'Trợ lý đang bận, vui lòng thử lại hoặc làm ở trang Việc.';
 

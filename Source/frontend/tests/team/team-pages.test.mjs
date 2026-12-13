@@ -518,17 +518,17 @@ test('TEAM-21/08: picking the bot with a pointer sends the ordinary command; the
     { prefix: team + '/messages', method: 'POST', handler: () => ok({ message: msg(9, '@bot chào') }) },
   ] })
   await until(() => input(app), 'group')
-  fill(app.container, input(app), '@b')
+  fill(app.container, input(app), 'Chào @b')
   const bot = () => find(app.container, el => el.getAttribute('role') === 'option' && el.textContent.startsWith('@bot'))[0]
   await until(bot, 'bot option')
   click(app, bot())
-  await until(() => input(app).value === '@bot ', 'bot inserted')
-  fill(app.container, input(app), '@bot r')
+  await until(() => input(app).value === 'Chào @bot ', 'bot inserted')
+  fill(app.container, input(app), 'Chào @bot r')
   assert.equal(find(app.container, el => el.getAttribute('role') === 'listbox').length, 0)
-  fill(app.container, input(app), '@bot chào')
+  fill(app.container, input(app), 'Chào @bot hôm nay')
   submit(app, input(app))
   await until(() => callsTo(app, team + '/messages', 'POST').length, 'bot command sent')
-  assert.deepEqual(data(callsTo(app, team + '/messages', 'POST')[0]), { body: '@bot chào' })
+  assert.deepEqual(data(callsTo(app, team + '/messages', 'POST')[0]), { body: 'Chào @bot hôm nay' })
   click(app, button(app, 'Bot nhắc việc'))
   await until(() => text(app).includes('Rio gửi lời nhắc'), 'private reminders')
   const fetchCount = callsTo(app, team + '/members').length

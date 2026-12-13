@@ -311,17 +311,18 @@ describe('BE-TEAM-13 part B BOT_DM', () => {
     const dispatch = vi.spyOn(assistant, 'answerLater').mockImplementation(() => {});
     try {
       const groupSend = (body: string, actor = MANAGER) => call(actor, 'POST', '/messages', { body });
-      for (const body of ['xin chào @Trợ lý Rio', '@Trợ lý Rio2', '@Trợ lý Rio_ơi']) await groupSend(body);
+      for (const body of ['email@bot.vn', '@Trợ lý Rio2', '@Trợ lý Rio_ơi']) await groupSend(body);
       expect(dispatch).not.toHaveBeenCalled();
       for (const actor of [BOSS, MANAGER, OTHER]) {
-        const result = await groupSend('@TRỢ LÝ RIO chào cả nhóm', actor);
-        expect(result.body.data!.message!.payload).toEqual({ type: 'bot_command', botCommand: true });
+        const result = await groupSend('Chào @TRỢ LÝ RIO cả nhóm', actor);
+        expect(result.body.data!.message!.payload).toMatchObject({ type: 'bot_command', botCommand: true });
         expect(dispatch).toHaveBeenLastCalledWith(actor, result.body.data!.message!.id);
       }
       const lastId = dispatch.mock.lastCall![1];
       await rename('Mây');
       await assistant.answer(OTHER, lastId);
       expect(botReplies(GROUP)).toHaveLength(1);
+      expect(JSON.stringify(toolRunner.mock.lastCall![0].messages)).toContain('Chào @TRỢ LÝ RIO cả nhóm');
       await groupSend('@Trợ lý Rio giờ sao'); expect(dispatch).toHaveBeenCalledTimes(3);
       await groupSend('@Mây, chào bạn'); await groupSend('@bot'); expect(dispatch).toHaveBeenCalledTimes(5);
     } finally { dispatch.mockRestore(); }
@@ -330,7 +331,7 @@ describe('BE-TEAM-13 part B BOT_DM', () => {
   it('TEAM-20: a manager explicitly saves once; other accounts and GROUP use that note weeks later', async () => {
     await rename('Rio');
     published.length = 0;
-    const saved = await call(MANAGER, 'POST', '/messages', { body: '@Rio Lưu vào bộ nhớ chung: Họp giao ca vào thứ Hai' });
+    const saved = await call(MANAGER, 'POST', '/messages', { body: 'Lưu vào bộ nhớ chung: Họp giao ca vào thứ Hai @Rio' });
     expect(saved.status).toBe(201);
     expect(botReplies(GROUP)[0]).toMatchObject({ body: 'Mình đã lưu vào bộ nhớ chung.', payload: { replyTo: saved.body.data?.message?.id } });
     expect(published.map(event => event.type)).toEqual(['message', 'message']);

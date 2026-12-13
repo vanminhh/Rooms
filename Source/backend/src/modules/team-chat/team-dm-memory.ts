@@ -182,9 +182,10 @@ export async function applyMemoryCommand(tx: Prisma.TransactionClient, state: Te
       const previous = await tx.teamMessage.findFirst({
         where: { threadId, senderId: member.id, kind: 'TEXT', id: { gt: state.afterId, lt: messageId },
           createdAt: { gte: new Date(Date.now() - CONTEXT_WINDOW_MS) } },
-        orderBy: { id: 'desc' }, select: { body: true },
+        orderBy: { id: 'desc' }, select: { body: true, payload: true },
       });
-      if (!previous?.body || previous.body.startsWith('@') || parseMemoryCommand(previous.body) || isQuestion(previous.body)) return SPECIFY;
+      if (!previous?.body || previous.body.startsWith('@') || (previous.payload && typeof previous.payload === 'object' &&
+        'botCommand' in previous.payload && previous.payload.botCommand === true) || parseMemoryCommand(previous.body) || isQuestion(previous.body)) return SPECIFY;
       if (!command.previous && !noteFrom(previous.body).label) return SPECIFY;
       text = previous.body;
     }

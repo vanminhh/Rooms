@@ -362,10 +362,11 @@ describe('TEAM routes over HTTP', () => {
 
   it('TEAM-08: replying to a bot message does not invoke the bot', async () => {
     seed(1, GROUP, null);
+    messages[0].body = 'Gọi @bot trong nhóm';
     const answer = vi.spyOn(app.get(TeamAssistantService), 'answerLater');
     try {
       const result = await send(MANAGER, { body: 'OK', replyToMessageId: 1 });
-      expect(result.body.data.message.payload.quote.excerpt).toBe('Tin 1');
+      expect(result.body.data.message.payload.quote.excerpt).toBe('Gọi @bot trong nhóm');
       expect(answer).not.toHaveBeenCalled();
     } finally { answer.mockRestore(); }
   });
@@ -441,9 +442,24 @@ describe('TEAM routes over HTTP', () => {
     try {
       const human = await send(BOSS, { body: '@Rio ơi', mentions: [{ userId: MANAGER, start: 0 }] });
       expect(human.status).toBe(201); expect(answer).not.toHaveBeenCalled();
-      const both = await send(BOSS, { body: '@Rio hỏi @Rio', mentions: [{ userId: MANAGER, start: 9 }] });
-      expect(both.body.data.message.payload).toEqual({ type: 'mentions', botCommand: true, mentions: [{ userId: MANAGER, start: 9, end: 13 }] });
+      const both = await send(BOSS, { body: '@Rio hỏi @Rio, @bot', mentions: [{ userId: MANAGER, start: 0 }] });
+      expect(both.body.data.message.payload).toMatchObject({ type: 'mentions', botCommand: true, mentions: [{ userId: MANAGER, start: 0, end: 4 }] });
       expect(answer).toHaveBeenCalledOnce();
+    } finally { answer.mockRestore(); }
+  });
+
+  it('TEAM-08/21: email and a selected human tag are ordinary text; repeated explicit bot tags dispatch once', async () => {
+    users.get(MANAGER)!.fullName = 'bot';
+    const answer = vi.spyOn(app.get(TeamAssistantService), 'answerLater').mockImplementation(() => {});
+    try {
+      const body = '🌿 mail@bot.vn @bot';
+      const mentions = [{ userId: MANAGER, start: body.lastIndexOf('@') }];
+      await send(BOSS, { body, mentions });
+      expect(answer).not.toHaveBeenCalled();
+      const addressed = body + ', (@BOT) @bot!';
+      const result = await send(BOSS, { body: addressed, mentions });
+      expect(result.body.data.message.body).toBe(addressed);
+      expect(answer).toHaveBeenCalledExactlyOnceWith(BOSS, result.body.data.message.id);
     } finally { answer.mockRestore(); }
   });
 

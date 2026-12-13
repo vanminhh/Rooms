@@ -424,7 +424,7 @@ describe('BE-TEAM-06 part A TeamAssistantService with the real ChatbotService', 
     const dto = plainToInstance(SendTeamMessageDto, { body });
     expect(await validate(dto)).toHaveLength(0);
     const sent = await team.send({ id: MANAGER, role: 'MANAGER', buildingIds: [10], mustChangePassword: false }, dto);
-    const recognized = ['@BOT tìm việc', '  @bot tìm việc', '@bot', '@bot: tìm việc'].includes(body);
+    const recognized = ['@BOT tìm việc', '  @bot tìm việc', '@bot', '@bot: tìm việc', 'xin chào @bot'].includes(body);
     if (recognized) {
       expect(later).toHaveBeenCalledExactlyOnceWith(MANAGER, sent.message.id);
       await vi.waitFor(() => expect(botReplies()).toHaveLength(1));

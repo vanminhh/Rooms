@@ -22,7 +22,7 @@ export function GroupMentionField({ scope, userId, botName, draft, onChange, dis
   const handledTouch = useRef(false)
   const [caret, setCaret] = useState<number | null>(null)
   const [composing, setComposing] = useState(false)
-  const [pickedBot, setPickedBot] = useState<string | null>(null)
+  const [pickedBot, setPickedBot] = useState<{ start: number; tag: string } | null>(null)
   const [activeId, setActiveId] = useState<number | 'bot' | null>(null)
   const botLabel = botName ?? 'bot'
   const query = !disabled && !composing && caret !== null ? mentionQuery(draft, caret, botName) : null
@@ -31,7 +31,7 @@ export function GroupMentionField({ scope, userId, botName, draft, onChange, dis
   const choices: Choice[] = []
   if (query) {
     const needle = foldName(query.text)
-    if (query.allowsBot && !query.text.toLowerCase().startsWith(botLabel.toLowerCase() + ' ') &&
+    if (!query.text.toLowerCase().startsWith(botLabel.toLowerCase() + ' ') &&
         (foldName(botLabel).includes(needle) || (!/\s/u.test(query.text) && foldName('bot Rooms trợ lý').includes(needle)))) {
       choices.push({ label: botLabel, detail: 'Bot Rooms' })
     }
@@ -48,8 +48,8 @@ export function GroupMentionField({ scope, userId, botName, draft, onChange, dis
       choices.push({ userId, label: fullName, detail: names.get(name)! > 1 ? detail + ' · #' + userId : detail })
     }
   }
-  const inCommand = query?.allowsBot && ['bot', botLabel].some(name => query.text.toLowerCase().startsWith(name.toLowerCase() + ' '))
-  const open = !!query && !(inCommand && (pickedBot || !choices.length))
+  const inCommand = query && ['bot', botLabel].some(name => query.text.toLowerCase().startsWith(name.toLowerCase() + ' '))
+  const open = !!query && !(inCommand && (pickedBot?.start === query.start || !choices.length))
   const selected = Math.max(0, choices.findIndex(choice => (choice.userId ?? 'bot') === activeId))
   useEffect(() => {
     const input = field.current
@@ -71,7 +71,7 @@ export function GroupMentionField({ scope, userId, botName, draft, onChange, dis
     if (!query) return
     const inserted = insertMention(draft, query, choice.label, choice.userId)
     restoreCaret.current = inserted.caret
-    if (query.allowsBot) setPickedBot(choice.userId === undefined ? '@' + choice.label : null)
+    setPickedBot(choice.userId === undefined ? { start: query.start, tag: '@' + choice.label } : null)
     replacedRange.current = null
     setCaret(null)
     setActiveId(null)
@@ -120,7 +120,8 @@ export function GroupMentionField({ scope, userId, botName, draft, onChange, dis
         const at = selectionStart ?? value.length
         const selection = replacedRange.current
         replacedRange.current = null
-        if (pickedBot && (!value.trimStart().startsWith(pickedBot + ' ') || (selection && selection.start < draft.text.indexOf('@') + pickedBot.length))) setPickedBot(null)
+        if (pickedBot && (!value.startsWith(pickedBot.tag, pickedBot.start) ||
+          (selection && selection.start < pickedBot.start + pickedBot.tag.length && selection.end > pickedBot.start))) setPickedBot(null)
         setCaret(at); setActiveId(null)
         onChange(editTeamDraft(draft, value, at, selection))
       }} />

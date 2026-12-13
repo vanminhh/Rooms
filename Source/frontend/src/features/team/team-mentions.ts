@@ -1,7 +1,7 @@
 import type { TeamMention } from './team-api'
 
 export interface TeamDraft { text: string; mentions: TeamMention[] }
-export interface MentionQuery { start: number; end: number; text: string; allowsBot: boolean }
+export interface MentionQuery { start: number; end: number; text: string }
 
 const wordBefore = /[\p{L}\p{M}\p{N}_@]$/u
 const wordAfter = /^[\p{L}\p{M}\p{N}_]/u
@@ -12,11 +12,10 @@ export function mentionQuery(draft: TeamDraft, caret: number, botName?: string |
   const start = before.lastIndexOf('@')
   if (start === -1 || wordBefore.test(before.slice(0, start)) || draft.mentions.some(m => m.start === start)) return null
   const text = before.slice(start + 1)
-  const allowsBot = !before.slice(0, start).trim()
-  if (!(allowsBot && botName && foldName(botName).startsWith(foldName(text))) &&
+  if (!(botName && foldName(botName).startsWith(foldName(text))) &&
       !/^(?:[\p{L}\p{M}\p{N}_'’-]+(?: [\p{L}\p{M}\p{N}_'’-]*)*)?$/u.test(text)) return null
   const rest = /^[\p{L}\p{M}\p{N}_'’-]*/u.exec(draft.text.slice(caret))![0]
-  return { start, end: caret + rest.length, text, allowsBot }
+  return { start, end: caret + rest.length, text }
 }
 
 interface TextRange { start: number; end: number }

@@ -13,7 +13,7 @@ import { applyMemoryCommand, memoryReplyParts, parseMemoryCommand, readTeamMemor
 import { DIRECT_MESSAGE_SELECT, TEAM_MESSAGE_SELECT, type TeamMessageRow, teamMessageView } from './team-message-view.js';
 import { assertTeamMember, assertThreadAccess, botThreadId, groupThreadFor, groupThreadId, isGroupMember } from './team-membership.js';
 import { PROPOSAL_TTL_MS } from './team-proposals.service.js';
-import { groupMessagePayload, isGroupBotCommand } from './team-mentions.js';
+import { groupCommandText, groupMessagePayload, isGroupBotCommand } from './team-mentions.js';
 import { assertDirectWriters, directThreadsFor, markDirectRead, openStaffDirect } from './staff-direct.js';
 
 export { TEAM_MESSAGE_SELECT, teamMessageView } from './team-message-view.js';
@@ -129,19 +129,15 @@ export class TeamChatService {
       });
       const message = teamMessageView(row, actor.id);
       if (member.role === 'MANAGER' && message.body && isGroupBotCommand(message.body, message.payload)) {
-        const body = message.body.normalize('NFC');
-        const alias = /^@bot(?![\p{L}\p{N}_])/iu.test(body) ? 'bot' : (await readTeamMemory(tx)).name;
-        if (alias && body.slice(1, 1 + alias.length).toLowerCase() === alias.toLowerCase()) {
-          const command = parseMemoryCommand(body.slice(1 + alias.length).replace(/^[\s,:]+/u, ''));
-          if (command?.kind === 'save') {
-            await tx.$queryRaw`SELECT id FROM users WHERE id = ${actor.id} FOR SHARE`;
-            const current = (await groupThreadFor(tx, actor.id)).member;
-            if (current.role !== 'MANAGER') throw new ForbiddenException();
-            const memory = await readTeamMemory(tx, 'write');
-            const result = await applyMemoryCommand(tx, memory, command, threadId, current, row.id);
-            const reply = typeof result === 'string' ? result : result.reply;
-            return { message, receipt: await this.bot.insertBot(tx, threadId, reply, { replyTo: row.id }) };
-          }
+        const command = parseMemoryCommand(groupCommandText(message.body, message.payload));
+        if (command?.kind === 'save') {
+          await tx.$queryRaw`SELECT id FROM users WHERE id = ${actor.id} FOR SHARE`;
+          const current = (await groupThreadFor(tx, actor.id)).member;
+          if (current.role !== 'MANAGER') throw new ForbiddenException();
+          const memory = await readTeamMemory(tx, 'write');
+          const result = await applyMemoryCommand(tx, memory, command, threadId, current, row.id);
+          const reply = typeof result === 'string' ? result : result.reply;
+          return { message, receipt: await this.bot.insertBot(tx, threadId, reply, { replyTo: row.id }) };
         }
       }
       return { message, receipt: null };
