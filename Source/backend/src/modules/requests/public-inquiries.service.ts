@@ -5,6 +5,7 @@ import type { AuthUser } from '../../common/guards/auth.decorators.js';
 import { pageParams, paginated } from '../../common/pagination.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { lockViewingMapping } from '../../common/viewings/viewing-lock.js';
+import { deletedBuildingCodeKey, deletedInquiryKey } from '../../common/building-deletion/markers.js';
 import { RateLimiter } from '../auth/rate-limiter.js';
 import { createPublicInquiryGroupMessage } from '../team-chat/public-inquiry-notice.js';
 import { TeamChatEvents } from '../team-chat/team-chat.events.js';
@@ -37,15 +38,25 @@ export class PublicInquiriesService {
       await lockViewingMapping(tx);
       // Serialize competing submissions with the same UUID across app instances.
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('public-inquiry'), hashtext(${data.submissionKey}))::text AS lock`;
+      // D-71: a deleted inquiry must not reappear when its old submission is retried.
+      if (await tx.setting.findUnique({ where: { key: deletedInquiryKey(data.submissionKey) }, select: { key: true } })) {
+        throw new ConflictException(ErrorCode.CONFLICT_STATE);
+      }
       const previous = await tx.publicInquiry.findUnique({ where: { submissionKey: data.submissionKey }, select: inboxSelect });
       if (previous) {
         if (previous.source !== data.source || previous.customerName !== data.customerName || previous.phone !== data.phone ||
           previous.email !== data.email || previous.topic !== data.topic || previous.message !== data.message ||
-          (previous.building?.code ?? null) !== (dto.buildingCode ?? null)) throw new ConflictException(ErrorCode.CONFLICT_STATE);
+          (previous.building?.code ?? null) !== (dto.buildingCode ?? null) ||
+          (dto.buildingId !== undefined && previous.building?.id !== dto.buildingId)) throw new ConflictException(ErrorCode.CONFLICT_STATE);
         return null;
       }
+      if (dto.buildingId !== undefined && !dto.buildingCode) throw new BadRequestException(ErrorCode.VALIDATION_FAILED);
+      // Old clients have only a code. Refuse ambiguous codes after a deletion rather than target a replacement building.
+      if (dto.buildingCode && dto.buildingId === undefined && await tx.setting.findUnique({
+        where: { key: deletedBuildingCodeKey(dto.buildingCode) }, select: { key: true },
+      })) throw new ConflictException(ErrorCode.CONFLICT_STATE);
       const building = dto.buildingCode ? await tx.building.findFirst({
-        where: { code: dto.buildingCode, isActive: true },
+        where: { code: dto.buildingCode, isActive: true, ...(dto.buildingId === undefined ? {} : { id: dto.buildingId }) },
         select: { id: true, manager: { select: { ...recipientSelect, isActive: true, role: true } } },
       }) : null;
       if (dto.buildingCode && !building) throw new BadRequestException(ErrorCode.VALIDATION_FAILED);

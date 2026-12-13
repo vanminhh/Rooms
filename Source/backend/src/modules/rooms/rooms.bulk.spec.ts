@@ -28,6 +28,7 @@ function fixture() {
     }),
     building: { findUnique: vi.fn(async ({ where }: any) => where.id === state.building?.id ? state.building : null) },
     room: {
+      count: vi.fn(async ({ where }: any) => state.rooms.filter((item: any) => where.id.in.includes(item.id)).length),
       findMany: vi.fn(async ({ where }: any) => where.code
         ? state.rooms.filter((item: any) => item.buildingId === where.buildingId && where.code.in.includes(item.code)).map(({ code }: any) => ({ code }))
         : state.rooms.filter((item: any) => where.id.in.includes(item.id)).map((item: any) => ({ ...item, images: [], contracts: [] }))),

@@ -13,8 +13,8 @@ const park = { id: 29, name: 'Tòa An', code: 'CG03', address: '14 Trần Thái 
 
 test('UI-11/PUB-08: reads the active building directory and omits a building locked during loading', async () => {
   const calls = fakeFetch([
-    { prefix: '/public/buildings/17', handler: () => ok(court) },
-    { prefix: '/public/buildings/29', handler: () => ok(park) },
+    { prefix: '/public/buildings/17', handler: () => ok({ ...court, rooms: [] }) },
+    { prefix: '/public/buildings/29', handler: () => ok({ ...park, rooms: [] }) },
     { prefix: '/public/buildings/41', handler: () => fail(404, 'NOT_FOUND', 'Gone') },
     { prefix: '/public/buildings', handler: () => ok([court, park, { id: 41, code: 'OLD' }]) },
   ])

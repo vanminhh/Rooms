@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react'
 import { Link } from 'react-router'
 import { chatKeyDown, pastedPhotos } from './chat-input'
@@ -113,6 +113,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
   const toggleRef = useRef<HTMLSpanElement>(null)
   const managerHeading = useRef<HTMLHeadingElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
   const abortRef = useRef<AbortController | null>(null)
   const [open, setOpen] = useState(false)
   const [managerEntry, setManagerEntry] = useState<ManagerChatEntry>()
@@ -140,10 +141,17 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
       setDraft(current => (current.trim() === next[next.length - 1].content ? '' : current))
       setImage(current => (current === sentImage ? null : current))
     },
+    onError: (_error, { next, signal }) => {
+      if (!signal.aborted) setDraft(current => current || next[next.length - 1].content)
+    },
     onSettled: (_data, _error, { signal }) => {
       if (abortRef.current?.signal === signal) abortRef.current = null
     },
   })
+  useLayoutEffect(() => {
+    const body = bodyRef.current
+    if (body && panelOpen && !isManager) body.scrollTop = body.scrollHeight
+  }, [messages, chat.isPending, panelOpen, isManager])
   // A failed question stays in the box, so sending again is the retry; history keeps user/assistant turns.
   const question = draft.trim()
   const canSend = !chat.isPending && question.length > 0 && question.length <= CHAT_MAX_CHARS
@@ -155,6 +163,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
     if (abortRef.current) return
     const controller = new AbortController()
     abortRef.current = controller
+    setDraft(current => current.trim() === text ? '' : current)
     chat.mutate({ next: [...messages, { role: 'user', content: text, ...(image ? { imageUrl: imageSrc(image) } : {}) }], image, signal: controller.signal })
   }
   function stopReply() {
@@ -261,7 +270,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
       {signedOut && !fullPage && <a className="manager-chat-direct" href={hotlineHref}>{hotlineLabel}{fallbackPhone && ` · ${fallbackPhone}`}</a>}
       {chatAccountId && !fullPage && <RoomsButton variant="outline" magnetic={false} className="manager-chat-direct"
         onClick={() => setManagerEntry({ source: 'DIRECT', draft: '' })}>{t('chat.manager.direct')}</RoomsButton>}
-      <div className="chat-widget-body">
+      <div className="chat-widget-body" ref={bodyRef}>
         <ol className="chat-widget-log" aria-live="polite">
           <li className="chat-widget-msg chat-widget-msg--assistant"><span className="rooms-visually-hidden">{t('chat.bot')}: </span>{t(staff ? 'chat.staff.intro' : mode === 'tenant' ? 'chat.tenant.intro' : 'chat.intro')}</li>
           {(chat.isPending ? chat.variables.next : messages).map((m, i) => <li key={i} className={`chat-widget-msg chat-widget-msg--${m.role}`}>

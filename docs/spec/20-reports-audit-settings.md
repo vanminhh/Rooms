@@ -10,6 +10,7 @@ Modules: `reports`, `audit`, `settings`. Tables: `payments`, `settlements`, `req
 - **RPT-04** Occupancy = rooms "Đang thuê" / active rooms, per building and total.
 - **RPT-05** Deposits held = sum of paid deposits on HOLD/ACTIVE contracts.
 - **RPT-06** Managers see their buildings; Boss sees all and a per-building comparison.
+- **RPT-04/06 / D-71** Archived buildings remain included in the existing occupancy and revenue reports, per the owner's choice.
 
 The Boss monthly summary lists overdue unpaid invoices for the selected billing month in red alongside the revenue total. Outstanding amounts are tracked separately from payments under RPT-01. The summary can be viewed while invoices remain outstanding.
 
@@ -31,6 +32,7 @@ API: `GET /reports/revenue?buildingId&from&to` (monthly series) · `GET /reports
 
 - **AUD-01** Write `audit_logs` (actor, action, entity, entity_id, before, after, ip) for: price propose/approve/reject; contract create/sign/move-in/cancel/renew/settle; payment record/assign/refund; invoice issue/reissue/cancel, create of a missed period (BIL-21); building manager change; manager create/deactivate; password reset by staff; CCCD photo view; signed contract scan view (`contract.view_scan`, CON-16); settings change; a guest account becoming a tenant (`user.role_change`, CON-07); hiding a repair review (`request.review_hide`, REQ-09); linking and unlinking Google (`user.link_google`, `user.unlink_google`, AUTH-20); deleting one's own account (`user.delete_self`, AUTH-22, with no name, phone or email in before/after); the Boss's account changes on `/ql/tai-khoan-nguoi-dung` (`user.update` with old → new values, `user.lock`, `user.unlock`, `user.delete_by_boss` without personal data, `user.reset_password_by_staff`; ACC-09). Looking at accounts is not logged. Deleting an account masks the personal values of its earlier audit rows (ACC-09, A-33). The Boss may permanently delete an account's history rows (`entity = 'user'`); the deletion itself is not logged (ACC-10).
 - **AUD-02** Action names: `<entity>.<verb>`, e.g. `invoice.reissue`, `price.approve`, `occupant.view_id`.
+- **AUD-01 / D-71** Building deletion writes `building.delete` with counts but no customer details. Archiving and restoring write `building.archive` and `building.restore` in the same transaction; existing audit rows are retained.
 - **D-07 / BE-P3-26** Selected-service changes write `contract.update_services`, entity `contract`, with full before/after `serviceIds` sets in the same transaction as membership replacement; unchanged selections do not create a change audit. Current membership links may be replaced, while master services, rates, invoices and past audit rows are retained.
 - **AUD-03** Webhook and cron actions use `actor_id = null`.
 - **AUD-04** Boss reads it at "Nhật ký thao tác": `GET /audit-logs?entity&entityId&actorId&from&to` **Boss**.

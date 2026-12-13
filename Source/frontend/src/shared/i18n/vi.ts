@@ -37,6 +37,7 @@ export const vi = {
   'receipt.done': 'Hoàn tất',
   'inquiry.error': 'Chưa gửi được yêu cầu. Vui lòng thử lại.',
   'inquiry.noBuilding': 'Chưa chọn tòa',
+  'inquiry.buildingUnavailable': 'Tòa đã chọn không còn trong danh sách. Vui lòng chọn lại.',
   'contact.form.privacy': 'Thông tin của bạn chỉ dùng để liên hệ hỗ trợ.',
   'contact.form.required': 'Vui lòng nhập họ và tên',
   'contact.form.invalidEmail': 'Email không hợp lệ',

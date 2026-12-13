@@ -5,6 +5,8 @@ import type { Mail } from '../mailer/mailer.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import type { TeamBotService } from '../team-chat/team-bot.service.js';
 import { viewingPrisma, BOSS, MANAGER, GUEST, HOUR, NOW } from '../../../test/fixtures/viewing-prisma.js';
+import { deletedViewingQuotaKey } from '../../common/building-deletion/markers.js';
+import { todayHanoi } from '../../common/date/today.js';
 
 export function setup() {
   const db = viewingPrisma();
@@ -86,6 +88,25 @@ describe('BE-EX-19 account bookings', () => {
     await service.book(GUEST, { roomId: 101, visitAt: HOUR });
     await expect(service.book(GUEST, { roomId: 102, visitAt: HOUR })).rejects.toMatchObject({ status: 429 });
     expect(db.prisma.viewing.count.mock.calls[0][0].where.createdAt).toEqual({ gte: new Date('2026-11-14T17:00:00Z'), lt: new Date('2026-11-15T17:00:00Z') });
+  });
+  it('VIEW-02/D-71: WEB bookings removed with a building still count against the daily limit', async () => {
+    const { db, service } = setup();
+    db.add({ userId: 4, source: 'WEB', status: 'CANCELLED' });
+    const key = deletedViewingQuotaKey(GUEST.id, todayHanoi(NOW));
+    db.prisma.setting.findUnique.mockImplementation(async ({ where }: any) =>
+      where.key === key ? { value: 2 } : null);
+    await expect(service.book(GUEST, { roomId: 101, visitAt: HOUR })).rejects.toMatchObject({ status: 429 });
+    expect(db.prisma.viewing.create).not.toHaveBeenCalled();
+  });
+  it('VIEW-02/D-71: booking remains allowed while live and deleted WEB bookings total less than three', async () => {
+    const { db, service } = setup();
+    db.add({ userId: 4, source: 'WEB', status: 'CANCELLED' });
+    const key = deletedViewingQuotaKey(GUEST.id, todayHanoi(NOW));
+    const original = db.prisma.setting.findUnique.getMockImplementation();
+    db.prisma.setting.findUnique.mockImplementation(async (args: any) =>
+      args.where.key === key ? { value: 1 } : original(args));
+    await expect(service.book(GUEST, { roomId: 101, visitAt: HOUR })).resolves.toBeDefined();
+    expect(db.prisma.viewing.create).toHaveBeenCalledOnce();
   });
   it('VIEW-02a: duplicate open account/room refused; another room at same hour allowed', async () => {
     const { db, service } = setup();

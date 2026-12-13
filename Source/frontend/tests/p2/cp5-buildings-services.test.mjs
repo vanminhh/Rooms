@@ -594,46 +594,46 @@ test('BLD-02, BLD-08: BuildingNotesForm submits only {amenities (codes), descrip
 test('BLD-06/VIEW-13: locking an active building shows "Còn 3 lịch hẹn chưa xử lý." with N from pendingViewingCount, and confirming PATCHes isActive:false only', async () => {
   const calls = fakeFetch([{ prefix: '/buildings/5', method: 'PATCH', handler: () => ok(baseBuilding({ isActive: false, managerId: null, manager: null })) }])
   const app = await mount(withQuery(React.createElement(BuildingLockControl, { building: baseBuilding({ isActive: true, pendingViewingCount: 3 }) })))
-  dispatch(app.container, buttonByText(app.container, 'Khóa tòa'), 'click')
+  dispatch(app.container, buttonByText(app.container, 'Lưu trữ tòa'), 'click')
   await wait(20)
   assert.ok(app.container.textContent.includes('Còn 3 lịch hẹn chưa xử lý.'), 'VIEW-13 dialog text with N must be shown before locking')
-  const confirmBtn = buttons(app.container).find(b => b.textContent.trim() === 'Khóa tòa' && b !== buttonByText(app.container, 'Khóa tòa'))
+  const confirmBtn = buttons(app.container).find(b => b.textContent.trim() === 'Lưu trữ tòa' && b !== buttonByText(app.container, 'Lưu trữ tòa'))
     ?? buttons(app.container)[buttons(app.container).length - 1]
   dispatch(app.container, confirmBtn, 'click')
   await wait(30)
   assert.equal(calls.length, 1)
   assert.equal(calls[0].method, 'PATCH')
-  assert.deepEqual(JSON.parse(calls[0].body), { isActive: false }, 'the lock request must carry only isActive; the BE clears manager_id itself (BLD-06)')
+  assert.deepEqual(JSON.parse(calls[0].body), { isActive: false, expectedUpdatedAt: baseBuilding().updatedAt }, 'the lock request carries the displayed version; the BE clears manager_id itself (BLD-06)')
   await app.stop()
 })
 
 test('BLD-06: unlocking a locked building shows the "Boss cần gán lại quản lý" text, not the pending-viewing count sentence, and confirming PATCHes isActive:true', async () => {
   const calls = fakeFetch([{ prefix: '/buildings/5', method: 'PATCH', handler: () => ok(baseBuilding({ isActive: true })) }])
   const app = await mount(withQuery(React.createElement(BuildingLockControl, { building: baseBuilding({ isActive: false, pendingViewingCount: 0 }) })))
-  dispatch(app.container, buttonByText(app.container, 'Mở khóa tòa'), 'click')
+  dispatch(app.container, buttonByText(app.container, 'Khôi phục tòa'), 'click')
   await wait(20)
-  assert.ok(app.container.textContent.includes('Sau khi mở khóa, Boss cần gán lại quản lý'), 'unlock description text missing')
+  assert.ok(app.container.textContent.includes('Sau khi khôi phục, Boss cần gán lại quản lý'), 'unlock description text missing')
   assert.ok(!app.container.textContent.includes('lịch hẹn chưa xử lý'), 'unlocking must not show the locking-only pending-viewing sentence')
   // dialog order is [open button, Cancel, Confirm]; the confirm action is the last button, not index 1 (Cancel).
   const confirmBtn = buttons(app.container)[buttons(app.container).length - 1]
   dispatch(app.container, confirmBtn, 'click')
   await wait(30)
-  assert.deepEqual(JSON.parse(calls[0].body), { isActive: true })
+  assert.deepEqual(JSON.parse(calls[0].body), { isActive: true, expectedUpdatedAt: baseBuilding().updatedAt })
   await app.stop()
 })
 
 test('BLD-06: locking a building with a HOLD/ACTIVE contract gets 409 CONFLICT_STATE; the dialog stays open and shows the message', async () => {
   const calls = fakeFetch([{ prefix: '/buildings/5', method: 'PATCH', handler: () => fail(409, 'CONFLICT_STATE', 'Thao tác không hợp lệ ở trạng thái hiện tại') }])
   const app = await mount(withQuery(React.createElement(BuildingLockControl, { building: baseBuilding({ isActive: true, pendingViewingCount: 0 }) })))
-  dispatch(app.container, buttonByText(app.container, 'Khóa tòa'), 'click')
+  dispatch(app.container, buttonByText(app.container, 'Lưu trữ tòa'), 'click')
   await wait(20)
-  const confirmBtn = buttons(app.container).find(b => b.textContent.trim() === 'Khóa tòa' && b !== buttonByText(app.container, 'Khóa tòa'))
+  const confirmBtn = buttons(app.container).find(b => b.textContent.trim() === 'Lưu trữ tòa' && b !== buttonByText(app.container, 'Lưu trữ tòa'))
     ?? buttons(app.container)[buttons(app.container).length - 1]
   dispatch(app.container, confirmBtn, 'click')
   await wait(30)
   assert.equal(calls.length, 1)
   assert.ok(app.container.textContent.includes('Thao tác không hợp lệ ở trạng thái hiện tại'), 'the CONFLICT_STATE message must be shown (BLD-06 refuses to lock a building with an open contract)')
-  assert.ok(app.container.textContent.includes('Khóa tòa này?'), 'the confirm dialog must stay open after a failed lock attempt, not silently close')
+  assert.ok(app.container.textContent.includes('Lưu trữ tòa này?'), 'the confirm dialog must stay open after a failed lock attempt, not silently close')
   await app.stop()
 })
 
@@ -882,8 +882,8 @@ test('UI-03: BuildingsPage shows no pagination nav when every row fits on one pa
 
 test('UI-03: BuildingsPage error state shows the API message with a "Thử lại" retry button that refetches', async () => {
   let attempt = 0
-  const calls = fakeFetch([{
-    prefix: '/buildings',
+  const calls = fakeFetch([{ prefix: '/buildings/deletion-cleanups', handler: () => ok([]) }, {
+    prefix: '/buildings?',
     handler: () => {
       attempt += 1
       return attempt === 1 ? fail(500, 'NETWORK_ERROR', 'Có lỗi xảy ra, vui lòng thử lại sau') : ok([baseBuilding()], pageMeta([1]))

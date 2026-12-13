@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { EditDialog, FormError, RoomsButton, Spinner } from '../../components'
 import { allPages, ApiError } from '../../shared/api'
@@ -9,7 +9,7 @@ import { BulkRoomsForm } from '../rooms/BulkRoomsDialog'
 import { RatePlanList } from '../pricing/RatePlanList'
 import { BuildingForm } from './BuildingForm'
 import { BuildingSetupStep } from './BuildingSetupStep'
-import type { BuildingSetupStepHandle } from './BuildingSetupStep'
+import type { BuildingSetupStepHandle, SetupPayload } from './BuildingSetupStep'
 import { BuildingSettingsPanel } from './BuildingSettingsPanel'
 import { ServicesPanel } from './ServicesPanel'
 import { setupFromSource } from './building-setup'
@@ -31,9 +31,12 @@ export function BuildingWizard({ onClose }: { onClose(created: boolean): void })
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [setupDraft, setSetupDraft] = useState<BuildingSetupDraft | null>(null)
   const [overrideDraft, setOverrideDraft] = useState<BuildingOverride[] | null>(null)
+  const [setupPayload, setSetupPayload] = useState<SetupPayload | null>(null)
+  const [createError, setCreateError] = useState<ApiError | null>(null)
   const [created, setCreated] = useState<BuildingView | null>(null)
   const [visitedInfo, setVisitedInfo] = useState(false)
   const [visitedSetup, setVisitedSetup] = useState(false)
+  const [visitedRooms, setVisitedRooms] = useState(false)
   const [editorVersion, setEditorVersion] = useState(0)
   const [uploading, setUploading] = useState(false)
   const [buildingConflict, setBuildingConflict] = useState(false)
@@ -41,6 +44,15 @@ export function BuildingWizard({ onClose }: { onClose(created: boolean): void })
   const [recoveryError, setRecoveryError] = useState('')
   const busy = useIsMutating() > 0 || uploading
   const setupStep = useRef<BuildingSetupStepHandle>(null)
+  const activeStep = useRef<HTMLLIElement>(null)
+  const lastStep = useRef(step)
+  useLayoutEffect(() => {
+    if (lastStep.current !== step && activeStep.current) {
+      activeStep.current.closest('.rooms-edit-dialog-body')?.scrollTo?.(0, 0)
+      activeStep.current.focus()
+    }
+    lastStep.current = step
+  }, [step, recovery])
   const sources = useQuery({ queryKey: ['buildings', 'wizard-sources'],
     queryFn: () => allPages(page => listBuildings({ page, limit: 100 })) })
   const sourceSetup = useQuery({ queryKey: ['buildings', 'wizard-source', sourceId], enabled: sourceId !== null,
@@ -59,6 +71,7 @@ export function BuildingWizard({ onClose }: { onClose(created: boolean): void })
     clearBuildingCreate(actorId)
     setRecovery(null)
     setCreated(building)
+    setVisitedRooms(true)
     setStep(3)
     for (const key of [['buildings'], ['managers'], ['services'], ['rate-plans'], ['public']]) {
       void queryClient.invalidateQueries({ queryKey: key })
@@ -95,7 +108,7 @@ export function BuildingWizard({ onClose }: { onClose(created: boolean): void })
     checkRecovery.reset()
     const attempt = rememberBuildingCreate(actorId, newIdempotencyKey(), input)
     try {
-      await create.mutateAsync(attempt)
+      return await create.mutateAsync(attempt)
     } catch (error) {
       // A clear client rejection of the original request cannot have committed.
       // Network/5xx/timeout outcomes may have committed, so resolve that request first.
@@ -103,6 +116,17 @@ export function BuildingWizard({ onClose }: { onClose(created: boolean): void })
       if (rejected) clearBuildingCreate(actorId)
       else { setRecoveryError(''); setRecovery(attempt) }
       throw error
+    }
+  }
+
+  async function createFromDraft() {
+    if (step !== 3 || !details || !setupPayload) return null
+    setCreateError(null)
+    try {
+      return (await startCreate({ ...details, ...setupPayload })).id
+    } catch (error) {
+      if (error instanceof ApiError) setCreateError(error)
+      return null
     }
   }
 
@@ -121,10 +145,10 @@ export function BuildingWizard({ onClose }: { onClose(created: boolean): void })
     } else if (step === 2 && target === 1) {
       if (setupStep.current) setupStep.current.goBack()
       else setStep(1)
-    }
+    } else if (step === 3 && target < 3) setStep(target)
   }
 
-  return <EditDialog eyebrow={tr('Quản lý hệ thống')} title={title} closeLabel={tr('Đóng biểu mẫu')} onClose={finish}>
+  return <EditDialog className="building-wizard-dialog" eyebrow={tr('Quản lý hệ thống')} title={title} closeLabel={tr('Đóng biểu mẫu')} onClose={finish}>
     {recovery ? <div className="building-setup">
       <p role="status">{tr('Chưa xác định được tòa đã được tạo hay chưa:')} <strong>{recovery.code}</strong>.</p>
       <p>{tr('Hãy kiểm tra kết quả hoặc xem danh sách tòa trước khi bắt đầu lại.')}</p>
@@ -139,22 +163,30 @@ export function BuildingWizard({ onClose }: { onClose(created: boolean): void })
         {canReplayBuildingCreate(recovery) && <RoomsButton type="button" disabled={busy} onClick={() => void retryCreate(recovery)}>{tr('Thử kiểm tra kết quả')}</RoomsButton>}
         <RoomsButton type="button" variant="outline" disabled={busy} onClick={() => checkRecovery.mutate(recovery.code)}>{tr('Kiểm tra danh sách tòa')}</RoomsButton>
         <RoomsButton type="button" variant="outline" disabled={busy} onClick={finish}>{tr('Đóng để kiểm tra danh sách')}</RoomsButton>
-        {checkRecovery.isSuccess && <RoomsButton type="button" variant="outline" disabled={busy} onClick={() => { clearBuildingCreate(actorId); checkRecovery.reset(); setRecovery(null) }}>{tr('Bỏ theo dõi yêu cầu và bắt đầu lại')}</RoomsButton>}
+        {checkRecovery.isSuccess && <RoomsButton type="button" variant="outline" disabled={busy} onClick={() => {
+          clearBuildingCreate(actorId); checkRecovery.reset(); setRecovery(null); setCreateError(null); setStep(1)
+        }}>{tr('Bỏ theo dõi yêu cầu và bắt đầu lại')}</RoomsButton>}
       </div>
     </div> : <>
     <ol className="building-wizard-steps" aria-label={tr('Các bước tạo tòa')}>
-      {['Thông tin tòa', 'Dịch vụ và giá', 'Danh sách phòng'].map((label, index) => <li key={label} aria-current={step === index + 1 ? 'step' : undefined}>
-        {(created ? step !== index + 1 : step === 2 && index === 0) ? <RoomsButton type="button" variant="outline" magnetic={false} className="building-wizard-step-button"
-          aria-label={tr(label)} disabled={busy} onClick={() => navigate((index + 1) as 1 | 2 | 3)}>
-          <span aria-hidden="true">{index + 1}</span> {tr(label)}</RoomsButton> : <><span>{index + 1}</span> {tr(label)}</>}
-      </li>)}
+      {(['Thông tin tòa', 'Dịch vụ và giá', 'Danh sách phòng'] as const).map((label, index) => {
+        const target = (index + 1) as 1 | 2 | 3
+        const current = step === target
+        const complete = !current && (target < step || (!!created && target < 3))
+        const badge = <span className="building-wizard-number" aria-hidden="true">{complete ? '✓' : target}</span>
+        return <li key={label} aria-current={current ? 'step' : undefined} data-complete={complete || undefined} ref={current ? activeStep : undefined} tabIndex={current ? -1 : undefined}>
+          {!current && (created || complete) ? <RoomsButton type="button" variant="outline" magnetic={false} className="building-wizard-step-button"
+            aria-label={tr(label)} disabled={busy} onClick={() => navigate(target)}>{badge}{tr(label)}</RoomsButton>
+            : <div className="building-wizard-step-label">{badge}{tr(label)}</div>}
+        </li>
+      })}
     </ol>
     {step === 1 && !created && <>
       {sources.isError && <FormError>{sources.error.message}</FormError>}
       <BuildingForm initialValues={details ?? undefined} initialPhotoFile={photoFile} sources={sources.data ?? []} sourceId={sourceId}
         onUploadingChange={setUploading}
-        onSourceChange={id => { if (id !== sourceId) { setSetupDraft(null); setOverrideDraft(null) } setSourceId(id) }}
-        onNext={(input, file) => { setDetails(input); setPhotoFile(file); setStep(2) }} onCancel={finish} />
+        onSourceChange={id => { if (id !== sourceId) { setSetupDraft(null); setOverrideDraft(null); setCreateError(null) } setSourceId(id) }}
+        onNext={(input, file) => { setDetails(input); setPhotoFile(file); setCreateError(null); setStep(2) }} onCancel={finish} />
     </>}
     {step === 2 && details && !created && <>
       {sourceId !== null && sourceSetup.isPending && <Spinner block label={tr('Đang tải thiết lập của tòa nguồn')} />}
@@ -162,9 +194,11 @@ export function BuildingWizard({ onClose }: { onClose(created: boolean): void })
         <RoomsButton type="button" variant="outline" onClick={() => void sourceSetup.refetch()}>{tr('Thử lại')}</RoomsButton>
         <RoomsButton type="button" variant="outline" onClick={() => setStep(1)}>{tr('Quay lại')}</RoomsButton></div>}
       {initialSetup && <BuildingSetupStep key={sourceId ?? 'blank'} initial={initialSetup} initialOverrides={initialOverrides}
-        navigationRef={setupStep}
+        navigationRef={setupStep} serverError={createError ?? undefined}
         onBack={(draft, overrides) => { setSetupDraft(draft); setOverrideDraft(overrides); setStep(1) }}
-        onCreate={async (payload, draft, overrides) => { setSetupDraft(draft); setOverrideDraft(overrides); await startCreate({ ...details, ...payload }) }} />}
+        onNext={(payload, draft, overrides) => {
+          setSetupPayload(payload); setSetupDraft(draft); setOverrideDraft(overrides); setCreateError(null); setVisitedRooms(true); setStep(3)
+        }} />}
     </>}
     {created && visitedInfo && <div hidden={step !== 1}>
       {buildingConflict && <div role="status"><p>{tr('Tòa đã thay đổi ở nơi khác. Tải lại sẽ bỏ các thay đổi chưa lưu ở bước này.')}</p>
@@ -181,11 +215,13 @@ export function BuildingWizard({ onClose }: { onClose(created: boolean): void })
       <BuildingSettingsPanel buildingId={created.id} />
       <RoomsButton type="button" variant="outline" disabled={busy} onClick={() => navigate(3)}>{tr('Quay lại danh sách phòng')}</RoomsButton>
     </div>}
-    {created && <div hidden={step !== 3}>
-      <p className="building-wizard-created" role="status">{tr('Tòa đã được tạo; bạn có thể thêm phòng ngay hoặc để sau.')}</p>
-      <div hidden={!created.isActive}><BulkRoomsForm buildingId={created.id} cancelLabel={tr('Để sau')} onSaved={() => onClose(true)} onCancel={finish} /></div>
-      {!created.isActive && <><p>{tr('Tòa đang khóa. Hãy mở khóa trước khi thêm phòng.')}</p><RoomsButton type="button" onClick={finish}>{tr('Để sau')}</RoomsButton></>}
-    </div>}
     </>}
+    {visitedRooms && <div className="building-wizard-rooms" hidden={step !== 3 || !!recovery}>
+      {created && <p className="building-wizard-created" role="status">{tr('Tòa đã được tạo; bạn có thể thêm phòng ngay hoặc để sau.')}</p>}
+      {!created && createError && <FormError>{Object.values(createError.fields ?? {}).join(' ') || createError.message}</FormError>}
+      <BulkRoomsForm buildingId={created?.id} cancelLabel={tr('Để sau')} onSaved={() => onClose(true)} onCancel={finish}
+        wizard={{ roomsAllowed: created?.isActive ?? details?.isActive !== false, onCreate: created ? undefined : createFromDraft,
+          onBack: () => navigate(2), disabled: busy }} />
+    </div>}
   </EditDialog>
 }

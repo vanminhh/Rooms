@@ -27,6 +27,32 @@ export interface BuildingView {
   updatedAt: string;
 }
 
+/** BLD-13: counts only; a preview never authorizes a later delete. */
+export interface BuildingDeletionPreview {
+  hasContractHistory: boolean;
+  isActive: boolean;
+  counts: {
+    rooms: number;
+    viewings: number;
+    publicInquiries: number;
+    tasks: number;
+    announcements: number;
+    meterReadings: number;
+    chatConversations: number;
+    roomImages: number;
+    roomPrices: number;
+    ratePlans: number;
+    services: number;
+    overrides: number;
+    meterPhotos: number;
+    chatPhotos: number;
+    exteriorPhotos: number;
+    privateTasks: number;
+    inquiryTasksToStop: number;
+    survivingTasksToDetach: number;
+  };
+}
+
 export interface ServiceView {
   id: number;
   buildingId: number;

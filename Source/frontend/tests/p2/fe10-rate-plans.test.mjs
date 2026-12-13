@@ -332,7 +332,7 @@ test('RATE-01: proposing for a service sends the matching serviceId', async () =
   const services = [baseService({ id: 9, name: 'Vệ sinh', isActive: true })]
   const calls = fakeFetchRatePlans({ services })
   const app = await mount(withAuthedQuery(React.createElement(RatePlanList, { buildingId: 5 })))
-  await wait(30)
+  for (let i = 0; i < 300 && !sectionByLabel(app.container, 'Dịch vụ · Vệ sinh'); i++) await wait(10)
   const section = sectionByLabel(app.container, 'Dịch vụ · Vệ sinh')
   assert.ok(section, 'the service section must render')
   await openRateForm(app.container, section)
@@ -586,6 +586,7 @@ test('Q-FE8B-1: only an APPROVED plan effective tomorrow — no "Đang áp dụn
   const app = await mount(withAuthedQuery(React.createElement(RatePlanList, { buildingId: 5 })))
   await wait(30)
   const water = sectionByLabel(app.container, 'Nước')
+  for (let i = 0; i < 300 && !find(water, n => n.tagName === 'H3' && n.textContent.trim() === 'Sắp áp dụng').length; i++) await wait(10)
   assert.equal(find(water, n => n.tagName === 'H3' && n.textContent.trim() === 'Đang áp dụng').length, 0)
   assert.equal(find(water, n => n.tagName === 'H3' && n.textContent.trim() === 'Sắp áp dụng').length, 1)
   await app.stop()

@@ -13,7 +13,7 @@ function room(overrides: Partial<Record<string, unknown>> = {}) {
     maxOccupants: 2,
     buildingId: 10,
     building: { internalNote: 'private building note', plannedRoomCount: 24, floorCount: 6, code: 'DD01', name: 'Dương Đình 1', district: 'Cầu Giấy', ward: 'Dịch Vọng', amenities: ['PARKING', 'wifi cũ', 'ELEVATOR'] },
-    roomType: 'STUDIO', hasBalcony: true, hasWindow: null, petsAllowed: false,
+    roomTypes: ['STUDIO'], roomType: 'STUDIO', hasBalcony: true, hasWindow: null, petsAllowed: false,
     images: [],
     ...overrides,
   } as any;
@@ -31,10 +31,12 @@ describe('PUB-04 (BE-P2-29): toPublicRoomListItem', () => {
       maxOccupants: 2,
       buildingId: 10,
       buildingCode: 'DD01',
+      legacyOriginCode: 'DD01',
       buildingName: 'Dương Đình 1',
       district: 'Cầu Giấy',
       ward: 'Dịch Vọng',
       imageUrl: 'https://img/1.jpg',
+      roomTypes: ['STUDIO'],
       roomType: 'STUDIO',
       hasBalcony: true,
       hasWindow: null, // ROOM-10: "chưa nhập" stays null

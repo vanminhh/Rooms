@@ -9,7 +9,7 @@ import { serviceUnitLabels } from './labels'
 import './buildings.css'
 
 // Services of one building (SVC-01..04). Boss creates, renames and locks (softly, isActive); a manager reads the list.
-export function ServicesPanel({ buildingId, canManage }: { buildingId: number; canManage: boolean }) {
+export function ServicesPanel({ buildingId, canManage, detail = false }: { buildingId: number; canManage: boolean; detail?: boolean }) {
   const tr = useStaffText()
   const queryClient = useQueryClient()
   const [adding, setAdding] = useState(false)
@@ -24,10 +24,11 @@ export function ServicesPanel({ buildingId, canManage }: { buildingId: number; c
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['services'] }),
   })
   const editing = services.data?.data.find(service => service.id === editingId)
+  const addButton = canManage && !adding && <RoomsButton variant={detail ? 'primary' : 'outline'} className={detail ? 'property-add' : undefined} onClick={() => setAdding(true)}>{tr("Thêm dịch vụ")}</RoomsButton>
 
-  return <section className="buildings-section">
-    <SectionHeading>{tr("Dịch vụ")}</SectionHeading>
-    {canManage && !adding && <div><RoomsButton variant="outline" onClick={() => setAdding(true)}>{tr("Thêm dịch vụ")}</RoomsButton></div>}
+  return <section className={detail ? 'buildings-section building-detail-services' : 'buildings-section'}>
+    {detail ? <header className="building-detail-card-head"><SectionHeading>{tr("Dịch vụ")}</SectionHeading>{addButton}</header>
+      : <><SectionHeading>{tr("Dịch vụ")}</SectionHeading>{addButton && <div>{addButton}</div>}</>}
     {canManage && adding && <ServiceForm buildingId={buildingId} onClose={() => setAdding(false)} />}
     <FormError>{setActive.error?.message}</FormError>
     {services.isPending && <Spinner block label={tr("Đang tải dịch vụ")} />}
@@ -46,7 +47,7 @@ export function ServicesPanel({ buildingId, canManage }: { buildingId: number; c
         </div>
         {canManage && <div className="buildings-item-actions">
           <RoomsButton variant="outline" aria-haspopup="dialog" aria-label={`${tr("Sửa dịch vụ ")}${service.name}`} onClick={() => setEditingId(service.id)}>{tr("Sửa")}</RoomsButton>
-          <RoomsButton variant="outline" aria-label={`${service.isActive ? tr('Khóa') : tr('Mở khóa')}${tr(" dịch vụ ")}${service.name}`} disabled={setActive.isPending} onClick={() => setActive.mutate(service)}>
+          <RoomsButton variant="outline" className={detail && service.isActive ? 'building-detail-service-lock' : undefined} aria-label={`${service.isActive ? tr('Khóa') : tr('Mở khóa')}${tr(" dịch vụ ")}${service.name}`} disabled={setActive.isPending} onClick={() => setActive.mutate(service)}>
             {service.isActive ? tr('Khóa') : tr('Mở khóa')}
           </RoomsButton>
         </div>}

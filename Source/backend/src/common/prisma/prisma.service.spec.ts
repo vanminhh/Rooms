@@ -5,6 +5,7 @@ import { AppModule } from '../../app.module.js';
 import { HealthController } from '../../health.controller.js';
 import { ChatPurgeJob } from '../../jobs/chat-purge.job.js';
 import { TeamPhotoPurgeJob } from '../../jobs/team-photo-purge.job.js';
+import { BuildingCleanupJob } from '../../jobs/building-cleanup.job.js';
 import { TaskReminderJob } from '../../jobs/task-reminder.job.js';
 import { InquiryAssignmentReminderJob } from '../../jobs/inquiry-assignment-reminder.job.js';
 import { AuthModule } from '../../modules/auth/auth.module.js';
@@ -66,7 +67,7 @@ describe('BE-LOGIN-05: PrismaService', () => {
     ]);
     expect(Reflect.getMetadata('controllers', AppModule)).toEqual([HealthController]);
     expect(Reflect.getMetadata('controllers', TeamChatModule)).toEqual([TeamChatController, TasksController]);
-    expect(Reflect.getMetadata('providers', AppModule)).toEqual([ChatPurgeJob, TeamPhotoPurgeJob, TaskReminderJob, InquiryAssignmentReminderJob]);
+    expect(Reflect.getMetadata('providers', AppModule)).toEqual([ChatPurgeJob, TeamPhotoPurgeJob, BuildingCleanupJob, TaskReminderJob, InquiryAssignmentReminderJob]);
   });
   it('BE-LOGIN-05: AppModule compiles and closes without a DB; shutdown disconnects once', async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();

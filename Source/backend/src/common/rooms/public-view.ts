@@ -9,10 +9,12 @@ import { splitAmenities } from '../catalog/catalog.js';
 import { formatDateOnly } from '../date/today.js';
 import { ratesAfter, ratesAt, type RateView } from '../rates/rates-at.js';
 import { buildEstimate, type EstimateService } from './monthly-estimate.js';
+import { LEGACY_ORIGIN_KEY, legacyOrigin } from '../building-deletion/legacy-layout.js';
 
 // Explicit field lists keep user ids, review notes and proposal data out of public bodies (PUB-04).
 export const PUBLIC_ROOM_LIST_INCLUDE = {
-  building: { select: { code: true, name: true, district: true, ward: true, amenities: true } },
+  building: { select: { code: true, name: true, district: true, ward: true, amenities: true,
+    settings: { where: { key: LEGACY_ORIGIN_KEY }, select: { value: true } } } },
   images: { select: { url: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], take: 1 },
 } satisfies Prisma.RoomInclude;
 
@@ -26,6 +28,7 @@ type PublicRoomListRecord = Prisma.RoomGetPayload<{ select: typeof PUBLIC_ROOM_C
 // BLD-04: the contact is computed by BuildingContactService from the manager's public fields only.
 export const PUBLIC_BUILDING_INCLUDE = {
   manager: { select: { isActive: true, contactPhone: true, zaloUrl: true, facebookUrl: true } },
+  settings: { where: { key: LEGACY_ORIGIN_KEY }, select: { value: true } },
 } satisfies Prisma.BuildingInclude;
 
 type PublicBuildingRecord = Prisma.BuildingGetPayload<{ include: typeof PUBLIC_BUILDING_INCLUDE }>;
@@ -47,6 +50,7 @@ export function toPublicRoomCard(room: PublicRoomListRecord) {
     maxOccupants: room.maxOccupants,
     buildingId: room.buildingId,
     buildingCode: room.building.code,
+    legacyOriginCode: legacyOrigin(room.building.code, room.building.settings),
     buildingName: room.building.name,
     district: room.building.district,
     ward: room.building.ward,
@@ -139,6 +143,7 @@ export function toPublicBuildingSummary(building: PublicBuildingRecord): PublicB
   return {
     id: building.id,
     code: building.code,
+    legacyOriginCode: legacyOrigin(building.code, building.settings),
     name: building.name,
     address: building.address,
     district: building.district,

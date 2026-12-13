@@ -91,18 +91,20 @@ function compareVal(value: unknown, target: unknown): number {
 function matches(row: unknown, where: Record<string, unknown>): boolean {
   return Object.entries(where).every(([key, cond]) => {
     if (key === 'AND') return (cond as Record<string, unknown>[]).every((c) => matches(row, c));
+    if (key === 'OR') return (cond as Record<string, unknown>[]).some((c) => matches(row, c));
     if (key === 'NOT') return !matches(row, cond as Record<string, unknown>);
     const value = (row as Record<string, unknown>)[key];
     if (cond !== null && typeof cond === 'object' && !Array.isArray(cond) && !(cond instanceof Date)) {
       const c = cond as Record<string, unknown>;
+      if ('equals' in c) return value === c.equals;
       if ('not' in c) return value !== c.not;
       if ('in' in c) return (c.in as unknown[]).includes(value);
       if ('gte' in c) return compareVal(value, c.gte) >= 0;
       if ('lte' in c) return compareVal(value, c.lte) <= 0;
       if ('has' in c) return Array.isArray(value) && value.includes(c.has);
       if ('array_contains' in c) return Array.isArray(value) && (c.array_contains as unknown[]).every((x) => value.includes(x));
-      if ('none' in c) return !(value as unknown[]).some((item) => matches(item, c.none as Record<string, unknown>));
-      if ('some' in c) return (value as unknown[]).some((item) => matches(item, c.some as Record<string, unknown>));
+      if ('none' in c) return !((value ?? []) as unknown[]).some((item) => matches(item, c.none as Record<string, unknown>));
+      if ('some' in c) return ((value ?? []) as unknown[]).some((item) => matches(item, c.some as Record<string, unknown>));
       return matches(value, c);
     }
     return value === cond;
@@ -341,7 +343,7 @@ describe('CP-1 (BE-P2-29) · /public/rooms, /public/featured-rooms HTTP contract
     const res = await request(app.getHttpServer()).get('/api/v1/public/rooms?buildingId=10&limit=1').expect(200);
     expect(Object.keys(res.body.data[0]).sort()).toEqual([
       'areaM2', 'buildingAmenities', 'buildingCode', 'buildingId', 'buildingName', 'code', 'district', 'floor',
-      'hasBalcony', 'hasWindow', 'id', 'imageUrl', 'maxOccupants', 'petsAllowed', 'price', 'roomType', 'roomTypes', 'ward',
+      'hasBalcony', 'hasWindow', 'id', 'imageUrl', 'legacyOriginCode', 'maxOccupants', 'petsAllowed', 'price', 'roomType', 'roomTypes', 'ward',
     ]);
   });
 

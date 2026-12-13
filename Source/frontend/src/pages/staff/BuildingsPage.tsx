@@ -1,11 +1,11 @@
 import { useStaffText } from '../../shared/i18n/staff'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { Checkbox, FormError, RoomsButton, SectionHeading, Spinner, StatusBadge } from '../../components'
 import { useAuth } from '../../app/auth-context'
 import { BuildingWizard } from '../../features/buildings/BuildingWizard'
-import { listBuildings } from '../../features/buildings/api'
+import { getBuildingDeletionCleanups, listBuildings } from '../../features/buildings/api'
 import { useBuildingSelection } from '../../features/buildings/building-selection'
 import type { BuildingSelection } from '../../features/buildings/building-selection'
 import { managerText, waterModeLabels } from '../../features/buildings/labels'
@@ -23,6 +23,10 @@ function BuildingList({ selectedBuildingId }: { selectedBuildingId: BuildingSele
   const tr = useStaffText()
   const { user, refreshMe } = useAuth()
   const isBoss = user?.role === 'BOSS'
+  const location = useLocation()
+  const deletionCode = (location.state as { deletedBuildingCode?: string } | null)?.deletedBuildingCode
+  const cleanups = useQuery({ queryKey: ['buildings', 'deletion-cleanups'], queryFn: getBuildingDeletionCleanups,
+    enabled: isBoss, refetchInterval: 60_000 })
   const [page, setPage] = useState(1)
   const [showLocked, setShowLocked] = useState(false)
   const [scopeError, setScopeError] = useState('')
@@ -38,7 +42,7 @@ function BuildingList({ selectedBuildingId }: { selectedBuildingId: BuildingSele
     <header className="property-section-head">
       <SectionHeading>{tr('Tòa nhà')}</SectionHeading>
       {isBoss && <div className="property-actions">
-        <Checkbox label={tr('Hiện tòa đã khóa')} checked={showLocked} onChange={event => { setShowLocked(event.target.checked); setPage(1) }} />
+        <Checkbox label={tr('Hiện tòa đã lưu trữ')} checked={showLocked} onChange={event => { setShowLocked(event.target.checked); setPage(1) }} />
         <RoomsButton className="property-add" aria-haspopup="dialog" onClick={() => setCreating(true)}>{tr('Thêm tòa')}</RoomsButton>
       </div>}
     </header>
@@ -48,6 +52,15 @@ function BuildingList({ selectedBuildingId }: { selectedBuildingId: BuildingSele
     }} />}
 
     {scopeError && <FormError>{scopeError}</FormError>}
+    {deletionCode && <p role="status">{tr('Đã xóa tòa')} {deletionCode}.</p>}
+    {isBoss && cleanups.isError && <div role="alert">
+      <FormError>{tr('Không thể kiểm tra tình trạng dọn ảnh.')}</FormError>
+      <RoomsButton variant="outline" onClick={() => void cleanups.refetch()}>{tr('Thử lại')}</RoomsButton>
+    </div>}
+    {isBoss && cleanups.data && cleanups.data.length > 0 && <div role="status">
+      <p>{tr('Ảnh của các tòa đã xóa đang được dọn và kiểm tra lại:')} {cleanups.data.map(item => item.code).join(', ')}.</p>
+      {cleanups.data.some(item => item.meterPhotoCount > 0) && <p>{tr('Một số ảnh chỉ số có thể cần kiểm tra thủ công nếu hệ thống không xác định được ảnh an toàn.')}</p>}
+    </div>}
     {query.isPending && <Spinner block label={tr("Đang tải danh sách tòa")} />}
     {query.isError && <div className="buildings-state">
       <FormError>{query.error.message}</FormError>
@@ -62,7 +75,7 @@ function BuildingList({ selectedBuildingId }: { selectedBuildingId: BuildingSele
           <div>
             <div className="building-card-heading">
               <p className="buildings-item-title">{building.name} · {building.code}</p>
-              <StatusBadge tone={building.isActive ? 'available' : 'maintenance'}>{tr(building.isActive ? 'Đang hoạt động' : 'Đã khóa')}</StatusBadge>
+              <StatusBadge tone={building.isActive ? 'available' : 'maintenance'}>{tr(building.isActive ? 'Đang hoạt động' : 'Đã lưu trữ')}</StatusBadge>
             </div>
             <p className="buildings-item-meta">{[building.address, building.ward, building.district].filter(Boolean).join(', ')}</p>
             <p className="buildings-item-meta">{tr('Quản lý')} · {managerText(building.manager)} · {tr('Nước')} · {tr(waterModeLabels[building.waterMode])}

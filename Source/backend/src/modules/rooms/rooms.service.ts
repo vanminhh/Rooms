@@ -30,6 +30,7 @@ import { BULK_ROWS_MAX, BulkRoomRowDto } from './dto/rooms.dto.js';
 import { destroyRoomImageByAssetId, verifyRoomImage } from '../files/files.service.js';
 import { approveNewRoomPricesInTx } from '../pricing/new-room-prices.js';
 import { hashNestedRequest, runIdempotent } from '../pricing/pricing-idempotency.js';
+import { roomBulkReplayExists } from '../pricing/deletion-replay.js';
 import { syncRoomPrices } from '../pricing/room-price-sync.js';
 import { deriveRoomStatus } from './room-status.js';
 import type { RoomGridItem, RoomImageView, RoomStatus, RoomView } from './rooms.types.js';
@@ -328,7 +329,8 @@ export class RoomsService {
     }
     try {
       return await this.prisma.$transaction(tx => runIdempotent(tx,
-        { actorId: user.id, route: 'POST /rooms/bulk', key: idempotencyKey, statusCode: 201 },
+        { actorId: user.id, route: 'POST /rooms/bulk', key: idempotencyKey, statusCode: 201,
+          replayExists: value => roomBulkReplayExists(tx, value) },
         hashNestedRequest(dto), async () => {
         // Replay precedes date and building-state checks, which may change after a commit.
         const effectiveFrom = dto.effectiveFrom === undefined ? todayHanoi()

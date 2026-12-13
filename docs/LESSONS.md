@@ -12,6 +12,8 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Tests and expected values
 
+- Read the DOM node after awaiting the frontend polling helper. The helper waits for a match and returns no value [BLD-11, 13/12/2026].
+
 - Type-check constructor fixtures when injecting a class with private fields. Method-only bot doubles passed Vitest but needed an explicit erased cast to pass TypeScript [BE-TEAM-05, 08/12/2026].
 
 - Check both room-detail fact lists when testing several room attributes. The summary displays the first two and the remaining values appear under the description [ROOM-10, 08/12/2026].
@@ -337,3 +339,8 @@ Read this before the first task of any part. Each line is a mistake that really 
 - BLD-12: wait for React effect cleanup before asserting that a closed map has been disposed.
 - Frontend TypeScript uses `erasableSyntaxOnly`; declare class fields explicitly instead of constructor parameter properties.
 - PUB-08: public inventory HTTP fixtures must include contract status and contract counts, even when a test focuses on the building, so status derivation exercises a realistic room projection.
+FE-CHAT-03: run frontend file-edit scripts from their intended working directory to avoid an unnecessary retry.
+- When a quota key is hashed, tests must derive its exact key with the production key function and check both blocked and allowed booking totals.
+- When adding global jobs, public response fields or audit actions, update exact-contract tests and make shared settings mocks return null for unrecognized keys.
+- UI-13: check whether building panels are reused by the creation wizard before applying detail-page layouts; opt in to page-specific styling.
+- UI-21: router state can change before React renders the new route; wait for the rendered location before interacting with its header.

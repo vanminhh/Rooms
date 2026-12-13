@@ -10,6 +10,21 @@ const settings = (source, accountNo) => ({
   default_contact: { source: 'GLOBAL', value: null },
 })
 
+test('BLD-09/UI-13: an unset template and contact do not look like configured defaults', async () => {
+  const app = await mountContractPage(BuildingSettingsPanel, { role: 'BOSS', props: { buildingId: 7, detail: true }, rules: [
+    { prefix: '/buildings/7/settings', handler: () => ok(settings('GLOBAL', '1111')) },
+  ] })
+  try {
+    await until(() => app.container.textContent.includes('1111'), 'settings loaded')
+    const cards = find(app.container, node => node.tagName === 'SECTION' && node.getAttribute('class') === 'building-setup-block')
+    assert.match(cards[1].textContent, /Chưa nhập/)
+    assert.doesNotMatch(cards[1].textContent, /Đang dùng bản chính thức/)
+    assert.match(cards[2].textContent, /Điện thoại/)
+    assert.match(cards[2].textContent, /Zalo/)
+    assert.match(cards[2].textContent, /—/)
+  } finally { await app.stop() }
+})
+
 test('BLD-09/UI-09: saving and resetting a building account cannot overlap or dismiss a pending edit', async () => {
   let finishSave, finishReset
   const save = new Promise(resolve => { finishSave = resolve })
@@ -34,7 +49,7 @@ test('BLD-09/UI-09: saving and resetting a building account cannot overlap or di
     assert.equal(isDisabled(buttonByText(card(), 'Dùng form chung')), true)
     finishSave(ok(settings('BUILDING', '2222')))
     await until(() => !byName(app.container, 'settingOverrides.bank_account.accountNo'), 'save completed')
-    assert.ok(card().textContent.includes('2222'))
+    await until(() => card().textContent.includes('2222'), 'saved account displayed')
     dispatch(app.container, buttonByText(card(), 'Dùng form chung'), 'click')
     await until(() => isDisabled(buttonByText(card(), 'Sửa')), 'reset in progress')
     finishReset(ok(settings('GLOBAL', '9999')))

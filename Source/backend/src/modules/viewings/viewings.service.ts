@@ -10,6 +10,7 @@ import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { publicRoomWhere } from '../../common/rooms/public-room.js';
 import { scopeWhere } from '../../common/scope/scope.js';
 import { lockViewingKey, lockViewingMapping } from '../../common/viewings/viewing-lock.js';
+import { deletedViewingCount } from '../../common/viewings/deleted-viewing-quota.js';
 import { BuildingContactService } from '../buildings/building-contact.service.js';
 import { MailerService } from '../mailer/mailer.service.js';
 import { emailTemplate } from '../mailer/email-templates.js';
@@ -86,7 +87,8 @@ export class ViewingsService {
       const today = todayHanoi(createdAt);
       const count = await tx.viewing.count({ where: { userId: actor.id, source: 'WEB',
         createdAt: { gte: hanoiMidnight(today), lt: hanoiMidnight(addDays(today, 1)) } } });
-      if (count >= 3) throw new HttpException(ErrorCode.TOO_MANY_REQUESTS, HttpStatus.TOO_MANY_REQUESTS);
+      const removed = await deletedViewingCount(tx, actor.id, today);
+      if (count + removed >= 3) throw new HttpException(ErrorCode.TOO_MANY_REQUESTS, HttpStatus.TOO_MANY_REQUESTS);
       // A lock wait must not turn a future booking into an already-started appointment.
       const visitAt = checkVisitAt(dto.visitAt);
       return tx.viewing.create({ data: { roomId: dto.roomId, userId: actor.id, guestName: account.fullName,

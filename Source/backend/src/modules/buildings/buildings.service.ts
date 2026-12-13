@@ -23,9 +23,13 @@ import { assertBuildingPatchFields } from './building-write.guard.js';
 import { createBuildingSetup } from './building-setup.js';
 import type { BuildingSetupResult } from './building-setup.js';
 import { assertAssignableManager } from './manager-assignment.js';
-import type { BuildingView } from './buildings.types.js';
+import type { BuildingDeletionPreview, BuildingView } from './buildings.types.js';
 import type { BuildingsQueryDto, CreateBuildingDto, UpdateBuildingDto } from './dto/buildings.dto.js';
 import { HANOI_WARD_NAMES } from './hanoi-wards.js';
+import { LEGACY_ORIGIN_KEY, LEGACY_ORIGINS } from '../../common/building-deletion/legacy-layout.js';
+import { buildingReplayExists } from '../pricing/deletion-replay.js';
+import { BUILDING_CLEANUP_PREFIX, classifyBuildingTasks, deleteBuildingWithoutContracts } from './building-deletion.js';
+import { deletedBuildingCodeKey } from '../../common/building-deletion/markers.js';
 
 const STAFF_BUILDING_FIELDS = { floorCount: false, plannedRoomCount: false, internalNote: false } as const;
 const BUILDING_INCLUDE = {
@@ -103,12 +107,63 @@ export class BuildingsService {
     );
   }
 
+  // BLD-13: this preview contains counts only; deletion must recheck under locks.
+  async deletionPreview(user: AuthUser, id: number): Promise<BuildingDeletionPreview> {
+    if (user.role !== 'BOSS') throw new ForbiddenException(ErrorCode.FORBIDDEN);
+    return this.prisma.$transaction(async tx => {
+      const building = await tx.building.findUnique({ where: { id }, select: { isActive: true, photoAssetId: true } });
+      if (!building) throw new NotFoundException(ErrorCode.NOT_FOUND);
+      const [contracts, rooms, viewings, publicInquiries, tasks, announcements, meterReadings, chatConversations, roomImages,
+        roomPrices, ratePlans, services, overrides, meterPhotos, chatPhotos] = await Promise.all([
+        tx.contract.count({ where: { buildingId: id } }),
+        tx.room.count({ where: { buildingId: id } }),
+        tx.viewing.count({ where: { room: { buildingId: id } } }),
+        tx.publicInquiry.count({ where: { buildingId: id } }),
+        tx.task.count({ where: { buildingId: id } }),
+        tx.announcement.count({ where: { buildingId: id } }),
+        tx.meterReading.count({ where: { room: { buildingId: id } } }),
+        tx.chatConversation.count({ where: { buildingId: id } }),
+        tx.roomImage.count({ where: { room: { buildingId: id } } }),
+        tx.roomPrice.count({ where: { room: { buildingId: id } } }),
+        tx.ratePlan.count({ where: { buildingId: id } }),
+        tx.service.count({ where: { buildingId: id } }),
+        tx.buildingSetting.count({ where: { buildingId: id, key: { in: ['bank_account', 'contract_template', 'default_contact'] } } }),
+        tx.meterReading.count({ where: { room: { buildingId: id }, photoUrl: { not: null } } }),
+        tx.chatMessage.count({ where: { conversation: { buildingId: id }, imageAssetId: { not: null } } }),
+      ]);
+      const inquiryRows = await tx.publicInquiry.findMany({ where: { buildingId: id }, select: { id: true, taskId: true } });
+      const taskImpact = await classifyBuildingTasks(tx, id, inquiryRows);
+      return { hasContractHistory: contracts > 0, isActive: building.isActive,
+        counts: { rooms, viewings, publicInquiries, tasks, announcements, meterReadings, chatConversations, roomImages,
+          roomPrices, ratePlans, services, overrides, meterPhotos, chatPhotos, exteriorPhotos: building.photoAssetId ? 1 : 0,
+          privateTasks: taskImpact.privateTasks, inquiryTasksToStop: taskImpact.stopIds.length,
+          survivingTasksToDetach: taskImpact.survivingTasksToDetach } };
+    }, { isolationLevel: 'RepeatableRead' });
+  }
+
+  async delete(user: AuthUser, id: number, ip?: string) {
+    return deleteBuildingWithoutContracts(this.prisma, user, id, ip);
+  }
+
+  async deletionCleanups(user: AuthUser) {
+    if (user.role !== 'BOSS') throw new ForbiddenException(ErrorCode.FORBIDDEN);
+    const rows = await this.prisma.setting.findMany({ where: { key: { startsWith: BUILDING_CLEANUP_PREFIX } },
+      select: { value: true }, orderBy: { updatedAt: 'desc' } });
+    return rows.flatMap(({ value }) => {
+      if (!value || typeof value !== 'object' || Array.isArray(value) || typeof value.buildingId !== 'number' ||
+          typeof value.code !== 'string' || typeof value.recheckAfter !== 'string' || !Array.isArray(value.meterPhotos)) return [];
+      return [{ buildingId: value.buildingId, code: value.code, recheckAfter: value.recheckAfter,
+        meterPhotoCount: value.meterPhotos.length + (Array.isArray(value.meterAssets) ? value.meterAssets.length : 0) }];
+    });
+  }
+
   async create(user: AuthUser, dto: CreateBuildingDto, ip?: string, idempotencyKey?: string): Promise<BuildingView & { setup?: BuildingSetupResult }> {
     if (user.role !== 'BOSS') throw new ForbiddenException(ErrorCode.FORBIDDEN);
     const managerId = dto.managerId ?? null;
     try {
       return await this.prisma.$transaction(tx => runIdempotent(tx,
-        { actorId: user.id, route: 'POST /buildings', key: idempotencyKey, statusCode: 201 },
+        { actorId: user.id, route: 'POST /buildings', key: idempotencyKey, statusCode: 201,
+          replayExists: value => buildingReplayExists(tx, value) },
         hashNestedRequest(dto), async () => {
       assertCurrentAddress(dto.ward, dto.district ?? '');
       if (dto.isActive === false && managerId !== null) throw new ConflictException(ErrorCode.CONFLICT_STATE);
@@ -137,6 +192,10 @@ export class BuildingsService {
         include: BUILDING_INCLUDE,
         omit: STAFF_BUILDING_FIELDS,
       });
+      // A reused historic code must never attach the old building's model or sample rooms.
+      if (LEGACY_ORIGINS.includes(building.code as typeof LEGACY_ORIGINS[number])) {
+        await tx.buildingSetting.create({ data: { buildingId: building.id, key: LEGACY_ORIGIN_KEY, value: 'none' } });
+      }
       if (managerId !== null) {
         await this.audit.log(
           user.id,
@@ -180,7 +239,7 @@ export class BuildingsService {
     try {
       row = await this.prisma.$transaction(async (tx) => {
       const photo = dto.photo ? await this.lockAndVerifyPhoto(tx, dto.photo) : null;
-      if (dto.managerId !== undefined || dto.isActive !== undefined) await lockViewingMapping(tx, true);
+      if (dto.managerId !== undefined || dto.isActive !== undefined || dto.code !== undefined) await lockViewingMapping(tx, true);
       await tx.$queryRaw<Array<{ id: number }>>`SELECT id FROM buildings WHERE id = ${id} FOR UPDATE`;
       const current = await tx.building.findUnique({
         where: { id },
@@ -221,6 +280,21 @@ export class BuildingsService {
       }
 
       const statusChanged = finalIsActive !== current.isActive;
+      if (dto.code !== undefined && dto.code.toUpperCase() !== current.code) {
+        const key = deletedBuildingCodeKey(current.code);
+        await tx.setting.upsert({ where: { key }, create: { key, value: true }, update: { value: true } });
+      }
+      if (dto.code !== undefined && dto.code.toUpperCase() !== current.code &&
+          (LEGACY_ORIGINS.includes(current.code as typeof LEGACY_ORIGINS[number]) ||
+           LEGACY_ORIGINS.includes(dto.code.toUpperCase() as typeof LEGACY_ORIGINS[number]))) {
+        // Create only when absent: once recorded, origin survives subsequent code changes.
+        await tx.buildingSetting.upsert({
+          where: { buildingId_key: { buildingId: id, key: LEGACY_ORIGIN_KEY } },
+          create: { buildingId: id, key: LEGACY_ORIGIN_KEY,
+            value: LEGACY_ORIGINS.includes(current.code as typeof LEGACY_ORIGINS[number]) ? current.code : 'none' },
+          update: {},
+        });
+      }
       if (statusChanged) {
         const openContractCount = await tx.contract.count({
           where: { buildingId: id, status: { in: ['HOLD', 'ACTIVE'] } },
@@ -296,6 +370,10 @@ export class BuildingsService {
           ip,
           tx,
         );
+      }
+      if (statusChanged) {
+        await this.audit.log(user.id, finalIsActive ? 'building.restore' : 'building.archive', 'building', id,
+          { isActive: current.isActive }, { isActive: finalIsActive }, ip, tx);
       }
         return updated;
       });

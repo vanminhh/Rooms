@@ -1,9 +1,13 @@
 import type { Prisma } from '@prisma/client';
+import { LEGACY_ORIGIN_KEY, PARKING_ORIGINS } from '../building-deletion/legacy-layout.js';
 
 // Active inventory is visible as a building card even when it is not rentable.
 export function activeBuildingInventoryRoomWhere(): Prisma.RoomWhereInput {
   return {
-    NOT: { code: { in: ['101', '102'] }, building: { code: { in: ['CG01', 'DD01', 'HM01'] } } },
+    NOT: { code: { in: ['101', '102'] }, building: { OR: [
+      { code: { in: [...PARKING_ORIGINS] }, settings: { none: { key: LEGACY_ORIGIN_KEY } } },
+      ...PARKING_ORIGINS.map(origin => ({ settings: { some: { key: LEGACY_ORIGIN_KEY, value: { equals: origin } } } })),
+    ] } },
     isActive: true,
     building: { isActive: true },
   };

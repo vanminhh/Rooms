@@ -29,7 +29,7 @@ function fixture() {
       const row = { ...data, latitude: data.latitude == null ? null : Number(data.latitude), longitude: data.longitude == null ? null : Number(data.longitude),
         id: 10, isActive: data.isActive ?? true, manager: null, _count: { rooms: 0 }, createdAt: new Date(), updatedAt: new Date() };
       state.buildings.push(row); return row;
-    }), findUnique: vi.fn(async () => { throw new Error('A source building must never be read'); }) },
+    }), findUnique: vi.fn(async ({ where }: any) => state.buildings.find((row: any) => row.id === where.id) ?? null) },
     service: { createManyAndReturn: vi.fn(async ({ data }: any) => data.map((item: any) => {
       const row = { id: 100 + state.services.length, ...item }; state.services.push(row); return row;
     }).reverse()) },
@@ -131,8 +131,17 @@ describe('BLD-10 / RATE-07 explicit building setup', () => {
     const response = { id: 33, code: 'CG02', ward: 'Dịch Vọng', district: 'Cầu Giấy' };
     f.state.keys.push({ actorId: boss.id, route: 'POST /buildings', key: 'old-key',
       requestHash: hashNestedRequest(legacy), responseJson: response, expiresAt: new Date(Date.now() + 3600_000) });
+    f.tx.building.findUnique.mockResolvedValueOnce({ id: 33 });
     await expect(f.service.create(boss, legacy, undefined, 'old-key')).resolves.toEqual(response);
     await expect(f.service.create(boss, legacy, undefined, 'new-key')).rejects.toMatchObject({ status: 400 });
+    expect(f.state.buildings).toEqual([]);
+  });
+
+  it('API-05/D-71: replay of a deleted building conflicts instead of recreating it', async () => {
+    const f = fixture();
+    await f.service.create(boss, base, undefined, 'deleted-key');
+    f.state.buildings = [];
+    await expect(f.service.create(boss, base, undefined, 'deleted-key')).rejects.toMatchObject({ status: 409 });
     expect(f.state.buildings).toEqual([]);
   });
 

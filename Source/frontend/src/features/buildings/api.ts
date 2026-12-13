@@ -141,6 +141,18 @@ export function updateBuilding(id: number, input: UpdateBuildingInput) {
   return apiRequest<BuildingView>(`/buildings/${id}`, { method: 'PATCH', body: buildingBody(input) })
 }
 
+export interface BuildingDeletionPreview {
+  hasContractHistory: boolean
+  isActive: boolean
+  counts: { rooms: number; viewings: number; publicInquiries: number; tasks: number; announcements: number; meterReadings: number; chatConversations: number; roomImages: number;
+    roomPrices: number; ratePlans: number; services: number; overrides: number; meterPhotos: number; chatPhotos: number; exteriorPhotos: number;
+    privateTasks: number; inquiryTasksToStop: number; survivingTasksToDetach: number }
+}
+export type BuildingCleanupStatus = { buildingId: number; code: string; recheckAfter: string; meterPhotoCount: number }
+export const getBuildingDeletionPreview = (id: number) => apiRequest<BuildingDeletionPreview>(`/buildings/${id}/deletion-preview`)
+export const getBuildingDeletionCleanups = () => apiRequest<BuildingCleanupStatus[]>('/buildings/deletion-cleanups')
+export const deleteBuilding = (id: number) => apiRequest<{ id: number; code: string; cleanupPending: boolean }>(`/buildings/${id}`, { method: 'DELETE' })
+
 export function updateBuildingNotes(id: number, input: BuildingNotesInput) {
   return apiRequest<BuildingView>(`/buildings/${id}`, {
     method: 'PATCH',

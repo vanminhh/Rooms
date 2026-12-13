@@ -42,9 +42,13 @@ export const bulkRoomRowSchema = z.object({
   hasBalcony: z.enum(['', 'true', 'false']), hasWindow: z.enum(['', 'true', 'false']), petsAllowed: z.enum(['', 'true', 'false']),
   price: z.string().refine(optionalPositiveInteger, 'Giá phòng phải là số nguyên từ 1 đến 2147483647'),
 })
-export const bulkRoomsFormSchema = z.object({
-  rows: z.array(bulkRoomRowSchema).min(1, 'Cần ít nhất một phòng').max(60, 'Mỗi lần tạo tối đa 60 phòng'),
+export const BULK_ROOM_LIMIT = 60
+export const bulkRoomsDraftSchema = z.object({
+  rows: z.array(bulkRoomRowSchema).max(BULK_ROOM_LIMIT, 'Mỗi lần tạo tối đa 60 phòng'),
   effectiveFrom: z.string(),
+})
+export const bulkRoomsFormSchema = bulkRoomsDraftSchema.extend({
+  rows: bulkRoomsDraftSchema.shape.rows.min(1, 'Cần ít nhất một phòng'),
 })
 export type BulkRoomRowValues = z.infer<typeof bulkRoomRowSchema>
 export type BulkRoomsFormValues = z.infer<typeof bulkRoomsFormSchema>

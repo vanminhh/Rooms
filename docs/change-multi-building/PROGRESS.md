@@ -203,3 +203,77 @@ Không phát hiện lỗi chặn trong phạm vi đã rà.
 After deployment to a suitable test environment, create an active building with a confirmed location, its real floor count, current electricity and water rates, and at least one priced room. Open `/timphong#mo-hinh-3d`, select the building, inspect the exterior and public information, open available and occupied room details, follow the inventory link and check that directions use the confirmed pin. On an already open page allow up to 60 seconds for a new building to appear. An occupied room remains hidden when a current electricity or water rate is missing (D-63).
 
 Assumptions: A-77 is the described `no-store` exception, and the entered floor count is displayed without interpreting it as above-ground floors or inventing a basement. Suggested commit for the owner: `feat(multi-building): show buildings without 3D (PUB-05/08, UI-21, D-70)`.
+
+## 13/12/2026 · MB-BUILDING-DELETE-ARCHIVE / D-71
+
+Boss may permanently delete a building only if it has never had a contract in any status. The confirmation previews the affected data, and the backend rechecks eligibility under transaction locks. Independent tasks and authorized preparation data are removed; tasks arising from deleted inquiries are stopped and retained, while tasks arising from surviving inquiries are retained and detached if necessary. Group messages and audits remain. Archive/restore reuses BLD-06, removes the manager on archive, records the action, preserves contract and financial history, and continues counting the building in both reports.
+
+Image cleanup is queued after the database commit, makes durable per-asset progress and retries provider failures. It rechecks room, meter and private-chat namespaces after late uploads expire and never removes a building photo already attached elsewhere. An old meter-photo URL that cannot be identified safely stays pending for manual review. Inquiry and viewing replay protections, building identity markers and current-scope checks keep deleted or renamed buildings from transferring old information to a replacement. No migration, dependency, actual building deletion or real Cloudinary deletion was performed.
+
+The five existing production building codes were checked read-only against their recorded names and addresses; no production rows were changed. This comparison does not itself prove their complete historical identity if a building had been replaced with an indistinguishable one before this change.
+
+Checks completed: the full backend suite passed **4109/4109** across 201 files; backend lint and build passed, with three pre-existing `pricing.list.spec.ts` sort warnings. Focused backend suites passed **86/86**, including actual Prisma against isolated PGlite with the real schema/constraints and HTTP role guards. Seven cases in the first full backend run failed on stale fixtures or expectations, including a test that had started before its cleanup-job fix; their seven files passed **148/148** after correction before the successful full rerun.
+
+The full frontend suite ran with `node --test --test-concurrency=2` and passed **1419/1419**; frontend lint and build passed, with the existing Vite large-chunk warning. The deletion confirmation was inspected in Chrome using an isolated frontend fixture with fake API responses, at desktop size and at a truly emulated 360×800 viewport; no real delete request was made. `git diff --check` passed. The isolated PostgreSQL bridge supports only one connection and therefore does not establish real two-transaction locking behavior. Cloudinary provider tests mock HTTP, so provider behavior has not been verified live.
+
+### Independent review
+
+KẾT LUẬN: **DUYỆT**
+
+Phạm vi: thay đổi chưa commit liên quan BLD-13/D-71 · 61 file · +1629/-102 dòng tại thời điểm rà. Số dòng gồm toàn bộ diff của các file dùng chung. Không rà các thay đổi ChatWidget và wizard đang được thực hiện riêng.
+
+#### Lỗi chặn
+
+Không còn phát hiện lỗi chặn trên phiên bản đã rà.
+
+#### Nên sửa
+
+1. `Source/backend/test/fixtures/pglite-wire.mjs:76` – Bộ Prisma/PGlite chỉ dùng một kết nối, nên chưa chứng minh được tranh chấp khóa giữa các giao dịch. Nên bổ sung kiểm thử với PostgreSQL cô lập có ít nhất hai kết nối cho các cặp xóa tòa–tạo hợp đồng, đổi mã–gửi tư vấn và hai worker dọn ảnh.
+2. `Source/backend/src/modules/buildings/building-deletion.postgres.spec.ts:82` – Kiểm thử quyền replay gọi trực tiếp helper. Nên bổ sung kiểm thử qua service hoặc HTTP để xác nhận toàn bộ đường gọi cũng từ chối manager đã mất quyền. (Chủ phiên đã bổ sung kiểm thử qua `PricingService` sau nhận xét này.)
+
+#### Ghi chú
+
+Các phát hiện trong lượt rà đã được sửa trong source: task tư vấn giao chéo, mã cũ sau đổi tên, lựa chọn tòa theo ID, quyền replay, quota lịch xem trong test, phiên bản khi lưu trữ, trạng thái dọn ảnh và kiểm kê ảnh chỉ số tải muộn. Queue dọn ảnh hiện lưu tiến độ từng mục để tiếp tục sau lỗi.
+
+A-78 và A-79 là các giả định mới cần được nêu trong báo cáo của chủ phiên. Tôi **không tự chạy test**, không truy cập cơ sở dữ liệu thật hoặc Cloudinary. Test provider dùng HTTP giả lập; vì vậy chưa xác nhận tương tác thực tế với Cloudinary.
+
+#### Đã kiểm
+
+Đã đọc controller, service và helper xóa tòa; khóa và marker; logic replay, quota, nhận diện tòa; job và helper dọn ảnh; giao diện Boss và form tư vấn; các test liên quan. Đã đối chiếu D-71, BLD-06/13, VIEW-02, INQ-03, API-05, SCOPE-02, PUB-04 và RPT-04/06 trong `docs/spec/`.
+
+#### Rà lại thay đổi bổ sung
+
+KẾT LUẬN: **DUYỆT**
+
+Phạm vi: hai thay đổi chưa commit được yêu cầu rà nhanh · 2 file · +213/-0 dòng; số dòng gồm toàn bộ file test mới.
+
+**Lỗi chặn:** Không phát hiện lỗi chặn.
+
+**Nên sửa:** `Source/backend/test/fixtures/pglite-wire.mjs:76` – PGlite dùng một kết nối nên chưa chứng minh được việc sửa cài đặt và xóa tòa tranh khóa thực tế. Nên kiểm tra thêm bằng PostgreSQL cô lập với hai kết nối.
+
+**Ghi chú:** Test mới gọi `PricingService` thật cho cả hai loại replay và kiểm tra kết quả trước, sau khi gỡ quản lý. Bản ghi replay được tạo sẵn trong fixture. Tôi chỉ đọc mã và test, không tự chạy test.
+
+**Đã kiểm:** `Source/backend/src/modules/settings/building-settings.controller.ts`, `Source/backend/src/modules/buildings/building-deletion.postgres.spec.ts`, cùng các hàm khóa, replay giá và luồng xóa tòa liên quan.
+
+### Manual verification
+
+In an isolated test environment, as Boss: create a never-rented building with rooms and a viewing, inspect its deletion preview, confirm deletion and check the resulting list and cleanup status. For a building with contract history, verify that deletion is unavailable, HOLD/ACTIVE blocks archive, and a closed contract allows archive and restore with manager reassignment if needed. Compare occupancy and revenue before/after archiving. Do not run a permanent-delete test against a real building or real Cloudinary assets.
+
+Assumptions: A-78 is the confirmation and asynchronous photo-cleanup behavior; A-79 is the replay and immutable-building-ID protection. Suggested commit for the owner: `feat(buildings): delete unused and archive historical buildings (BLD-13/D-71)`.
+
+## 13/12/2026 · Building creation interface (BLD-11, ROOM-12)
+
+- Files: `BuildingWizard.tsx`, `BuildingForm.tsx`, `BuildingSetupStep.tsx`, `buildings.css`, `BulkRoomsDialog.tsx`, the rooms `schemas.ts` and `staff-rooms.css`, `EditDialog.tsx`, the staff translation dictionary, `mb-building-wizard.test.mjs` and `mb-no-model-create-flow.test.mjs`. The spec and lesson were updated in `11-buildings-rooms.md` and `LESSONS.md`.
+- The Boss wizard uses the owner’s three screens. Step 2 validates its draft and advances to the room editor. Step 3 provides “Tạo tòa”, room entry by floor and first-room attribute copying. Room codes are entered manually. Room drafts survive back navigation, and an empty list still permits creating a building under A-63.
+- The building and room batch use the existing two requests (A-61). A room failure leaves the saved building and room draft available for a room-only retry. The A-76 building recovery also retains the current room draft while the wizard stays open.
+- Verification: 27/27 focused frontend tests after fixing a test that submitted before the active step changed. The full frontend run before that test fix was 1415/1419. The three public tests outside this workflow reproduced on isolated rerun (quick-viewing confirmation, translated floor count and public building directory). Lint and production build passed. Desktop and 360 px visual verification could not be completed because the in-app browser could not reach the local preview and Computer Use does not support URL policy enforcement in Cốc Cốc.
+- Manual check: open Nhà & phòng → Thêm tòa as Boss. Confirm that step 2 shows “Tiếp tục”, then add a room by floor and verify its draft survives going back. Confirm that step 3 shows “Tạo tòa”, and check the same flow at 360 px.
+
+## 13/12/2026 · Building detail interface (UI-13, BLD-09, BLD-13)
+
+- The owner supplied the detail-page reference. The page now places its identity and actions above the building information and services on the left and Boss-only setting cards on the right; the columns stack on narrow screens. Archive, restore, deletion confirmation, manager scope and the existing editors are retained. The two shared panels opt into this layout only on the detail page, so their creation-wizard layout remains separate.
+- Setting cards show the existing bank and contact fields, including placeholders for missing values. A missing contract template is shown as “Chưa nhập”, not as an official template. No schema, dependency, backend or real data changed.
+- Files: `BuildingDetailPage.tsx`, `BuildingLockControl.tsx`, `ServicesPanel.tsx`, `BuildingSettingsPanel.tsx`, `property-workspace.css`, the staff translation dictionary, `mb-building-settings.test.mjs`, `mb-building-deletion.test.mjs`, `ui-21-discovery-header.test.mjs` and `docs/spec/30-frontend.md`.
+- Verification: frontend lint and build passed (Vite retained the existing large-chunk warning); the full frontend suite passed **1421/1421** with `--test-concurrency=2`; the focused building, settings, deletion and wizard suites passed **65/65**. The previous full run was 1420/1421 because an unrelated public-header test interacted before React had rendered the navigated route. The test now waits on a route probe, and its five tests passed in three separate runs before the successful full rerun.
+- Chrome rendered the real detail component with isolated fake API data at 1280 px, 1024 px and an emulated 360 px; the information/settings cards stayed within the viewport, and archive confirmation plus the populated bank editor opened at all three widths. This was a fixture, not a production-browser walkthrough. Manual check: as Boss open Nhà & phòng → a building; inspect the cards, open and cancel the edit/archive/delete dialogs, and check the stacked layout on a phone. As a manager confirm Boss-only controls and settings stay hidden.
+- New assumptions: none. Suggested commit for the owner: `style(buildings): refresh building detail layout (UI-13, BLD-09, BLD-13)`.

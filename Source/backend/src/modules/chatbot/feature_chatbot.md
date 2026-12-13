@@ -38,6 +38,9 @@ Owner decisions (26/11/2026): Claude Haiku 5.5, public visitors only, handoff = 
 | [x] | BE-CHAT-59 | Purge expired and transferred conversations, private photos and late uploads. Preserve the hourly send limit. | CP-7 automated checks |
 | [x] | BE-CHAT-60 | Any TENANT or GUEST account chats. Without a qualifying contract the message goes to a private Boss thread, which moves to the building on a HOLD with its history. Old threads stay read-only for staff (CHAT-50/53/56/57, owner 03/12/2026). | manager-chat HTTP, gateway and purge tests; migration 20261203000000_boss_chat applied; owner manual walk passed 03/12/2026 |
 | [ ] | QA-CHAT-50 | Owner walk with tenant and staff accounts and disposable dev photos | CP-7 checklist |
+| [~] | BE-CHAT-61 | Public bot fixes from the 13/12/2026 live run: amenity names instead of codes, `photoCount` in room detail, page-guide fallback to the page list (CHAT-02, CHAT-40). Owner codes. | chatbot unit tests; live re-run of the 30-question set |
+| [~] | BE-CHAT-62 | `rooms_near_landmark` tool with the BE copy of the UI-21/22 landmarks, default 5 km, and a test that the BE and FE lists match (CHAT-13). Owner codes. | chatbot unit tests; "dưới 3 triệu gần Bách Khoa" answered with km |
+| [~] | BE-CHAT-63 | Prompt rule: widen an empty search once, then answer (CHAT-14). Owner codes. | "gần Bách Khoa" 5/5 live runs without CHAT_UNAVAILABLE |
 
 ## Issues log
 

@@ -178,7 +178,11 @@ describe('VIEW-19 notification', () => {
       viewingNew: { vi: { subject: 'Lịch mới', text: '{guestName}\n{guestPhone}\n{guestEmail}\n{room}\n{building}\n{time}\n{note}' } },
       viewingConfirmed: { en: { subject: 'Confirmed', text: '{room}\n{building}\n{address}\n{time}\n{contact}' } },
     };
-    db.prisma.setting.findUnique.mockImplementation(async ({ where }: any) => ({ value: where.key === 'email_templates' ? templates : { phone: '0982222222' } }) as any);
+    db.prisma.setting.findUnique.mockImplementation(async ({ where }: any) => {
+      if (where.key === 'email_templates') return { value: templates } as any;
+      if (where.key === 'default_contact') return { value: { phone: '0982222222' } } as any;
+      return null;
+    });
     await service.book(GUEST, { roomId: 101, visitAt: HOUR, note: 'Gọi trước' });
     expect(send.mock.calls[0][0].subject).toBe('Lịch mới');
     expect(send.mock.calls[0][0].text).toContain('16/11/2026, 10:00 (Asia/Ho_Chi_Minh)');

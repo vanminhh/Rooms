@@ -52,7 +52,7 @@ test('BLD-12: an entered address is located automatically, then a dragged pin is
     assert.deepEqual(fixture.maps[0].moves.at(-1), { latitude: 21.034883, longitude: 105.787744 })
     fixture.maps[0].callbacks.onMoveStart()
     fixture.maps[0].callbacks.onMove({ latitude: 21.0349, longitude: 105.7878 })
-    await wait(20)
+    // Confirm immediately: React may not have committed the drag render yet.
     click(app, 'Xác nhận vị trí')
     assert.deepEqual(chosen, [{ latitude: 21.0349, longitude: 105.7878 }])
     await until(() => fixture.maps[0].destroyed, 'map disposed after confirmation')

@@ -35,6 +35,7 @@ export interface PublicRoomListItem extends PublicRoomAttributes {
   maxOccupants: number
   buildingId: number
   buildingCode: string
+  legacyOriginCode?: string | null
   buildingName: string
   district: string
   ward: string
@@ -78,6 +79,7 @@ export interface PublicEstimate {
 export interface PublicBuildingSummary {
   id: number
   code: string
+  legacyOriginCode?: string | null
   name: string
   address: string
   district: string
@@ -92,6 +94,7 @@ export interface PublicBuildingSummary {
 
 export interface PublicBuildingLocation {
   id: number; code: string; name: string; address: string; district: string; ward: string
+  legacyOriginCode?: string | null
   latitude: number | null; longitude: number | null; photoUrl: string | null
 }
 
@@ -198,8 +201,8 @@ export function buildingExterior(building: Pick<PublicBuildingSummary, 'photoUrl
   return building.photoUrl || '/images/rooms-hanoi-exterior.webp'
 }
 
-function photoDirectory(building: string, room: string, floor: number) {
-  const root = photoRoots.get(building)
+function photoDirectory(building: string | null | undefined, room: string, floor: number) {
+  const root = building ? photoRoots.get(building) : undefined
   if (!root || floor < 2) return
   const slot = room.slice(-2)
   if (room === String(floor) + slot && /^0[1-4]$/.test(slot)) {
@@ -212,7 +215,7 @@ function isSample(url: string) {
 }
 
 function roomCover<T extends PublicRoomListItem | PublicUnavailableRoom>(room: T): T {
-  const directory = photoDirectory(room.buildingCode, room.code, room.floor)
+  const directory = photoDirectory(room.legacyOriginCode, room.code, room.floor)
   if (directory && (!room.imageUrl || isSample(room.imageUrl))) {
     return { ...room, imageUrl: directory + '/' + roomViews[0] + '.jpg' }
   }
@@ -237,7 +240,7 @@ export function getPublicRoom(id: number): Promise<PublicRoomDetail>
 export function getPublicRoom(id: number, includeInventory: true): Promise<PublicRoomDetail | PublicRentedRoomDetail>
 export async function getPublicRoom(id: number, includeInventory = false): Promise<PublicRoomDetail | PublicRentedRoomDetail> {
   const room = await apiRequest<PublicRoomDetail | PublicRentedRoomDetail>(`/public/rooms/${id}${includeInventory ? '?includeInventory=true' : ''}`)
-  const directory = photoDirectory(room.building.code, room.code, room.floor)
+  const directory = photoDirectory(room.building.legacyOriginCode, room.code, room.floor)
   if (!directory) return room
   const uploaded = room.images.filter(image => !isSample(image.url))
   const images = uploaded.length ? uploaded : roomViews.map((name, index) => ({
@@ -256,6 +259,5 @@ export async function getPublicBuildingInventory(code: string): Promise<PublicBu
 }
 
 function withBuildingRoomCovers(building: PublicBuildingDetail): PublicBuildingDetail {
-  if (!photoRoots.has(building.code)) return building
   return { ...building, rooms: building.rooms.map(roomCover), unavailableRooms: building.unavailableRooms?.map(roomCover) }
 }

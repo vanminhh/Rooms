@@ -123,7 +123,10 @@ describe('BE-P2-11/12 · BuildingsService', () => {
     h.state.buildings[0] = building({ managerId: 2, manager: manager(2) });
     const result = await h.service.update(boss, 10, { isActive: false } as any, '10.0.0.1');
     expect(result).toMatchObject({ isActive: false, managerId: null, pendingViewingCount: 0 });
-    expect(h.state.audits).toEqual([expect.objectContaining({ action: 'building.manager_change', before: { managerId: 2 }, after: { managerId: null }, actorId: 1, ip: '10.0.0.1' })]);
+    expect(h.state.audits).toEqual([
+      expect.objectContaining({ action: 'building.manager_change', before: { managerId: 2 }, after: { managerId: null }, actorId: 1, ip: '10.0.0.1' }),
+      expect.objectContaining({ action: 'building.archive', before: { isActive: true }, after: { isActive: false }, actorId: 1 }),
+    ]);
     expect(h.tx.building.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 10, isActive: true }, data: expect.objectContaining({ isActive: false, managerId: null }) }));
   });
 
@@ -169,7 +172,10 @@ describe('BE-P2-11/12 · BuildingsService', () => {
     const h = harness();
     h.state.buildings[0] = building({ isActive: false, managerId: null });
     await expect(h.service.update(boss, 10, { isActive: true, managerId: 3 } as any)).resolves.toMatchObject({ isActive: true, managerId: 3 });
-    expect(h.state.audits).toEqual([expect.objectContaining({ before: { managerId: null }, after: { managerId: 3 } })]);
+    expect(h.state.audits).toEqual([
+      expect.objectContaining({ before: { managerId: null }, after: { managerId: 3 } }),
+      expect.objectContaining({ action: 'building.restore', before: { isActive: false }, after: { isActive: true } }),
+    ]);
     const rejected = harness();
     rejected.state.buildings[0] = building({ isActive: false, managerId: null });
     rejected.state.users = [];

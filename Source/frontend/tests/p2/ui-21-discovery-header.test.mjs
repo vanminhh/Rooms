@@ -9,13 +9,16 @@ const { AuthContext } = loadModule(draftFirst('src/app/auth-context.ts'))
 const { I18nProvider } = loadModule(draftFirst('src/shared/i18n/index.ts'))
 const require = createRequire(import.meta.url)
 const { QueryClient, QueryClientProvider } = require('@tanstack/react-query')
-const { createMemoryRouter, RouterProvider } = require('react-router')
+const { createMemoryRouter, RouterProvider, useLocation } = require('react-router')
 const sampleRoom = { id: 603, code: '603', district: 'Hoàng Mai', buildingCode: 'HM01', buildingName: 'Tòa Hoàng Mai', price: 3_700_000 }
 const headerOf = app => find(app.container, node => node.getAttribute('class') === 'public-discovery-header')[0]
 const linkByHref = (root, href) => find(root, node => node.tagName === 'A' && node.getAttribute('href') === href)[0]
 const control = (root, label) => find(root, node => node.tagName === 'BUTTON' && node.getAttribute('aria-label') === label)[0]
 const heading = (root, title) => find(root, node => node.tagName === 'H2' && node.textContent === title)[0]
 const hasClass = (node, name) => node.getAttribute('class')?.split(' ').includes(name)
+function RouteProbe() {
+  return h('div', { 'data-rendered-search': useLocation().search })
+}
 
 async function boot(path = '/timphong', { user = null, locale = 'vi', rooms } = {}) {
   const calls = fakeFetch([
@@ -25,7 +28,7 @@ async function boot(path = '/timphong', { user = null, locale = 'vi', rooms } = 
       { page: 1, limit: 10, total: 1, unreadCount: 1 }) },
   ])
   const client = new QueryClient({ defaultOptions: { queries: { gcTime: 0, retry: false } } })
-  const router = createMemoryRouter([{ element: h(PublicLayout), children: [{ path: '*', element: h('div', null) }] }], { initialEntries: [path] })
+  const router = createMemoryRouter([{ element: h(PublicLayout), children: [{ path: '*', element: h(RouteProbe) }] }], { initialEntries: [path] })
   const app = await mount(h(QueryClientProvider, { client },
     h(AuthContext.Provider, { value: { status: 'ready', user } },
       h(I18nProvider, { locale }, h(RouterProvider, { router })))))
@@ -86,6 +89,10 @@ test('UI-21/PUB-07: landmark and radius replace the district menu and survive ke
     await until(() => queryOf(app.router.state.location.search).get('q') === 'studio', 'keyword applied')
     assert.equal(queryOf(app.router.state.location.search).get('radius'), '5')
     await until(() => byName(headerOf(app), 'q').value === 'studio', 'keyword rendered')
+    await until(() => {
+      const rendered = find(app.container, node => node.getAttribute('data-rendered-search') !== null)[0]
+      return rendered && queryOf(rendered.getAttribute('data-rendered-search')).get('q') === 'studio'
+    }, 'keyword route rendered')
     dispatch(app.container, button('5 km'), 'click')
     await until(() => button('Đặt lại'), 'reset available')
     dispatch(app.container, button('Đặt lại'), 'click')

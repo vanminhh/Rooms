@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Ip, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, Headers, Ip, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import {
   CurrentUser,
   type AuthUser,
@@ -12,7 +12,7 @@ import {
   UpdateBuildingDto,
 } from './dto/buildings.dto.js';
 import { BuildingsService } from './buildings.service.js';
-import type { BuildingView } from './buildings.types.js';
+import type { BuildingDeletionPreview, BuildingView } from './buildings.types.js';
 import type { Paginated } from '../../common/pagination.js';
 import { parseIdempotencyKey } from '../pricing/pricing-idempotency.js';
 
@@ -38,6 +38,26 @@ export class BuildingsController {
     @Headers('idempotency-key') idempotencyKey: string | undefined,
   ): Promise<BuildingView> {
     return this.buildings.create(user, dto, ip, parseIdempotencyKey(idempotencyKey));
+  }
+
+  @Roles('BOSS')
+  @Get('deletion-cleanups')
+  @Header('Cache-Control', 'no-store')
+  deletionCleanups(@CurrentUser() user: AuthUser) {
+    return this.buildings.deletionCleanups(user);
+  }
+
+  @Roles('BOSS')
+  @Get(':id/deletion-preview')
+  @Header('Cache-Control', 'no-store')
+  deletionPreview(@CurrentUser() user: AuthUser, @Param() params: BuildingIdParamsDto): Promise<BuildingDeletionPreview> {
+    return this.buildings.deletionPreview(user, params.id);
+  }
+
+  @Roles('BOSS')
+  @Delete(':id')
+  delete(@CurrentUser() user: AuthUser, @Param() params: BuildingIdParamsDto, @Ip() ip: string) {
+    return this.buildings.delete(user, params.id, ip);
   }
 
   @Roles('BOSS', 'MANAGER')

@@ -55,12 +55,15 @@ test('BLD-11/ROOM-12/PUB-08: completing step 3 makes the created building and el
     fill(staff.container, byName(staff.container, 'utilityRates.0.tiers.0.unitPrice'), '3500')
     fill(staff.container, byName(staff.container, 'utilityRates.1.tiers.0.unitPrice'), '20000')
     dispatch(staff.container, find(staff.container, node => node.tagName === 'FORM')[0], 'submit')
-    await until(() => byName(staff.container, 'rows.0.code'), 'room step')
-    assert.deepEqual(setup.map(item => item.kind), ['ELECTRIC', 'WATER'])
+    await until(() => buttonByText(staff.container, 'Thêm 1 phòng'), 'room step')
+    assert.equal(setup, undefined, 'step 2 does not create the building')
+    dispatch(staff.container, buttonByText(staff.container, 'Thêm 1 phòng'), 'click')
+    await until(() => byName(staff.container, 'rows.0.code'), 'room row')
     for (const [name, value] of [['code', '201'], ['floor', '2'], ['areaM2', '25'], ['price', '3000000']]) fill(staff.container, byName(staff.container, `rows.0.${name}`), value)
     const form = find(staff.container, node => node.tagName === 'FORM' && node.getAttribute('class') === 'staff-bulk-rooms')[0]
     dispatch(staff.container, form, 'submit')
     await until(() => finished, 'room creation completed')
+    assert.deepEqual(setup.map(item => item.kind), ['ELECTRIC', 'WATER'])
     assert.equal(createdRooms[0].code, '201')
   } finally { await staff.stop() }
 
@@ -74,6 +77,6 @@ test('BLD-11/ROOM-12/PUB-08: completing step 3 makes the created building and el
     assert.ok(visitor.container.textContent.includes('3.000.000'))
     assert.ok(visitor.container.textContent.includes('4 tầng'))
     assert.ok(find(visitor.container, node => node.tagName === 'IMG' && node.getAttribute('src') === '/images/new-building.jpg').length)
-    assert.ok(visitor.calls.some(call => call.url.includes('/public/buildings/by-code/NEW01')))
+    assert.ok(visitor.calls.some(call => call.url.includes('/public/buildings/42?includeInventory=true')))
   } finally { await visitor.stop() }
 })

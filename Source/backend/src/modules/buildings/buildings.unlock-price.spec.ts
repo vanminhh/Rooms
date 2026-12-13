@@ -204,7 +204,7 @@ describe('CP-5 · BE-P2-26 · BuildingsService.update unlock branch (Q-P5-5 A)',
     expect(h.getRoom(101)?.price).toBe(2000000); // never committed
   });
 
-  it('AUD-01: unlocking without a manager change writes no audit row at all; the price sync adds no new audit action', async () => {
+  it('AUD-01 / D-71: restoration is audited once and price sync adds no separate audit action', async () => {
     const h = makeHarness(
       [{ id: 10, isActive: false, managerId: null }],
       [{ id: 101, buildingId: 10, isActive: true, price: 2000000 }],
@@ -212,7 +212,7 @@ describe('CP-5 · BE-P2-26 · BuildingsService.update unlock branch (Q-P5-5 A)',
     );
     await h.service.update(boss, 10, { isActive: true } as any);
     expect(h.getRoom(101)?.price).toBe(2500000);
-    expect(h.auditRows).toHaveLength(0);
+    expect(h.auditRows).toEqual([expect.objectContaining({ action: 'building.restore', entity: 'building', entityId: 10 })]);
   });
 
   it('SCOPE-02: a manager outside the building is rejected with OUT_OF_SCOPE before any room is scanned or synced', async () => {

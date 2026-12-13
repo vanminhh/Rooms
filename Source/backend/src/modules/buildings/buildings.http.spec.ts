@@ -64,6 +64,19 @@ describe('BE-P2-11 · buildings HTTP', () => {
     return `Bearer ${await tokens.signAccessToken({ id, role } as any)}`;
   }
 
+  it('BLD-13/SCOPE-02: deletion preview and deletion are inaccessible to managers, tenants and anonymous callers', async () => {
+    const before = fakePrisma.$transaction.mock.calls.length;
+    for (const [id, role] of [[2, 'MANAGER'], [3, 'TENANT']] as const) {
+      const token = await auth(id, role);
+      await request(app.getHttpServer()).get('/api/v1/buildings/10/deletion-preview').set('Authorization', token).expect(403);
+      await request(app.getHttpServer()).delete('/api/v1/buildings/10').set('Authorization', token).expect(403);
+      await request(app.getHttpServer()).get('/api/v1/buildings/deletion-cleanups').set('Authorization', token).expect(403);
+    }
+    await request(app.getHttpServer()).get('/api/v1/buildings/10/deletion-preview').expect(401);
+    await request(app.getHttpServer()).delete('/api/v1/buildings/10').expect(401);
+    expect(fakePrisma.$transaction.mock.calls.length).toBe(before);
+  });
+
   it('BLD-01, API-01/02: Boss POST returns 201 and one data envelope with uppercased code and defaults', async () => {
     const response = await request(app.getHttpServer()).post('/api/v1/buildings').set('Authorization', await auth(1, 'BOSS')).send({ code: 'hn01', name: 'Tòa 1', address: 'Phố A', district: '', ward: 'Phường Ba Đình', waterMode: 'PER_M3', latitude: 21.034883, longitude: 105.787744 }).expect(201);
     expect(response.body.data).toMatchObject({ code: 'HN01', dueDays: 5, managerId: null, pendingViewingCount: 0 });

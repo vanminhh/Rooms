@@ -115,7 +115,8 @@ export function viewingPrisma() {
         return { count: found.length };
       }),
     },
-    setting: { findUnique: vi.fn(async () => ({ value: { phone: '0982222222', zaloUrl: null, facebookUrl: null } })) },
+    setting: { findUnique: vi.fn(async ({ where }: any) => where.key.startsWith('dvq:') ? null
+      : ({ value: { phone: '0982222222', zaloUrl: null, facebookUrl: null } })) },
     buildingSetting: { findUnique: vi.fn(async () => null) },
   };
   return { prisma, users, buildings, rooms, add, calls, get rows() { return rows; }, get inTransaction() { return inTransaction; } };

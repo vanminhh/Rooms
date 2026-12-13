@@ -17,6 +17,7 @@ export interface PublicRoomListItem {
   maxOccupants: number;
   buildingId: number;
   buildingCode: string;
+  legacyOriginCode: string | null;
   buildingName: string;
   district: string;
   ward: string;
@@ -60,6 +61,7 @@ export interface PublicEstimate {
 export interface PublicBuildingSummary {
   id: number;
   code: string;
+  legacyOriginCode: string | null;
   name: string;
   address: string;
   district: string;

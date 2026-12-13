@@ -12,6 +12,7 @@ import { BuildingContactService } from './building-contact.service.js';
 import type { PublicBuildingDetail, PublicRoomListItem, PublicUnavailableRoom } from '../rooms/public.types.js';
 import { deriveRoomStatus } from '../rooms/room-status.js';
 import { revenueReceipts } from '../reports/revenue-receipts.js';
+import { LEGACY_ORIGIN_KEY, legacyOrigin } from '../../common/building-deletion/legacy-layout.js';
 
 export interface PublicLocation {
   district: string;
@@ -29,8 +30,9 @@ export class PublicBuildingsService {
   async directory() {
     const rows = await this.prisma.building.findMany({ where: { isActive: true },
       select: { id: true, code: true, name: true, address: true, ward: true, district: true,
-        latitude: true, longitude: true, photoUrl: true }, orderBy: [{ code: 'asc' }, { id: 'asc' }] });
-    return rows.map(row => ({ ...row, latitude: row.latitude == null ? null : Number(row.latitude),
+        latitude: true, longitude: true, photoUrl: true,
+        settings: { where: { key: LEGACY_ORIGIN_KEY }, select: { value: true } } }, orderBy: [{ code: 'asc' }, { id: 'asc' }] });
+    return rows.map(({ settings, ...row }) => ({ ...row, legacyOriginCode: legacyOrigin(row.code, settings), latitude: row.latitude == null ? null : Number(row.latitude),
       longitude: row.longitude == null ? null : Number(row.longitude) }));
   }
 

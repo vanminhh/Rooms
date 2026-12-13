@@ -91,7 +91,7 @@ const ask = (text = 'Tôi còn nợ hóa đơn nào?'): ChatRequestDto => ({ mes
 describe('TenantChatService (CHAT-30..37)', () => {
   afterEach(() => { vi.restoreAllMocks(); });
 
-  it('CHAT-31, CHAT-34: Haiku 5.5 with the 6 own-data tools plus the 4 public room tools, 6 model calls, 25 s, page and room facts', async () => {
+  it('CHAT-31, CHAT-34: Haiku 5.5 with the 6 own-data tools plus the 5 public room tools, 6 model calls, 25 s, page and room facts', async () => {
     const { toolRunner, tenantChat } = service();
     await tenantChat.reply(Object.assign(ask(), { page: '/thue/hoa-don/7', roomId: 101 }), tenant, 'vi');
     const [params, options] = toolRunner.mock.calls[0] as unknown as [{ model: string; max_iterations: number; tools: { name: string }[]; system: { text: string }[] }, { signal: AbortSignal }];

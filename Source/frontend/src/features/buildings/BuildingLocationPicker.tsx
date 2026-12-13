@@ -140,7 +140,8 @@ export function BuildingLocationPicker({ address, ward = '', value, onChange, di
       </div>
       <div className="building-setup-actions"><RoomsButton type="button" disabled={disabled || !canOpen || searching || awaitingLocation || !mapReady || !!mapError} onClick={() => {
         selectedAddress.current = address.trim()
-        onChange({ latitude: Number(point.latitude.toFixed(6)), longitude: Number(point.longitude.toFixed(6)) }, located?.normalizedAddress); close()
+        const selected = latestPoint.current
+        onChange({ latitude: Number(selected.latitude.toFixed(6)), longitude: Number(selected.longitude.toFixed(6)) }, located?.normalizedAddress); close()
       }}>{tr('Xác nhận vị trí')}</RoomsButton>
         <RoomsButton type="button" variant="outline" disabled={disabled} onClick={close}>{tr('Hủy')}</RoomsButton></div>
     </>}

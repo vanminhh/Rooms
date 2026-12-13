@@ -227,7 +227,7 @@ describe('CON-01..03: create HOLD', () => {
     await expectCode(g.create(), 'ROOM_NOT_AVAILABLE');
     expect(g.tx.room.findFirst).toHaveBeenCalledWith(expect.objectContaining({
       where: { id: 11, isActive: true, underMaintenance: false, price: { not: null },
-        NOT: { building: { code: { in: ['CG01', 'DD01', 'HM01'] } }, code: { in: ['101', '102'] } },
+        NOT: expect.objectContaining({ building: { OR: expect.any(Array) }, code: { in: ['101', '102'] } }),
         contracts: { none: { status: { in: ['HOLD', 'ACTIVE'] } } }, building: {
         isActive: true, AND: ['ELECTRIC', 'WATER'].map(kind => ({
           ratePlans: { some: { kind, status: 'APPROVED', effectiveFrom: { lte: new Date('2026-11-17') } } },

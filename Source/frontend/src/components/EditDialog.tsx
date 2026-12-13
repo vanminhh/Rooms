@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { RoomsButton } from './Button'
 
 // Mount only while editing. A modal dialog keeps keyboard focus and pointer input off the page behind it.
-export function EditDialog({ title, eyebrow, headerDetails, placement, onClose, animateOpen = false, animateDismiss = false, closeLabel = 'Đóng biểu mẫu', children }: { title: string; eyebrow?: string; headerDetails?: ReactNode; placement?: 'side'; onClose(): void; animateOpen?: boolean; animateDismiss?: boolean; closeLabel?: string; children: ReactNode }) {
+export function EditDialog({ title, eyebrow, headerDetails, placement, className, onClose, animateOpen = false, animateDismiss = false, closeLabel = 'Đóng biểu mẫu', children }: { title: string; eyebrow?: string; headerDetails?: ReactNode; placement?: 'side'; className?: string; onClose(): void; animateOpen?: boolean; animateDismiss?: boolean; closeLabel?: string; children: ReactNode }) {
   const titleId = useId()
   const ref = useRef<HTMLDialogElement>(null)
 
@@ -30,7 +30,7 @@ export function EditDialog({ title, eyebrow, headerDetails, placement, onClose, 
     }
   }
 
-  return <dialog ref={ref} className="rooms-dialog rooms-edit-dialog" aria-labelledby={titleId} data-placement={placement} data-animate-open={animateOpen || undefined}
+  return <dialog ref={ref} className={className ? `rooms-dialog rooms-edit-dialog ${className}` : 'rooms-dialog rooms-edit-dialog'} aria-labelledby={titleId} data-placement={placement} data-animate-open={animateOpen || undefined}
     onCancel={event => { event.preventDefault(); event.stopPropagation(); dismiss() }}>
     <header className="rooms-edit-dialog-head">
       <div>{eyebrow && <p className="rooms-eyebrow">{eyebrow}</p>}

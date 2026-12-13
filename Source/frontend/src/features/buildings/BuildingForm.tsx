@@ -180,8 +180,9 @@ export function BuildingForm({ building, initialValues, initialPhotoFile, source
     }
   }
 
-  return <form noValidate aria-busy={save.isPending || uploading} className="buildings-form" onSubmit={handleSubmit(onSubmit)}>
+  return <form noValidate aria-busy={save.isPending || uploading} className="buildings-form" data-building-wizard-info={!!onNext || undefined} onSubmit={handleSubmit(onSubmit)}>
     <fieldset className="buildings-form-fields" disabled={save.isPending || uploading}>
+    <div className="building-info-left">
     {onSourceChange && <SelectField name="wizardSource" label={tr('Áp dụng từ tòa')} value={sourceId == null ? '' : String(sourceId)} onChange={event => {
       const source = sources?.find(item => item.id === Number(event.target.value))
       onSourceChange(source?.id ?? null)
@@ -193,12 +194,16 @@ export function BuildingForm({ building, initialValues, initialPhotoFile, source
     }}><option value="">{tr('Không chọn tòa nguồn')}</option>
       {sources?.map(source => <option key={source.id} value={source.id}>{source.code} · {source.name}</option>)}
     </SelectField>}
-    <TextField label={tr("Mã tòa")} autoComplete="off" error={errors.code?.message} {...register('code')} />
-    <TextField label={tr("Tên tòa")} error={errors.name?.message} {...register('name')} />
+    <div className="building-info-pair building-info-code">
+      <TextField label={tr("Mã tòa")} autoComplete="off" required error={errors.code?.message} {...register('code')} />
+      <TextField label={tr("Tên tòa")} required error={errors.name?.message} {...register('name')} />
+    </div>
+    <div className="building-info-pair building-info-address">
     <Controller name="ward" control={control} render={({ field }) => <BuildingWardField value={field.value} legacyWard={legacyWard}
       onChange={next => { field.onChange(next); setNeedsConfirmation(true) }} onBlur={field.onBlur} inputRef={field.ref} error={errors.ward?.message} />} />
     <TextField label={tr('Số nhà, ngõ, đường')} placeholder={tr('Ví dụ: 326 Nguyễn Huy Tưởng')}
       error={errors.address?.message} {...register('address', { onChange: () => setNeedsConfirmation(true) })} />
+    </div>
     {confirmedLocation && needsConfirmation && <p role="status">{tr('Địa chỉ đã thay đổi. Vui lòng xác nhận lại vị trí trên bản đồ.')}</p>}
     <BuildingLocationPicker address={address?.trim() && ward?.trim() ? [address, ward, locationDistrict, 'Hà Nội'].filter(Boolean).join(', ') : ''} ward={ward}
       value={position} onChange={(point, normalizedAddress) => {
@@ -207,35 +212,43 @@ export function BuildingForm({ building, initialValues, initialPhotoFile, source
         setConfirmedLocation({ point, addressKey: locationAddressKey(nextAddress, ward) }); setNeedsConfirmation(false); setLocationEdited(true)
       }}
       disabled={save.isPending || uploading} canOpen={!!address?.trim() && !!ward?.trim()} />
-    <fieldset className="building-setup-block" disabled={save.isPending}><legend>{tr('Ảnh ngoài tòa')}</legend>
-      <ImageUploader images={preview ? [{ id: 1, url: preview, alt: tr('Ảnh ngoài tòa') }] : []} maxImages={1} maxBytes={5_000_000}
-        accept="image/jpeg,image/png,image/webp" translate={tr}
-        onUpload={async file => { setUploading(true); onUploadingChange?.(true); try { const asset = await uploadBuildingImage(file); setPhoto(asset); setPhotoFile(file); setPreview(URL.createObjectURL(file)) } finally { setUploading(false); onUploadingChange?.(false) } }}
-        onDelete={async () => { setPhoto(null); setPhotoFile(null); setPreview(null) }} />
-    </fieldset>
+    <div className="building-info-pair building-info-water">
     <SelectField label={tr("Cách tính nước")} error={errors.waterMode?.message} {...register('waterMode')}>
       <option value="">{tr("Chọn cách tính nước")}</option>
       {Object.entries(waterModeLabels).map(([value, label]) => <option key={value} value={value}>{tr(label)}</option>)}
     </SelectField>
     <TextField label={tr("Số ngày thu (1–31)")} type="number" inputMode="numeric" min={1} max={31} error={errors.dueDays?.message} {...register('dueDays', { valueAsNumber: true })} />
+    </div>
     <SelectField disabled={creatingLocked} label={tr("Quản lý phụ trách")} error={errors.managerId?.message} {...register('managerId')}>
       <option value="">{tr("Chưa gán quản lý")}</option>
       {managerOptions.map(manager => <option key={manager.id} value={manager.id}>{manager.fullName}{manager.isActive ? '' : tr(' (đã khóa)')}</option>)}
     </SelectField>
+    {managers.isError && <FormError>{managers.error.message}</FormError>}
+    </div>
+    <div className="building-info-right">
+    <div className="building-info-pair building-info-photo-status">
+    <fieldset className="building-setup-block building-info-photo" disabled={save.isPending}><legend>{tr('Ảnh ngoài tòa')}</legend>
+      <ImageUploader images={preview ? [{ id: 1, url: preview, alt: tr('Ảnh ngoài tòa') }] : []} maxImages={1} maxBytes={5_000_000}
+        accept="image/jpeg,image/png,image/webp" translate={tr}
+        onUpload={async file => { setUploading(true); onUploadingChange?.(true); try { const asset = await uploadBuildingImage(file); setPhoto(asset); setPhotoFile(file); setPreview(URL.createObjectURL(file)) } finally { setUploading(false); onUploadingChange?.(false) } }}
+        onDelete={async () => { setPhoto(null); setPhotoFile(null); setPreview(null) }} />
+    </fieldset>
     {!building && <fieldset className="building-initial-status"><legend>{tr('Trạng thái hoạt động')}</legend>
       <label><input type="radio" value="active" {...register('initialStatus')} /> {tr('Đang hoạt động')}</label>
       <label><input type="radio" value="locked" {...register('initialStatus')} /> {tr('Tạm khóa')}</label>
     </fieldset>}
-    {managers.isError && <FormError>{managers.error.message}</FormError>}
+    </div>
     <Controller control={control} name="amenities" render={({ field }) => <AmenityField value={field.value} onChange={field.onChange} />} />
     {building && <LegacyAmenities building={building} />}
     <TextAreaField label={tr("Mô tả")} rows={4} error={errors.description?.message} {...register('description')} />
     <PlanningFields register={register} errors={errors} />
+    </div>
     <FormError>{formError}</FormError>
     </fieldset>
-    <div className="buildings-form-actions">
+    <div className={onNext ? 'building-wizard-actions' : 'buildings-form-actions'}>
+      {onNext && onCancel && <RoomsButton type="button" variant="outline" disabled={save.isPending || uploading} onClick={onCancel}>{tr("Hủy")}</RoomsButton>}
       <RoomsButton type="submit" disabled={save.isPending || uploading}>{building ? tr("Lưu") : onNext ? tr('Tiếp tục') : tr("Tạo tòa nhà")}{save.isPending && <Spinner label={tr("Đang lưu")} />}</RoomsButton>
-      {onCancel && <RoomsButton variant="outline" disabled={save.isPending || uploading} onClick={onCancel}>{tr("Hủy")}</RoomsButton>}
+      {!onNext && onCancel && <RoomsButton type="button" variant="outline" disabled={save.isPending || uploading} onClick={onCancel}>{tr("Hủy")}</RoomsButton>}
     </div>
   </form>
 }

@@ -22,6 +22,7 @@ import {
   ratePlanFieldErrors,
 } from './dto/pricing.dto.js';
 import { hashRequest, runIdempotent } from './pricing-idempotency.js';
+import { pricingReplayExists } from './deletion-replay.js';
 import { priceChange, ratePlanComparison } from './price-comparison.js';
 import type { RatePlanView, RateTierView, RoomPriceView } from './pricing.types.js';
 
@@ -98,7 +99,7 @@ export class PricingService {
     return this.prisma.$transaction((tx) =>
       runIdempotent(
         tx,
-        { actorId: user.id, route: PROPOSE_ROUTE, key: idempotencyKey, statusCode: HTTP_CREATED },
+        { actorId: user.id, route: PROPOSE_ROUTE, key: idempotencyKey, statusCode: HTTP_CREATED, replayExists: value => pricingReplayExists(tx, value, 'room', user) },
         hashRequest(payload),
         async () => {
           await tx.$queryRaw<Array<{ id: number }>>`SELECT id FROM rooms WHERE id = ${dto.roomId} FOR UPDATE`;
@@ -166,7 +167,7 @@ export class PricingService {
     return this.prisma.$transaction((tx) =>
       runIdempotent(
         tx,
-        { actorId: user.id, route: PROPOSE_RATE_ROUTE, key: idempotencyKey, statusCode: HTTP_CREATED },
+        { actorId: user.id, route: PROPOSE_RATE_ROUTE, key: idempotencyKey, statusCode: HTTP_CREATED, replayExists: value => pricingReplayExists(tx, value, 'rate', user) },
         hashRequest(payload),
         async () => {
           await tx.$queryRaw<Array<{ id: number }>>`SELECT id FROM buildings WHERE id = ${dto.buildingId} FOR UPDATE`;
@@ -232,7 +233,7 @@ export class PricingService {
     return this.prisma.$transaction((tx) =>
       runIdempotent(
         tx,
-        { actorId: user.id, route: APPROVE_ROUTE, key: idempotencyKey, statusCode: HTTP_CREATED },
+        { actorId: user.id, route: APPROVE_ROUTE, key: idempotencyKey, statusCode: HTTP_CREATED, replayExists: value => pricingReplayExists(tx, value, 'room', user) },
         hashRequest({ id }),
         () => this.approveRoomPriceInTx(tx, user, id, ip),
       ),
@@ -286,7 +287,7 @@ export class PricingService {
     return this.prisma.$transaction((tx) =>
       runIdempotent(
         tx,
-        { actorId: user.id, route: REJECT_ROUTE, key: idempotencyKey, statusCode: HTTP_CREATED },
+        { actorId: user.id, route: REJECT_ROUTE, key: idempotencyKey, statusCode: HTTP_CREATED, replayExists: value => pricingReplayExists(tx, value, 'room', user) },
         hashRequest({ id, reviewNote: dto.reviewNote }),
         async () => {
           const row = await this.lockRoomPrice(tx, id);
@@ -323,7 +324,7 @@ export class PricingService {
     return this.prisma.$transaction((tx) =>
       runIdempotent(
         tx,
-        { actorId: user.id, route: APPROVE_RATE_ROUTE, key: idempotencyKey, statusCode: HTTP_CREATED },
+        { actorId: user.id, route: APPROVE_RATE_ROUTE, key: idempotencyKey, statusCode: HTTP_CREATED, replayExists: value => pricingReplayExists(tx, value, 'rate', user) },
         hashRequest({ id }),
         () => this.approveRatePlanInTx(tx, user, id, ip),
       ),
@@ -385,7 +386,7 @@ export class PricingService {
     return this.prisma.$transaction((tx) =>
       runIdempotent(
         tx,
-        { actorId: user.id, route: REJECT_RATE_ROUTE, key: idempotencyKey, statusCode: HTTP_CREATED },
+        { actorId: user.id, route: REJECT_RATE_ROUTE, key: idempotencyKey, statusCode: HTTP_CREATED, replayExists: value => pricingReplayExists(tx, value, 'rate', user) },
         hashRequest({ id, reviewNote: dto.reviewNote }),
         async () => {
           const row = await this.lockRatePlan(tx, id);

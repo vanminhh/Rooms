@@ -7,7 +7,6 @@ const { BuildingWizard } = source('features/buildings/BuildingWizard.tsx')
 let pickerNormalizedAddress
 source('features/buildings/BuildingLocationPicker.tsx').BuildingLocationPicker = ({ value, onChange }) =>
   React.createElement('button', { type: 'button', onClick: () => onChange({ latitude: 21.034883, longitude: 105.787744 }, pickerNormalizedAddress) }, value ? 'Đã chọn vị trí kiểm thử' : 'Chọn vị trí kiểm thử')
-const { BuildingSetupStep } = source('features/buildings/BuildingSetupStep.tsx')
 const { ServiceForm } = source('features/buildings/ServiceForm.tsx')
 const { RatePlanForm } = source('features/pricing/RatePlanForm.tsx')
 const { rememberBuildingCreate, pendingBuildingCreate, clearBuildingCreate, canReplayBuildingCreate } = source('features/buildings/building-create-recovery.ts')
@@ -24,6 +23,29 @@ const createdBuilding = { ...sourceBuilding, id: 9, code: 'CG02', name: 'Tòa m�
 const plan = (id, kind, serviceId, effectiveFrom, unitPrice) => ({ id, kind, serviceId, status: 'APPROVED', effectiveFrom,
   tiers: [{ tierNo: 1, upTo: null, unitPrice }] })
 const service = (id, name, isActive = true) => ({ id, name, unit: 'ROOM', isActive, buildingId: 2, hasCurrentRate: true })
+const wizardForm = (app, name) => find(app.container, node => node.tagName === 'FORM' && node.getAttribute('class') === name)[0]
+const createCalls = app => app.calls.filter(call => call.method === 'POST' && call.url.endsWith('/buildings'))
+const activeStep = app => find(app.container, node => node.getAttribute?.('aria-current') === 'step')[0]?.textContent
+
+async function enterRoomStep(app) {
+  await until(() => wizardForm(app, 'building-setup'), 'setup')
+  const setup = wizardForm(app, 'building-setup')
+  assert.equal(buttonByText(setup, 'Tạo tòa'), undefined)
+  assert.ok(buttonByText(setup, 'Tiếp tục'))
+  dispatch(app.container, setup, 'submit')
+  await until(() => activeStep(app)?.includes('Danh sách phòng') && buttonByText(app.container, 'Tạo tòa'), 'final create action')
+  assert.equal(createCalls(app).length, 0, 'arriving at step 3 makes no create request')
+}
+
+function createFromRoomStep(app) {
+  dispatch(app.container, wizardForm(app, 'staff-bulk-rooms'), 'submit')
+}
+
+async function addRoom(app) {
+  await until(() => buttonByText(app.container, 'Thêm 1 phòng'), 'room step actions')
+  dispatch(app.container, buttonByText(app.container, 'Thêm 1 phòng'), 'click')
+  await until(() => byName(app.container, 'rows.0.code'), 'new room row')
+}
 
 test('BLD-01/D-66: the official Hanoi list contains all current wards and communes', () => {
   assert.equal(HANOI_WARDS.length, 126)
@@ -347,7 +369,10 @@ test('BLD-11/A-61: prefills editable setup, creates once, and retries room error
     assert.equal(byName(app.container, 'settingOverrides.bank_account.accountNo').value, '2222', 'setting edits are kept')
     assert.equal(byName(app.container, 'includeUtilityRates').checked, false, 'utility selection is kept')
     assert.equal(byName(app.container, 'settingOverrides.contract_template.enabled').checked, false, 'override selection is kept')
-    dispatch(app.container, find(app.container, node => node.tagName === 'FORM')[0], 'submit')
+    await enterRoomStep(app)
+    await addRoom(app)
+    for (const [name, value] of [['code', '101'], ['floor', '1'], ['areaM2', '25']]) fill(app.container, byName(app.container, `rows.0.${name}`), value)
+    createFromRoomStep(app)
     await until(() => buttonByText(app.container, 'Thử kiểm tra kết quả'), 'uncertain building result')
     assert.ok(!buttonByText(app.container, 'Thông tin tòa'), 'editing is paused until the previous request is resolved')
     dispatch(app.container, buttonByText(app.container, 'Thử kiểm tra kết quả'), 'click')
@@ -362,7 +387,7 @@ test('BLD-11/A-61: prefills editable setup, creates once, and retries room error
     assert.equal(body.settingOverrides.length, 1)
     assert.equal(body.settingOverrides[0].key, 'bank_account')
     assert.equal(body.settingOverrides[0].value.accountNo, '2222')
-    for (const [name, value] of [['code', '101'], ['floor', '1'], ['areaM2', '25']]) fill(app.container, byName(app.container, `rows.0.${name}`), value)
+    assert.equal(byName(app.container, 'rows.0.code').value, '101', 'room draft survives recovery')
     const stepButton = name => find(app.container, node => node.tagName === 'BUTTON' && node.getAttribute('aria-label') === name)[0]
     for (const [edit, name] of [[1, 'Tòa sửa lần một'], [2, 'Tòa sửa lần hai']]) {
       await until(() => stepButton('Thông tin tòa') && !isDisabled(stepButton('Thông tin tòa')), 'step 1 available after creation')
@@ -433,21 +458,59 @@ test('BLD-11/A-61: prefills editable setup, creates once, and retries room error
   } finally { await app.stop() }
 })
 
-test('BLD-11/UI-09: utility prices and inclusion cannot change while building creation is pending', async () => {
+test('BLD-11/ROOM-12/UI-09: step 3 validates its draft, preserves it on return and submits the building only once', async () => {
   let release
   const pending = new Promise(resolve => { release = resolve })
-  const app = await mountContractPage(BuildingSetupStep, { path: '/ql/toa-nha', role: 'BOSS', props: {
-    initial: { services: [], includeUtilityRates: true, utilityRates: [{ kind: 'ELECTRIC', tiers: [{ upTo: '', unitPrice: '3000' }] }] },
-    onBack() {}, onCreate: () => pending,
-  } })
+  let finished = false
+  const app = await mountContractPage(BuildingWizard, { path: '/ql/toa-nha', role: 'BOSS', props: { onClose: created => { finished = created } }, rules: [
+    { prefix: '/buildings?', method: 'GET', handler: () => ok([], { page: 1, limit: 100, total: 0 }) },
+    { prefix: '/managers?', method: 'GET', handler: () => ok([], { page: 1, limit: 100, total: 0 }) },
+    { prefix: '/buildings', method: 'POST', handler: () => pending },
+    { prefix: '/rooms/bulk', method: 'POST', handler: () => ok({ created: [], prices: [] }) },
+  ] })
   try {
-    await until(() => byName(app.container, 'utilityRates.0.tiers.0.unitPrice'), 'rate field')
-    dispatch(app.container, find(app.container, node => node.tagName === 'FORM')[0], 'submit')
-    await until(() => isDisabled(byName(app.container, 'utilityRates.0.tiers.0.unitPrice')), 'pending rate')
-    assert.equal(isDisabled(byName(app.container, 'includeUtilityRates')), true)
-    assert.equal(isDisabled(buttonByText(app.container, 'Thêm bậc')), true)
-    release()
-  } finally { release?.(); await app.stop() }
+    assert.equal(buttonByText(app.container, 'Tạo tòa'), undefined)
+    for (const [name, value] of [['code', 'CG02'], ['name', 'Tòa mới'], ['address', 'Phố B'], ['ward', 'Phường Cầu Giấy']]) fill(app.container, byName(app.container, name), value)
+    selectOption(app.container, byName(app.container, 'waterMode'), 'PER_M3')
+    await wait(30)
+    dispatch(app.container, buttonByText(app.container, 'Chọn vị trí kiểm thử'), 'click')
+    await until(() => buttonByText(app.container, 'Đã chọn vị trí kiểm thử'), 'location confirmed')
+    dispatch(app.container, wizardForm(app, 'buildings-form'), 'submit')
+    await enterRoomStep(app)
+    dispatch(app.container, buttonByText(app.container, 'Tạo nhanh theo tầng'), 'click')
+    await until(() => buttonByText(app.container, 'Thêm dòng theo tầng'), 'floor builder')
+    const quick = find(app.container, node => node.getAttribute?.('class') === 'staff-bulk-quick')[0]
+    const [floor, count] = find(quick, node => node.tagName === 'INPUT')
+    fill(app.container, floor, '2')
+    fill(app.container, count, '1')
+    await until(() => !isDisabled(buttonByText(app.container, 'Thêm dòng theo tầng')), 'valid floor and count')
+    dispatch(app.container, count, 'keydown', { key: 'Enter', keyCode: 13 })
+    await until(() => byName(app.container, 'rows.0.floor')?.value === '2', 'floor filled from the builder')
+    assert.equal(createCalls(app).length, 0, 'Enter in the floor builder adds rows without creating the building')
+    assert.equal(byName(app.container, 'rows.0.code').value, '')
+    createFromRoomStep(app)
+    await until(() => app.container.textContent.includes('Mã phòng phải là chuỗi từ 1 đến 10 ký tự'), 'invalid room feedback')
+    assert.equal(createCalls(app).length, 0)
+    fill(app.container, byName(app.container, 'rows.0.code'), 'P201')
+    fill(app.container, byName(app.container, 'rows.0.areaM2'), '25')
+    fill(app.container, byName(app.container, 'effectiveFrom'), '2099-01-01')
+    dispatch(app.container, buttonByText(app.container, 'Quay lại'), 'click')
+    await enterRoomStep(app)
+    assert.equal(byName(app.container, 'rows.0.code').value, 'P201')
+    assert.equal(byName(app.container, 'effectiveFrom').value, '2099-01-01')
+    createFromRoomStep(app)
+    await until(() => createCalls(app).length === 1 && isDisabled(byName(app.container, 'effectiveFrom')), 'pending building')
+    createFromRoomStep(app)
+    assert.equal(createCalls(app).length, 1)
+    assert.equal(app.calls.filter(call => call.url.endsWith('/rooms/bulk')).length, 0)
+    release(ok(createdBuilding))
+    await until(() => finished, 'room batch follows the building request')
+    const rooms = JSON.parse(app.calls.find(call => call.url.endsWith('/rooms/bulk')).body)
+    assert.equal(rooms.buildingId, createdBuilding.id)
+    assert.equal(rooms.effectiveFrom, '2099-01-01')
+    assert.equal(rooms.rows[0].code, 'P201')
+    assert.equal(createCalls(app).length, 1)
+  } finally { release?.(ok(createdBuilding)); await app.stop() }
 })
 
 test('BLD-11/API-05: an uncertain create survives closing, checks all pages including locked buildings, and retries the same request', async () => {
@@ -479,8 +542,8 @@ test('BLD-11/API-05: an uncertain create survives closing, checks all pages incl
     dispatch(app.container, buttonByText(app.container, 'Chọn vị trí kiểm thử'), 'click')
     await until(() => buttonByText(app.container, 'Đã chọn vị trí kiểm thử'), 'location confirmed')
     dispatch(app.container, find(app.container, node => node.tagName === 'FORM')[0], 'submit')
-    await until(() => buttonByText(app.container, 'Tạo tòa'), 'setup')
-    dispatch(app.container, find(app.container, node => node.tagName === 'FORM')[0], 'submit')
+    await enterRoomStep(app)
+    createFromRoomStep(app)
     await until(() => buttonByText(app.container, 'Thử kiểm tra kết quả'), 'unknown result')
     dispatch(app.container, buttonByText(app.container, 'Kiểm tra danh sách tòa'), 'click')
     await until(() => app.container.textContent.includes('Không tải đủ danh sách tòa.'), 'incomplete page is rejected')
@@ -544,9 +607,10 @@ test('BLD-11/BLD-12: pending edits are locked and a conflict reload preserves th
     dispatch(app.container, buttonByText(app.container, 'Chọn vị trí kiểm thử'), 'click')
     await until(() => buttonByText(app.container, 'Đã chọn vị trí kiểm thử'), 'location confirmed')
     dispatch(app.container, find(app.container, node => node.tagName === 'FORM')[0], 'submit')
-    await until(() => buttonByText(app.container, 'Tạo tòa'), 'setup')
-    dispatch(app.container, find(app.container, node => node.tagName === 'FORM')[0], 'submit')
-    await until(() => byName(app.container, 'rows.0.code'), 'room draft')
+    await enterRoomStep(app)
+    createFromRoomStep(app)
+    await until(() => app.container.textContent.includes('Đã tạo tòa CG02'), 'building created')
+    await addRoom(app)
     fill(app.container, byName(app.container, 'rows.0.code'), 'P101')
     const step = name => find(app.container, node => node.tagName === 'BUTTON' && node.getAttribute('aria-label') === name)[0]
     dispatch(app.container, step('Thông tin tòa'), 'click')
@@ -566,7 +630,8 @@ test('BLD-11/BLD-12: pending edits are locked and a conflict reload preserves th
     await until(() => app.container.textContent.includes('Tòa đang khóa.'), 'locked building notice')
     assert.equal(byName(app.container, 'rows.0.code').value, 'P101')
     const rooms = find(app.container, node => node.tagName === 'FORM' && node.getAttribute('class') === 'staff-bulk-rooms')[0]
-    assert.ok(rooms.parentNode.hasAttribute('hidden'), 'room entry cannot be submitted while the building is locked')
+    assert.ok(find(rooms, node => node.getAttribute('class') === 'staff-bulk-editor')[0].hasAttribute('hidden'))
+    assert.equal(buttonByText(rooms, 'Lưu phòng'), undefined, 'locked building has no room submit action')
   } finally { releasePatch?.(fail(409, 'CONFLICT_STATE', 'Đã thay đổi')); await app.stop() }
 })
 
@@ -587,8 +652,8 @@ test('BLD-11/A-71: an image upload prevents leaving or closing the wizard until 
     dispatch(app.container, buttonByText(app.container, 'Chọn vị trí kiểm thử'), 'click')
     await until(() => buttonByText(app.container, 'Đã chọn vị trí kiểm thử'), 'location confirmed')
     dispatch(app.container, find(app.container, node => node.tagName === 'FORM')[0], 'submit')
-    await until(() => buttonByText(app.container, 'Tạo tòa'), 'setup')
-    dispatch(app.container, find(app.container, node => node.tagName === 'FORM')[0], 'submit')
+    await enterRoomStep(app)
+    createFromRoomStep(app)
     await until(() => app.container.textContent.includes('Đã tạo tòa CG02'), 'building created')
     const step = name => find(app.container, node => node.tagName === 'BUTTON' && node.getAttribute('aria-label') === name)[0]
     dispatch(app.container, step('Thông tin tòa'), 'click')
@@ -670,8 +735,8 @@ test('BLD-12/A-71: a photo stays visible and removable after returning to the fi
     dispatch(app.container, find(app.container, node => node.getAttribute('aria-label') === 'Xóa ảnh 1')[0], 'click')
     await until(() => app.container.textContent.includes('Chưa có ảnh.'), 'photo removed')
     dispatch(app.container, find(app.container, node => node.tagName === 'FORM')[0], 'submit')
-    await until(() => buttonByText(app.container, 'Tạo tòa'), 'second step again')
-    dispatch(app.container, find(app.container, node => node.tagName === 'FORM')[0], 'submit')
+    await enterRoomStep(app)
+    createFromRoomStep(app)
     await until(() => app.calls.some(call => call.method === 'POST' && call.url.endsWith('/buildings')), 'building submitted')
     const payload = JSON.parse(app.calls.find(call => call.method === 'POST' && call.url.endsWith('/buildings')).body)
     assert.equal(payload.photo, null)

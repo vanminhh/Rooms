@@ -121,3 +121,5 @@
 - Built: `chatbot/page-guides.ts` (42 guides: entry, home, public, auth, guest, tenant, staff, Boss) and a read-only `page_guide(path)` tool in the public bot (public + guest pages), tenant assistant (tenant + guest + public) and staff assistant (manager: staff; Boss: staff + Boss pages); one prompt line per bot. No FE change.
 - Checks: backend lint 0 errors (4 old warnings); `npm run test` 160 files / 3118 pass.
 - Real key: visitor on /phong/2 "Đặt lịch xem phòng thế nào?" → booking steps; tenant on /thue/hoa-don/10 "Làm sao trả tiền hóa đơn này?" → VietQR steps (wording "TT{mã}" then changed to "ví dụ TT10"); manager on /ql/hoa-don/10 → manual payment steps; manager "Làm sao duyệt giá?" → Boss-only page, use /ql/don-gia.
+2026-12-13 | FE-CHAT-03 / CHAT-12 | Clear sent draft immediately, restore it on failure or stop, and scroll to new assistant messages.
+2026-12-13 | BE-CHAT-61, 62, 63 / CHAT-02, 04, 13, 14, 40 | Bot amenity names, photoCount, page_guide fallback, rooms_near_landmark (31 landmarks copy + parity spec), widen-once rule. Backend chatbot 145/145; lint 0 errors. Live re-run of the 30-question set and CHAT-14 check still open.

@@ -72,8 +72,10 @@ export function PublicContactPage() {
 function ContactInquiryForm({ buildings }: { buildings: PublicBuildingLocation[] }) {
   const { t } = useI18n()
   const inquiry = usePublicInquiry()
+  const [buildingId, setBuildingId] = useState('')
+  const missingBuilding = !!buildingId && !buildings.some(building => String(building.id) === buildingId)
   const schema = z.object({
-    buildingCode: z.string(),
+    buildingCode: z.string().refine(value => !value || buildings.some(building => String(building.id) === value), t('inquiry.buildingUnavailable')),
     fullName: z.string().trim().min(1, t('contact.form.required')).max(100),
     phone: z.string().trim().regex(/^0[0-9]{9}$/, t('auth.validation.phone')),
     email: z.string().trim().max(255).pipe(z.union([z.literal(''), z.email({ error: t('contact.form.invalidEmail') })])),
@@ -82,10 +84,12 @@ function ContactInquiryForm({ buildings }: { buildings: PublicBuildingLocation[]
   const { register, handleSubmit, formState: { errors } } = useForm<ContactValues>({
     resolver: zodResolver(schema), defaultValues: { fullName: '', phone: '', email: '', topic: 'rent', message: '', buildingCode: '' },
   })
+  const buildingField = register('buildingCode')
   function submit(values: ContactValues) {
+    const building = buildings.find(item => String(item.id) === values.buildingCode)
     return inquiry.send({
       source: 'CONTACT', customerName: values.fullName, phone: values.phone, topic: values.topic,
-      buildingCode: values.buildingCode || undefined, email: values.email || undefined, message: values.message || undefined,
+      buildingCode: building?.code, buildingId: building?.id, email: values.email || undefined, message: values.message || undefined,
     })
   }
   return <><form id="tu-van" className="public-contact-form" aria-labelledby="contact-form-title" noValidate onChange={inquiry.clearFeedback} onSubmit={handleSubmit(submit)}>
@@ -96,10 +100,13 @@ function ContactInquiryForm({ buildings }: { buildings: PublicBuildingLocation[]
       <TextField disabled={inquiry.status === 'sending'} {...register('email')} type="email" label={t('auth.email')} placeholder="ban@example.com" autoComplete="email" maxLength={255} error={errors.email?.message} />
       <label className="rooms-field"><span className="rooms-field-label">{t('contact.form.topic')}</span><select disabled={inquiry.status === 'sending'} {...register('topic')} className="rooms-field-input">{topics.map(topic => <option key={topic} value={topic}>{t(`contact.topic.${topic}`)}</option>)}</select></label>
       <label className="rooms-field public-contact-building"><span className="rooms-field-label">{t('home.invitation.building')}</span>
-        <select disabled={inquiry.status === 'sending'} {...register('buildingCode')} className="rooms-field-input">
+        <select disabled={inquiry.status === 'sending'} {...buildingField} className="rooms-field-input" value={buildingId}
+          onChange={event => { setBuildingId(event.target.value); void buildingField.onChange(event) }}>
           <option value="">{t('inquiry.noBuilding')}</option>
-          {buildings.map(building => <option key={building.code} value={building.code}>{building.name}</option>)}
+          {missingBuilding && <option value={buildingId} disabled>{t('inquiry.buildingUnavailable')}</option>}
+          {buildings.map(building => <option key={building.id} value={String(building.id)}>{building.name}</option>)}
         </select>
+        {(missingBuilding || errors.buildingCode) && <small role="alert">{t('inquiry.buildingUnavailable')}</small>}
       </label>
       <label className="rooms-field public-contact-message"><span className="rooms-field-label">{t('contact.form.message')}</span><textarea disabled={inquiry.status === 'sending'} {...register('message')} className="rooms-field-input" rows={5} maxLength={2000} placeholder={t('contact.form.messagePlaceholder')} /></label>
     </div>

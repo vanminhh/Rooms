@@ -1,9 +1,10 @@
-import { useImperativeHandle, useState, type Ref } from 'react'
+import { useImperativeHandle, useMemo, useState, type Ref } from 'react'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
-import type { Control, FieldErrors, FieldPath, UseFormRegister } from 'react-hook-form'
+import type { Control, FieldError, FieldErrors, UseFormRegister } from 'react-hook-form'
+import { toNestErrors } from '@hookform/resolvers'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Checkbox, FormError, RoomsButton, Spinner, TextField } from '../../components'
-import { ApiError } from '../../shared/api'
+import { Checkbox, RoomsButton, TextField } from '../../components'
+import type { ApiError } from '../../shared/api'
 import { useStaffText } from '../../shared/i18n/staff'
 import { SelectField } from './fields'
 import type { BuildingOverride, CreateBuildingInput } from './api'
@@ -11,7 +12,7 @@ import { buildingSetupSchema } from './building-setup'
 import type { BuildingSetupDraft } from './building-setup'
 import { BuildingSettingFields } from './BuildingSettingFields'
 import { buildingSettingKeys, buildingSettingNames, emptyBuildingSetting, normalizeBuildingSetting } from './building-settings'
-type SetupPayload = Pick<CreateBuildingInput, 'services' | 'utilityRates' | 'settingOverrides'>
+export type SetupPayload = Pick<CreateBuildingInput, 'services' | 'utilityRates' | 'settingOverrides'>
 export interface BuildingSetupStepHandle { goBack(): void }
 
 function UtilityFields({ index, control, register, errors, disabled, onRemove }: {
@@ -35,17 +36,29 @@ function UtilityFields({ index, control, register, errors, disabled, onRemove }:
   </fieldset>
 }
 
-export function BuildingSetupStep({ initial, initialOverrides = [], onBack, onCreate, navigationRef }: {
+export function BuildingSetupStep({ initial, initialOverrides = [], onBack, onNext, serverError, navigationRef }: {
   initial: BuildingSetupDraft; initialOverrides?: BuildingOverride[]
   onBack(draft: BuildingSetupDraft, overrides: BuildingOverride[]): void
-  onCreate(payload: SetupPayload, draft: BuildingSetupDraft, overrides: BuildingOverride[]): Promise<void>
+  onNext(payload: SetupPayload, draft: BuildingSetupDraft, overrides: BuildingOverride[]): void
+  serverError?: ApiError
   navigationRef?: Ref<BuildingSetupStepHandle>
 }) {
   const tr = useStaffText()
-  const [formError, setFormError] = useState('')
   const [overrides, setOverrides] = useState<BuildingOverride[]>(() => initialOverrides.map(entry => ({ ...entry, value: { ...entry.value } })))
-  const { control, register, handleSubmit, getValues, setError, formState: { errors, isSubmitting } } = useForm<BuildingSetupDraft>({
+  const serverFields = useMemo(() => {
+    if (!serverError) return
+    const fields: Record<string, FieldError> = {}
+    for (const [name, message] of Object.entries(serverError.fields ?? {})) {
+      const path = name.replace(/\[(\d+)\]/g, '.$1')
+      if (/^(services|utilityRates)\.\d+\.(name|unit|unitPrice|kind|tiers)(\.\d+\.(tierNo|upTo|unitPrice))?$/.test(path)) {
+        fields[path] = { type: 'server', message }
+      }
+    }
+    return toNestErrors<BuildingSetupDraft>(fields, { fields: {}, shouldUseNativeValidation: false })
+  }, [serverError])
+  const { control, register, handleSubmit, getValues, formState: { errors, isSubmitting } } = useForm<BuildingSetupDraft>({
     resolver: zodResolver(buildingSetupSchema), defaultValues: initial,
+    errors: serverFields,
   })
   const services = useFieldArray({ control, name: 'services' })
   const rates = useFieldArray({ control, name: 'utilityRates' })
@@ -55,50 +68,43 @@ export function BuildingSetupStep({ initial, initialOverrides = [], onBack, onCr
     goBack() { if (!isSubmitting) onBack(getValues(), overrides) },
   }), [getValues, isSubmitting, onBack, overrides])
 
-  async function submit(values: BuildingSetupDraft) {
-    setFormError('')
-    try {
-      await onCreate({
+  function submit(values: BuildingSetupDraft) {
+    onNext({
         services: values.services.map(service => ({ name: service.name, unit: service.unit,
           unitPrice: service.unitPrice.trim() ? Number(service.unitPrice) : undefined })),
         utilityRates: values.includeUtilityRates ? values.utilityRates.map(rate => ({ kind: rate.kind,
           tiers: rate.tiers.map((item, index) => ({ tierNo: index + 1, upTo: item.upTo.trim() ? Number(item.upTo) : null, unitPrice: Number(item.unitPrice) })) })) : undefined,
         settingOverrides: overrides.map(entry => ({ key: entry.key, value: normalizeBuildingSetting(entry.key, entry.value) })),
-      }, values, overrides)
-    } catch (error) {
-      if (!(error instanceof ApiError)) { setFormError(tr('Không thể tạo tòa nhà.')); return }
-      const unhandled: string[] = []
-      for (const [name, message] of Object.entries(error.fields ?? {})) {
-        const path = name.replace(/\[(\d+)\]/g, '.$1')
-        if (/^(services|utilityRates)\.\d+\.(name|unit|unitPrice|kind|tiers)(\.\d+\.(tierNo|upTo|unitPrice))?$/.test(path)) {
-          setError(path as FieldPath<BuildingSetupDraft>, { type: 'server', message })
-        } else unhandled.push(message)
-      }
-      setFormError(unhandled.join(' ') || error.message)
-    }
+    }, values, overrides)
   }
 
   return <form className="building-setup" noValidate aria-busy={isSubmitting} onSubmit={handleSubmit(submit)}>
     <p>{tr('Kiểm tra và chỉnh sửa dịch vụ, đơn giá trước khi tạo tòa.')}</p>
+    <div className="building-setup-columns">
+    <section className="building-setup-column">
     <h3>{tr('Dịch vụ')}</h3>
-    {services.fields.map((field, index) => <fieldset className="building-setup-block" key={field.id} disabled={isSubmitting}>
-      <legend>{tr('Dịch vụ')} {index + 1}</legend>
-      <div className="building-setup-grid">
+    {services.fields.length > 0 && <div className="building-service-columns building-service-header" aria-hidden="true">
+      <span>{tr('Tên dịch vụ')}</span><span>{tr('Đơn vị')}</span><span>{tr('Đơn giá (đồng)')}</span>
+    </div>}
+    {services.fields.map((field, index) => <fieldset className="building-service-columns building-service-row" key={field.id} disabled={isSubmitting}
+      aria-label={`${tr('Dịch vụ')} ${index + 1}`}>
         <TextField label={tr('Tên dịch vụ')} error={errors.services?.[index]?.name?.message} {...register(`services.${index}.name`)} />
         <SelectField label={tr('Đơn vị')} error={errors.services?.[index]?.unit?.message} {...register(`services.${index}.unit`)}>
           <option value="ROOM">{tr('Phòng')}</option><option value="PERSON">{tr('Người')}</option><option value="VEHICLE">{tr('Xe')}</option>
         </SelectField>
         <TextField label={tr('Đơn giá (đồng)')} type="number" min={0} placeholder={tr('Chưa có giá')} error={errors.services?.[index]?.unitPrice?.message} {...register(`services.${index}.unitPrice`)} />
-      </div>
-      <RoomsButton type="button" variant="outline" onClick={() => services.remove(index)}>{tr('Xóa dòng')}</RoomsButton>
+      <RoomsButton type="button" variant="outline" className="building-service-remove" aria-label={`${tr('Xóa dòng')} ${index + 1}`}
+        onClick={() => services.remove(index)}><span aria-hidden="true">×</span></RoomsButton>
     </fieldset>)}
     <RoomsButton type="button" variant="outline" disabled={isSubmitting} onClick={() => services.append({ name: '', unit: 'ROOM', unitPrice: '' })}>{tr('Thêm dịch vụ')}</RoomsButton>
     <Checkbox label={tr('Áp dụng cả giá điện, nước')} disabled={isSubmitting} {...register('includeUtilityRates')} />
     {includeRates && <>
-      {rates.fields.map((field, index) => <UtilityFields key={field.id} index={index} control={control} register={register} errors={errors.utilityRates} disabled={isSubmitting} onRemove={() => rates.remove(index)} />)}
+      <div className="building-utility-grid">{rates.fields.map((field, index) => <UtilityFields key={field.id} index={index} control={control} register={register} errors={errors.utilityRates} disabled={isSubmitting} onRemove={() => rates.remove(index)} />)}</div>
       <div className="building-setup-actions">{(['ELECTRIC', 'WATER'] as const).map(kind => <RoomsButton type="button" variant="outline" key={kind} disabled={isSubmitting || currentRates.some(rate => rate.kind === kind)}
         onClick={() => rates.append({ kind, tiers: [{ upTo: '', unitPrice: '' }] })}>{tr(kind === 'ELECTRIC' ? 'Thêm giá điện' : 'Thêm giá nước')}</RoomsButton>)}</div>
     </>}
+    </section>
+    <section className="building-setup-column">
     <h3>{tr('Cài đặt riêng cho tòa')}</h3>
     {buildingSettingKeys.map(kind => {
       const entry = overrides.find(item => item.key === kind)
@@ -113,8 +119,11 @@ export function BuildingSetupStep({ initial, initialOverrides = [], onBack, onCr
           : <p>{tr('Đang dùng cài đặt mặc định toàn hệ thống.')}</p>}
       </fieldset>
     })}
-    <FormError>{formError}</FormError>
-    <div className="building-setup-actions"><RoomsButton type="submit" disabled={isSubmitting}>{tr('Tạo tòa')}{isSubmitting && <Spinner label={tr('Đang lưu')} />}</RoomsButton>
-      <RoomsButton type="button" variant="outline" disabled={isSubmitting} onClick={() => onBack(getValues(), overrides)}>{tr('Quay lại')}</RoomsButton></div>
+    </section>
+    </div>
+    <div className="building-wizard-actions">
+      <RoomsButton type="button" variant="outline" disabled={isSubmitting} onClick={() => onBack(getValues(), overrides)}>{tr('Quay lại')}</RoomsButton>
+      <RoomsButton type="submit" disabled={isSubmitting}>{tr('Tiếp tục')}</RoomsButton>
+    </div>
   </form>
 }

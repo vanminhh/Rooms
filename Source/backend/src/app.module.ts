@@ -3,6 +3,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { HealthController } from './health.controller.js';
 import { ChatPurgeJob } from './jobs/chat-purge.job.js';
 import { TeamPhotoPurgeJob } from './jobs/team-photo-purge.job.js';
+import { BuildingCleanupJob } from './jobs/building-cleanup.job.js';
 import { InquiryAssignmentReminderJob } from './jobs/inquiry-assignment-reminder.job.js';
 import { TaskReminderJob } from './jobs/task-reminder.job.js';
 import { PrismaModule } from './common/prisma/prisma.module.js';
@@ -28,7 +29,7 @@ const scheduleImports = process.env.NODE_ENV === 'test' ? [] : [ScheduleModule.f
 
 @Module({
   controllers: [HealthController],
-  providers: [ChatPurgeJob, TeamPhotoPurgeJob, TaskReminderJob, InquiryAssignmentReminderJob],
+  providers: [ChatPurgeJob, TeamPhotoPurgeJob, BuildingCleanupJob, TaskReminderJob, InquiryAssignmentReminderJob],
   imports: [PrismaModule, AuthModule, SettingsModule, FilesModule, BuildingsModule, RoomsModule, PricingModule, ViewingsModule, NotificationsModule, ContractsModule, BillingModule, MetersModule, BankModule, RequestsModule, ReportsModule, ChatbotModule, TeamChatModule, ...scheduleImports],
 })
 export class AppModule {}

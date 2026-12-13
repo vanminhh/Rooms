@@ -20,7 +20,7 @@ const LIST_ITEM = {
 const ROOM_DETAIL = {
   ...LIST_ITEM, furniture: [], description: null, deposit: 3_000_000, monthlyEstimate: 3_250_000,
   estimate: { items: [], missing: [], meteredNote: '' }, images: [{ id: 1, url: 'https://img/101.jpg', sortOrder: 0 }],
-  building: { id: 10 }, rates: { electric: null, water: null, services: [] }, upcomingRates: [],
+  building: { id: 10, amenities: ['PARKING'] }, rates: { electric: null, water: null, services: [] }, upcomingRates: [],
   contact: { phone: '0912345678', zaloUrl: null, facebookUrl: null },
 };
 
@@ -31,7 +31,8 @@ function stubs() {
   };
   const buildings = {
     locations: vi.fn(async () => [{ district: 'Cầu Giấy', roomCount: 1, wards: [{ ward: 'Dịch Vọng', roomCount: 1 }] }]),
-    detail: vi.fn(async () => ({ id: 10, name: 'Dương Đình 1', contact: ROOM_DETAIL.contact, rooms: [LIST_ITEM] })),
+    detail: vi.fn(async () => ({ id: 10, name: 'Dương Đình 1', amenities: ['PARKING'], contact: ROOM_DETAIL.contact, rooms: [LIST_ITEM] })),
+    directory: vi.fn(async () => [{ id: 10, name: 'Dương Đình 1', latitude: 21.02409, longitude: 105.84491 }]),
   };
   return { rooms, buildings, r: rooms as unknown as PublicRoomsService, b: buildings as unknown as PublicBuildingsService };
 }
@@ -56,7 +57,7 @@ async function expectError(p: Promise<unknown>, status: number, code: ErrorCode)
 describe('ChatbotService (CHAT-01..07)', () => {
   afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
-  it('CHAT-02: calls Claude Haiku 5.5 with the 4 read-only tools, a 4-call budget, a timeout and the whole conversation', async () => {
+  it('CHAT-02: calls Claude Haiku 5.5 with the 5 read-only tools, a 4-call budget, a timeout and the whole conversation', async () => {
     const { r, b } = stubs();
     const { client, toolRunner } = fakeClient(message());
     const service = new ChatbotService(client, r, b);
@@ -88,6 +89,10 @@ describe('ChatbotService (CHAT-01..07)', () => {
       'Never ask for or collect', 'in English if the visitor writes in English, otherwise in Vietnamese']) {
       expect(CHAT_INSTRUCTIONS).toContain(rule);
     }
+  });
+
+  it('CHAT-40: the frozen instructions fall back to the page list when the current page guide does not cover the question', () => {
+    expect(CHAT_INSTRUCTIONS).toContain('page_guide with no path');
   });
 
   it('CHAT-06: no API key -> 503 CHAT_UNAVAILABLE', async () => {
@@ -138,9 +143,58 @@ describe('chatTools (CHAT-02, PUB-01..04)', () => {
     return found as unknown as { run: (input: Record<string, unknown>) => Promise<string> };
   };
 
-  it('CHAT-02: exactly four tools, all reads through the public services', () => {
+  it('CHAT-02/13: exactly five tools, all reads through the public services', () => {
     const s = stubs();
-    expect(chatTools(s.r, s.b, 'vi').map((t) => t.name)).toEqual(['search_rooms', 'get_room', 'list_locations', 'get_building']);
+    expect(chatTools(s.r, s.b, 'vi').map((t) => t.name)).toEqual(['search_rooms', 'rooms_near_landmark', 'get_room', 'list_locations', 'get_building']);
+  });
+
+  it('CHAT-13: one landmark match returns the rooms within the radius, closest first, with km to one decimal', async () => {
+    const s = stubs();
+    // Bách khoa is at 21.00409, 105.84491. Building 10 is 0.02° north (about 2.2 km), building 11 about 22 km away.
+    s.buildings.directory.mockResolvedValueOnce([
+      { id: 11, name: 'Xa', latitude: 21.20409, longitude: 105.84491 },
+      { id: 10, name: 'Gần', latitude: 21.02409, longitude: 105.84491 },
+      { id: 12, name: 'Không tọa độ', latitude: null, longitude: null },
+    ] as never);
+    const out = JSON.parse(await tool('rooms_near_landmark', s).run({ landmark: 'Bách khoa', maxPrice: 4_000_000 }));
+    expect(out.landmark).toBe('Đại học Bách khoa Hà Nội – nhà D7 (HUST)');
+    expect(s.rooms.list.mock.calls.map((c) => (c as unknown as [{ buildingId: number }])[0].buildingId)).toEqual([10]);
+    expect((s.rooms.list.mock.calls[0] as unknown as [Record<string, unknown>])[0]).toMatchObject({ maxPrice: 4_000_000, limit: 10 });
+    expect(out.total).toBe(1);
+    expect(out.rooms).toEqual([expect.objectContaining({ id: 101, link: '/phong/101', distanceKm: 2.2 })]);
+  });
+
+  it('CHAT-13: the landmark name matches ignoring case and Vietnamese diacritics', async () => {
+    const s = stubs();
+    const out = JSON.parse(await tool('rooms_near_landmark', s).run({ landmark: 'bach khoa' }));
+    expect(out.landmark).toBe('Đại học Bách khoa Hà Nội – nhà D7 (HUST)');
+  });
+
+  it('CHAT-13: several landmark matches return the candidate names; no match returns the whole list', async () => {
+    const s = stubs();
+    const several = JSON.parse(await tool('rooms_near_landmark', s).run({ landmark: 'Bệnh viện' }));
+    expect(several.candidates).toContain('Bệnh viện Bạch Mai');
+    expect(several.candidates.length).toBeGreaterThan(1);
+    const none = JSON.parse(await tool('rooms_near_landmark', s).run({ landmark: 'Sân bay' }));
+    expect(none.candidates).toHaveLength(31);
+    expect(s.rooms.list).not.toHaveBeenCalled();
+  });
+
+  it('CHAT-13: no building within the radius returns the nearest building and its distance, never a room outside it', async () => {
+    const s = stubs();
+    s.buildings.directory.mockResolvedValueOnce([
+      { id: 10, name: 'Gần', latitude: 21.02409, longitude: 105.84491 },
+      { id: 12, name: 'Không tọa độ', latitude: null, longitude: null },
+    ] as never);
+    const out = JSON.parse(await tool('rooms_near_landmark', s).run({ landmark: 'Bách khoa', radiusKm: 1 }));
+    expect(out).toEqual({ landmark: 'Đại học Bách khoa Hà Nội – nhà D7 (HUST)', radiusKm: 1, total: 0, rooms: [], nearestBuilding: { building: 'Gần', km: 2.2 } });
+    expect(s.rooms.list).not.toHaveBeenCalled();
+  });
+
+  it('CHAT-13: an out-of-range radius is refused without a query', async () => {
+    const s = stubs();
+    expect(await tool('rooms_near_landmark', s).run({ landmark: 'Bách khoa', radiusKm: 60 })).toBe('Invalid filter: radiusKm.');
+    expect(s.buildings.directory).not.toHaveBeenCalled();
   });
 
   it('CHAT-02/04: search_rooms passes price/district filters to PublicRoomsService.list and returns whole-đồng prices with the page link', async () => {
@@ -178,6 +232,31 @@ describe('chatTools (CHAT-02, PUB-01..04)', () => {
     expect(s.rooms.detail).toHaveBeenCalledWith(101, 'vi');
     expect(out).toMatchObject({ monthlyEstimate: 3_250_000, deposit: 3_000_000, contact: { phone: '0912345678' }, link: '/phong/101' });
     expect(out).not.toHaveProperty('images');
+    expect(out.photoCount).toBe(1); // the fixture has one photo; the image URL itself never goes to the model
+  });
+
+  it('CHAT-04: search_rooms, get_room and get_building give amenity names, never catalog codes', async () => {
+    const s = stubs();
+    const withFreeHours = { ...LIST_ITEM, buildingAmenities: ['FREE_HOURS'] };
+    s.rooms.list.mockResolvedValueOnce(new Paginated([withFreeHours], { page: 1, limit: 5, total: 1 }));
+    s.rooms.detail.mockResolvedValueOnce({ ...ROOM_DETAIL, building: { id: 10, amenities: ['FREE_HOURS'] } } as never);
+    s.buildings.detail.mockResolvedValueOnce({ id: 10, name: 'Dương Đình 1', amenities: ['FREE_HOURS'], contact: ROOM_DETAIL.contact, rooms: [withFreeHours] } as never);
+    const outputs = [
+      await tool('search_rooms', s).run({}),
+      await tool('get_room', s).run({ id: 101 }),
+      await tool('get_building', s).run({ id: 10 }),
+    ];
+    for (const out of outputs) {
+      expect(out).toContain('Giờ giấc tự do');
+      expect(out).not.toContain('FREE_HOURS');
+    }
+  });
+
+  it('CHAT-04 (English): amenity names follow the visitor language', async () => {
+    const s = stubs();
+    const en = chatTools(s.r, s.b, 'en').find((t) => t.name === 'get_building') as unknown as { run: (i: Record<string, unknown>) => Promise<string> };
+    s.buildings.detail.mockResolvedValueOnce({ id: 10, amenities: ['FREE_HOURS'], rooms: [] } as never);
+    expect(await en.run({ id: 10 })).toContain('No curfew');
   });
 
   it('PUB-02: get_room gives the same "not found" for a hidden room and an invalid id; an invalid id never queries', async () => {

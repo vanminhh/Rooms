@@ -12,6 +12,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import test, { after } from 'node:test'
+import { PUBLIC_BUILDINGS_FIXTURE as publicBuildingLocations } from './building-fixtures.mjs'
 import {
   draftFirst, loadModule, mount, find, dispatch, until, byName, fakeWindow,
   fakeFetch, ok, fail,
@@ -204,7 +205,9 @@ test('UI-21: the five building previews and the new model slots link to their ow
   })
   const app = await mountHome([
     publicRoomList(inventory.flatMap(b => b.rooms).reverse()),
-    ...inventory.map(b => ({ prefix: '/public/buildings/by-code/' + b.code, handler: () => ok(b) })),
+    { prefix: '/public/buildings/live-directory', handler: () => ok(inventory.map(b => ({ ...b, legacyOriginCode: b.code }))) },
+    ...inventory.map(b => ({ prefix: '/public/buildings/' + b.id, handler: () => ok(b) })),
+    { prefix: '/public/buildings', handler: () => ok(inventory.map(b => ({ ...b, legacyOriginCode: b.code }))) },
     ...emptyRules,
   ])
   try {
@@ -467,9 +470,10 @@ test('PUB-02/UI-21: matching room codes in two 3D buildings open their own publi
   }))
   const app = await mountHome([
     ...emptyRules, publicRoomList(rooms),
+    { prefix: '/public/buildings/live-directory', handler: () => ok(buildings.map(b => ({ ...b, legacyOriginCode: b.code }))) },
     ...rooms.map((room, i) => ({ prefix: "/public/rooms/" + room.id, handler: () => ok({ ...room, images: [], furniture: [], deposit: room.price, building: { ...buildings[i], amenities: [] } }) })),
     ...buildings.map((building, i) => ({
-      prefix: '/public/buildings/by-code/' + building.code,
+      prefix: '/public/buildings/' + building.id,
       handler: () => ok({ ...building, amenities: [], rooms: [rooms[i]],
         unavailableRooms: [{ ...rooms[i], id: 61 + i, code: '202', status: 'Chưa mở thuê' }] }),
     })),
@@ -575,7 +579,9 @@ test('INQ-01: quick viewing sends the selected building code and acknowledges re
     assert.match(form.textContent, /Gửi cho Rooms/)
     byName(form, 'fullName').value = 'Ngoc An'
     byName(form, 'phone').value = '0912345678'
-    byName(form, 'building').value = 'DD01'
+    await until(() => byName(form, 'building').options.length > 1, 'building directory')
+    byName(form, 'building').value = String(publicBuildingLocations.find(item => item.code === 'DD01').id)
+    dispatch(app.container, byName(form, 'building'), 'change')
     dispatch(app.container, form, 'submit')
     dispatch(app.container, form, 'submit')
     const receipt = () => find(app.container, n => n.tagName === 'DIALOG' && n.textContent.includes('Đăng ký xem phòng thành công'))[0]
@@ -590,7 +596,7 @@ test('INQ-01: quick viewing sends the selected building code and acknowledges re
     assert.equal(calls[0].url, '/api/v1/public/inquiries')
     const { submissionKey, ...fields } = JSON.parse(calls[0].body)
     assert.ok(submissionKey)
-    assert.deepEqual(fields, { source: 'QUICK_VIEWING', customerName: 'Ngoc An', phone: '0912345678', buildingCode: 'DD01' })
+    assert.deepEqual(fields, { source: 'QUICK_VIEWING', customerName: 'Ngoc An', phone: '0912345678', buildingCode: 'DD01', buildingId: publicBuildingLocations.find(item => item.code === 'DD01').id })
   } finally { await app.stop() }
 })
 

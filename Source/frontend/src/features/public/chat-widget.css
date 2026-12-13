@@ -466,3 +466,6 @@
 @media (prefers-reduced-motion: reduce) {
   .chat-folder::after { transition: none; }
 }
+
+/* The composer pill provides the focus border for its textarea. */
+.chat-widget-pill textarea.rooms-field-input:focus-visible { outline: none; box-shadow: none; }

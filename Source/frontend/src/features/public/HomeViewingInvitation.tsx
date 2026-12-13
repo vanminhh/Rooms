@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { RoomsButton, TextField } from '../../components'
 import { useI18n } from '../../shared/i18n'
 import { publicContactEmail, usePublicContact } from '../auth/usePublicContact'
@@ -12,6 +12,8 @@ export function HomeViewingInvitation() {
   const { data: contact } = usePublicContact()
   const buildingDirectory = usePublicBuildings()
   const buildings = buildingDirectory.data ?? []
+  const [buildingId, setBuildingId] = useState('')
+  const missingBuilding = !!buildingId && !buildings.some(item => String(item.id) === buildingId)
   const zalo = contact?.zaloUrl?.startsWith('https://') ? contact.zaloUrl : null
 
   const inquiry = usePublicInquiry()
@@ -21,9 +23,9 @@ export function HomeViewingInvitation() {
     const fields = new FormData(event.currentTarget)
     const name = String(fields.get('fullName') ?? '').trim()
     const phone = String(fields.get('phone') ?? '').trim()
-    const buildingCode = String(fields.get('building') ?? '')
-    if (!name || !phone || !buildingCode) return
-    void inquiry.send({ source: 'QUICK_VIEWING', customerName: name, phone, buildingCode })
+    const building = buildings.find(item => String(item.id) === buildingId)
+    if (!name || !phone || !building) return
+    void inquiry.send({ source: 'QUICK_VIEWING', customerName: name, phone, buildingCode: building.code, buildingId: building.id })
   }
 
   return <section id="dat-lich" className="home-viewing-invitation" aria-labelledby="home-invitation-title">
@@ -52,11 +54,14 @@ export function HomeViewingInvitation() {
           label={t('home.invitation.phone')} placeholder={t('home.invitation.phone')} />
         <label className="home-viewing-location">
           <span className="rooms-visually-hidden">{t('home.invitation.building')}</span>
-          <select className="rooms-field-input" name="building" disabled={inquiry.status === 'sending' || buildingDirectory.isPending || buildingDirectory.isError} defaultValue="" required>
+          <select className="rooms-field-input" name="building" disabled={inquiry.status === 'sending' || buildingDirectory.isPending || buildingDirectory.isError}
+            value={buildingId} onChange={event => setBuildingId(event.target.value)} required>
             <option value="" disabled>{t('home.invitation.building')}</option>
-            {buildings.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
+            {missingBuilding && <option value={buildingId} disabled>{t('inquiry.buildingUnavailable')}</option>}
+            {buildings.map(item => <option key={item.id} value={String(item.id)}>{item.name}</option>)}
           </select>
         </label>
+        {missingBuilding && <small role="alert">{t('inquiry.buildingUnavailable')}</small>}
         {buildingDirectory.isPending && <small role="status">{t('buildings.directory.loading')}</small>}
         {buildingDirectory.isError && <div role="alert"><small>{t('buildings.directory.error')}</small>
           <RoomsButton type="button" variant="outline" onClick={() => void buildingDirectory.refetch()}>{t('common.retry')}</RoomsButton></div>}

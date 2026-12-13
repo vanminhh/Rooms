@@ -39,6 +39,7 @@ export const en: Record<keyof typeof vi, string> = {
   'receipt.done': 'Done',
   'inquiry.error': 'Your enquiry could not be sent. Please try again.',
   'inquiry.noBuilding': 'No building selected',
+  'inquiry.buildingUnavailable': 'The selected building is no longer available. Please choose again.',
   'contact.form.privacy': 'Your details are used only to contact you about your enquiry.',
   'contact.form.required': 'Please enter your full name',
   'contact.form.invalidEmail': 'Invalid email address',

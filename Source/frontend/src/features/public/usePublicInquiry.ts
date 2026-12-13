@@ -7,6 +7,7 @@ export type Inquiry = {
   customerName: string
   phone: string
   buildingCode?: string
+  buildingId?: number
   email?: string
   topic?: 'rent' | 'technical' | 'contract' | 'feedback'
   message?: string

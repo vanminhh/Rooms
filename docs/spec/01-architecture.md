@@ -43,6 +43,7 @@ Backend module list (one Nest module per folder in `src/modules/`): `auth`, `bui
 - **API-03** Error body `{ "error": { "code": "ROOM_NOT_AVAILABLE", "message": "<user-readable, Vietnamese or English per LOC-02>", "fields"?: { "<field>": "<message>" } } }`.
 - **API-04** HTTP status: 400 invalid input · 401 not logged in · 403 role/scope · 404 · 409 wrong state or conflict · 429 rate limit · 500 unexpected.
 - **API-05** Money-changing POSTs accept header `Idempotency-Key`; the same key within 24 h returns the first result.
+- **API-05 / D-71** For building creation, bulk-room creation and room/utility pricing, replay returns `CONFLICT_STATE` if the created target has since been permanently deleted. Manager price replays also recheck current building scope before returning data. A replay never recreates deleted data.
 - **API-06** Dates in JSON are `YYYY-MM-DD` (business dates) or ISO 8601 with offset (timestamps). Money is integer.
 - **API-07** Route groups: `/public/*` no auth · `/auth/*` · `/me/*` GUEST and TENANT, own data only (viewings, notifications, account: both; contracts, invoices, requests: TENANT only, a GUEST gets 403 `FORBIDDEN`), never cached · everything else MANAGER or BOSS with building scope · routes marked **Boss** in module specs are BOSS only · `/webhooks/bank` provider signature only.
 - **API-08** Every list endpoint for staff accepts `?buildingId=`; managers get 403 `OUT_OF_SCOPE` for a building they don't manage; without it they get all their buildings.

@@ -262,7 +262,7 @@ test('PUB-08/D-70/LOC-01: no-model information is translated and floor counts us
     rooms: [], unavailableRooms: [], rates: {}, upcomingRates: [] })
   const app = await mountContractPage(HomeModelExplorer, { path: '/timphong', role: 'GUEST', language: 'en', rules: [
     { prefix: '/public/buildings', handler: call => isBuildingDirectory(call.url) ? ok([one, four])
-      : ok(details(call.url.includes('NEW02') ? four : one)) },
+      : ok(details(call.url.includes(`/public/buildings/${four.id}`) ? four : one)) },
   ] })
   try {
     const selector = () => find(app.container, node => node.tagName === 'SELECT')[0]

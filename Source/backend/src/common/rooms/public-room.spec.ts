@@ -38,8 +38,8 @@ function makeRoom(overrides: Partial<Record<string, unknown>> = {}) {
 
 describe('ROOM-05 / R2-1 / BE-P2-06: publicRoomWhere shape', () => {
   it('ROOM-05 / BE-P2-06 #16: includes the owner-approved catalog exclusions and availability conditions', () => {
-    expect(publicRoomWhere(TODAY)).toEqual({
-      NOT: { code: { in: ['101', '102'] }, building: { code: { in: ['CG01', 'DD01', 'HM01'] } } },
+    expect(publicRoomWhere(TODAY)).toMatchObject({
+      NOT: { code: { in: ['101', '102'] } },
       isActive: true,
       underMaintenance: false,
       price: { not: null },
@@ -120,6 +120,13 @@ describe('ROOM-05 / BE-P2-06: publicRoomWhere against seed-shaped fixtures', () 
         buildingCode === 'OTHER' || (code !== '101' && code !== '102'),
       );
     }
+  });
+
+  it('BLD-13/D-71: a reused code does not hide new rooms, while a renamed original retains its parking exclusion', () => {
+    const replacement = { ...makeBuilding(), code: 'CG01', settings: [{ key: 'legacy_model_origin', value: 'none' }] };
+    const renamed = { ...makeBuilding(), code: 'NEW01', settings: [{ key: 'legacy_model_origin', value: 'CG01' }] };
+    expect(matches(makeRoom({ code: '101', building: replacement }), publicRoomWhere(TODAY))).toBe(true);
+    expect(matches(makeRoom({ code: '101', building: renamed }), publicRoomWhere(TODAY))).toBe(false);
   });
 });
 

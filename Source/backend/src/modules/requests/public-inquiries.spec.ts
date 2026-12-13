@@ -16,6 +16,7 @@ const actor: AuthUser = { id: 2, role: 'MANAGER', buildingIds: [], mustChangePas
 function fixture() {
   const tx = {
     $queryRaw: vi.fn().mockResolvedValue([]),
+    setting: { findUnique: vi.fn().mockResolvedValue(null) },
     publicInquiry: { findUnique: vi.fn().mockResolvedValue(null), create: vi.fn().mockResolvedValue({ id: 5, ...input, building: null }),
       findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0),
       updateMany: vi.fn().mockResolvedValue({ count: 0 }), findFirst: vi.fn().mockResolvedValue(null) },
@@ -35,6 +36,28 @@ function fixture() {
 }
 
 describe('Public inquiry intake', () => {
+  it('D-71: refuses a retry whose inquiry was deleted with its building', async () => {
+    const { service, tx, publish } = fixture();
+    tx.setting.findUnique.mockResolvedValueOnce({ key: 'deleted' });
+    await expect(service.create(input, 'ip')).rejects.toMatchObject({ status: 409 });
+    expect(tx.publicInquiry.create).not.toHaveBeenCalled();
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it('D-71: refuses a code-only request after that code was reused', async () => {
+    const { service, tx } = fixture();
+    tx.setting.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({ key: 'deleted-code' });
+    await expect(service.create({ ...input, buildingCode: 'CG01' }, 'ip')).rejects.toMatchObject({ status: 409 });
+    expect(tx.publicInquiry.create).not.toHaveBeenCalled();
+  });
+
+  it('D-71: checks a selected building by immutable ID and code', async () => {
+    const { service, tx } = fixture();
+    tx.building.findFirst.mockResolvedValueOnce(null);
+    await expect(service.create({ ...input, buildingCode: 'CG01', buildingId: 9 }, 'ip')).rejects.toMatchObject({ status: 400 });
+    expect(tx.building.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { code: 'CG01', isActive: true, id: 9 } }));
+    expect(tx.publicInquiry.create).not.toHaveBeenCalled();
+  });
   it('INQ-01: rejects spoofed recipients, malformed contact details, and NUL in a note', () => {
     const dto = plainToInstance(CreatePublicInquiryDto, { ...input, phone: '012', email: 'abc', recipientId: 7, message: 'hello\0' });
     expect(validateSync(dto, { whitelist: true, forbidNonWhitelisted: true }).map(e => e.property).sort())

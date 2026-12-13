@@ -42,6 +42,9 @@ export class BuildingSettingsController {
     const value = settingValue(dto.key, dto.value);
     return this.db.$transaction(async tx => {
       await lockAdvisoryKey(tx, `building-settings:${params.id}`, dto.key);
+      // Serialize with D-71 deletion so a late insert reports missing building
+      // instead of failing its FK after a stale existence check.
+      await tx.$queryRaw`SELECT id FROM buildings WHERE id = ${params.id} FOR UPDATE`;
       if (!await tx.building.findUnique({ where: { id: params.id }, select: { id: true } })) throw new NotFoundException(ErrorCode.NOT_FOUND);
       const where = { buildingId_key: { buildingId: params.id, key: dto.key } };
       const old = await tx.buildingSetting.findUnique({ where, select: { value: true } });
@@ -58,6 +61,7 @@ export class BuildingSettingsController {
   remove(@CurrentUser() actor: AuthUser, @Param() params: BuildingSettingParams, @Ip() ip: string) {
     return this.db.$transaction(async tx => {
       await lockAdvisoryKey(tx, `building-settings:${params.id}`, params.key);
+      await tx.$queryRaw`SELECT id FROM buildings WHERE id = ${params.id} FOR UPDATE`;
       if (!await tx.building.findUnique({ where: { id: params.id }, select: { id: true } })) throw new NotFoundException(ErrorCode.NOT_FOUND);
       const where = { buildingId_key: { buildingId: params.id, key: params.key } };
       const old = await tx.buildingSetting.findUnique({ where, select: { value: true } });

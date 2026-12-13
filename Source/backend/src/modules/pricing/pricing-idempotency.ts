@@ -43,6 +43,8 @@ export interface IdempotencyScope {
   route: string; // method + path template, e.g. 'POST /room-prices/:id/approve'
   key: string | undefined;
   statusCode: number;
+  // D-71: a cached result cannot report success after its target was deleted.
+  replayExists?: (value: Prisma.JsonValue) => Promise<boolean>;
 }
 
 // Runs inside the caller's transaction. No key: just run. Same key and payload: replay the stored response.
@@ -62,6 +64,11 @@ export async function runIdempotent<T extends object>(
   const stored = await tx.pricingIdempotencyKey.findUnique({ where });
   if (stored && stored.expiresAt >= now) {
     if (stored.requestHash !== requestHash) throw new ConflictException(ErrorCode.CONFLICT_STATE);
+    if (scope.replayExists && !await scope.replayExists(stored.responseJson)) {
+      throw new ConflictException({ code: ErrorCode.CONFLICT_STATE, fields: {
+        target: 'Dữ liệu đã bị xóa. Vui lòng tải lại trang.',
+      } });
+    }
     return stored.responseJson as unknown as T;
   }
   // An expired row counts as missing (API-05): replace it in this transaction.

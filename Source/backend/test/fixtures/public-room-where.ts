@@ -9,11 +9,12 @@ export function matches(row: unknown, where: Where): boolean {
     const value = (row as Where)[key];
     if (cond !== null && typeof cond === 'object' && !Array.isArray(cond) && !(cond instanceof Date)) {
       const filter = cond as Where;
+      if ('equals' in filter) return value === filter.equals;
       if ('not' in filter) return value !== filter.not;
       if ('in' in filter) return (filter.in as unknown[]).includes(value);
       if ('lte' in filter) return (value as Date).getTime() <= (filter.lte as Date).getTime();
-      if ('none' in filter) return !(value as unknown[]).some((item) => matches(item, filter.none as Where));
-      if ('some' in filter) return (value as unknown[]).some((item) => matches(item, filter.some as Where));
+      if ('none' in filter) return !((value ?? []) as unknown[]).some((item) => matches(item, filter.none as Where));
+      if ('some' in filter) return ((value ?? []) as unknown[]).some((item) => matches(item, filter.some as Where));
       return matches(value, filter);
     }
     return value === cond;

@@ -376,6 +376,69 @@ export async function listChatPhotoAssets(conversationId: number, env = process.
   }
 }
 
+// D-71: inventory only a deleted room's own namespace, including uploads that
+// were signed before deletion but were never attached to a database row.
+async function listDeletedFolderAssets(prefix: string, env = process.env): Promise<{ assetId: string; publicId: string }[]> {
+  const cfg = cloudinaryConfig(env);
+  const url = new URL(`https://api.cloudinary.com/v1_1/${cfg.cloudName}/resources/image/upload`);
+  url.searchParams.set('prefix', prefix);
+  url.searchParams.set('max_results', '500');
+  const cursors = new Set<string>();
+  const result: { assetId: string; publicId: string }[] = [];
+  for (;;) {
+    const response = await fetch(url, {
+      headers: { authorization: `Basic ${Buffer.from(`${cfg.apiKey}:${cfg.apiSecret}`).toString('base64')}` },
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!response.ok) throw cloudinaryFailure();
+    const body = await response.json() as { resources?: { asset_id?: unknown; public_id?: unknown }[]; next_cursor?: unknown };
+    if (!Array.isArray(body.resources)) throw cloudinaryFailure();
+    for (const asset of body.resources) {
+      if (!isContractAssetId(asset.asset_id) || typeof asset.public_id !== 'string' ||
+          !asset.public_id.startsWith(prefix) || asset.public_id.slice(prefix.length).includes('/')) throw cloudinaryFailure();
+      result.push({ assetId: asset.asset_id, publicId: asset.public_id });
+    }
+    if (!body.next_cursor) return result;
+    if (typeof body.next_cursor !== 'string' || cursors.has(body.next_cursor)) throw cloudinaryFailure();
+    cursors.add(body.next_cursor);
+    url.searchParams.set('next_cursor', body.next_cursor);
+  }
+}
+
+export async function listDeletedRoomPhotoAssets(buildingId: number, roomId: number, env = process.env): Promise<string[]> {
+  return (await listDeletedFolderAssets(`${roomImageFolder(buildingId, roomId)}/`, env)).map(item => item.assetId);
+}
+
+export function listDeletedMeterPhotoAssets(buildingId: number, roomId: number, env = process.env) {
+  return listDeletedFolderAssets(`meters/${buildingId}/${roomId}/`, env);
+}
+
+// Meter photos historically stored only a URL. Require a version and verify
+// the current immutable asset before deletion; ambiguous URLs remain pending.
+export async function destroyDeletedMeterPhoto(
+  db: Pick<PrismaClient, 'meterReading'>, buildingId: number, roomId: number, url: string, env = process.env,
+): Promise<boolean> {
+  const cfg = cloudinaryConfig(env);
+  const prefix = `https://res.cloudinary.com/${cfg.cloudName}/image/upload/`;
+  if (!url.startsWith(prefix)) return false;
+  const match = /^v([1-9]\d*)\/(meters\/\d+\/\d+\/[A-Za-z0-9_-]+)\.(jpg|png|webp)$/.exec(url.slice(prefix.length));
+  if (!match || !match[2].startsWith(`meters/${buildingId}/${roomId}/`)) return false;
+  // A URL from a still-live reading is not ours to delete.
+  if (await db.meterReading.findFirst({ where: { photoUrl: { contains: `/${match[2]}.` } }, select: { id: true } })) return false;
+  const response = await fetch(`https://api.cloudinary.com/v1_1/${cfg.cloudName}/resources/image/upload/${encodeURIComponent(match[2])}`, {
+    headers: { authorization: `Basic ${Buffer.from(`${cfg.apiKey}:${cfg.apiSecret}`).toString('base64')}` },
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (response.status === 404) return true;
+  if (!response.ok) throw cloudinaryFailure();
+  const metadata = await response.json() as Record<string, unknown>;
+  if (!metadata || metadata.public_id !== match[2] || metadata.version !== Number(match[1]) ||
+      metadata.format !== match[3] || metadata.resource_type !== 'image' || metadata.type !== 'upload' ||
+      !isContractAssetId(metadata.asset_id)) return false;
+  await destroyRoomImageByAssetId(metadata.asset_id, env);
+  return true;
+}
+
 // CHAT-56: immutable asset ID makes a retried purge safe even after a partial delete.
 export async function destroyAuthenticatedAsset(
   assetId: string, env: NodeJS.ProcessEnv = process.env, now = new Date(),

@@ -11,7 +11,7 @@ import { labelOf } from './attributes'
 import { mapDirections, publicBuildingAddress, usePublicBuildings } from './usePublicBuildings'
 import { HomeModelCanvas } from './HomeModelCanvas'
 import { RoomPreviewDialog, type RoomPreviewSelection } from './RoomPreviewDialog'
-import { buildingCodeForModel, findModelBuilding, haDongModel, thanhXuanModel, isHiddenGroundModelRoom, modelIdForBuilding, type ModelBuildingId, type ModelRoomStatus, type ModelSide } from './model-catalog'
+import { findModelBuilding, haDongModel, thanhXuanModel, isHiddenGroundModelRoom, modelIdForBuilding, type ModelBuildingId, type ModelRoomStatus, type ModelSide } from './model-catalog'
 import { hasApprovedRoomPosition } from './home-approved-layout'
 import './home-model-explorer.css'
 
@@ -31,7 +31,6 @@ export function HomeModelExplorer() {
   const [params] = useSearchParams()
   const legacy = params.get('model3d') === 'legacy'
   const [focus, setFocus] = useState<'core' | 'exit' | null>(null)
-  const [buildingId, setBuildingId] = useState<ModelBuildingId | null>('DD01')
   const [selectedCode, setSelectedCode] = useState<string | null>('DD01')
   const [floor, setFloor] = useState<number | null>(null)
   const [roomId, setRoomId] = useState<string | null>(null)
@@ -41,9 +40,9 @@ export function HomeModelExplorer() {
   const [preview, setPreview] = useState<RoomPreviewSelection | null>(null)
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null)
   const locations = usePublicBuildings({ refetchInterval: 60_000, freshInventory: true })
-  const publicBuildingLocations = useMemo(() => (locations.data ?? []).map(item => ({ ...item, modelId: modelIdForBuilding(item.code) })), [locations.data])
+  const publicBuildingLocations = useMemo(() => (locations.data ?? []).map(item => ({ ...item, modelId: item.legacyOriginCode ? modelIdForBuilding(item.legacyOriginCode) : null })), [locations.data])
   const directory = useQuery({
-    queryKey: ['public', 'model-buildings', lang, publicBuildingLocations.map(item => item.code).join(',')],
+    queryKey: ['public', 'model-buildings', lang, publicBuildingLocations.map(item => item.id).join(',')],
     queryFn: () => listModelBuildings(publicBuildingLocations), enabled: locations.data !== undefined,
     refetchOnMount: 'always', refetchOnWindowFocus: 'always', refetchInterval: 60_000,
   })
@@ -64,6 +63,7 @@ export function HomeModelExplorer() {
     return statuses
   }, [currentDirectory, publicBuildingLocations])
   const location = publicBuildingLocations.find(item => item.code === selectedCode)
+  const buildingId = location?.modelId ?? null
   const model = location ? findModelBuilding(buildingId) : undefined
   const isHaDong = !!location && buildingId === haDongModel.id
   const isThanhXuan = !!location && buildingId === thanhXuanModel.id
@@ -94,9 +94,10 @@ export function HomeModelExplorer() {
   const floorLabel = (value: number) => value === 0 ? t('home.model.basement')
     : value === 1 ? t(buildingId === 'DD01' ? 'home.model.groundParking' : 'home.model.ground')
       : t('home.model.floor', { floor: value })
-  const chooseBuilding = (id: ModelBuildingId | null, code: string | null = id ? buildingCodeForModel(id) : null) => {
-    setBuildingId(id)
-    setSelectedCode(code)
+  const chooseBuilding = (id: ModelBuildingId | null, code?: string | null) => {
+    const target = code === undefined ? publicBuildingLocations.find(item => item.modelId === id)?.code ?? null : code
+    if (id && !target) return
+    setSelectedCode(target)
     setFocus(null)
     setFloor(null)
     setRoomId(null)
@@ -149,7 +150,7 @@ export function HomeModelExplorer() {
       <div className={noModel ? 'home-model-stage home-model-stage--unmodeled' : 'home-model-stage'}>
         <div className="home-model-toolbar">
           <label className="home-model-picker">{t('areas.chooseBuilding')}
-            <select value={location?.code ?? ''} onChange={event => chooseBuilding(modelIdForBuilding(event.target.value), event.target.value || null)}>
+            <select value={location?.code ?? ''} onChange={event => chooseBuilding(null, event.target.value || null)}>
               <option value="">{t('home.model.network')}</option>
               {publicBuildingLocations.map(item => <option key={item.code} value={item.code}>{item.code} · {item.name}</option>)}
             </select>

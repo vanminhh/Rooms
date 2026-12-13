@@ -34,7 +34,8 @@ test('INQ-01: contact submits all fields and retries unchanged data with the sam
     fill(app.container, byName(app.container, 'fullName'), '  Nguyen An  ')
     fill(app.container, byName(app.container, 'phone'), phone)
     fill(app.container, byName(app.container, 'email'), '  an@example.com  ')
-    for (const [name, value] of [['topic', 'feedback'], ['buildingCode', 'TX01']]) {
+    await until(() => publicBuildingLocations.every(location => app.container.textContent.includes(location.name)), 'building directory')
+    for (const [name, value] of [['topic', 'feedback'], ['buildingCode', String(publicBuildingLocations.find(item => item.code === 'TX01').id)]]) {
       const select = byName(app.container, name)
       select.name = name
       selectOption(app.container, select, value)
@@ -57,7 +58,7 @@ test('INQ-01: contact submits all fields and retries unchanged data with the sam
     const { submissionKey, ...fields } = bodies[0]
     assert.match(submissionKey, /^[a-f0-9-]{36}$/)
     assert.deepEqual(fields, { source: 'CONTACT', customerName: 'Nguyen An', phone, email: 'an@example.com',
-      topic: 'feedback', buildingCode: 'TX01', message: 'Room & support?' })
+      topic: 'feedback', buildingCode: 'TX01', buildingId: publicBuildingLocations.find(item => item.code === 'TX01').id, message: 'Room & support?' })
   } finally { await app.stop() }
 })
 
