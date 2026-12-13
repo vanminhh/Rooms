@@ -13,7 +13,7 @@ export const VIEWING_ROOM_INCLUDE = {
 } satisfies Prisma.RoomInclude;
 export type ReservationRoom = Prisma.RoomGetPayload<{ include: typeof VIEWING_ROOM_INCLUDE }>;
 
-export function assertViewingScope(actor: AuthUser, room: {
+export function assertViewingScope(actor: Pick<AuthUser, 'role' | 'id'>, room: {
   building: { managerId: number | null; isActive: boolean; manager: { isActive: boolean } | null };
 }): void {
   if (actor.role === 'BOSS') return;
@@ -49,26 +49,26 @@ export async function viewingBossId(tx: Prisma.TransactionClient): Promise<numbe
 export async function viewingHolds(tx: Prisma.TransactionClient, from: Date | undefined, to: Date | undefined, bossId: number): Promise<ViewingHold[]> {
   const rows = await tx.viewing.findMany({
     where: { status: { in: ['NEW', 'CONFIRMED'] }, visitAt: { not: null, gte: from, lte: to } },
-    select: { id: true, guestPhone: true, status: true, visitAt: true, room: {
+    select: { id: true, guestPhone: true, status: true, visitAt: true, assignee: { select: { id: true, isActive: true } }, room: {
       select: { buildingId: true, building: { select: { district: true, manager: { select: { id: true, isActive: true } } } } },
     } },
   });
   return rows.map(row => ({ id: row.id, guestPhone: row.guestPhone, status: row.status, visitAt: row.visitAt,
     buildingId: row.room.buildingId, district: row.room.building.district,
-    responsibleId: row.room.building.manager?.isActive ? row.room.building.manager.id : bossId }));
+    responsibleId: row.assignee?.isActive ? row.assignee.id : row.room.building.manager?.isActive ? row.room.building.manager.id : bossId }));
 }
 
-export async function lockViewingOccupancy(tx: Prisma.TransactionClient, room: ReservationRoom, phone: string) {
+export async function lockViewingOccupancy(tx: Prisma.TransactionClient, room: ReservationRoom, phone: string, assigneeId?: number) {
   const bossId = await viewingBossId(tx);
-  const responsible = responsibleId(room, bossId);
+  const responsible = assigneeId ?? responsibleId(room, bossId);
   await lockViewingKey(tx, `phone:${phone}`);
   await lockViewingKey(tx, `responsible:${responsible}`);
   await lockViewingKey(tx, `building:${room.buildingId}`);
   return { bossId, responsible };
 }
 
-export async function reserveViewingHour(tx: Prisma.TransactionClient, room: ReservationRoom, phone: string, at: Date, excludeId?: number, acceptOverlap = false): Promise<void> {
-  const { bossId, responsible } = await lockViewingOccupancy(tx, room, phone);
+export async function reserveViewingHour(tx: Prisma.TransactionClient, room: ReservationRoom, phone: string, at: Date, excludeId?: number, acceptOverlap = false, assigneeId?: number): Promise<void> {
+  const { bossId, responsible } = await lockViewingOccupancy(tx, room, phone, assigneeId);
   const holds = await viewingHolds(tx, at, at, bossId);
   if (!canBookViewing(holds, { buildingId: room.buildingId, responsibleId: responsible, guestPhone: phone, visitAt: at, excludeId })) {
     throw new ConflictException(ErrorCode.VIEWING_TIME_TAKEN);

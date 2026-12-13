@@ -33,6 +33,43 @@ function questionContent(memory: TeamBotMemory, body: string, image?: BetaImageB
   return content;
 }
 
+function objectPayload(value: Prisma.JsonValue | undefined) {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : undefined;
+}
+
+async function quotedContext(tx: Prisma.TransactionClient, threadId: number, messageId: number, payload: Prisma.JsonValue) {
+  let reference = objectPayload(objectPayload(payload)?.quote)?.messageId;
+  let previousId = messageId;
+  let quotedBody: string | null = null;
+  let viewingId: number | null = null;
+  // A follow-up may quote Rio's answer to the question that quoted the original notice.
+  for (let depth = 0; depth < 8 && typeof reference === 'number' && Number.isSafeInteger(reference)
+    && reference > 0 && reference < previousId; depth++) {
+    const row = await tx.teamMessage.findUnique({ where: { id: reference },
+      select: { threadId: true, kind: true, body: true, payload: true } });
+    if (!row || row.threadId !== threadId) break;
+    if (depth === 0 && row.body) quotedBody = Array.from(row.body).slice(0, 2000).join('');
+    const meta = objectPayload(row.payload);
+    if ((row.kind === 'BOT' && (meta?.type === 'viewing_assigned' || meta?.type === 'viewing_notice')) ||
+        (row.kind === 'TASK_PROPOSAL' && meta?.type === 'viewing_assignment')) {
+      if (typeof meta.viewingId === 'number' && Number.isSafeInteger(meta.viewingId) && meta.viewingId > 0) {
+        viewingId = meta.viewingId;
+        break;
+      }
+    }
+    if (row.kind === 'BOT' && !meta && row.body?.startsWith('Lịch hẹn mới\n')) {
+      const legacyLink = /\nXem: \/ql\/lich-hen\?id=([1-9]\d*)$/u.exec(row.body);
+      if (legacyLink && Number(legacyLink[1]) <= 2_147_483_647) {
+        viewingId = Number(legacyLink[1]);
+        break;
+      }
+    }
+    previousId = reference;
+    reference = row.kind === 'TEXT' ? objectPayload(meta?.quote)?.messageId : meta?.replyTo;
+  }
+  return { quotedBody, viewingId };
+}
+
 function preventStaleWrite(memory: TeamBotMemory) {
   return async (tx: Prisma.TransactionClient): Promise<void> => {
     if (!await isCurrentTeamMemory(tx, memory)) throw new NotFoundException();
@@ -64,27 +101,18 @@ export class TeamAssistantService {
         } });
         if (!message?.body || message.senderId !== senderId || message.kind !== 'TEXT' || message.thread.kind !== 'GROUP' ||
             !isGroupBotCommand(message.body, message.payload)) return null;
-        const quote = message.payload && typeof message.payload === 'object' && !Array.isArray(message.payload)
-          && message.payload.quote && typeof message.payload.quote === 'object' && !Array.isArray(message.payload.quote)
-          ? message.payload.quote : null;
-        const quotedId = quote && typeof quote.messageId === 'number' && Number.isSafeInteger(quote.messageId)
-          && quote.messageId > 0 && quote.messageId < messageId ? quote.messageId : null;
-        const quoted = quotedId === null ? null : await tx.teamMessage.findUnique({
-          where: { id: quotedId }, select: { threadId: true, body: true },
-        });
-        const quotedBody = quoted?.threadId === message.threadId && quoted.body
-          ? Array.from(quoted.body).slice(0, 2000).join('') : null;
+        const { quotedBody, viewingId } = await quotedContext(tx, message.threadId, messageId, message.payload);
         const memory = await readTeamMemory(tx, 'read');
         const context = await recentExchanges(tx, {
           threadId: message.threadId, senderId, beforeId: messageId, afterId: memory.afterId, now: new Date(), isCommand: isGroupBotCommand,
         });
-        const handoff = await inquiryHandoff(tx, this.bot, member, message.threadId, messageId, groupCommandText(message.body, message.payload, memory.name), context);
+        const handoff = viewingId ? null : await inquiryHandoff(tx, this.bot, member, message.threadId, messageId, groupCommandText(message.body, message.payload, memory.name), context);
         if (handoff) return { handoff };
-        return { member, message, body: message.body, context, memory, quotedBody };
+        return { member, message, body: message.body, context, memory, quotedBody, viewingId };
       });
       if (!snapshot) return;
       if (snapshot.handoff) { this.bot.publishMessage(snapshot.handoff); return; }
-      const { member, message, body, context, memory, quotedBody } = snapshot;
+      const { member, message, body, context, memory, quotedBody, viewingId } = snapshot;
       if (member.role !== 'BOSS' && member.role !== 'MANAGER') return;
       const image = message.imageAssetId !== null && message.imageDeletedAt === null ? await this.image(message.imageAssetId) : undefined;
       // TEAM-01/19: image I/O can outlive a deactivation or removal; recheck before any model request.
@@ -99,7 +127,7 @@ export class TeamAssistantService {
           system: teamBotSystem(formatDateVn(todayHanoi()), member.role),
           tools: [
             ...teamBotTools(this.db, member, {
-              tasks: this.tasks, bot: this.bot, replyTo: messageId,
+              tasks: this.tasks, bot: this.bot, replyTo: messageId, quotedViewingId: viewingId,
               beforeWrite: preventStaleWrite(memory), onPosted: () => { toolReplied = true; },
             }),
             readGroupTool(this.db, member), pageGuideTool(member.role === 'BOSS' ? GUIDE_AREAS.boss : GUIDE_AREAS.manager),

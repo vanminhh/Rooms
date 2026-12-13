@@ -16,6 +16,13 @@ function setup() {
 }
 
 describe('BE-EX-24 dashboard and mixed list', () => {
+  it('includes a delegated viewing without exposing the other appointments in that building', async () => {
+    const { db, service } = setup();
+    const delegated = db.add({ roomId: 301, assigneeId: MANAGER.id });
+    db.add({ roomId: 301 });
+    expect((await service.get(MANAGER, {})).newViewings.items.map(item => item.id)).toEqual([delegated.id]);
+    expect((await service.get(MANAGER, { buildingId: 10 })).newViewings.count).toBe(0);
+  });
   it('VIEW-07/17: every NEW counts, overdue is flagged without changing status', async () => {
     const { db, service } = setup(); db.add({ visitAt: new Date('2026-11-14T03:00:00Z') }); db.add(); db.add({ status: 'CONFIRMED' });
     const result = await service.get(MANAGER, {});

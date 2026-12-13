@@ -7,9 +7,9 @@ const legacy: ViewingRecord = {
   status: 'NEW', source: 'WEB', note: null, handledById: null, outcomeNote: null, contractId: null,
   calledById: null, calledAt: null, depositCancelledByContractId: null,
   createdAt: new Date('2026-11-14T00:00:00Z'), updatedAt: new Date('2026-11-14T00:00:00Z'),
-  user: null,
+  user: null, assigneeId: null, assignee: null,
   room: { code: '201', buildingId: 1, isActive: true, underMaintenance: false,
-    building: { name: 'Tòa A', address: 'Hà Nội', isActive: true, manager: null } },
+    building: { id: 1, name: 'Tòa A', address: 'Hà Nội', isActive: true, manager: null } },
 };
 
 describe('BE-EX-18 / migration-compatible viewing projection', () => {

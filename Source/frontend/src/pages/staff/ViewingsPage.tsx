@@ -103,6 +103,8 @@ function ViewingsScreen({ newOnly }: { newOnly: boolean }) {
   const [from, setFrom] = useState(() => newOnly ? '' : todayHanoi())
   const [to, setTo] = useState(() => newOnly ? '' : plusDays(todayHanoi(), 30))
   const [status, setStatus] = useState<ViewingStatus | ''>(newOnly ? 'NEW' : '')
+  const [allBuildings, setAllBuildings] = useState(false)
+  const listSelection = allBuildings ? null : selectedBuildingId
   const [creatingFor, setCreatingFor] = useState<number | null>(null)
   // A manually added viewing belongs to one building, so "Tất cả tòa" or no pick disables the button.
   const canCreate = typeof selectedBuildingId === 'number'
@@ -117,6 +119,10 @@ function ViewingsScreen({ newOnly }: { newOnly: boolean }) {
       </RoomsButton>
     </header>
     <div className="viewings-toolbar tenant-filters">
+      {typeof selectedBuildingId === 'number' && <SelectField label={tr('Phạm vi lịch hẹn')} value={allBuildings ? 'all' : 'selected'} onChange={event => setAllBuildings(event.target.value === 'all')}>
+        <option value="selected">{tr('Tòa đang chọn')}</option>
+        <option value="all">{tr('Tất cả lịch tôi có quyền xem')}</option>
+      </SelectField>}
       <TextField label={tr("Từ ngày")} type="date" value={from} error={fromError} onChange={event => setFrom(event.target.value)} />
       <TextField label={tr("Đến ngày")} type="date" value={to} onChange={event => setTo(event.target.value)} />
       <SelectField label={tr("Trạng thái")} value={status} onChange={event => setStatus(event.target.value as ViewingStatus | '')}>
@@ -128,7 +134,7 @@ function ViewingsScreen({ newOnly }: { newOnly: boolean }) {
     {creatingFor !== null && creatingFor === selectedBuildingId && <EditDialog title={tr("Thêm lịch hẹn mới")} closeLabel={tr("Đóng biểu mẫu")} onClose={() => setCreatingFor(null)}>
       <ViewingForm buildingId={creatingFor} onSaved={() => setCreatingFor(null)} onCancel={() => setCreatingFor(null)} />
     </EditDialog>}
-    {(newOnly || rangeOpen) && !fromError && <ViewingList key={`${selectedBuildingId}:${status}:${from}:${to}`}
-      selection={selectedBuildingId} status={status} from={from} to={to} />}
+    {(newOnly || rangeOpen) && !fromError && <ViewingList key={`${listSelection}:${status}:${from}:${to}`}
+      selection={listSelection} status={status} from={from} to={to} />}
   </>
 }

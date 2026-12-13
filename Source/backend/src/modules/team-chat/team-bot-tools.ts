@@ -6,8 +6,11 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { formatDateOnly, HANOI_OFFSET_MS, todayHanoi } from '../../common/date/today.js';
 import { validationExceptionFactory } from '../../common/errors/validation.js';
+import { ErrorCode } from '../../common/errors/error-code.js';
 import type { PrismaService } from '../../common/prisma/prisma.service.js';
 import { CreateTaskDto } from './dto/tasks.dto.js';
+import { previewViewingAssignment } from '../viewings/viewing-assignment.js';
+import { viewingAssignmentText, type ViewingAssignmentPayload } from './team-text.js';
 import { ProposeTaskChangeDto, TeamTaskIdDto } from './dto/team-task-tools.dto.js';
 import type { TasksService } from './tasks.service.js';
 import type { TeamBotService } from './team-bot.service.js';
@@ -33,14 +36,19 @@ function hanoiStamp(date: Date): string {
   return `${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())} ${pad(local.getUTCDate())}/${pad(local.getUTCMonth() + 1)}`;
 }
 
-async function guarded(run: () => Promise<unknown>): Promise<string> {
+async function guarded(run: () => Promise<unknown>, subject: 'task' | 'viewing' = 'task'): Promise<string> {
   try { return JSON.stringify(await run()); }
   catch (error) {
     if (error instanceof ForbiddenException || error instanceof NotFoundException) return OUT_OF_SCOPE;
     if (error instanceof BadRequestException) return INVALID_TASK;
-    if (error instanceof ConflictException) return CONFLICT_TASK;
+    if (error instanceof ConflictException) {
+      if (subject === 'viewing') return error.message === ErrorCode.VIEWING_TIME_TAKEN
+        ? 'Quản lý được chọn đã có lịch ở tòa khác vào giờ này.'
+        : 'Lịch hẹn đã đóng, đã giao cho người này hoặc vừa thay đổi. Hãy kiểm tra người phụ trách hiện tại.';
+      return CONFLICT_TASK;
+    }
     logger.warn(`team tool failed: ${error instanceof Error ? error.name : 'unknown'}`);
-    return LOOKUP_FAILED;
+    return subject === 'viewing' ? 'Chưa tra được lịch hẹn. Vui lòng thử lại.' : LOOKUP_FAILED;
   }
 }
 
@@ -57,6 +65,7 @@ export interface TeamBotToolDeps {
   tasks: TasksService;
   bot: TeamBotService;
   replyTo: number;
+  quotedViewingId?: number | null;
   beforeWrite?: (tx: Prisma.TransactionClient) => Promise<void>;
   onPosted?: () => void;
 }
@@ -75,6 +84,7 @@ const dueDateSchema = { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' } as c
 
 export function teamBotTools(db: PrismaService, member: TeamMember, deps: TeamBotToolDeps): BetaRunnableTool[] {
   return [
+    ...(deps.quotedViewingId ? quotedViewingTools(db, member, deps, deps.quotedViewingId) : []),
     betaTool({
       name: 'find_assignee', description: 'Tìm thành viên đang hoạt động theo tên, mã tòa, tên tòa, phường/xã hoặc quận cũ. Chỉ trả id, tên, vai trò và các tòa phụ trách; nhiều kết quả thì hỏi lại.',
       inputSchema: textSchema,
@@ -203,6 +213,58 @@ export function teamBotTools(db: PrismaService, member: TeamMember, deps: TeamBo
         } catch { logger.warn(`TEAM-09: done notice failed for task ${task.id}`); }
         return { taskId: task.id, done: true, groupPosted };
       }),
+    }),
+  ];
+}
+
+function quotedViewingTools(db: PrismaService, member: TeamMember, deps: TeamBotToolDeps, viewingId: number): BetaRunnableTool[] {
+  return [
+    betaTool({
+      name: 'get_viewing_assignee',
+      description: 'Tra người đang phụ trách lịch hẹn được trích dẫn trong cuộc trao đổi này.',
+      inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+      run: () => guarded(() => db.$transaction(async tx => {
+        const sender = await assertTeamMember(tx, member.id);
+        await assertGroupMember(tx, sender);
+        const viewing = await tx.viewing.findFirst({
+          where: { id: viewingId, ...(sender.role === 'BOSS' ? {} : {
+            OR: [{ assigneeId: sender.id }, { room: { building: { managerId: sender.id, isActive: true } } }],
+          }) },
+          select: { assignee: { select: { fullName: true, isActive: true } }, room: { select: {
+            building: { select: { manager: { select: { fullName: true, isActive: true } } } },
+          } } },
+        });
+        if (!viewing) throw new NotFoundException();
+        const owner = [viewing.assignee, viewing.room.building.manager].find(person => person?.isActive)
+          ?? await tx.user.findFirst({ where: { role: 'BOSS', isActive: true }, select: { fullName: true } });
+        return { viewingId, assigneeName: owner?.fullName ?? null };
+      }), 'viewing'),
+    }),
+    betaTool({
+      name: 'propose_viewing_assignment',
+      description: 'Đề xuất chuyển chính lịch hẹn được trích dẫn cho quản lý đã tra bằng find_assignee. Chỉ tạo thẻ chờ xác nhận.',
+      inputSchema: { type: 'object', properties: { assigneeId: idSchema }, required: ['assigneeId'], additionalProperties: false },
+      run: async input => {
+        if (typeof input.assigneeId !== 'number' || !Number.isInteger(input.assigneeId) || input.assigneeId < 1 ||
+            input.assigneeId > idSchema.maximum) return 'Mã quản lý không hợp lệ.';
+        const assigneeId = input.assigneeId;
+        return guarded(async () => {
+          const row = await db.$transaction(async tx => {
+            const sender = await assertTeamMember(tx, member.id);
+            await assertGroupMember(tx, sender);
+            await deps.beforeWrite?.(tx);
+            const info = await previewViewingAssignment(tx, sender, viewingId, assigneeId);
+            const payload: ViewingAssignmentPayload = { type: 'viewing_assignment', senderId: sender.id, viewingId,
+              assigneeId: info.assigneeId, expectedAssigneeId: info.responsibleId, assigneeName: info.assigneeName,
+              roomCode: info.roomCode, buildingName: info.buildingName, visitAt: info.visitAt?.toISOString() ?? null,
+              visitDate: info.visitDate ? formatDateOnly(info.visitDate) : null, timeSlot: info.timeSlot, replyTo: deps.replyTo };
+            return deps.bot.postProposal(tx, viewingAssignmentText(payload), payload);
+          });
+          deps.bot.publishMessage(row);
+          deps.onPosted?.();
+          return { proposalId: row.id, status: 'PENDING' };
+        }, 'viewing');
+      },
     }),
   ];
 }

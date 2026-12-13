@@ -63,6 +63,11 @@ function useTeamSocket(scope: string, enabled: boolean) {
     function change(message: TeamMessage) {
       threads()
       refresh(teamKeys.messages(scope, message.threadId))
+      if (message.kind === 'BOT' && message.payload?.type === 'viewing_assigned') {
+        refresh(['viewings'])
+        refresh(['viewing-times'])
+        refresh(['dashboard'])
+      }
       if (message.kind === 'BOT' && message.payload?.type === 'public_inquiry') {
         refresh(['dashboard'])
         refresh(['public-inquiries'])

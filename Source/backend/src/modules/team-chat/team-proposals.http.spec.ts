@@ -1,4 +1,4 @@
-import { type INestApplication, Logger } from '@nestjs/common';
+import { ConflictException, type INestApplication, Logger } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -14,12 +14,13 @@ import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { TokenService } from '../auth/token.service.js';
 import { ANTHROPIC_CLIENT } from '../chatbot/anthropic.provider.js';
 import { ManagerChatGateway } from '../chatbot/manager-chat.gateway.js';
+import * as viewingAssignment from '../viewings/viewing-assignment.js';
 import { TeamChatEvents, type TeamChatEvent, type TeamMessageView } from './team-chat.events.js';
 import { TeamChatGateway } from './team-chat.gateway.js';
 import { TeamChatModule } from './team-chat.module.js';
 import type { TeamMessageRow } from './team-message-view.js';
 import { PROPOSAL_TTL_MS } from './team-proposals.service.js';
-import { GROUP_POST_MAX, GROUP_POST_SUFFIX, type GroupPostPayload, type TaskChanges, type TaskProposalPayload, taskProposalText } from './team-text.js';
+import { GROUP_POST_MAX, GROUP_POST_SUFFIX, type GroupPostPayload, type TaskChanges, type TaskProposalPayload, type ViewingAssignmentPayload, taskProposalText } from './team-text.js';
 
 const ROOT = '/api/v1/staff/team';
 const BOSS = 1;
@@ -96,6 +97,12 @@ function groupPostCard(text = 'Chào mọi người!') {
   const payload: GroupPostPayload = { type: 'group_post', senderId: BOSS, text, replyTo: 99 };
   return seedMessage({ threadId: BOSS_PRIVATE, kind: 'TASK_PROPOSAL', payload: json(payload), body: text, proposalState: 'PENDING' });
 }
+function assignmentCard(visitAt = '2026-12-12T03:00:00.000Z') {
+  const payload: ViewingAssignmentPayload = { type: 'viewing_assignment', senderId: MANAGER,
+    viewingId: 43, expectedAssigneeId: MANAGER, assigneeId: OTHER, assigneeName: users.get(OTHER)!.fullName,
+    roomCode: '601', buildingName: 'Hoàng Mai', visitAt, visitDate: null, timeSlot: null };
+  return seedMessage({ kind: 'TASK_PROPOSAL', payload: json(payload), proposalState: 'PENDING' });
+}
 function taskRecord(row: Task) {
   const user = users.get(row.assigneeId)!;
   const building = buildings.find(building => building.id === row.buildingId);
@@ -132,7 +139,9 @@ const db = {
     findUnique: vi.fn(async ({ where }: { where: { id: number } }) => where.id === GROUP
       ? { id: GROUP, kind: 'GROUP', userId: null } : where.id === PRIVATE ? { id: PRIVATE, kind: 'BOT_DM', userId: OTHER }
         : where.id === BOSS_PRIVATE ? { id: BOSS_PRIVATE, kind: 'BOT_DM', userId: BOSS } : null),
-    findFirst: vi.fn(async () => ({ id: GROUP })),
+    findFirst: vi.fn(async ({ where }: { where: { kind: string; userId?: number } }) =>
+      where.kind === 'GROUP' ? { id: GROUP }
+        : where.kind === 'BOT_DM' && where.userId === OTHER ? { id: PRIVATE } : null),
   },
   teamMessage: {
     findUnique: vi.fn(async ({ where }: { where: { id: number } }) => structuredClone(messages.find(row => row.id === where.id) ?? null)),
@@ -255,6 +264,51 @@ describe('BE-TEAM-07 proposals over HTTP', () => {
   const act = (actor: number | null, action: 'confirm' | 'cancel', id: number | string) => request(actor, 'POST', `/proposals/${id}/${action}`);
   const notices = () => messages.filter(row => row.kind === 'BOT');
   const cardById = (id: number) => messages.find(row => row.id === id)!;
+
+  describe('viewing assignment', () => {
+    afterEach(() => vi.mocked(viewingAssignment.assignViewing).mockRestore());
+    beforeEach(() => {
+      vi.spyOn(viewingAssignment, 'assignViewing').mockResolvedValue({
+        viewingId: 43, responsibleId: MANAGER, responsibleName: users.get(MANAGER)!.fullName,
+        assigneeId: OTHER, assigneeName: users.get(OTHER)!.fullName, roomCode: '601', buildingName: 'Hoàng Mai',
+        visitAt: new Date('2026-12-12T03:00:00Z'), visitDate: null, timeSlot: null,
+      });
+    });
+
+    it('only the requester can confirm and repeated confirmation sends one group post and one private reminder', async () => {
+      const card = assignmentCard();
+      expect((await act(OTHER, 'confirm', card.id)).status).toBe(404);
+      expect(viewingAssignment.assignViewing).not.toHaveBeenCalled();
+      expect((await act(MANAGER, 'confirm', card.id)).status).toBe(200);
+      expect((await act(MANAGER, 'confirm', card.id)).status).toBe(409);
+      expect(viewingAssignment.assignViewing).toHaveBeenCalledExactlyOnceWith(db, expect.objectContaining({ id: MANAGER }), 43, OTHER, MANAGER);
+      expect(cardById(card.id).proposalState).toBe('CONFIRMED');
+      expect(tasks).toHaveLength(0);
+      expect(notices().map(row => row.threadId).sort()).toEqual([GROUP, PRIVATE]);
+      const payload = { type: 'viewing_assigned', viewingId: 43, assigneeId: OTHER, proposalId: card.id };
+      for (const notice of notices()) {
+        expect(notice.payload).toMatchObject(payload);
+        expect(notice.body).toContain('/ql/lich-hen?id=43');
+      }
+      expect(published.map(event => event.type)).toEqual(['proposal', 'message', 'message']);
+    });
+
+    it('requires a fresh card after rescheduling the viewing', async () => {
+      const card = assignmentCard('2026-12-12T04:00:00.000Z');
+      expect((await act(MANAGER, 'confirm', card.id)).status).toBe(409);
+      expect(cardById(card.id).proposalState).toBe('PENDING');
+      expect(notices()).toHaveLength(0);
+    });
+
+    it('keeps a stale viewing card pending without either notification', async () => {
+      const card = assignmentCard();
+      vi.mocked(viewingAssignment.assignViewing).mockRejectedValueOnce(new ConflictException('CONFLICT_STATE'));
+      expect((await act(MANAGER, 'confirm', card.id)).status).toBe(409);
+      expect(cardById(card.id).proposalState).toBe('PENDING');
+      expect(notices()).toHaveLength(0);
+      expect(published).toHaveLength(0);
+    });
+  });
 
   it('TEAM-04/10: confirm CREATE creates one task linked to the card, then publishes and posts after commit', async () => {
     const card = createCard(); users.get(MANAGER)!.fullName = 'Quản lý tên mới';

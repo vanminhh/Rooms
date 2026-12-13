@@ -8,6 +8,7 @@ export type TimeSlot = 'MORNING' | 'AFTERNOON' | 'EVENING'
 export interface ViewingTime { visitAt: string | null; visitDate: string | null; timeSlot: TimeSlot | null }
 export interface ViewingView extends ViewingTime {
   id: number; roomId: number; roomCode: string; buildingId: number; buildingName: string
+  assigneeId: number | null; assigneeName: string | null; canCreateContract: boolean
   guestName: string; guestPhone: string; guestEmail: string | null; timeSlotLabel: string | null
   guestAccount?: { fullName: string; phone: string }
   calledById?: number | null; calledAt?: string | null

@@ -48,7 +48,8 @@ export function viewingPrisma() {
       ratePlans: [{ kind: 'ELECTRIC', status: 'APPROVED', effectiveFrom: new Date('2026-01-01') }, { kind: 'WATER', status: 'APPROVED', effectiveFrom: new Date('2026-01-01') }] };
   };
   const room = (id: number) => { const r = rooms.find(r => r.id === id); return r ? { ...r, building: building(r.buildingId) } : null; };
-  const rowView = (r: any) => ({ ...r, room: room(r.roomId), user: users.find(u => u.id === r.userId) ?? null });
+  const rowView = (r: any) => ({ ...r, room: room(r.roomId), user: users.find(u => u.id === r.userId) ?? null,
+    assignee: users.find(u => u.id === r.assigneeId) ?? null });
   function matches(row: any, where: any): boolean {
     if (where === undefined) return true;
     if (where === null || typeof where !== 'object' || where instanceof Date) return +row === +where || row === where;
@@ -73,7 +74,7 @@ export function viewingPrisma() {
     const row = { id: nextId++, roomId: 101, userId: null, guestName: 'Khách', guestPhone: '0911111111',
       visitAt: new Date(HOUR), visitDate: null, timeSlot: null, status: 'NEW', source: 'MANUAL',
       note: null, outcomeNote: null, handledById: null, contractId: null, createdAt: new Date(), updatedAt: new Date(),
-      calledById: null, calledAt: null, depositCancelledByContractId: null, ...data };
+      assigneeId: null, calledById: null, calledAt: null, depositCancelledByContractId: null, ...data };
     rows.push(row); return row;
   }
   const prisma: any = {
@@ -109,6 +110,12 @@ export function viewingPrisma() {
       }).slice(skip, take === undefined ? undefined : skip + take)),
       count: vi.fn(async ({ where }: any) => rows.map(rowView).filter(r => matches(r, where)).length),
       create: vi.fn(async ({ data }: any) => { calls.push('insert'); return rowView(add(data)); }),
+      update: vi.fn(async ({ where, data }: any) => {
+        const found = rows.find(row => matches(rowView(row), where));
+        if (!found) throw new Error('Missing viewing');
+        Object.assign(found, data, { updatedAt: new Date() });
+        return rowView(found);
+      }),
       updateMany: vi.fn(async ({ where, data }: any) => {
         const found = rows.filter(r => matches(rowView(r), where));
         found.forEach(r => Object.assign(r, data, { updatedAt: new Date() }));

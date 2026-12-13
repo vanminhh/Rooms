@@ -42,6 +42,7 @@ const MANAGER_10: AuthUser = { id: 2, role: 'MANAGER', mustChangePassword: false
 const MANAGER_NONE: AuthUser = { id: 9, role: 'MANAGER', mustChangePassword: false, buildingIds: [] };
 
 interface ViewingRow {
+  assigneeId?: number;
   id: number;
   roomId: number;
   visitDate: Date;
@@ -112,6 +113,8 @@ function matchRoomWhere(roomWhere: any, roomId: number): boolean {
 }
 
 function matchWhere(row: ViewingRow, where: any): boolean {
+  if (where.OR && !where.OR.some((branch: unknown) => matchWhere(row, branch))) return false;
+  if (where.assigneeId !== undefined && row.assigneeId !== where.assigneeId) return false;
   if (where.status !== undefined && row.status !== where.status) return false;
   if (where.depositCancelledByContractId?.not === null && row.depositCancelledByContractId === null) return false;
   if (where.calledAt === null && row.calledAt !== null) return false;

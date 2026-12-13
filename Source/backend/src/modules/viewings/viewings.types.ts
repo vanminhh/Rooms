@@ -4,6 +4,9 @@ import type { PublicContact } from '../settings/settings.service.js';
 export type ViewingStatus = 'NEW' | 'CONFIRMED' | 'WON' | 'LOST' | 'CANCELLED' | 'DONE';
 
 export interface ViewingView {
+  assigneeId: number | null;
+  assigneeName: string | null;
+  canCreateContract: boolean;
   id: number;
   roomId: number;
   roomCode: string;

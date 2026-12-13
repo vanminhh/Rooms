@@ -80,7 +80,18 @@ for(const status of ['WON','LOST','CANCELLED'])test(`VIEW-04: ${status} has no s
 test('VIEW-03/SCOPE-02: staff list sends building and date filter, groups exact and legacy dates',async()=>{
  const calls=fakeFetch([{prefix:'/viewings',handler:()=>ok([row,{...row,id:9,visitAt:null,visitDate:plusDays(todayHanoi(),2),timeSlot:'MORNING'}],{page:1,limit:100,total:2})}])
  const app=await mount(React.createElement(MemoryRouter,null,React.createElement(QueryClientProvider,{client:new QueryClient({defaultOptions:{queries:{retry:false}}})},React.createElement(BuildingSelectionContext.Provider,{value:{selectedBuildingId:10}},React.createElement(ViewingsPage)))))
- try{await until(()=>app.container.textContent.includes('A101'),'list');assert.match(calls[0].url,/buildingId=10/);assert.match(calls[0].url,/from=/);assert.ok(buttonByText(app.container,'Thêm lịch hẹn'))}finally{await app.stop()}
+ try {
+  await until(()=>app.container.textContent.includes('A101'),'list')
+  assert.match(calls[0].url,/buildingId=10/)
+  assert.match(calls[0].url,/from=/)
+  assert.ok(buttonByText(app.container,'Thêm lịch hẹn'))
+  const scope = find(app.container, node => node.tagName === 'SELECT' && node.textContent.includes('Tất cả lịch tôi có quyền xem'))[0]
+  scope.type = 'select-one'
+  scope.value = 'all'
+  dispatch(app.container, scope, 'change')
+  await until(() => calls.length === 2, 'all authorized viewings')
+  assert.equal(new URL(calls[1].url, 'http://rooms.test').searchParams.has('buildingId'), false)
+ } finally { await app.stop() }
 })
 
 test('UI-13/VIEW-07: view all NEW appointments includes overdue dates and can open another page', async () => {

@@ -192,28 +192,31 @@ export class DashboardService {
 
   // VIEW-07 (Q-P6-2 = A): every NEW viewing counts, whatever its visit date.
   private async newViewings(user: AuthUser, buildingId: number | undefined, overlaps: Set<number>): Promise<DashboardView['newViewings']> {
-    const room: Prisma.RoomWhereInput =
-      user.buildingIds === null
-        ? { buildingId }
-        : { buildingId: buildingId ?? { in: user.buildingIds } };
-
-    const where = { status: 'NEW' as const, room };
+    const where: Prisma.ViewingWhereInput = { status: 'NEW', ...this.visibleViewings(user, buildingId) };
     const [count, items] = await this.prisma.$transaction(tx => Promise.all([
       tx.viewing.count({ where }),
       tx.viewing.findMany({ where, include: VIEWING_INCLUDE,
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], take: ITEM_LIMIT }),
     ]), { isolationLevel: 'RepeatableRead' });
-    return { count, items: items.map((row) => toView(row, overlaps.has(row.id))) };
+    return { count, items: items.map((row) => toView(row, overlaps.has(row.id), user)) };
   }
 
   private async overlappingViewings(user: AuthUser, buildingId: number | undefined, overlaps: Set<number>, bossOnly: Prisma.BuildingWhereInput): Promise<DashboardView['overlappingViewings']> {
     if (overlaps.size === 0) return { count: 0, items: [] };
-    const room: Prisma.RoomWhereInput = user.buildingIds === null
-      ? { building: { id: buildingId, ...bossOnly } }
-      : { buildingId: buildingId ?? { in: user.buildingIds } };
-    const rows = await this.prisma.viewing.findMany({ where: { id: { in: [...overlaps] }, room }, include: VIEWING_INCLUDE });
+    const scope = this.visibleViewings(user, buildingId, bossOnly);
+    const rows = await this.prisma.viewing.findMany({ where: { id: { in: [...overlaps] }, ...scope }, include: VIEWING_INCLUDE });
     rows.sort(bySlot);
-    return { count: rows.length, items: rows.slice(0, ITEM_LIMIT).map(row => toView(row, true)) };
+    return { count: rows.length, items: rows.slice(0, ITEM_LIMIT).map(row => toView(row, true, user)) };
+  }
+
+  private visibleViewings(user: AuthUser, buildingId: number | undefined, bossOnly?: Prisma.BuildingWhereInput): Prisma.ViewingWhereInput {
+    if (user.role === 'MANAGER' && buildingId === undefined) {
+      return { OR: [{ room: scopeWhere(user) }, { assigneeId: user.id }] };
+    }
+    const room: Prisma.RoomWhereInput = bossOnly && user.role === 'BOSS'
+      ? { building: { id: buildingId, ...bossOnly } }
+      : { buildingId };
+    return { room };
   }
 
   // VIEW-06 / D-39: keep the task with the current responsible person until the call is recorded.

@@ -33,6 +33,7 @@ const TX_OPTIONS = { maxWait: 10_000, timeout: txTimeoutMs(), isolationLevel: 'R
 const conflict = () => new ConflictException(ErrorCode.CONFLICT_STATE);
 
 export const VIEWING_INCLUDE = {
+  assignee: { select: { id: true, fullName: true, isActive: true } },
   user: { select: { email: true, locale: true, fullName: true, phone: true } },
   room: { select: { code: true, buildingId: true, isActive: true, underMaintenance: true,
     building: { select: { id: true, name: true, address: true, isActive: true, manager: {
@@ -42,8 +43,10 @@ export const VIEWING_INCLUDE = {
 } satisfies Prisma.ViewingInclude;
 export type ViewingRecord = Prisma.ViewingGetPayload<{ include: typeof VIEWING_INCLUDE }>;
 
-export function toView(row: ViewingRecord, overlap = false): ViewingView {
+export function toView(row: ViewingRecord, overlap = false, actor?: AuthUser): ViewingView {
   const timeSlot = row.timeSlot as TimeSlot | null;
+  const manager = row.room.building.manager;
+  const host = row.assignee?.isActive ? row.assignee : manager?.isActive ? manager : null;
   return {
     id: row.id, roomId: row.roomId, roomCode: row.room.code, buildingId: row.room.buildingId,
     buildingName: row.room.building.name, guestName: row.guestName, guestPhone: row.guestPhone,
@@ -54,6 +57,9 @@ export function toView(row: ViewingRecord, overlap = false): ViewingView {
     visitDate: row.visitDate ? formatDateOnly(row.visitDate) : null, timeSlot,
     timeSlotLabel: timeSlot === null ? null : TIME_SLOT_LABELS[timeSlot], note: row.note,
     source: row.source, status: row.status, statusLabel: STATUS_LABELS[row.status],
+    assigneeId: host?.id ?? null, assigneeName: host?.fullName ?? null,
+    canCreateContract: actor?.role === 'BOSS' || (actor?.role === 'MANAGER' &&
+      actor.buildingIds?.includes(row.room.buildingId) === true && manager?.id === actor.id && row.room.building.isActive),
     handledById: row.handledById, outcomeNote: row.outcomeNote,
     calledById: row.calledById, calledAt: row.calledAt?.toISOString() ?? null,
     overdue: row.status === 'NEW' && viewingStart(row).getTime() < Date.now(), overlap,
@@ -113,25 +119,31 @@ export class ViewingsService {
         note: dto.note, source: 'MANUAL', status: 'NEW', handledById: actor.id }, include: VIEWING_INCLUDE });
     }, TX_OPTIONS);
     await this.postViewingToTeam(row);
-    return toView(row);
+    return toView(row, false, actor);
   }
 
   async list(actor: AuthUser, query: ViewingsQueryDto): Promise<Paginated<ViewingView>> {
     if (actor.role !== 'BOSS' && actor.role !== 'MANAGER') throw new ForbiddenException(ErrorCode.FORBIDDEN);
     const { page, limit, skip } = pageParams(query);
-    if (query.buildingId !== undefined && actor.buildingIds !== null && !actor.buildingIds.includes(query.buildingId)) throw new ForbiddenException(ErrorCode.OUT_OF_SCOPE);
+    if (query.buildingId !== undefined && actor.buildingIds !== null && !actor.buildingIds.includes(query.buildingId)) {
+      const delegated = await this.prisma.viewing.findFirst({
+        where: { assigneeId: actor.id, room: { buildingId: query.buildingId } }, select: { id: true },
+      });
+      if (!delegated) throw new ForbiddenException(ErrorCode.OUT_OF_SCOPE);
+    }
     const where: Prisma.ViewingWhereInput = {
       ...(query.id === undefined ? {} : { id: query.id }),
-      room: { ...scopeWhere(actor), ...(query.buildingId === undefined ? {} : { buildingId: query.buildingId }) },
+      ...(actor.role === 'MANAGER' ? { OR: [{ room: scopeWhere(actor) }, { assigneeId: actor.id }] } : {}),
+      ...(query.buildingId === undefined ? {} : { room: { buildingId: query.buildingId } }),
       status: query.status,
     };
     if (query.from !== undefined || query.to !== undefined) {
       const from = query.from === undefined ? undefined : viewingFilterDate(query.from, 'from');
       const to = query.to === undefined ? undefined : viewingFilterDate(query.to, 'to');
-      where.OR = [
+      where.AND = [{ OR: [
         { visitAt: { gte: from && hanoiMidnight(from), lt: to && hanoiMidnight(addDays(to, 1)) } },
         { visitAt: null, visitDate: { gte: from, lte: to } },
-      ];
+      ] }];
     }
     const rows = await this.prisma.viewing.findMany({ where, include: VIEWING_INCLUDE });
     rows.sort((a, b) => {
@@ -142,14 +154,14 @@ export class ViewingsService {
       return aPending ? ageOrder : -ageOrder;
     });
     const overlaps = viewingOverlapIds(await viewingHolds(this.prisma, undefined, undefined, await viewingBossId(this.prisma)));
-    return paginated(rows.slice(skip, skip + limit).map(row => toView(row, overlaps.has(row.id))), page, limit, rows.length);
+    return paginated(rows.slice(skip, skip + limit).map(row => toView(row, overlaps.has(row.id), actor)), page, limit, rows.length);
   }
 
   async update(actor: AuthUser, id: number, dto: UpdateViewingDto): Promise<ViewingView> {
     const row = await this.prisma.$transaction(async tx => {
       const current = await this.lockedViewing(tx, id);
       const room = await viewingRoom(tx, current.roomId, false);
-      assertViewingScope(actor, room);
+      if (actor.role !== 'MANAGER' || current.assigneeId !== actor.id) assertViewingScope(actor, room);
       const open = current.status === 'NEW' || current.status === 'CONFIRMED';
       const at = dto.visitAt === undefined ? viewingStart(current) : checkVisitAt(dto.visitAt);
       if (dto.visitAt !== undefined && !open) throw conflict();
@@ -159,8 +171,9 @@ export class ViewingsService {
         if (dto.status === 'CANCELLED' && !dto.note?.trim()) viewingFieldError('note', VIEWING_FIELDS.cancellation);
         if (dto.status === 'LOST' && !dto.outcomeNote?.trim()) viewingFieldError('outcomeNote', VIEWING_FIELDS.outcome);
       }
-      if (dto.visitAt !== undefined) await reserveViewingHour(tx, room, current.guestPhone, at, id, dto.acceptOverlap);
-      else await lockViewingOccupancy(tx, room, current.guestPhone);
+      const assigneeId = current.assignee?.isActive ? current.assignee.id : undefined;
+      if (dto.visitAt !== undefined) await reserveViewingHour(tx, room, current.guestPhone, at, id, dto.acceptOverlap, assigneeId);
+      else await lockViewingOccupancy(tx, room, current.guestPhone, assigneeId);
       const data: Prisma.ViewingUncheckedUpdateManyInput = { handledById: actor.id };
       if (dto.visitAt !== undefined) Object.assign(data, { visitAt: checkVisitAt(dto.visitAt), visitDate: null, timeSlot: null });
       if (dto.status !== undefined) data.status = dto.status;
@@ -168,7 +181,7 @@ export class ViewingsService {
       if (dto.outcomeNote !== undefined) data.outcomeNote = dto.outcomeNote;
       return this.change(tx, current, data);
     }, TX_OPTIONS);
-    return toView(row);
+    return toView(row, false, actor);
   }
 
   async markCalled(actor: AuthUser, id: number): Promise<ViewingView> {
@@ -177,17 +190,17 @@ export class ViewingsService {
     const row = await this.prisma.$transaction(async tx => {
       const current = await this.lockedViewing(tx, id);
       const room = await viewingRoom(tx, current.roomId, false);
-      if (actor.role === 'MANAGER' && !actor.buildingIds?.includes(room.buildingId)) {
-        throw new ForbiddenException(ErrorCode.OUT_OF_SCOPE);
+      if (actor.role !== 'MANAGER' || current.assigneeId !== actor.id) {
+        if (actor.role === 'MANAGER' && !actor.buildingIds?.includes(room.buildingId)) throw new ForbiddenException(ErrorCode.OUT_OF_SCOPE);
+        assertViewingScope(actor, room);
       }
-      assertViewingScope(actor, room);
       if (current.status !== 'CANCELLED' || current.depositCancelledByContractId === null) throw conflict();
 
       // VIEW-06 / D-39: the row lock makes simultaneous and repeated calls return the first result.
       if (current.calledAt !== null) return current;
       return this.change(tx, current, { calledById: actor.id, calledAt: new Date() });
     }, TX_OPTIONS);
-    return toView(row);
+    return toView(row, false, actor);
   }
 
   async confirm(actor: AuthUser, id: number, dto: ConfirmViewingDto): Promise<ViewingView> {
@@ -196,7 +209,7 @@ export class ViewingsService {
     const row = await this.prisma.$transaction(async tx => {
       const current = await this.lockedViewing(tx, id);
       const room = await viewingRoom(tx, current.roomId, false);
-      assertViewingScope(actor, room);
+      if (actor.role !== 'MANAGER' || current.assigneeId !== actor.id) assertViewingScope(actor, room);
       if (current.status !== 'NEW') throw conflict();
       if (dto.via === 'EMAIL') {
         if (!current.user?.email) throw conflict();
@@ -212,7 +225,7 @@ export class ViewingsService {
       // NEW and CONFIRMED both hold a place; confirmation never changes occupancy or visitAt.
       return this.change(tx, current, { status: 'CONFIRMED', handledById: actor.id });
     }, TX_OPTIONS);
-    return toView(row);
+    return toView(row, false, actor);
     } catch (error) {
       // A provider send cannot be rolled back if the database commit subsequently fails.
       if (emailSent) this.logger.error(`VIEW-15: email sent but confirmation commit failed for viewing ${id}`);
@@ -258,7 +271,7 @@ export class ViewingsService {
       const current = await this.lockedViewing(tx, id, actor.id);
       await this.account(tx, actor);
       const room = await viewingRoom(tx, current.roomId, false);
-      await lockViewingOccupancy(tx, room, current.guestPhone);
+      await lockViewingOccupancy(tx, room, current.guestPhone, current.assignee?.isActive ? current.assignee.id : undefined);
       if ((current.status !== 'NEW' && current.status !== 'CONFIRMED') || viewingStart(current).getTime() <= Date.now()) throw conflict();
       return this.change(tx, current, { status: 'CANCELLED', handledById: null });
     }, TX_OPTIONS);
@@ -346,7 +359,7 @@ export class ViewingsService {
         ...(row.note ? [`Ghi chú: ${row.note}`] : []),
         `Phụ trách: @${responsible.fullName}`,
         `Xem: /ql/lich-hen?id=${row.id}`,
-      ].join('\n'));
+      ].join('\n'), { type: 'viewing_notice', viewingId: row.id });
     } catch { this.logger.warn(`TEAM-07: team post failed for viewing ${row.id}; booking retained`); }
   }
 

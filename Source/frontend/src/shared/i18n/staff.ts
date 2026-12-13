@@ -174,6 +174,8 @@ const english: Readonly<Record<string, string>> = {
   "Giao cho tôi": "Assigned to me",
   "Tất cả người phụ trách": "All assignees",
   "Người phụ trách": "Assigned to",
+  'Phạm vi lịch hẹn': 'Viewing scope',
+  'Tất cả lịch tôi có quyền xem': 'All viewings I can access',
   "Nhóm": "Team",
   "Nội bộ": "Internal",
   "Việc": "Tasks",

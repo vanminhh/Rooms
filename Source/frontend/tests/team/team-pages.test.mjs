@@ -960,6 +960,7 @@ test('TEAM-05: a failed read retries on the next thread refresh while the same m
 
 test('TEAM-07/SCOPE-02: the bot link opens just the selected viewing even outside the calendar window', async t => {
   const viewing = { id: 72, roomId: 101, roomCode: 'P302', buildingId: 5, buildingName: 'Cầu Giấy', guestName: 'Khách lịch riêng',
+    assigneeId: 2, assigneeName: 'Nguyễn Thị Lan', canCreateContract: false,
     guestPhone: '0900000000', visitAt: '2026-01-02T04:00:00.000Z', status: 'CONFIRMED', statusLabel: 'Đã xác nhận', source: 'WEB' }
   const app = await boot(t, { histories: { 10: [msg(5, 'Xem: /ql/lich-hen?id=72', { kind: 'BOT' })] }, rules: [
     { prefix: '/viewings?', handler: () => ok([viewing], { page: 1, limit: 1, total: 1 }) },
@@ -968,9 +969,26 @@ test('TEAM-07/SCOPE-02: the bot link opens just the selected viewing even outsid
   await until(open, 'deep link')
   click(app, open())
   await until(() => text(app).includes('Khách lịch riêng'), 'scheduled viewing')
+  assert.ok(text(app).includes('Nguyễn Thị Lan'))
+  assert.equal(button(app, 'Chốt'), undefined)
   const params = new URL(callsTo(app, '/viewings')[0].url, 'http://rooms.local').searchParams
   assert.deepEqual(Object.fromEntries(params), { page: '1', limit: '1', id: '72' })
   assert.ok(button(app, 'Tất cả lịch hẹn'))
+})
+
+test('The requesting manager can confirm a viewing transfer in the group', async t => {
+  const card = msg(19, 'Chuyển lịch phòng 601 cho Nguyễn Thị Lan', { kind: 'TASK_PROPOSAL',
+    payload: { type: 'viewing_assignment', senderId: 2 }, proposalState: 'PENDING' })
+  const app = await boot(t, { histories: { 10: [card] }, rules: [
+    { prefix: team + '/proposals/19/confirm', method: 'POST', handler: () => {
+      card.proposalState = 'CONFIRMED'
+      return ok({ message: card })
+    } },
+  ] })
+  await until(() => button(app, 'Xác nhận'), 'transfer confirmation')
+  click(app, button(app, 'Xác nhận'))
+  await until(() => text(app).includes('Đã xác nhận') && !button(app, 'Hủy'), 'transfer confirmed')
+  assert.equal(callsTo(app, team + '/proposals/19/confirm', 'POST').length, 1)
 })
 
 test('TEAM-10: cancel after another session decided a card shows the conflict and the latest state', async t => {

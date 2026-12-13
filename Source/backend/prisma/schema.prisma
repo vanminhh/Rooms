@@ -258,6 +258,7 @@ model User {
   ratePlansProposed   RatePlan[]           @relation("RatePlanProposer")
   ratePlansReviewed   RatePlan[]           @relation("RatePlanReviewer")
   viewingsHandled     Viewing[] @relation("ViewingHandler")
+  viewingsAssigned    Viewing[] @relation("ViewingAssignee")
   viewingsOwned       Viewing[] @relation("ViewingOwner")
   viewingsCalled      Viewing[] @relation("ViewingCaller")
   meterReadings       MeterReading[]
@@ -538,6 +539,7 @@ model Viewing {
   note        String?
   source      ViewingSource @default(WEB)
   status      ViewingStatus @default(NEW)
+  assigneeId  Int?          @map("assignee_id")
   handledById Int?          @map("handled_by_id")
   outcomeNote String?       @map("outcome_note")
   contractId  Int?          @unique @map("contract_id") // hợp đồng sinh ra khi chốt
@@ -549,12 +551,14 @@ model Viewing {
   depositCancelledByContractId Int?      @map("deposit_cancelled_by_contract_id")
 
   room      Room      @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  assignee  User?     @relation("ViewingAssignee", fields: [assigneeId], references: [id], onDelete: Restrict)
   handledBy User?     @relation("ViewingHandler", fields: [handledById], references: [id], onDelete: SetNull)
   user      User?     @relation("ViewingOwner", fields: [userId], references: [id], onDelete: Restrict)
   contract  Contract? @relation("ViewingWonContract", fields: [contractId], references: [id], onDelete: SetNull)
   calledBy  User?     @relation("ViewingCaller", fields: [calledById], references: [id], onDelete: Restrict)
   depositCancelledByContract Contract? @relation("ViewingDepositCancellation", fields: [depositCancelledByContractId], references: [id], onDelete: Restrict)
 
+  @@index([assigneeId, status])
   @@index([roomId, visitDate])
   @@index([userId, createdAt])
   @@index([visitAt, status])

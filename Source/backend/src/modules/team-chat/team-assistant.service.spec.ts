@@ -91,6 +91,7 @@ const taskRecord = (row: TaskRow) => ({
   ...row, assignee: users.get(row.assigneeId)!, building: buildings.find(building => building.id === row.buildingId) ?? null, completions: [],
 });
 const db = {
+  viewing: { findFirst: vi.fn(), findUnique: vi.fn() },
   setting: { findUnique: vi.fn(async (): Promise<{ value: TeamBotMemory } | null> => null) },
   buildingSetting: { findUnique: vi.fn(async () => null) },
   user: {
@@ -215,6 +216,40 @@ afterEach(async () => {
 });
 
 describe('BE-TEAM-06 part A TeamAssistantService with the real ChatbotService', () => {
+  it.each(['legacy', 'structured'] as const)('keeps the %s appointment through a reply to Rio and reads its current owner', async style => {
+    const { assistant, toolRunner } = fixture();
+    const source = command({ kind: 'BOT', senderId: null, body: 'Lịch hẹn mới\nXem: /ql/lich-hen?id=41',
+      payload: style === 'legacy' ? null : { type: 'viewing_notice', viewingId: 41 } });
+    const question = command({ payload: { quote: { messageId: source.id } } });
+    const answer = command({ kind: 'BOT', senderId: null, body: 'Theo thông báo, lịch này giao cho quản lý tòa.',
+      payload: { replyTo: question.id } });
+    const next = command({ body: '@bot phân cho Nguyễn Thị Lan nhé', payload: { quote: { messageId: answer.id } } });
+    await assistant.answer(MANAGER, next.id);
+    const tools = toolRunner.mock.calls[0][0].tools;
+    expect(tools.map(tool => tool.name)).toContain('propose_viewing_assignment');
+    db.viewing.findFirst.mockResolvedValueOnce({ assignee: { fullName: 'Nguyễn Thị Lan', isActive: true },
+      room: { building: { manager: { fullName: 'Quản lý tòa', isActive: true } } } });
+    const read = tools.find(tool => tool.name === 'get_viewing_assignee')!;
+    expect(JSON.parse(await read.run({}) as string)).toEqual({ viewingId: 41, assigneeName: 'Nguyễn Thị Lan' });
+    expect(db.viewing.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: {
+      id: 41, OR: [{ assigneeId: MANAGER }, { room: { building: { managerId: MANAGER, isActive: true } } }],
+    } }));
+    db.viewing.findUnique.mockResolvedValueOnce({ status: 'NEW', visitAt: null, visitDate: NOW, timeSlot: 'MORNING', assignee: null,
+      room: { code: '601', buildingId: 10, building: buildingView(buildings[0]) } });
+    const propose = tools.find(tool => tool.name === 'propose_viewing_assignment')!;
+    expect(JSON.parse(await propose.run({ assigneeId: OTHER_MANAGER }) as string).status).toBe('PENDING');
+    expect(messages.at(-1)).toMatchObject({ kind: 'TASK_PROPOSAL', payload: { type: 'viewing_assignment', viewingId: 41,
+      assigneeId: OTHER_MANAGER, expectedAssigneeId: MANAGER, senderId: MANAGER, replyTo: next.id } });
+  });
+
+  it.each(['foreign', 'human'] as const)('does not bind assignment tools to a %s notice', async kind => {
+    const { assistant, toolRunner } = fixture();
+    const source = command({ threadId: kind === 'foreign' ? 999 : GROUP, kind: kind === 'foreign' ? 'BOT' : 'TEXT',
+      body: 'Lịch hẹn mới\nXem: /ql/lich-hen?id=41' });
+    const question = command({ payload: { quote: { messageId: source.id } } });
+    await assistant.answer(MANAGER, question.id);
+    expect(toolRunner.mock.calls[0][0].tools.map(tool => tool.name)).not.toContain('propose_viewing_assignment');
+  });
   it('TEAM-08: includes the full replied group message and never a foreign thread', async () => {
     const { assistant, toolRunner } = fixture();
     const source = command({ kind: 'BOT', senderId: null, body: 'Lịch hẹn mới: ' + 'x'.repeat(170) + ' Phụ trách: Quản lý Hoàng Mai' });

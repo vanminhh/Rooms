@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ChatReplyAction, ChatReplyQuote, FormError, RoomsButton, StatusBadge } from '../../components'
 import { staffChatStamp } from '../public/staff-chat-display'
+import { invalidateViewings } from '../viewings/api'
 import { changeTask, decideProposal, getPhoto, teamKeys, type ProposalState, type TeamMessage, type TeamQuote } from './team-api'
 
 const states: Record<ProposalState, string> = {
@@ -47,6 +48,7 @@ function TeamPhoto({ id, position }: { id: number; position?: number }) {
 
 function Proposal({ message, userId, boss, scope }: ItemProps) {
   const client = useQueryClient()
+  const type = message.payload?.type
   const [expired, setExpired] = useState(() => Date.now() > Date.parse(message.createdAt) + DAY)
   useEffect(() => {
     if (expired || message.proposalState !== 'PENDING') return
@@ -56,11 +58,14 @@ function Proposal({ message, userId, boss, scope }: ItemProps) {
   }, [expired, message.createdAt, message.proposalState])
   const decide = useMutation({
     mutationFn: (action: 'confirm' | 'cancel') => decideProposal(message.id, action),
+    onSuccess: (_, action) => {
+      if (action === 'confirm' && type === 'viewing_assignment') return invalidateViewings(client)
+    },
     onSettled: () => client.invalidateQueries({ queryKey: teamKeys.root(scope) }),
   })
   const state = expired && message.proposalState === 'PENDING' ? 'EXPIRED' : message.proposalState
-  const draft = message.payload?.type === 'group_post'
-  const owner = message.payload?.senderId === userId && (draft ? boss : message.payload?.type === 'proposal')
+  const draft = type === 'group_post'
+  const owner = message.payload?.senderId === userId && (draft ? boss : type === 'proposal' || type === 'viewing_assignment')
   return <div className="team-proposal">
     <div className="team-proposal-head">{draft && <strong>Đề xuất đăng vào nhóm</strong>}
       {state && <StatusBadge tone={state === 'CONFIRMED' ? 'available' : 'reserved'}>{states[state]}</StatusBadge>}</div>

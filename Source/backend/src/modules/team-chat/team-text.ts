@@ -1,8 +1,31 @@
 import { formatDateVn, parseDateOnly } from '../../common/date/today.js';
+import { TIME_SLOT_LABELS } from '../viewings/viewing-slot.js';
 
 export const GROUP_POST_SUFFIX = ' (Boss nhờ)';
 export const GROUP_POST_MAX = 2000 - Array.from(GROUP_POST_SUFFIX).length;
 export type GroupPostPayload = { type: 'group_post'; senderId: number; text: string; replyTo?: number };
+
+export type ViewingAssignmentPayload = {
+  type: 'viewing_assignment'; senderId: number; viewingId: number; assigneeId: number; expectedAssigneeId: number;
+  assigneeName: string; roomCode: string; buildingName: string;
+  visitAt: string | null; visitDate: string | null; timeSlot: string | null; replyTo?: number;
+};
+
+export function viewingAssignmentDetails(roomCode: string, buildingName: string, visitAt: Date | null, visitDate: Date | null, timeSlot: string | null): string {
+  const time = visitAt ? new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    day: '2-digit', month: '2-digit', year: 'numeric',
+  }).format(visitAt) : [
+    visitDate && formatDateVn(visitDate), timeSlot && TIME_SLOT_LABELS[timeSlot as keyof typeof TIME_SLOT_LABELS],
+  ].filter(Boolean).join(' ');
+  return [`Phòng ${roomCode} · ${buildingName}`, time].filter(Boolean).join(' · ');
+}
+
+export function viewingAssignmentText(p: ViewingAssignmentPayload): string {
+  const details = viewingAssignmentDetails(p.roomCode, p.buildingName,
+    p.visitAt ? new Date(p.visitAt) : null, p.visitDate ? parseDateOnly(p.visitDate) : null, p.timeSlot);
+  return `Đề xuất chuyển lịch hẹn #${p.viewingId} cho @${p.assigneeName}\n${details}`;
+}
 
 type ProposalFields = {
   assigneeId: number;

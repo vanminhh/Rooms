@@ -193,7 +193,7 @@ describe('BE-TEAM-05 viewing posts', () => {
       'Ghi chú: Gọi trước khi tới',
       'Phụ trách: @Manager A',
       `Xem: /ql/lich-hen?id=${result.id}`,
-    ].join('\n'));
+    ].join('\n'), { type: 'viewing_notice', viewingId: result.id });
     expect(db.prisma.viewing.create.mock.calls[0][0].include.room.select.building.select.manager.select.fullName).toBe(true);
     expect(postStates).toEqual([{ inTransaction: false, lastCall: 'commit' }]);
     expect(send).toHaveBeenCalledOnce();
@@ -229,7 +229,7 @@ describe('BE-TEAM-05 viewing posts', () => {
       'Giờ hẹn: 16/11/2026, 10:00 (Asia/Ho_Chi_Minh)',
       'Phụ trách: @Manager A',
       `Xem: /ql/lich-hen?id=${result.id}`,
-    ].join('\n'));
+    ].join('\n'), { type: 'viewing_notice', viewingId: result.id });
     expect(db.rows).toHaveLength(1);
     expect(postStates).toEqual([{ inTransaction: false, lastCall: 'commit' }]);
     expect(send).not.toHaveBeenCalled();

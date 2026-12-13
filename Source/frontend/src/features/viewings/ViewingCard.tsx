@@ -107,6 +107,7 @@ export function ViewingCard({ viewing }: { viewing: ViewingView }) {
         <h4 className="viewings-card-title">{viewing.roomCode} · {viewing.buildingName}</h4>
         <p className="viewings-card-meta viewings-guest"><StaffIcon name="people" /><span>{viewing.guestName} · {viewing.guestPhone}</span></p>
         <p className="viewings-card-meta"><StaffIcon name="clock" /><span>{viewingTime(viewing, currentLang())} · {tr(sourceLabels[viewing.source])}</span></p>
+        {viewing.assigneeName && <p className="viewings-card-meta"><StaffIcon name="people" /><span>{tr("Người phụ trách")} · {viewing.assigneeName}</span></p>}
         {viewing.overdue && <StatusBadge tone="maintenance">{tr("Quá giờ, chưa xác nhận")}</StatusBadge>}
         {viewing.overlap && <StatusBadge tone="maintenance">{tr("Trùng giờ")}</StatusBadge>}
         {viewing.roomLocked && <p className="viewings-card-meta">{tr("Phòng hoặc tòa nhà đang khóa/bảo trì. Liên hệ khách để xử lý lịch.")}</p>}
@@ -132,7 +133,7 @@ export function ViewingCard({ viewing }: { viewing: ViewingView }) {
           <RoomsButton variant="outline" disabled={mutation.isPending} onClick={() => setPanel('RESCHEDULE')}>{tr("Đổi ngày/giờ")}</RoomsButton>
         </>}
         {viewing.status === 'DONE' && <RoomsButton disabled={mutation.isPending} onClick={() => setPanel('LOST')}>{tr("Không thành")}</RoomsButton>}
-        {(viewing.status === 'DONE' || viewing.status === 'CONFIRMED') && <RoomsButton disabled={mutation.isPending} onClick={() => navigate('/ql/hop-dong/moi', { state: { viewing: viewingContractPrefill(viewing) } })}>{tr("Chốt")}</RoomsButton>}
+        {viewing.canCreateContract !== false && (viewing.status === 'DONE' || viewing.status === 'CONFIRMED') && <RoomsButton disabled={mutation.isPending} onClick={() => navigate('/ql/hop-dong/moi', { state: { viewing: viewingContractPrefill(viewing) } })}>{tr("Chốt")}</RoomsButton>}
       </div>
       {viewing.status === 'NEW' && !viewing.guestEmail && <p className="viewings-card-meta">{tr("Lịch này chưa có email tài khoản. Hãy xác nhận qua điện thoại.")}</p>}
       {((open && panel === 'CANCELLED') || (viewing.status === 'DONE' && panel === 'LOST')) && <OutcomePanel key={panel} status={panel} pending={mutation.isPending} onSave={save} onCancel={() => setPanel(null)} />}
