@@ -153,7 +153,7 @@ export function BulkRoomsForm({ buildingId, onSaved, onCancel, cancelLabel, wiza
         aria-pressed={visibleFloor === floor} onClick={() => setFloorFilter(floor)}>{tr('Tầng')} {floor} ({count})</RoomsButton>)}
     </div>}
     {wizard && fields.length > 0 && <div className="staff-bulk-columns staff-bulk-heading" aria-hidden="true">
-      {['Mã phòng', 'Tầng', 'Diện tích (m²)', 'Số người tối đa', 'Giá phòng (đồng)', 'Loại phòng', 'Tiện ích phòng', 'Nội thất'].map(label => <span key={label}>{tr(label)}</span>)}
+      {['Mã phòng', 'Tầng', 'Diện tích (m²)', 'Số người tối đa', 'Giá phòng (đồng)', 'Loại phòng', 'Tiện ích phòng', 'Nội thất', 'Xóa'].map(label => <span key={label}>{tr(label)}</span>)}
     </div>}
     <div className="staff-bulk-list">{fields.map((field, index) => {
       const rowErrors = errors.rows?.[index]
@@ -198,13 +198,18 @@ export function BulkRoomsForm({ buildingId, onSaved, onCancel, cancelLabel, wiza
           <FormError>{rowErrors?.roomTypes?.message}</FormError>
         </fieldset>
         </details>
+          {wizard && <RoomsButton className="staff-bulk-remove" type="button" variant="outline" aria-label={tr('Xóa dòng')} title={tr('Xóa dòng')} onClick={() => remove(index)}>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+              <path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 10v7m4-7v7" />
+            </svg>
+          </RoomsButton>}
         </div>
         <div className="staff-bulk-row-tools">
           <details><summary>{tr('Mô tả và ghi chú')}</summary><div className="staff-bulk-row-grid">
             <TextAreaField label={tr('Mô tả')} rows={2} error={rowErrors?.description?.message} {...register(`rows.${index}.description`)} />
             <TextAreaField label={tr('Ghi chú nội bộ')} rows={2} error={rowErrors?.internalNote?.message} {...register(`rows.${index}.internalNote`)} />
           </div></details>
-          <RoomsButton className="staff-bulk-remove" type="button" variant="outline" disabled={!wizard && fields.length === 1} onClick={() => remove(index)}>{tr('Xóa dòng')}</RoomsButton>
+          {!wizard && <RoomsButton className="staff-bulk-remove" type="button" variant="outline" disabled={fields.length === 1} onClick={() => remove(index)}>{tr('Xóa dòng')}</RoomsButton>}
         </div>
       </fieldset>
     })}</div>

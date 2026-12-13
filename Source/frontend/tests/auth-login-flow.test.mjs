@@ -723,8 +723,8 @@ test('Q4-A/UI-20: "/timphong" (UI-11, owner 29/11/2026) shows the approved hero 
   await app.stop()
 })
 
-test('FE-LOGIN-10/D-5/KIT-17: PublicLayout account menu after session resolution ("Đăng nhập" + "Đăng ký" when signed out; "Trang của tôi" + "Tài khoản của tôi" at the role home when signed in); nothing while loading', async () => {
-  const signedIn = home => [['Trang của tôi', home], ['Tài khoản của tôi', home + '/tai-khoan']]
+test('FE-LOGIN-10/D-5/KIT-17: PublicLayout account menu after session resolution ("Đăng nhập" + "Đăng ký" when signed out; "Trang chủ" + "Tài khoản" at the role home when signed in); nothing while loading', async () => {
+  const signedIn = home => [['Trang chủ', home], ['Tài khoản', home + '/tai-khoan']]
   for (const [session, expected] of [[undefined, [['Đăng nhập', '/dang-nhap'], ['Đăng ký', '/dang-ky']]], ['tenant', signedIn('/thue')], ['manager', signedIn('/ql')], ['boss', signedIn('/ql')]]) {
     const app = await mount('/', { session, delay: 40 })
     await wait(10)
@@ -738,9 +738,9 @@ test('FE-LOGIN-10/D-5/KIT-17: PublicLayout account menu after session resolution
 
 test('FE-LOGIN-10/A2: clicking a header link changes the route without reloading the app (no new refresh) and the guard then lands signed-in users on their home', async () => {
   const app = await mount('/', { session: 'manager' })
-  await until(() => accountLinks(app).some(([label]) => label === 'Trang của tôi'), 'header')
+  await until(() => accountLinks(app).some(([label]) => label === 'Trang chủ'), 'header')
   await openAccountMenu(app)
-  const link = find(app.container, n => n.tagName === 'A' && n.textContent === 'Trang của tôi')[0]
+  const link = find(app.container, n => n.tagName === 'A' && n.textContent === 'Trang chủ' && n.attributes.href === '/ql')[0]
   app.dispatch(link, 'click')
   await settle(app, '/ql', 'header link click')
   await until(() => app.text().includes('Việc hôm nay'), 'staff home content after navigation')

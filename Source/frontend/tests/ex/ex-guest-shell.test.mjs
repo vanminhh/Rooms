@@ -97,6 +97,8 @@ test('FE-EX-06/KIT-16: the guest header uses public proportions and highlights a
     const app = await mountPage(path, React.createElement(GuestLayout), guestUser)
     try {
       const header = find(app.container, n => n.tagName === 'HEADER')[0]
+      const brand = find(header, n => n.tagName === 'A' && n.getAttribute('class') === 'rooms-brand')[0]
+      assert.equal(brand?.getAttribute('href'), '/timphong')
       assert.ok(header.getAttribute('class').split(/\s+/).includes('rooms-header--wide'))
       const nav = find(header, n => n.tagName === 'NAV')[0]
       const links = find(nav, n => n.tagName === 'A')
@@ -142,7 +144,7 @@ test('AUTH-09: a tenant on /toi/tai-khoan still gets the email form', async () =
   await app.stop()
 })
 
-test('FE-EX-06: TenantLayout gets "Lịch hẹn xem phòng" to /toi; PublicLayout "Trang của tôi" goes to the role home', async () => {
+test('FE-EX-06: TenantLayout gets "Lịch hẹn xem phòng" to /toi; PublicLayout "Trang chủ" goes to the role home', async () => {
   fakeFetch([{ prefix: '/public/contact', handler: () => ok(null) }])
   const { GuestLayout } = mod('layouts/GuestLayout.tsx')
   let app = await mountPage('/toi', React.createElement(GuestLayout), { ...guestUser, role: 'TENANT' })
@@ -151,7 +153,7 @@ test('FE-EX-06: TenantLayout gets "Lịch hẹn xem phòng" to /toi; PublicLayou
   await app.stop()
   const { PublicLayout } = mod('layouts/PublicLayout.tsx')
   app = await mountPage('/phong', React.createElement(PublicLayout), guestUser)
-  const mine = find(app.container, n => n.tagName === 'A' && n.textContent === 'Trang của tôi')[0]
+  const mine = find(app.container, n => n.tagName === 'A' && n.textContent === 'Trang chủ' && n.attributes.href === '/toi')[0]
   assert.equal(mine.attributes.href, '/toi')
   await app.stop()
 })

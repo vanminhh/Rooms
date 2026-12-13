@@ -296,3 +296,9 @@ Assumptions: A-78 is the confirmation and asynchronous photo-cleanup behavior; A
 - Checks: the full frontend test list passed **1421/1421** with two workers; the focused building, room and field tests passed **57/57**. `npm run lint`, `npm run build` and `git diff --check` passed; Vite reported its existing large-chunk warning.
 - Browser check: all three steps were compared at 1006 × 720, and their page and dialog body had no horizontal overflow at 360 px. Tested removing and re-adding a utility rate and returning to previous steps. The isolated preview used fake API responses and a fake map, so this was not a real database or production walkthrough.
 - Manual check: as Boss, open Nhà & phòng → Thêm tòa. Compare the information and services screens with the references, proceed to the room list, and confirm that only the last step shows “Tạo tòa”. Try adding a room and returning to earlier steps. Existing assumptions A-61, A-63 and A-75 still apply; no new business assumptions. Suggested commit: `fix(buildings): align three-step wizard with designs (BLD-11, ROOM-12, KIT-05)`.
+
+## 13/12/2026 · White building wizard (BLD-11, ROOM-12)
+
+- Updated buildings.css, staff-rooms.css and BulkRoomsDialog.tsx. The three steps share a white dialog surface and footer. The room grid places its remove action in the final column on wide screens.
+- Frontend tests passed 1421/1421 with two workers. Lint and production build passed. In headless Chrome with fake API responses and map tiles, all three steps had white surfaces and no horizontal overflow at 1006 and 360 px. Adding and removing a draft room passed at both widths.
+- Manual check: open Nhà & phòng → Thêm tòa and continue to the room list. No new business assumptions.

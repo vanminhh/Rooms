@@ -29,8 +29,16 @@ class TeamMentionDto {
   start!: number;
 }
 
+class TeamReplyDto {
+  @ValidateIf((_dto, value) => value !== undefined)
+  @IsInt({ message: ID_MESSAGE })
+  @Min(1, { message: ID_MESSAGE })
+  @Max(MAX_ID, { message: ID_MESSAGE })
+  replyToMessageId?: number;
+}
+
 // TEAM-03: a body, a photo (TEAM-18) or both.
-export class SendTeamMessageDto {
+export class SendTeamMessageDto extends TeamReplyDto {
   @ValidateIf((dto: SendTeamMessageDto) => dto.body !== undefined || dto.image === undefined)
   @Transform(({ value }: { value: unknown }) => typeof value === 'string' ? value.trim() : value)
   @IsString({ message: BODY_MESSAGE })
@@ -54,7 +62,7 @@ export class SendTeamMessageDto {
 }
 
 // TEAM-15: text or one private image in the caller's own BOT_DM.
-export class SendTeamDmDto {
+export class SendTeamDmDto extends TeamReplyDto {
   @ValidateIf((_dto, value) => value !== undefined)
   @IsObject({ message: 'Ảnh không hợp lệ' })
   @ValidateNested()
@@ -69,7 +77,7 @@ export class SendTeamDmDto {
   body?: string;
 }
 
-export class SendStaffDirectDto {
+export class SendStaffDirectDto extends TeamReplyDto {
   @ValidateIf((dto: SendStaffDirectDto) => dto.body !== undefined || !dto.images?.length)
   @Transform(({ value }: { value: unknown }) => typeof value === 'string' ? value.trim() : value)
   @IsString({ message: BODY_MESSAGE })

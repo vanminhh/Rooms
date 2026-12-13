@@ -1,5 +1,6 @@
 .rooms-theme {
   --rooms-page-background: #f7f2e8;
+  --rooms-find-home-background: color-mix(in srgb, var(--rooms-paper) 96%, black);
   --rooms-sand: #f8f2e6;
   --rooms-warm-sand: #f8f2e6;
   --rooms-warm-line: #ddd5c0;

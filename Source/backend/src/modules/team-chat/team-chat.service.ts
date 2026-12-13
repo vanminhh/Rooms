@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { isUniqueOn } from '../../common/errors/db-errors.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import type { AuthUser } from '../../common/guards/auth.decorators.js';
@@ -22,6 +23,18 @@ const THREAD_TITLE = { GROUP: 'Nhóm Rooms', BOT_DM: 'Bot nhắc việc' } as co
 function isUsedPhoto(error: unknown) {
   return isUniqueOn(error, 'team_messages_image_asset_id_key', 'image_asset_id', 'imageAssetId',
     'team_message_photos_asset_id_key', 'asset_id', 'assetId');
+}
+
+async function replyPayload(tx: Prisma.TransactionClient, threadId: number, id?: number) {
+  if (id === undefined) return undefined;
+  const source = await tx.teamMessage.findUnique({
+    where: { threadId_id: { threadId, id } },
+    select: { body: true, sender: { select: { fullName: true } } },
+  });
+  if (!source) throw new NotFoundException();
+  const author = source.sender?.fullName ?? (await readTeamMemory(tx)).name ?? 'Bot Rooms';
+  const excerpt = Array.from(source.body ?? 'Ảnh').slice(0, 160).join('');
+  return { quote: { messageId: id, author, excerpt } };
 }
 
 @Injectable()
@@ -102,7 +115,9 @@ export class TeamChatService {
     const imageAssetId = dto.image ? await verifyChatPhoto(threadId, actor.id, dto.image, process.env, 'team') : undefined;
     const { message, receipt } = await this.db.$transaction(async tx => {
       const { member } = await groupThreadFor(tx, actor.id);
-      const payload = await groupMessagePayload(tx, dto, actor.id);
+      const tags = await groupMessagePayload(tx, dto, actor.id);
+      const reply = await replyPayload(tx, threadId, dto.replyToMessageId);
+      const payload = reply ? { ...tags, ...reply } : tags;
       const row = await tx.teamMessage.create({
         data: { threadId, kind: 'TEXT', senderId: actor.id, body: dto.body ?? null, imageAssetId, ...(payload && { payload }) },
         select: TEAM_MESSAGE_SELECT,
@@ -160,8 +175,9 @@ export class TeamChatService {
       await assertDirectWriters(tx, actor.id, peerId);
       // The pair is immutable. Serialize sends before allocating message IDs for the read cursor.
       await tx.$queryRaw`SELECT id FROM team_threads WHERE id = ${threadId} FOR UPDATE`;
+      const payload = await replyPayload(tx, threadId, dto.replyToMessageId);
       const { id } = await tx.teamMessage.create({
-        data: { threadId, kind: 'TEXT', senderId: actor.id, body: dto.body ?? null, imageAssetId: assets[0] }, select: { id: true },
+        data: { threadId, kind: 'TEXT', senderId: actor.id, body: dto.body ?? null, imageAssetId: assets[0], payload }, select: { id: true },
       });
       if (assets.length > 1) await tx.teamMessagePhoto.createMany({
         data: assets.slice(1).map((assetId, index) => ({ messageId: id, position: index + 2, assetId })),
@@ -190,8 +206,9 @@ export class TeamChatService {
       if (thread.kind !== 'BOT_DM') throw new NotFoundException();
       if (member.role !== 'BOSS') throw new ForbiddenException();
       const memory = command ? await readTeamMemory(tx, command.kind === 'list' ? 'read' : 'write') : null;
+      const payload = await replyPayload(tx, threadId, dto.replyToMessageId);
       const row = await tx.teamMessage.create({
-        data: { threadId, kind: 'TEXT', senderId: member.id, body: dto.body ?? null, imageAssetId }, select: TEAM_MESSAGE_SELECT,
+        data: { threadId, kind: 'TEXT', senderId: member.id, body: dto.body ?? null, imageAssetId, payload }, select: TEAM_MESSAGE_SELECT,
       }).catch((error: unknown) => {
         if (isUsedPhoto(error)) throw new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { image: 'Ảnh này đã được dùng trong tin nhắn' } });
         throw error;

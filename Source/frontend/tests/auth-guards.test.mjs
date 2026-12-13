@@ -312,13 +312,15 @@ test('FE-LOGIN-10/D-5/KIT-17: PublicLayout has no account button while loading; 
   assert.equal(discoveryAccountOf(loading.exports.PublicLayout(), loading.fakes), undefined)
 })
 
-test('AUTH-06/D-5/KIT-17: signed in, the PublicLayout account menu has "Trang của tôi" (role home), "Tài khoản của tôi" and "Đăng xuất"', () => {
-  const expected = { TENANT: '/thue', MANAGER: '/ql', BOSS: '/ql' }
+test('AUTH-06/D-5/KIT-17: signed in, the PublicLayout account menu has "Trang chủ" (role home), "Tài khoản" and "Đăng xuất"', () => {
+  const expected = { GUEST: '/toi', TENANT: '/thue', MANAGER: '/ql', BOSS: '/ql' }
   for (const [role, href] of Object.entries(expected)) {
     const calls = []
     const { exports, fakes } = loadLayout('../src/layouts/PublicLayout.tsx', { pathname: '/timphong', auth: { status: 'ready', user: { role } }, signOutState: { signOut: () => calls.push('out'), signingOut: false } })
-    const [mine, account, out] = discoveryAccountOf(exports.PublicLayout(), fakes).props.items
-    assert.deepEqual([mine, account], [{ label: 'Trang của tôi', href }, { label: 'Tài khoản của tôi', href: href + '/tai-khoan' }], role)
+    const items = discoveryAccountOf(exports.PublicLayout(), fakes).props.items
+    assert.equal(items.length, 3, role)
+    const [mine, account, out] = items
+    assert.deepEqual([mine, account], [{ label: 'Trang chủ', href }, { label: 'Tài khoản', href: href + '/tai-khoan' }], role)
     assert.equal(out.label, 'Đăng xuất')
     assert.equal(out.href, undefined)
     out.onSelect()

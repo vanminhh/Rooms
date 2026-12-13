@@ -133,9 +133,11 @@ const db = {
     // This fixture has no pending proposal rows; proposal expiry is exercised in team-proposals.http.spec.ts.
     updateMany: vi.fn(async () => ({ count: 0 })),
     findFirst: vi.fn(({ where }: { where: Where }) => messages.filter(m => matches(m, where)).at(-1) ?? null),
-    findUnique: vi.fn(({ where }: { where: { id?: number; threadId_id?: { threadId: number; id: number } } }) =>
-      messages.find(m => where.threadId_id
-        ? m.id === where.threadId_id.id && m.threadId === where.threadId_id.threadId : m.id === where.id) ?? null),
+    findUnique: vi.fn(({ where }: { where: { id?: number; threadId_id?: { threadId: number; id: number } } }) => {
+      const row = messages.find(m => where.threadId_id
+        ? m.id === where.threadId_id.id && m.threadId === where.threadId_id.threadId : m.id === where.id);
+      return row ? view(row) : null;
+    }),
     findUniqueOrThrow: vi.fn(({ where }: { where: { id: number } }) => view(messages.find(m => m.id === where.id)!, true)),
     count: vi.fn(({ where }: { where: Where }) => messages.filter(m => matches(m, where)).length),
     findMany: vi.fn(({ where, take, select }: { where: Where; take: number; select: { photos?: unknown } }) =>
@@ -318,6 +320,67 @@ describe('TEAM routes over HTTP', () => {
       });
     }
   };
+
+  it('TEAM-03/21: a reply keeps its verified source alongside mentions in history and live events', async () => {
+    seed(1);
+    const quote = { messageId: 1, author: 'Boss', excerpt: 'Tin 1' };
+    const result = await send(MANAGER, { body: 'OK @Boss', mentions: [{ userId: BOSS, start: 3 }], replyToMessageId: 1 });
+    expect(result.status).toBe(201);
+    const payload = { quote, type: 'mentions', mentions: [{ userId: BOSS, start: 3, end: 8 }] };
+    expect(result.body.data.message.payload).toEqual(payload);
+    expect(published.at(-1)).toMatchObject({ message: { payload } });
+    const history = await call(BOSS, 'GET', '/threads/' + GROUP + '/messages');
+    expect(history.body.data.messages[0].payload).toEqual(payload);
+    expect(history.body.data.messages[1].payload).toBeNull();
+  });
+
+  it('TEAM-03/19/23: a reply cannot reference a message outside its authorized thread', async () => {
+    const direct = (await openDirect(BOSS, MANAGER)).body.data.thread.id;
+    seed(1, direct);
+    const body = { body: 'OK', replyToMessageId: 1 };
+    expect((await send(BOSS, body)).status).toBe(404);
+    expect((await send(BOSS, { ...body, replyToMessageId: 999 })).status).toBe(404);
+    for (const invalid of [0, -1, 1.5, null, '1']) {
+      expect((await send(BOSS, { ...body, replyToMessageId: invalid })).status).toBe(400);
+    }
+    const path = '/threads/' + direct + '/messages';
+    expect((await call(OTHER_MANAGER, 'POST', path, body)).status).toBe(404);
+    groupMembers.delete(MANAGER);
+    expect((await send(MANAGER, body)).status).toBe(404);
+    expect(messages).toHaveLength(1);
+    const reply = await call(MANAGER, 'POST', path, body);
+    expect(reply.body.data.message.payload.quote).toEqual({ messageId: 1, author: 'Boss', excerpt: 'Tin 1' });
+  });
+
+  it('TEAM-03: replying to an image-only message retains its source without copying the photo', async () => {
+    seed(1);
+    messages[0].body = null;
+    messages[0].imageAssetId = ASSET;
+    const result = await send(MANAGER, { body: 'OK', replyToMessageId: 1 });
+    expect(result.body.data.message.payload.quote).toEqual({ messageId: 1, author: 'Boss', excerpt: 'Ảnh' });
+  });
+
+  it('TEAM-08: replying to a bot message does not invoke the bot', async () => {
+    seed(1, GROUP, null);
+    const answer = vi.spyOn(app.get(TeamAssistantService), 'answerLater');
+    try {
+      const result = await send(MANAGER, { body: 'OK', replyToMessageId: 1 });
+      expect(result.body.data.message.payload.quote.excerpt).toBe('Tin 1');
+      expect(answer).not.toHaveBeenCalled();
+    } finally { answer.mockRestore(); }
+  });
+
+  it('TEAM-15: the Boss can reply to Rio in their private thread', async () => {
+    const id = 115;
+    threads.push({ id, kind: 'BOT_DM', userId: BOSS, botMemory: { '1': 'Tên của bot: Rio' } });
+    seed(1, id, null);
+    const answer = vi.spyOn(app.get(TeamAssistantService), 'answerDmLater').mockImplementation(() => {});
+    try {
+      const reply = await call(BOSS, 'POST', '/threads/' + id + '/messages', { body: 'OK', replyToMessageId: 1 });
+      expect(reply.body.data.message.payload.quote).toEqual({ messageId: 1, author: 'Rio', excerpt: 'Tin 1' });
+      expect(answer).toHaveBeenCalledWith(BOSS, reply.body.data.message.id);
+    } finally { answer.mockRestore(); }
+  });
 
   it('TEAM-21: Boss and managers tag one another by ID; history and live events retain the exact selected names', async () => {
     users.get(MANAGER)!.fullName = 'An';

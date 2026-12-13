@@ -266,7 +266,7 @@ export const en: Record<keyof typeof vi, string> = {
   'common.yes': 'Yes',
   'common.no': 'No',
   'nav.findRoom': 'Find a room',
-  'nav.myPage': 'My page',
+  'nav.home': 'Home',
   'nav.login': 'Sign in',
   'nav.area': 'Areas',
   'nav.contact': 'Contact',

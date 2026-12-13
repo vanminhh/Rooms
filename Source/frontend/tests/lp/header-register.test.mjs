@@ -92,11 +92,11 @@ test('KIT-17: signed out, the account menu offers "Đăng nhập" and "Đăng k�
   }
 })
 
-test('UI-11/KIT-17: a signed-in visitor sees "Trang của tôi", "Tài khoản của tôi" and "Đăng xuất", not "Đăng ký"', async () => {
+test('UI-11/KIT-17: a signed-in visitor sees "Trang chủ", "Tài khoản" and "Đăng xuất", not "Đăng ký"', async () => {
   storage('/')
   const app = await boot('/phong', { id: 9, role: 'GUEST', mustChangePassword: false })
   try {
-    assert.deepEqual(menuLinks(app), [['Trang của tôi', '/toi'], ['Tài khoản của tôi', '/toi/tai-khoan'], ...portalLinks])
+    assert.deepEqual(menuLinks(app), [['Trang chủ', '/toi'], ['Tài khoản', '/toi/tai-khoan']])
     assert.ok(find(menuList(app), n => n.tagName === 'BUTTON' && n.textContent === 'Đăng xuất')[0])
     assert.equal(anchors(app, 'Đăng ký').length, 0)
   } finally { await app.stop() }

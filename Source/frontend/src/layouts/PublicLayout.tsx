@@ -42,11 +42,15 @@ export function PublicLayout() {
   // KIT-17 (owner 01/12/2026): the corner account button replaces the single "Đăng nhập" / "Đăng ký" / "Trang của tôi" link of UI-11.
   const accountItems = user
     ? [
-      { label: t('nav.myPage'), href: homeOf(user.role) },
-      { label: t('nav.myAccount'), href: homeOf(user.role) + '/tai-khoan' },
+      { label: t('nav.home'), href: homeOf(user.role) },
+      { label: t('nav.account'), href: homeOf(user.role) + '/tai-khoan' },
       { label: t('nav.signOut'), disabled: signingOut, onSelect: () => void signOut() },
     ]
-    : [{ label: t('nav.login'), href: '/dang-nhap' }, { label: t('auth.register'), href: '/dang-ky' }]
+    : [
+      { label: t('nav.login'), href: '/dang-nhap' },
+      { label: t('auth.register'), href: '/dang-ky' },
+      ...(showcaseHeader ? portalLinks : []),
+    ]
   const entryLinks: RoomsNavItem[] = [
     { choice: 'entry', label: t('nav.findRoom'), links: [
       { label: t('nav.findRoom'), href: '/timphong', onSelect: () => remember('/') },
@@ -56,7 +60,7 @@ export function PublicLayout() {
     { label: t('nav.contact'), href: '/lien-he' },
   ]
   const account = status !== 'loading' && <AccountMenu label={t('nav.account')} showLabel={showcaseHeader}
-    items={showcaseHeader ? [...accountItems, ...portalLinks] : accountItems} />
+    items={accountItems} />
 
   return <div className="rooms-theme" data-rooms-ui={showEntry ? undefined : ''} data-rooms-type={showEntry ? undefined : isPublicHome ? 'home' : 'app'} data-functional={isPublicHome || pathname === '/khu-vuc' || isRoomDetail || isServices || isContact ? undefined : ''} onClick={event => handleInternalLinkClick(event, navigate)}>
     <div className={isPublicHome ? 'layout-public layout-site layout-public-home' : isRoomDetail ? 'layout-public layout-site layout-public-room' : showcaseHeader ? 'layout-public layout-site layout-public-reference' : 'layout-public layout-site'} inert={showEntry}>

@@ -345,3 +345,6 @@ FE-CHAT-03: run frontend file-edit scripts from their intended working directory
 - When adding global jobs, public response fields or audit actions, update exact-contract tests and make shared settings mocks return null for unrecognized keys.
 - UI-13: check whether building panels are reused by the creation wizard before applying detail-page layouts; opt in to page-specific styling.
 - UI-21: router state can change before React renders the new route; wait for the rendered location before interacting with its header.
+- For wizard browser checks, supply the staff header thread/task collections and poll for a boolean DOM match before reading computed colors (BLD-11).
+- CHAT-09: wait for the visible composer after guest authentication settles before measuring chat controls. The chat host can remount during startup.
+- TEAM-19: HTTP tests of group replies must expect a concealed 404 after removal. Seed bot notices as text and photo-only sources as staff messages to satisfy the team message shape constraint.

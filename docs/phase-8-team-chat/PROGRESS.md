@@ -823,3 +823,12 @@ Backend build passed; lint reported 0 errors and 3 warnings. Full backend run: 3
 2026-12-10 | BE-TEAM-09 / TEAM-15/16 | Include the Boss in the private 08:00 reminder for their own unfinished tasks.
 2026-12-10 | TEAM-09/11 | Resolve self-assignment in group chat using the authenticated sender.
 2026-12-10 | TEAM-15/20 | Manager BOT_DM is a reminder inbox. Group members can explicitly save shared notes by addressing the bot.
+
+2026-12-13 | BE-TEAM-19 · Desktop replies CP-1 (TEAM-03/08/15/19/23) | Group, Boss bot thread and staff direct sends accept an optional same-thread source ID. Replies include a server-derived 160-character excerpt and author in history and socket events. Missing and out-of-thread sources both return 404. No schema change in CP-1. Team suites 516/516, Nest build passed, lint 0 errors and 3 existing pricing test warnings.
+
+Independent review of CP-1 — DUYỆT after corrections.
+- Scope reviewed: send DTOs, service, HTTP fixture and tests, TEAM-03/15/23 API spec and message shape constraint.
+- Blocking findings resolved: group removal returns 404. The bot text case and staff image case now use valid database row shapes. The API contract lists the reply field in every writable thread.
+- Follow-up suggestion implemented: the Boss's private reply to Rio has a named quote and still invokes the assistant with the new message ID.
+- No remaining findings within the persistence checkpoint. Reviewer inspected source independently. Runtime test results above come from the primary session.
+- Backend regression: 201/201 files, 4115/4115 tests (208.59 s).

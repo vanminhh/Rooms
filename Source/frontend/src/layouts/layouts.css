@@ -30,6 +30,9 @@
 body:has(.layout-site),
 body:has(.layout-staff) { margin: 0; }
 @media screen {
+  .rooms-theme.layout-guest[data-rooms-ui] {
+    --rooms-page-background: var(--rooms-find-home-background);
+  }
   .rooms-theme.layout-staff[data-rooms-ui] {
     --rooms-page-background: var(--rooms-white);
     --rooms-paper: var(--rooms-white);

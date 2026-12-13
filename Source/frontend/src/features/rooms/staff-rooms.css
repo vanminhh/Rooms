@@ -79,7 +79,7 @@
 .rooms-theme [data-room-wizard] .staff-bulk-add-room::before { content: '+'; }
 .rooms-theme [data-room-wizard] .staff-bulk-toolbar .staff-bulk-actions { gap: 8px; }
 .rooms-theme [data-room-wizard] .staff-bulk-toolbar .rooms-button--outline { border-color: var(--rooms-line); background: var(--rooms-white); color: var(--rooms-text); }
-.rooms-theme [data-room-wizard] .staff-bulk-counter { flex-basis: 100%; }
+.rooms-theme [data-room-wizard] .staff-bulk-counter { margin-inline-start: auto; align-self: center; white-space: nowrap; }
 .rooms-theme [data-room-wizard] .staff-bulk-count { padding: 5px 8px; border: 1px solid var(--rooms-line); background: color-mix(in srgb, var(--rooms-ink) 9%, var(--rooms-paper)); font-weight: 600; }
 .rooms-theme [data-room-wizard] .staff-bulk-quick { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .rooms-theme [data-room-wizard] .staff-bulk-quick > .rooms-field { flex: 0 1 140px; }
@@ -102,14 +102,15 @@
 .rooms-theme[data-functional] .layout-main [data-room-wizard] .staff-bulk-facility select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 100%; padding: 0; opacity: 0; cursor: pointer; }
 .rooms-theme [data-room-wizard] .rooms-empty { margin: 0; }
 @container (width >= 600px) {
-  .rooms-theme [data-room-wizard] .staff-bulk-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .65fr) minmax(0, .85fr) minmax(0, .75fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.15fr) minmax(0, 1.55fr); gap: 8px; }
+  .rooms-theme [data-room-wizard] .staff-bulk-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .65fr) minmax(0, .85fr) minmax(0, .75fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.15fr) minmax(0, 1.55fr) 32px; align-items: center; gap: 6px; }
   .rooms-theme [data-room-wizard] .staff-bulk-heading { padding: 10px; border: 1px solid var(--rooms-line); background: var(--rooms-sand); font-size: var(--rooms-copy-small, 12px); font-weight: 600; }
   .rooms-theme [data-room-wizard] .staff-bulk-list { gap: 0; margin-top: -12px; border-inline: 1px solid var(--rooms-line); }
   .rooms-theme [data-room-wizard] .staff-bulk-row { gap: 8px; border: 0; border-bottom: 1px solid var(--rooms-line); }
   .rooms-theme [data-room-wizard] .staff-bulk-row > legend,
   .rooms-theme [data-room-wizard] .staff-bulk-row-grid.staff-bulk-columns > .rooms-field > .rooms-field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .rooms-theme [data-room-wizard] .staff-bulk-columns > :is(.staff-bulk-types, .staff-bulk-facilities) { grid-row: 1; }
-  .rooms-theme [data-room-wizard] .staff-bulk-columns > .staff-bulk-types { grid-column: 6; }
+  .rooms-theme [data-room-wizard] .staff-bulk-columns > .staff-bulk-remove { grid-column: 9; grid-row: 1; padding-inline: 0; }
+  .rooms-theme [data-room-wizard] .staff-bulk-columns > .staff-bulk-types { align-self: center; grid-column: 6; }
   .rooms-theme [data-room-wizard] .staff-bulk-columns > .staff-bulk-facilities { grid-column: 7; }
   .rooms-theme [data-room-wizard] .staff-bulk-columns > .rooms-field:has(input[name$=".furniture"]) { grid-column: 8; grid-row: 1; }
   .rooms-theme [data-room-wizard] .staff-bulk-columns .rooms-field-input { min-height: 36px; padding-inline: 6px; }

@@ -918,3 +918,9 @@ Moved white surface tokens from administration to the screen-only staff layout. 
 
 - 2026-12-10 · KIT-15 / NOTI-06 / BANK-05: staff sidebar and section tabs show actionable dashboard totals and Boss unmatched bank transactions. Overview includes personal tasks due. Navigation shares the selected building and dashboard cache with the overview.
 - 2026-12-10 · KIT-15: The staff sidebar Rooms logo links to /timphong for Boss and managers, with a matching accessible label.
+
+## 13/12/2026 - Public account menu by session (FE-LOGIN-10 / UI-11 / KIT-17)
+
+- Signed-out visitors on discovery pages can choose the tenant or staff login. A signed-in guest, tenant, manager or Boss sees only Home, Account and Sign out. Home and Account lead to that role's portal.
+- Focused session, navigation and logout checks passed (13/13). Frontend lint and production build passed.
+- Full frontend suite passed on rerun (1421/1421). The area dialog language check also passed in isolation after it failed during the first full run.

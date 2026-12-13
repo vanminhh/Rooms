@@ -27,7 +27,7 @@ function GuestShell() {
   return <div className="rooms-theme layout-site layout-guest" data-rooms-ui="" data-rooms-type="app" data-functional="" onClick={event => handleInternalLinkClick(event, navigate)}>
     <RoomsHeader
       wide
-      homeHref="/toi"
+      homeHref="/timphong"
       currentPath={pathname.startsWith('/toi/lich-hen/') ? '/toi' : pathname.replace(/\/$/, '')}
       logoSrc="/images/rooms-logo.webp"
       links={[

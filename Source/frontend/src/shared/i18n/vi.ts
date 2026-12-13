@@ -264,7 +264,7 @@ export const vi = {
   'common.yes': 'Có',
   'common.no': 'Không',
   'nav.findRoom': 'Tìm phòng',
-  'nav.myPage': 'Trang của tôi',
+  'nav.home': 'Trang chủ',
   'nav.login': 'Đăng nhập',
   'nav.area': 'Khu vực',
   'nav.contact': 'Liên hệ',

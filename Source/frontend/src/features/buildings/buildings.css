@@ -6,9 +6,9 @@
 .rooms-theme .rooms-edit-dialog.building-wizard-dialog {
   --wizard-gutter: clamp(14px, 2vw, 24px);
   --rooms-ink: var(--staff-chat-ink);
-  --rooms-paper: var(--rooms-receipt-paper);
-  --rooms-sand: var(--rooms-warm-sand);
-  --rooms-line: var(--rooms-warm-line);
+  --rooms-paper: var(--rooms-white);
+  --rooms-sand: color-mix(in srgb, var(--rooms-ink) 4%, var(--rooms-white));
+  --rooms-line: var(--property-line);
   --rooms-gold: var(--rooms-receipt-gold);
   --rooms-gold-text: var(--rooms-warm-gold-text);
   width: min(1100px, calc(100% - var(--staff-rail, 0px) - 28px));
@@ -20,31 +20,32 @@
 }
 .rooms-theme[data-functional] .layout-main .rooms-edit-dialog.building-wizard-dialog { padding: 0; }
 .rooms-theme .building-wizard-dialog::backdrop { backdrop-filter: blur(3px); }
-.rooms-theme[data-functional] .building-wizard-dialog > .rooms-edit-dialog-head { padding: 8px var(--wizard-gutter); }
+.rooms-theme[data-functional] .building-wizard-dialog > .rooms-edit-dialog-head { padding: 6px var(--wizard-gutter) 0; border-bottom: 0; }
 .rooms-theme .building-wizard-dialog > .rooms-edit-dialog-head > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
 .rooms-theme .building-wizard-dialog > .rooms-edit-dialog-head .rooms-eyebrow { margin: 0; color: var(--rooms-gold-text); }
 .rooms-theme .building-wizard-dialog > .rooms-edit-dialog-head .rooms-eyebrow::after { content: '/'; margin-inline-start: 12px; color: var(--rooms-muted); }
 .rooms-theme[data-rooms-ui] .layout-main[data-property] .building-wizard-dialog > .rooms-edit-dialog-head .rooms-dialog-title { font: 600 1.125rem/1.4 Taviraj, Georgia, serif; }
 .rooms-theme[data-functional] .building-wizard-dialog > .rooms-edit-dialog-head > .rooms-button { width: 44px; min-height: 44px; padding: 0; border-color: transparent; background: transparent; font-size: 20px; }
-.rooms-theme .rooms-edit-dialog.building-wizard-dialog > .rooms-edit-dialog-body { padding: 0; background: var(--rooms-sand); }
-.rooms-theme .building-wizard-steps { position: sticky; z-index: 3; top: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 8px var(--wizard-gutter); list-style: none; border-bottom: 1px solid var(--rooms-line); background: var(--rooms-paper); }
+.rooms-theme .rooms-edit-dialog.building-wizard-dialog > .rooms-edit-dialog-body { padding: 0; background: var(--rooms-white); }
+.rooms-theme .building-wizard-steps { position: sticky; z-index: 3; top: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 6px var(--wizard-gutter) 14px; list-style: none; border-bottom: 1px solid var(--rooms-line); background: var(--rooms-paper); }
 .rooms-theme .building-wizard-steps li { min-width: 0; border: 1px solid transparent; border-radius: 2px; background: var(--rooms-sand); color: var(--rooms-muted); font-size: var(--rooms-copy-detail, 13px); font-weight: 600; }
 .rooms-theme .building-wizard-steps li[data-complete] { border-color: var(--rooms-line); color: var(--rooms-text); }
 .rooms-theme .building-wizard-steps li[aria-current] { background: var(--rooms-ink); color: var(--rooms-white); }
-.rooms-theme .building-wizard-steps :is(.building-wizard-step-label, .building-wizard-step-button) { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; min-height: 36px; padding: 6px 10px; border: 0; color: inherit; font: inherit; text-align: start; white-space: normal; }
+.rooms-theme .building-wizard-steps :is(.building-wizard-step-label, .building-wizard-step-button) { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; min-height: 42px; padding: 6px 12px; border: 0; color: inherit; font: inherit; text-align: start; white-space: normal; }
 .rooms-theme .building-wizard-steps .building-wizard-step-button:hover:not(:disabled) { background: var(--rooms-paper); color: var(--rooms-text); }
 .rooms-theme .building-wizard-number { display: grid; flex: 0 0 24px; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, currentColor 10%, transparent); }
 .rooms-theme .building-wizard-steps li[aria-current] .building-wizard-number { background: var(--rooms-white); color: var(--rooms-ink); }
 .rooms-theme .building-wizard-dialog--rooms > .rooms-edit-dialog-head > div { display: grid; gap: 2px; }
 .rooms-theme .building-wizard-dialog--rooms > .rooms-edit-dialog-head .rooms-eyebrow::after { content: none; }
 .rooms-theme[data-rooms-ui] .layout-main[data-property] .building-wizard-dialog--rooms > .rooms-edit-dialog-head .rooms-dialog-title { font-size: 1.25rem; }
-.rooms-theme .building-wizard-dialog--rooms .building-wizard-steps { padding-block: 12px; background: var(--rooms-sand); }
+.rooms-theme .building-wizard-dialog--rooms .building-wizard-steps { padding-block: 12px; background: var(--rooms-white); }
 .rooms-theme .building-wizard-dialog--rooms .building-wizard-steps li[data-complete] { border-color: transparent; background: transparent; }
 .rooms-theme .building-wizard-dialog--rooms .building-wizard-steps li[data-complete] .building-wizard-number { background: var(--rooms-choice-selected); color: var(--rooms-ink); }
-.rooms-theme .building-wizard-dialog--rooms .building-wizard-steps li[aria-current] .building-wizard-number { background: color-mix(in srgb, var(--rooms-white) 16%, var(--rooms-ink)); color: var(--rooms-white); }
+.rooms-theme .building-wizard-dialog--rooms .building-wizard-steps li[aria-current] { background: transparent; color: var(--rooms-ink); }
+.rooms-theme .building-wizard-dialog--rooms .building-wizard-steps li[aria-current] .building-wizard-number { background: var(--rooms-ink); color: var(--rooms-white); }
 .rooms-theme .building-wizard-step-copy { display: grid; min-width: 0; line-height: 1.25; }
 .rooms-theme .building-wizard-step-copy small { color: var(--rooms-gold-text); font-size: .625rem; font-weight: 700; text-transform: uppercase; }
-.rooms-theme .building-wizard-dialog--rooms li[aria-current] .building-wizard-step-copy small { color: var(--rooms-paper); }
+.rooms-theme .building-wizard-dialog--rooms li[aria-current] .building-wizard-step-copy small { color: var(--rooms-gold-text); }
 .rooms-theme .building-wizard-created { padding: 12px 16px; border-left: 3px solid var(--rooms-gold); background: var(--rooms-sand); }
 .rooms-theme .building-wizard-dialog > .rooms-edit-dialog-body > :is(.building-setup, .buildings-state, .rooms-form-error, div:not(.building-wizard-rooms)) { padding: var(--wizard-gutter); }
 .rooms-theme .building-wizard-dialog .building-wizard-actions { position: sticky; z-index: 2; bottom: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin: 0 calc(-1 * var(--wizard-gutter)) calc(-1 * var(--wizard-gutter)); padding: 8px var(--wizard-gutter); border-top: 1px solid var(--rooms-line); background: var(--rooms-paper); }
@@ -53,7 +54,7 @@
 .rooms-theme .building-wizard-dialog .building-wizard-actions > .rooms-button--outline { border-color: var(--rooms-gold); color: var(--rooms-gold-text); }
 .rooms-theme .building-wizard-dialog .building-wizard-actions > .rooms-button--outline:hover:not(:disabled) { background: var(--rooms-sand); }
 .rooms-theme .building-wizard-dialog :is(.buildings-form[data-building-wizard-info], .building-wizard-rooms) { padding: var(--wizard-gutter); }
-.rooms-theme .building-wizard-dialog .buildings-form[data-building-wizard-info] { padding-top: 16px; }
+.rooms-theme .building-wizard-dialog .buildings-form[data-building-wizard-info] { padding-top: 18px; max-width: none; margin: 0; }
 .rooms-theme .building-wizard-dialog .building-wizard-rooms { background: var(--rooms-white); }
 .rooms-theme .building-wizard-dialog .building-wizard-rooms > :is(.building-wizard-created, .rooms-form-error) { margin: 0 0 12px; }
 .rooms-theme .building-wizard-dialog :is(.buildings-form-fields, .building-setup-columns, .building-info-pair, .building-info-left, .building-info-right, .building-setup-column, .building-utility-grid) { min-width: 0; }
@@ -99,7 +100,7 @@
 .rooms-theme[data-functional] [data-building-wizard-info] .building-location-picker:not(:has(.building-location-map)) > .rooms-button { grid-column: 2; grid-row: 2; min-height: 38px; padding: 6px 8px; font-size: var(--rooms-type-caption); }
 .rooms-theme [data-building-wizard-info] .building-location-picker:not(:has(.building-location-map)) > p:nth-child(2) { margin: 0; padding: 8px; border: 1px solid var(--rooms-line); background: var(--rooms-white); }
 .rooms-theme [data-building-wizard-info] .building-location-value { min-height: 38px; font-size: var(--rooms-type-caption); overflow-wrap: anywhere; }
-.rooms-theme .building-wizard-dialog .building-setup-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.rooms-theme .building-wizard-dialog .building-setup-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .rooms-theme .building-wizard-dialog > .rooms-edit-dialog-body > .building-setup { padding-top: 16px; gap: 10px; }
 .rooms-theme .building-wizard-dialog .building-setup-column { gap: 8px; }
 .rooms-theme .building-wizard-dialog .building-setup-column > h3 { margin: 0; font: 600 var(--rooms-type-control)/1.4 var(--rooms-font-body); }
@@ -114,6 +115,7 @@
 .rooms-theme .building-wizard-dialog .building-utility-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .rooms-theme .building-wizard-dialog .building-setup-tier { grid-template-columns: 1fr; gap: 6px; }
 .rooms-theme .building-wizard-dialog .building-service-columns { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, .9fr) minmax(0, 1.1fr) 28px; gap: 6px; align-items: start; margin: 0; padding: 6px; border: 1px solid var(--rooms-line); }
+.rooms-theme .building-wizard-dialog .building-service-header span:last-child { text-align: end; }
 .rooms-theme .building-wizard-dialog .building-service-header { background: var(--rooms-paper); font-size: var(--rooms-copy-small, 12px); font-weight: 600; }
 .rooms-theme .building-wizard-dialog .building-service-row { min-width: 0; margin-top: -9px; padding: 2px 6px; background: var(--rooms-white); }
 .rooms-theme .building-wizard-dialog .building-service-row .rooms-field { min-width: 0; }
@@ -132,6 +134,7 @@
 .rooms-theme .building-wizard-dialog .building-rate-editor { display: grid; gap: 10px; padding-top: 12px; }
 .rooms-theme .building-wizard-dialog .building-rate-editor > .rooms-button { justify-self: start; }
 @media (width > 760px) {
+  .rooms-theme[data-rooms-ui] .layout-main[data-property] .building-wizard-dialog::backdrop { inset-inline-start: var(--staff-rail, 0px); background: rgb(43 65 56 / 30%); }
   .rooms-theme .rooms-edit-dialog.building-wizard-dialog { inset-inline-start: var(--staff-rail, 0px); }
 }
 @media (min-width: 521px) {

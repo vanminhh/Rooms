@@ -11,7 +11,7 @@
   display: grid;
   gap: var(--rooms-grid-gap);
   padding-block: var(--rooms-grid-gap);
-  background: color-mix(in srgb, var(--rooms-paper) 96%, black);
+  background: var(--rooms-find-home-background);
 }
 /* UI-21: homepage content panels share a column. The viewing invitation is full-width. */
 .layout-public-home > .layout-main > :is(.home-intro-band, section:not(.home-viewing-invitation)) {

@@ -3,11 +3,11 @@
 .rooms-theme .chat-widget.support-chat {
   position: static;
   display: grid;
-  grid-template-columns: minmax(214px, 29%) minmax(0, 1fr);
-  grid-template-rows: auto clamp(390px, calc(100dvh - 330px), 700px);
+  grid-template-columns: clamp(214px, 24%, 320px) minmax(0, 1fr);
+  grid-template-rows: auto clamp(440px, calc(100dvh - 260px), 880px);
   align-items: stretch;
   gap: 0;
-  width: min(100%, 1200px);
+  width: min(100%, 1480px);
   max-width: none;
   margin: 0 auto;
   padding: clamp(20px, 3vw, 46px) clamp(12px, 2.6vw, 38px);
@@ -58,12 +58,14 @@
 .support-links a { color: var(--rooms-ink); text-decoration: underline; text-underline-offset: 3px; font-size: .8rem; }
 .support-chat .chat-widget-body { flex: 1; padding: 18px 20px; overscroll-behavior: contain; }
 .support-chat .chat-widget-log { gap: 14px; }
-.support-chat .chat-widget-msg { padding: 12px 16px; max-width: min(85%, 66ch); line-height: 1.5; }
+.support-chat .chat-widget-msg { padding: 14px 18px; max-width: min(85%, 66ch); font-size: clamp(1rem, 1.2vw, 1.125rem); line-height: 1.55; }
 .support-chat .chat-widget-msg--assistant { background: white; border: 1px solid var(--rooms-line); }
 .support-chat .chat-widget-msg--user { background: #e2ebdf; color: var(--rooms-ink); }
 .support-chat .chat-widget-suggest { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; margin-top: auto; padding-top: 16px; }
 .support-chat .chat-widget-form { padding: 10px 16px 14px; background: var(--rooms-paper); margin-top: auto; }
 .support-chat .chat-widget-pill { background: #fff; border-color: var(--rooms-line); border-radius: 12px; }
+.support-chat .chat-widget-pill textarea.rooms-field-input { min-height: 48px; font-size: 1rem; line-height: 1.5; padding-block: 12px; }
+.support-chat .chat-widget-pill .rooms-button:is(.chat-widget-round, .chat-widget-attach) { width: 48px; height: 48px; }
 .support-chat .manager-chat-contact, .support-chat .manager-chat-retention, .support-chat .chat-widget-note { margin: 6px 20px; }
 .support-chat .manager-chat-status { margin: 0 20px; }
 @media (max-width: 720px) {
