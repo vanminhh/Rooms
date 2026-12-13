@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Subject } from 'rxjs';
 
 export interface ManagerChatMessageView {
+  quote?: { messageId: number; author: string | null; excerpt: string | null };
   id: number;
   kind: 'TEXT' | 'SYSTEM';
   mine: boolean;

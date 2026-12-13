@@ -37,6 +37,12 @@ export interface ManagerChatState {
   purgeAt: string | null
 }
 
+export interface ManagerReplyQuote {
+  messageId: number
+  author: string | null
+  excerpt: string | null
+}
+
 export interface ManagerMessage {
   id: number
   kind: 'TEXT' | 'SYSTEM'
@@ -44,6 +50,7 @@ export interface ManagerMessage {
   senderName: string | null
   body: string | null
   hasImage: boolean
+  quote?: ManagerReplyQuote
   createdAt: string
 }
 
@@ -61,9 +68,9 @@ export function getManagerMessages(id: number, beforeId?: number, signal?: Abort
   return apiRequest<{ messages: ManagerMessage[]; hasMore: boolean }>(`${conversationPath(id, audience)}/messages?${params}`, { signal })
 }
 
-export function sendManagerMessage(id: number, body: string, image?: RoomImageAsset, signal?: AbortSignal, audience: ManagerChatAudience = 'tenant') {
+export function sendManagerMessage(id: number, body: string, image?: RoomImageAsset, signal?: AbortSignal, audience: ManagerChatAudience = 'tenant', replyToMessageId?: number) {
   return apiRequest<{ message: ManagerMessage }>(`${conversationPath(id, audience)}/messages`, {
-    method: 'POST', body: { ...(body ? { body } : {}), ...(image ? { image } : {}) }, signal,
+    method: 'POST', body: { ...(body ? { body } : {}), ...(image ? { image } : {}), replyToMessageId }, signal,
   })
 }
 

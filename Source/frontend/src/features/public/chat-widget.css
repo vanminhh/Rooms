@@ -171,7 +171,8 @@
 
 .manager-chat-contact { display: grid; gap: 2px; }
 .manager-chat-contact span { color: var(--rooms-muted); font-size: .875rem; }
-.manager-chat-message-meta { display: flex; flex-wrap: wrap; gap: 2px 8px; }
+.manager-chat-message-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.manager-chat-message-meta .rooms-chat-reply-action { margin-inline-start: auto; }
 .manager-chat-message-meta time { opacity: .85; }
 .manager-chat-system { text-align: center; color: var(--rooms-muted); font-size: .875rem; }
 .manager-chat-direct { align-self: flex-start; }

@@ -42,6 +42,7 @@ Owner decisions (26/11/2026): Claude Haiku 5.5, public visitors only, handoff = 
 | [~] | BE-CHAT-62 | `rooms_near_landmark` tool with the BE copy of the UI-21/22 landmarks, default 5 km, and a test that the BE and FE lists match (CHAT-13). Owner codes. | chatbot unit tests; "dưới 3 triệu gần Bách Khoa" answered with km |
 | [~] | BE-CHAT-63 | Prompt rule: widen an empty search once, then answer (CHAT-14). Owner codes. | "gần Bách Khoa" 5/5 live runs without CHAT_UNAVAILABLE |
 | [x] | BE-CHAT-64 | Accept the selected excerpt with the current assistant question (CHAT-01/09/11/20/30) | HTTP tests cover provider input, independent limits, optional image and invalid quotes. |
+| [x] | CP-5 · CHAT-52/53/54/55/56 | Accept same-conversation replies on both send routes and resolve their quotes in history and socket events. | Manager chat HTTP tests passed 33/33. |
 
 ## Issues log
 

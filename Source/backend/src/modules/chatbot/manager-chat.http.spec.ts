@@ -48,6 +48,7 @@ type StoredMessage = {
   sender: { fullName: string } | null;
   body: string | null;
   imageAssetId: string | null;
+  replyToMessageId?: number;
   createdAt: Date;
 };
 const initialMessages: StoredMessage[] = Array.from({ length: 60 }, (_, index) => {
@@ -108,15 +109,21 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
 
   const buildingName = (id: number | null) => id === null ? null : id === BUILDING_A ? 'Cầu Giấy' : 'Đống Đa';
 
+  function selectMessage(row: StoredMessage, select?: Prisma.ChatMessageSelect) {
+    if (!select?.replyTo) return row;
+    const source = messages.find(item => item.conversationId === row.conversationId && item.id === row.replyToMessageId);
+    return { ...row, replyTo: source ?? null };
+  }
+
   const findConversation = vi.fn((args: {
     where: ChatWhere;
-    select: { messages?: { where: { id?: { lt: number } }; orderBy: { id: 'desc' }; take: number } };
+    select: { messages?: { where: { id?: { lt: number } }; orderBy: { id: 'desc' }; take: number; select?: Prisma.ChatMessageSelect } };
   }) => {
     const match = conversations.find(row => matchesChat(row, args.where));
     if (!match || !args.select.messages) return match ?? null;
     const { where, orderBy, take } = args.select.messages;
     const rows = messages.filter(row => row.conversationId === match.id && (where.id === undefined || row.id < where.id.lt));
-    return { messages: (orderBy.id === 'desc' ? rows.reverse() : rows).slice(0, take) };
+    return { messages: (orderBy.id === 'desc' ? rows.reverse() : rows).slice(0, take).map(row => selectMessage(row, args.select.messages?.select)) };
   });
   const findMessage = vi.fn(({ where }: {
     where: { id: number; conversationId: number; conversation?: { tenantId: number } };
@@ -158,8 +165,9 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
     conversations.push(row);
     return row;
   });
-  const createMessage = vi.fn(({ data }: {
-    data: Pick<StoredMessage, 'conversationId' | 'kind' | 'createdAt'> & { body?: string; senderId?: number; imageAssetId?: string };
+  const createMessage = vi.fn(({ data, select }: {
+    data: Pick<StoredMessage, 'conversationId' | 'kind' | 'createdAt' | 'replyToMessageId'> & { body?: string; senderId?: number; imageAssetId?: string };
+    select?: Prisma.ChatMessageSelect;
   }) => {
     if (data.imageAssetId && messages.some(row => row.imageAssetId === data.imageAssetId)) {
       return Promise.reject(Object.assign(new Error('Duplicate image'), { code: 'P2002', meta: { target: ['image_asset_id'] } }));
@@ -169,11 +177,12 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
       imageAssetId: data.imageAssetId ?? null,
       body: data.body ?? null,
       senderId: data.senderId ?? null,
-      sender: data.senderId ? { fullName: 'Tenant' } : null,
+      sender: data.senderId ? { fullName: data.senderId === 2 ? 'Manager' : 'Tenant' } : null,
+      replyToMessageId: data.replyToMessageId,
       conversationId: data.conversationId, kind: data.kind, createdAt: data.createdAt,
     };
     messages.push(row);
-    return Promise.resolve(row);
+    return Promise.resolve(selectMessage(row, select));
   });
   const uploadMarkers = new Set<string>();
   const countMessages = vi.fn(({ where }: {
@@ -374,6 +383,64 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
     const previous = second.body as typeof page;
     expect(previous.data.hasMore).toBe(false);
     expect(previous.data.messages.map(({ id }) => id)).toEqual([10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
+  });
+
+  it('CHAT-52/54/56: both participants can quote a message outside the history page; POST, history and events agree', async () => {
+    const excerpt = '🌿'.repeat(160);
+    messages[0] = { ...messages[0], body: excerpt + 'x' };
+    const firstQuote = { messageId: 1, author: 'Manager', excerpt };
+    const secondQuote = { messageId: 61, author: 'Tenant', excerpt: 'I can visit' };
+    const events: ManagerChatEvent[] = [];
+    const subscription = app.get(ManagerChatEvents).changes.subscribe(event => events.push(event));
+    try {
+      const tenant = await call('POST', '/11/messages', TENANT, { body: 'I can visit', replyToMessageId: 1 });
+      expect(tenant.status).toBe(201);
+      expect(tenant.body).toMatchObject({ data: { message: { id: 61, mine: true, quote: firstQuote } } });
+      const manager = await call('POST', '/11/messages', 2, { body: 'See you', replyToMessageId: 61 }, STAFF_ROOT);
+      expect(manager.status).toBe(201);
+      expect(manager.body).toMatchObject({ data: { message: { id: 62, mine: true, quote: secondQuote } } });
+      expect(events).toMatchObject([
+        { type: 'message', conversationId: 11, message: { quote: firstQuote } },
+        { type: 'message', conversationId: 11, message: { quote: secondQuote } },
+      ]);
+      for (const [actor, root] of [[TENANT, ROOT], [2, STAFF_ROOT]] as const) {
+        const page = await call('GET', '/11/messages?limit=2', actor, undefined, root);
+        expect(page.body).toMatchObject({ data: { hasMore: true, messages: [
+          { id: 62, mine: actor === 2, quote: secondQuote }, { id: 61, mine: actor === TENANT, quote: firstQuote },
+        ] } });
+      }
+      expect(conversations[0].lastExchangeAt).toEqual(new Date(NOW.getTime() + 1));
+      expect(notifications).toHaveLength(1);
+    } finally {
+      subscription.unsubscribe();
+    }
+  });
+
+  it('CHAT-52/55/62: quoting an image-only message never discloses its private asset', async () => {
+    messages[58] = { ...messages[58], body: null };
+    const result = await call('POST', '/11/messages', TENANT, { body: 'This photo', replyToMessageId: 59 });
+    expect(result.status).toBe(201);
+    expect(result.body).toMatchObject({ data: { message: { hasImage: false,
+      quote: { messageId: 59, author: 'Manager', excerpt: null } } } });
+    expect(JSON.stringify(result.body)).not.toContain('private-image-asset-id');
+  });
+
+  it('CHAT-52/53: invalid source IDs, missing messages and sources from another conversation cannot create replies', async () => {
+    messages.push({ ...messages[0], id: 61, conversationId: OTHER_CONVERSATION, body: 'Other tenant private message' });
+    for (const [actor, root] of [[TENANT, ROOT], [2, STAFF_ROOT]] as const) {
+      for (const replyToMessageId of [0, -1, 1.5, null, '1', 2_147_483_648, 61, 999]) {
+        const result = await call('POST', '/11/messages', actor, { body: 'Reply', replyToMessageId }, root);
+        expect(result.status).toBe(400);
+        expect(result.body).toMatchObject({ error: { code: 'VALIDATION_FAILED', fields: { replyToMessageId: expect.any(String) } } });
+        expect(JSON.stringify(result.body)).not.toContain('Other tenant private message');
+      }
+    }
+    for (const [actor, root] of [[5, ROOT], [8, STAFF_ROOT]] as const) {
+      const denied = await call('POST', '/11/messages', actor, { body: 'Reply', replyToMessageId: 1 }, root);
+      expect(denied.status).toBe(404);
+    }
+    expect(createMessage).not.toHaveBeenCalled();
+    expect(notifications).toHaveLength(0);
   });
 
   it('CHAT-52/53: missing and foreign conversations look identical, including when marking read', async () => {
@@ -603,9 +670,10 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
     }
     expect(messages.slice(-2).map(row => ({ kind: row.kind, body: row.body, senderId: row.senderId })))
       .toEqual(Array.from({ length: 2 }, () => ({ kind: 'SYSTEM', body: 'Đã chuyển từ trợ lý ảo', senderId: null })));
-    const sent = await call('POST', '/11/messages', TENANT, { body: '  Xin chào  ' });
+    const sent = await call('POST', '/11/messages', TENANT, { body: '  Xin chào  ', replyToMessageId: 62 });
     expect(sent.status).toBe(201);
-    expect(sent.body).toMatchObject({ data: { message: { body: 'Xin chào' } } });
+    expect(sent.body).toMatchObject({ data: { message: { body: 'Xin chào',
+      quote: { messageId: 62, author: null, excerpt: 'Đã chuyển từ trợ lý ảo' } } } });
     const state = await call('GET', '');
     expect(state.body).toMatchObject({
       data: { purgeAt: '2027-03-02T12:00:00.000Z', conversation: { lastExchangeAt: '2026-12-02T12:00:00.000Z' } },
@@ -684,7 +752,7 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
   it('CHAT-50/53: staff can read retained threads without a current contract and cannot reply', async () => {
     contracts = [lease(1, BUILDING_A, { status: 'ENDED', endedAt: date('2026-12-01') })];
     expect((await call('GET', '/11/messages', 2, undefined, STAFF_ROOT)).status).toBe(200);
-    expect((await call('POST', '/11/messages', 1, { body: 'Read-only thread' }, STAFF_ROOT)).status).toBe(409);
+    expect((await call('POST', '/11/messages', 1, { body: 'Read-only thread', replyToMessageId: 1 }, STAFF_ROOT)).status).toBe(409);
   });
 
   it('CHAT-57/62: staff replies update only one unread tenant notice with a link and no message text', async () => {
@@ -774,9 +842,10 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
       error: { code: 'VALIDATION_FAILED', fields: { image: 'The image must be at most 5 MB' } },
     });
     bytes--;
-    const sent = await call('POST', '/11/messages', TENANT, { image });
+    const sent = await call('POST', '/11/messages', TENANT, { image, replyToMessageId: 1 });
     expect(sent.status).toBe(201);
-    expect(sent.body).toMatchObject({ data: { message: { id: 61, hasImage: true, body: null } } });
+    expect(sent.body).toMatchObject({ data: { message: { id: 61, hasImage: true, body: null,
+      quote: { messageId: 1, author: 'Manager', excerpt: 'Message 1' } } } });
     expect(JSON.stringify(sent.body)).not.toContain(image.assetId);
     expect((await call('POST', '/11/messages', TENANT, { image })).status).toBe(400);
     const url = await call('GET', '/11/messages/61/image');

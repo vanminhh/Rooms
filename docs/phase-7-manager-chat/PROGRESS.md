@@ -278,3 +278,12 @@ Frontend build thoát 0. Chạy lại đúng hai tệp UI chat đạt 25/25. Ki�
 
 Independent review: DUYỆT. No blocking findings and no additional recommendations for the schema step. Reviewed the Prisma model, migration, constraints.sql, checker cases, the existing conversation deletion path and CHAT-52/56. The optional column keeps earlier messages readable; the composite FK rejects cross-conversation references; the existing conversation cascade and the new purge test cover deleting the source and reply together. Review was static and used no database connection.
 - Backend regression: 4119/4119 across 201 files. Lint: 0 errors and 3 existing pricing test warnings.
+
+### 13/12/2026 · CP-5 API and CP-6 inbox replies (CHAT-52/53/54/55/56)
+
+- Both send routes accept a source message ID. Inside the write transaction, the API checks conversation access and requires the source to belong to that conversation. Send, history and realtime responses use the same quote view, including when the source is outside the requested history page.
+- The tenant and staff inboxes share the ↩ action and cancellable preview. Text and photo replies support Vietnamese and English. A failed send keeps the selection for retry.
+- Manager chat HTTP tests passed 33/33, including two-way replies, pagination, event payloads, private images, archived threads and cross-conversation rejection.
+- Full suites passed: backend 4122/4122, frontend 1427/1427. Both builds passed. Frontend lint passed; backend lint reported three existing pricing warnings and zero errors. The frontend chat suite passed 72/72. Desktop Edge with a mock API verified hover, focus, Enter, sending in both directions and the quote after reload.
+- Independent review: DUYỆT. No blocking findings or required changes. The reviewer checked source scoping and the existing composite FK, HTTP and socket payloads, the shared reply action, read-only threads, retry state, translations and UI tests. Review was static.
+- Migration `20261213000000_manager_chat_replies` remains pending for the project database. The live two-account walkthrough follows migration deployment.

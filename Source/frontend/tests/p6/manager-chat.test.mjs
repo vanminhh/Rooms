@@ -147,6 +147,40 @@ test('CHAT-52/59: blank text stays local, the limit is 2000 and the API message 
   } finally { await app.stop() }
 })
 
+test('CHAT-52/55: tenant can cancel a photo quote, retry it, and read the quote after its source leaves the page', async t => {
+  const path = `${PATH}/8/messages`
+  let attempts = 0
+  const app = await boot(t, { initial: conversation, messages: [message(5, null, { hasImage: true })], rules: [
+    { prefix: path, method: 'POST', handler: () => {
+      if (++attempts === 1) return fail(429, 'TOO_MANY_REQUESTS', 'Thử lại sau')
+      const sent = message(6, 'Ảnh phòng này?', { mine: true, quote: { messageId: 5, author: 'An', excerpt: null } })
+      app.live.messages = [sent]
+      return ok({ message: sent })
+    } },
+  ] })
+  const action = label => find(app.container, node => node.getAttribute('aria-label') === label)[0]
+  const quotes = () => find(app.container, node => node.tagName === 'BLOCKQUOTE')
+  try {
+    await openDirect(app)
+    await until(() => action('Trả lời'), 'reply action')
+    dispatch(app.container, action('Trả lời'), 'click')
+    await until(() => quotes().length, 'selected quote')
+    assert.equal(quotes()[0].textContent.includes('AnẢnh'), true)
+    assert.equal(fakeDocument.activeElement, holder(app))
+    dispatch(app.container, action('Hủy trả lời'), 'click')
+    await until(() => !quotes().length, 'cancelled quote')
+    dispatch(app.container, action('Trả lời'), 'click')
+    fill(app.container, holder(app), 'Ảnh phòng này?')
+    dispatch(app.container, formOf(holder(app)), 'submit')
+    await until(() => alerts(app.container).includes('Thử lại sau'), 'failed send')
+    assert.ok(action('Hủy trả lời'))
+    dispatch(app.container, formOf(holder(app)), 'submit')
+    await until(() => !action('Hủy trả lời') && holder(app)?.value === '' && quotes().length === 1, 'persisted photo quote')
+    assert.equal(quotes()[0].textContent, 'AnẢnh')
+    assert.deepEqual(requests(app, path, 'POST').map(call => JSON.parse(call.body)), Array(2).fill({ body: 'Ảnh phòng này?', replyToMessageId: 5 }))
+  } finally { await app.stop() }
+})
+
 test('CHAT-52: fetching older history sends the oldest visible ID and prepends the next page', async t => {
   const app = await boot(t, { initial: conversation, rules: [{ prefix: `${PATH}/8/messages`, method: 'GET', handler: call => {
     const cursor = queryOf(call.url).get('beforeId')

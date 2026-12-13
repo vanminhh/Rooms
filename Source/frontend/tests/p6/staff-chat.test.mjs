@@ -152,12 +152,15 @@ test('CHAT-52/54/57/61: Boss opens an email deep link, marks read, receives new 
     edge.auth(payload => assert.deepEqual(payload, { token: 'staff-token' }))
     edge.online()
     assert.deepEqual(edge.joined, [{ name: 'join', payload: { conversationId: 8 } }])
+    dispatch(app.container, find(app.container, node => node.getAttribute('aria-label') === 'Trả lời')[0], 'click')
+    await until(() => find(app.container, node => node.tagName === 'BLOCKQUOTE').length, 'selected tenant message')
+    assert.equal(find(app.container, node => node.tagName === 'BLOCKQUOTE')[0].textContent.includes('Mai VũKhóa cửa tầng hai'), true)
     fill(app.container, composer(app), '  Đã kiểm tra khóa  ')
     let form = composer(app).parentNode
     while (form.tagName !== 'FORM') form = form.parentNode
     dispatch(app.container, form, 'submit')
     await until(() => callsTo(app, `${PATH}/8/messages`, 'POST').length === 1, 'staff REST reply')
-    assert.deepEqual(JSON.parse(callsTo(app, `${PATH}/8/messages`, 'POST')[0].body), { body: 'Đã kiểm tra khóa' })
+    assert.deepEqual(JSON.parse(callsTo(app, `${PATH}/8/messages`, 'POST')[0].body), { body: 'Đã kiểm tra khóa', replyToMessageId: 9 })
     app.live.messages.unshift(message(13, 'Cảm ơn quản lý'))
     edge.emit('message', { conversationId: 8 })
     await until(() => text(app).includes('Cảm ơn quản lý'), 'new message in thread')
@@ -177,8 +180,25 @@ test('CHAT-50/52/61: staff can open a read-only thread after the lease ends', as
   const app = await boot(t, { path: '/ql/tin-nhan?c=12' })
   try {
     await until(() => text(app).includes('Lịch sử hợp đồng đã kết thúc') && text(app).includes('Bạn vẫn có thể xem lịch sử'), 'read-only staff thread')
+    assert.equal(find(app.container, node => node.getAttribute('aria-label') === 'Trả lời').length, 0)
     assert.equal(Boolean(composer(app)), false)
     assert.equal(Boolean(buttonByText(app.container, 'Chi tiết phòng')), false)
+  } finally { await app.stop() }
+})
+
+test('CHAT-52/53: switching threads discards the management reply selection even when returning to the source', async t => {
+  const app = await boot(t, { path: '/ql/tin-nhan?c=8' })
+  const action = label => find(app.container, node => node.getAttribute('aria-label') === label)[0]
+  try {
+    await until(() => action('Trả lời'), 'writable thread')
+    dispatch(app.container, action('Trả lời'), 'click')
+    await until(() => action('Hủy trả lời'), 'selected reply')
+    dispatch(app.container, anchor(app, '/ql/tin-nhan?c=12'), 'click')
+    await until(() => text(app).includes('Lịch sử hợp đồng đã kết thúc'), 'archived thread')
+    assert.equal(Boolean(action('Trả lời') || action('Hủy trả lời')), false)
+    dispatch(app.container, anchor(app, '/ql/tin-nhan?c=8'), 'click')
+    await until(() => action('Trả lời'), 'original thread')
+    assert.equal(Boolean(action('Hủy trả lời')), false)
   } finally { await app.stop() }
 })
 

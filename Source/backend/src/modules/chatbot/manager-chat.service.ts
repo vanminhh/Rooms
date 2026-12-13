@@ -32,6 +32,7 @@ const HANDOFF_MESSAGE = 'Đã chuyển từ trợ lý ảo';
 type ConversationRow = Prisma.ChatConversationGetPayload<{ select: typeof CONVERSATION_SELECT }>;
 
 const MESSAGE_SELECT = {
+  replyTo: { select: { id: true, sender: { select: { fullName: true } }, body: true } },
   id: true,
   kind: true,
   senderId: true,
@@ -44,7 +45,13 @@ const MESSAGE_SELECT = {
 type MessageRow = Prisma.ChatMessageGetPayload<{ select: typeof MESSAGE_SELECT }>;
 
 function messageView(row: MessageRow, viewerId: number): ManagerChatMessageView {
+  const source = row.replyTo;
   return {
+    ...(source && { quote: {
+      messageId: source.id,
+      author: source.sender?.fullName ?? null,
+      excerpt: source.body === null ? null : Array.from(source.body).slice(0, 160).join(''),
+    } }),
     id: row.id,
     kind: row.kind,
     mine: row.senderId === viewerId,
@@ -208,6 +215,14 @@ export class ManagerChatService {
       const { tenantId, writable, conversation } = await participantScope(tx, actor, conversationId, 'send');
       if (!writable) throw new ConflictException();
       if (imageAssetId) await assertPhotoCapacity(tx, conversationId);
+      if (dto.replyToMessageId !== undefined) {
+        const source = await tx.chatMessage.findFirst({
+          where: { conversationId, id: dto.replyToMessageId }, select: { id: true },
+        });
+        if (!source) throw new BadRequestException({
+          code: ErrorCode.VALIDATION_FAILED, fields: { replyToMessageId: 'Mã không hợp lệ' },
+        });
+      }
 
       const now = new Date();
       const recent = await recentChatSends(tx, actor.id, new Date(now.getTime() - CHAT_SEND_WINDOW_MS));
@@ -217,7 +232,8 @@ export class ManagerChatService {
       const newSession = tenantSending && now.getTime() - conversation.lastExchangeAt.getTime() >= NEW_SESSION_MS;
       const createdAt = new Date(Math.max(now.getTime(), conversation.lastExchangeAt.getTime() + 1));
       const row = await tx.chatMessage.create({
-        data: { conversationId, kind: 'TEXT', senderId: actor.id, body: dto.body, imageAssetId, createdAt },
+        data: { conversationId, kind: 'TEXT', senderId: actor.id, body: dto.body, imageAssetId, createdAt,
+          replyToMessageId: dto.replyToMessageId },
         select: MESSAGE_SELECT,
       }).catch((error: unknown) => {
         if (isUniqueOn(error, 'chat_messages_image_asset_id_key', 'image_asset_id', 'imageAssetId')) {

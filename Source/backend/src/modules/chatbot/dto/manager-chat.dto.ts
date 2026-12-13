@@ -34,6 +34,12 @@ export class ManagerChatPhotoDto {
 }
 
 export class SendManagerChatDto {
+  @ValidateIf((_dto, value) => value !== undefined)
+  @IsInt({ message: ID_MESSAGE })
+  @Min(1, { message: ID_MESSAGE })
+  @Max(MAX_ID, { message: ID_MESSAGE })
+  replyToMessageId?: number;
+
   @ValidateIf((dto: SendManagerChatDto) => dto.body !== undefined || dto.image === undefined)
   @Transform(({ value }: { value: unknown }) => typeof value === 'string' ? value.trim() : value)
   @IsString({ message: BODY_MESSAGE })

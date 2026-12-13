@@ -350,3 +350,4 @@ FE-CHAT-03: run frontend file-edit scripts from their intended working directory
 - TEAM-19: HTTP tests of group replies must expect a concealed 404 after removal. Seed bot notices as text and photo-only sources as staff messages to satisfy the team message shape constraint.
 - TEAM-23: when testing reply after a tab switch, wait for a message unique to the destination before selecting the reply action shared by both tabs.
 - CHAT-09: when shrinking the expanded assistant back to /phong in a browser check, mock /public/filters with its amenities and roomTypes collections so the catalog can render.
+- CHAT-52: if Windows locks the existing Prisma query engine during client generation, point PRISMA_QUERY_ENGINE_LIBRARY at a differently named copy of the matching packaged engine for that command.

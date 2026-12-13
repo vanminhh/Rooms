@@ -1,5 +1,7 @@
 export const vi = {
   'chat.reply.action': 'Trả lời',
+  'chat.manager.system': 'Hệ thống',
+  'chat.manager.photoQuote': 'Ảnh',
   'chat.reply.cancel': 'Hủy trả lời',
   'contact.page.eyebrow': 'Liên hệ & hỗ trợ',
   'contact.page.title': 'Liên hệ với ROOMS',

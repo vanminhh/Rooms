@@ -3,7 +3,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, ReactNode } from 'react'
 import { chatKeyDown, pastedPhotos } from './chat-input'
 import { TextAreaField } from '../buildings/fields'
-import { FormError, RoomsButton, Spinner } from '../../components'
+import { ChatReplyAction, ChatReplyQuote, FormError, RoomsButton, Spinner } from '../../components'
 import { ApiError } from '../../shared/api'
 import { useI18n } from '../../shared/i18n'
 import { StaffIcon } from '../../layouts/StaffQuickNav'
@@ -13,7 +13,7 @@ import {
   accessDenied, getManagerChat, getManagerMessages, getManagerPhoto, MANAGER_HISTORY_REFETCH_MS, MANAGER_MESSAGE_MAX_CHARS,
   markManagerChatRead, openManagerChat, sendManagerMessage, uploadManagerPhoto,
 } from './manager-chat'
-import type { ManagerChatAudience, ManagerChatSource, ManagerChatState, ManagerConversation } from './manager-chat'
+import type { ManagerChatAudience, ManagerChatSource, ManagerChatState, ManagerConversation, ManagerReplyQuote } from './manager-chat'
 import { useChatExpired } from './use-manager-chat-expiry'
 import { useManagerChatSocket } from './use-manager-chat-socket'
 import type { ManagerChatConnection } from './use-manager-chat-socket'
@@ -95,6 +95,7 @@ export function ManagerThread({ id, unread, scope, audience, header, contactName
     refetchInterval: staff || connection === 'offline' ? MANAGER_HISTORY_REFETCH_MS : false,
   })
   const [draft, setDraft] = useState(initialDraft)
+  const [reply, setReply] = useState<ManagerReplyQuote | null>(null)
   const [photo, setPhoto] = useState<{ file: File; asset?: RoomImageAsset } | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
   const lifetime = useRef<AbortController>(null)
@@ -120,17 +121,18 @@ export function ManagerThread({ id, unread, scope, audience, header, contactName
   })
   const send = useMutation({
     gcTime: 0,
-    mutationFn: async ({ body, signal }: { body: string; signal: AbortSignal }) => {
+    mutationFn: async ({ body, signal, replyToMessageId }: { body: string; signal: AbortSignal; replyToMessageId?: number }) => {
       let asset = photo?.asset
       if (photo && !asset) {
         asset = await uploadManagerPhoto(id, photo.file, t('chat.manager.uploadFailed'), signal, audience)
         setPhoto({ file: photo.file, asset })
       }
       signal.throwIfAborted()
-      return sendManagerMessage(id, body, asset, signal, audience)
+      return sendManagerMessage(id, body, asset, signal, audience, replyToMessageId)
     },
     onSuccess: () => {
       setDraft('')
+      setReply(null)
       setPhoto(null)
       void client.invalidateQueries({ queryKey: historyKey })
       if (staff) void client.invalidateQueries({ queryKey: stateKey })
@@ -156,11 +158,12 @@ export function ManagerThread({ id, unread, scope, audience, header, contactName
   // Count Unicode code points like the database text column. HTML maxlength counts UTF-16 units.
   const bodyError = [...body].length > MANAGER_MESSAGE_MAX_CHARS ? t('chat.manager.tooLong') : body.includes('\0') ? t('chat.manager.invalidText') : null
   const readOnly = !canChat
+  if ((readOnly || expired || accessError) && reply) setReply(null)
   const canSend = !readOnly && !send.isPending && Boolean(body || photo) && !bodyError
   function submit(event: FormEvent) {
     event.preventDefault()
     const signal = lifetime.current?.signal
-    if (canSend && signal && !signal.aborted) send.mutate({ body, signal })
+    if (canSend && signal && !signal.aborted) send.mutate({ body, signal, replyToMessageId: reply?.messageId })
   }
   function pickPhoto(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -193,15 +196,21 @@ export function ManagerThread({ id, unread, scope, audience, header, contactName
       <ol className="chat-widget-log" aria-live="polite">
         {messages.map((message, index) => {
           const stamp = stamps[index]
+          const replyAction = !readOnly && !send.isPending && <ChatReplyAction onClick={() => {
+            setReply({ messageId: message.id, author: message.senderName, excerpt: message.body && Array.from(message.body).slice(0, 160).join('') })
+            messageInput.current?.focus()
+          }} />
           return <Fragment key={message.id}>
             {stamp && stamp.day !== stamps[index - 1]?.day && <li className="staff-chat-day">{stamp.heading}</li>}
             {message.kind === 'SYSTEM'
-              ? <li className="manager-chat-system">{t('chat.manager.handoffMessage')}</li>
-              : <li className={`chat-widget-msg chat-widget-msg--${message.mine ? 'user' : 'assistant'}`}>
+              ? <li className="manager-chat-system rooms-chat-reply-target">{t('chat.manager.handoffMessage')} {replyAction}</li>
+              : <li className={`rooms-chat-reply-target chat-widget-msg chat-widget-msg--${message.mine ? 'user' : 'assistant'}`}>
                   <div className="manager-chat-message-meta">
                     <strong className={staff && (message.mine || message.senderName === contactName) ? 'rooms-visually-hidden' : undefined}>{message.mine ? t('chat.you') : message.senderName}</strong>
                     {!staff && <time dateTime={message.createdAt}>{dateTime.format(new Date(message.createdAt))}</time>}
+                    {replyAction}
                   </div>
+                  {message.quote && <ManagerQuote quote={message.quote} />}
                   {message.body && <div>{message.body}</div>}
                   {message.hasImage && <ManagerPhoto conversationId={id} messageId={message.id} audience={audience} />}
                   {stamp && <time className="staff-chat-sent-at" dateTime={message.createdAt} title={stamp.full}>{stamp.clock}</time>}
@@ -216,6 +225,10 @@ export function ManagerThread({ id, unread, scope, audience, header, contactName
     {(!staff || history.data) && (!readOnly ? <form className="chat-widget-form" onSubmit={submit} onKeyDown={chatKeyDown} onPaste={event => {
         if (!send.isPending) void attachPhoto(pastedPhotos(event)[0])
       }}>
+      {reply && <ManagerQuote quote={reply} onCancel={send.isPending ? undefined : () => {
+        setReply(null)
+        messageInput.current?.focus()
+      }} />}
       {photo && <div className="chat-widget-attached manager-chat-attachment">
         <span>{photo.file.name}</span><RoomsButton variant="outline" magnetic={false} disabled={send.isPending}
           onClick={() => { setPhoto(null); setPhotoError(null) }}>{t('chat.removeImage')}</RoomsButton>
@@ -230,6 +243,13 @@ export function ManagerThread({ id, unread, scope, audience, header, contactName
       </div>
     </form> : <p className="chat-widget-note">{t('chat.manager.readOnly')}</p>)}
   </>
+}
+
+function ManagerQuote({ quote, onCancel }: { quote: ManagerReplyQuote; onCancel?: () => void }) {
+  const { t } = useI18n()
+  return <ChatReplyQuote author={quote.author ?? t('chat.manager.system')}
+    excerpt={quote.author === null ? t('chat.manager.handoffMessage') : quote.excerpt ?? t('chat.manager.photoQuote')}
+    onCancel={onCancel} />
 }
 
 function ManagerPhoto({ conversationId, messageId, audience }: { conversationId: number; messageId: number; audience: ManagerChatAudience }) {
