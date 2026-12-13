@@ -19,6 +19,7 @@ UI from the kit only (`src/components/`); Vietnamese only (LOC-01, staff app). R
 | [x] | FE-TEAM-10 | Group member and bot suggestions while typing @ (TEAM-21) | Select by pointer or keyboard. Only the tagged account sees its mention in bold on live delivery and in history. |
 | [x] | FE-TEAM-11 | Touch selection and shared bot name (TEAM-21/22) | Members can tap another member or the bot. Only the Boss can rename it. Tabs, bot bylines in both threads and mention suggestions update for all staff. |
 | [~] | FE-TEAM-12 | Open staff direct tabs from names in chat or the Thành viên list and show a red dot on incoming unread messages (TEAM-23) | Opening the same person selects one tab. The first incoming message adds a tab while the reader stays in the current chat. Each message can carry up to five photos in one bubble. |
+| [x] | FE-TEAM-13 | Reply from writable internal threads (TEAM-03/15/23) | Hover or focus reveals the reply action. Sending includes the selected source ID. Read-only history shows stored quotes. |
 
 ## Issues log
 

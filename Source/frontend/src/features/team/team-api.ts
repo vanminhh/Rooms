@@ -15,6 +15,7 @@ export interface TeamPerson { userId: number; fullName: string; role: 'BOSS' | '
 export interface Roster { members: TeamPerson[]; candidates?: TeamPerson[] }
 export type ProposalState = 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED'
 export interface TeamMention { userId: number; start: number; end: number }
+export interface TeamQuote { messageId: number; author: string; excerpt: string }
 export interface TeamMessage {
   id: number
   threadId: number
@@ -27,7 +28,7 @@ export interface TeamMessage {
   imageExpired: boolean
   images?: { position: number; expired: boolean }[]
   proposalState: ProposalState | null
-  payload: { type?: string; senderId?: number; recipientId?: number; inquiryId?: number; reportedById?: number; taskId?: number; onDate?: string | null; mentions?: TeamMention[] } | null
+  payload: { type?: string; senderId?: number; recipientId?: number; inquiryId?: number; reportedById?: number; taskId?: number; onDate?: string | null; mentions?: TeamMention[]; quote?: TeamQuote } | null
   createdAt: string
 }
 export interface TaskInput {
@@ -78,14 +79,14 @@ export function readThread(threadId: number, throughMessageId?: number) {
     method: 'POST', ...(throughMessageId === undefined ? {} : { body: { throughMessageId } }),
   })
 }
-export function sendGroup(body: string, image?: RoomImageAsset, signal?: AbortSignal, mentions?: Pick<TeamMention, 'userId' | 'start'>[]) {
+export function sendGroup(body: string, image?: RoomImageAsset, signal?: AbortSignal, mentions?: Pick<TeamMention, 'userId' | 'start'>[], replyToMessageId?: number) {
   return apiRequest<{ message: TeamMessage }>(`${team}/messages`, {
-    method: 'POST', body: { ...(body ? { body } : {}), image, ...(mentions?.length ? { mentions } : {}) }, signal,
+    method: 'POST', body: { ...(body ? { body } : {}), image, ...(mentions?.length ? { mentions } : {}), replyToMessageId }, signal,
   })
 }
-export function sendDm(threadId: number, body: string, signal?: AbortSignal, attachments?: { images?: RoomImageAsset[]; image?: RoomImageAsset }) {
+export function sendDm(threadId: number, body: string, signal?: AbortSignal, attachments?: { images?: RoomImageAsset[]; image?: RoomImageAsset }, replyToMessageId?: number) {
   return apiRequest<{ message: TeamMessage }>(`${team}/threads/${threadId}/messages`, {
-    method: 'POST', body: { ...(body && { body }), ...(attachments?.images?.length && { images: attachments.images }), ...(attachments?.image && { image: attachments.image }) }, signal,
+    method: 'POST', body: { ...(body && { body }), ...(attachments?.images?.length && { images: attachments.images }), ...(attachments?.image && { image: attachments.image }), replyToMessageId }, signal,
   })
 }
 export async function uploadTeamPhoto(file: File, signal: AbortSignal, directThreadId?: number) {

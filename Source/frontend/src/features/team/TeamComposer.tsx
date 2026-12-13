@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { FormError, RoomsButton, Spinner } from '../../components'
+import { ChatReplyQuote, FormError, RoomsButton, Spinner } from '../../components'
 import { StaffIcon } from '../../layouts/StaffQuickNav'
 import { ApiError } from '../../shared/api'
 import { CHAT_IMAGE_TYPES, pickImageError, prepareChatPhoto } from '../public/chat'
 import type { RoomImageAsset } from '../rooms/api'
-import { sendDm, sendGroup, teamKeys, uploadTeamPhoto, type Thread } from './team-api'
+import { sendDm, sendGroup, teamKeys, uploadTeamPhoto, type TeamQuote, type Thread } from './team-api'
 import { chatKeyDown, pastedPhotos } from '../public/chat-input'
 import { GroupMentionField } from './GroupMentionField'
 import { mentionsForSend, type TeamDraft } from './team-mentions'
@@ -13,7 +13,10 @@ import { mentionsForSend, type TeamDraft } from './team-mentions'
 interface PendingPhoto { id: number; file: File; asset?: RoomImageAsset }
 const MAX_DIRECT_PHOTOS = 5
 
-export function TeamComposer({ scope, thread, userId, botName }: { scope: string; thread: Thread; userId: number; botName?: string | null }) {
+export function TeamComposer({ scope, thread, userId, botName, reply, clearReply }: {
+  scope: string; thread: Thread; userId: number; botName?: string | null
+  reply: TeamQuote | null; clearReply: (sent: TeamQuote | null) => void
+}) {
   const client = useQueryClient()
   const [draft, setDraft] = useState<TeamDraft>({ text: '', mentions: [] })
   const [photos, setPhotos] = useState<PendingPhoto[]>([])
@@ -34,7 +37,7 @@ export function TeamComposer({ scope, thread, userId, botName }: { scope: string
     : Array.from(body).length > 2000 ? 'Tin nhắn dài tối đa 2000 ký tự.' : ''
   const send = useMutation({
     gcTime: 0,
-    mutationFn: async (signal: AbortSignal) => {
+    mutationFn: async ({ signal, quote }: { signal: AbortSignal; quote: TeamQuote | null }) => {
       const assets: RoomImageAsset[] = []
       for (const photo of photos) {
         let asset = photo.asset
@@ -55,10 +58,11 @@ export function TeamComposer({ scope, thread, userId, botName }: { scope: string
         assets.push(asset)
       }
       signal.throwIfAborted()
-      if (group) return sendGroup(body, assets[0], signal, mentionsForSend(draft))
-      return sendDm(thread.id, body, signal, direct ? { images: assets } : { image: assets[0] })
+      if (group) return sendGroup(body, assets[0], signal, mentionsForSend(draft), quote?.messageId)
+      return sendDm(thread.id, body, signal, direct ? { images: assets } : { image: assets[0] }, quote?.messageId)
     },
-    onSuccess: () => {
+    onSuccess: (_, { quote }) => {
+      clearReply(quote)
       setDraft({ text: '', mentions: [] })
       setPhotos([])
     },
@@ -94,12 +98,13 @@ export function TeamComposer({ scope, thread, userId, botName }: { scope: string
     event.preventDefault()
     if (canSend && lifetime.current) {
       setPhotoError('')
-      send.mutate(lifetime.current.signal)
+      send.mutate({ signal: lifetime.current.signal, quote: reply })
     }
   }
   return <form onSubmit={submit} onKeyDown={chatKeyDown} onPaste={event => {
     if (!send.isPending) selectPhotos(pastedPhotos(event))
   }} className="team-compose" aria-label={group ? 'Gửi tin vào nhóm' : direct ? 'Nhắn với ' + thread.title : 'Hỏi ' + thread.title}>
+    {reply && <ChatReplyQuote {...reply} onCancel={() => clearReply(reply)} />}
     <FormError>{invalid || photoError || (send.error instanceof ApiError && send.error.fields?.mentions) || send.error?.message}</FormError>
     {direct && photos.length > 0 && <span className="team-muted" role="status">{photos.length}/5 ảnh</span>}
     {photos.length > 0 && <div className={direct ? 'team-attachments' : undefined}>

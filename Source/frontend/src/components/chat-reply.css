@@ -1,0 +1,17 @@
+.rooms-chat-reply-quote {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 6px;
+  padding: 4px 10px; border-inline-start: 3px solid currentColor;
+  background: color-mix(in srgb, currentColor 8%, transparent); border-radius: 4px;
+}
+.rooms-chat-reply-quote > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rooms-chat-reply-quote strong, .rooms-chat-reply-quote span { display: block; }
+.rooms-chat-reply-action, .rooms-chat-reply-quote button {
+  min-width: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 50%;
+  font: inherit; font-size: 1.2rem; line-height: 1; color: inherit; background: transparent; cursor: pointer;
+}
+.rooms-chat-reply-action:is(:hover,:focus-visible), .rooms-chat-reply-quote button:is(:hover,:focus-visible) {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .rooms-chat-reply-target:not(:hover,:focus-within) .rooms-chat-reply-action { opacity: 0; }
+}

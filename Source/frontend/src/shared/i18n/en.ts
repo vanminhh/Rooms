@@ -1,6 +1,8 @@
 import { vi } from './vi'
 
 export const en: Record<keyof typeof vi, string> = {
+  'chat.reply.action': 'Reply',
+  'chat.reply.cancel': 'Cancel reply',
   'contact.page.eyebrow': 'Contact & support',
   'contact.page.title': 'Get in touch with ROOMS',
   'contact.page.intro': 'Leave your details or contact Rooms directly for rental advice and support during your stay.',

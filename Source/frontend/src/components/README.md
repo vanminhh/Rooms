@@ -145,3 +145,7 @@ Chưa đo bộ nhớ GPU hoặc hiệu năng trên điện thoại thật. Gói 
 ## EditDialog
 
 Biểu mẫu chỉnh sửa của nhân viên mở trong `EditDialog` với tiêu đề chỉ rõ mục đang sửa. Mount hộp thoại khi người dùng bấm Sửa, truyền `title`, `onClose` và biểu mẫu vào `children`. Đặt `aria-busy` lên form và khóa nút Hủy trong lúc đang lưu. Chỉ gọi `onClose` sau khi lưu thành công hoặc người dùng hủy. Mẫu tương tác có ở `/components.html#dialog`.
+
+## Chat replies
+
+Place ChatReplyAction inside a message with the rooms-chat-reply-target class. It appears on hover or keyboard focus and stays visible on touch devices. Pass the message author and excerpt to ChatReplyQuote. A composer supplies onCancel to let the writer remove the quoted source. See the shared component sample at /components.html#shared.

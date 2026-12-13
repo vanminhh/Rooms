@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { FormError, RoomsButton, StatusBadge } from '../../components'
+import { ChatReplyAction, ChatReplyQuote, FormError, RoomsButton, StatusBadge } from '../../components'
 import { staffChatStamp } from '../public/staff-chat-display'
-import { changeTask, decideProposal, getPhoto, teamKeys, type ProposalState, type TeamMessage } from './team-api'
+import { changeTask, decideProposal, getPhoto, teamKeys, type ProposalState, type TeamMessage, type TeamQuote } from './team-api'
 
 const states: Record<ProposalState, string> = {
   PENDING: 'Chờ xác nhận', CONFIRMED: 'Đã xác nhận', CANCELLED: 'Đã hủy', EXPIRED: 'Đã hết hạn',
@@ -74,6 +74,7 @@ function Proposal({ message, userId, boss, scope }: ItemProps) {
 }
 
 interface ItemProps {
+  onReply?: (quote: TeamQuote) => void
   message: TeamMessage; scope: string; userId: number; boss: boolean; day: number; doneTasks?: ReadonlySet<number>; botName?: string | null
   onOpenPerson?: (id: number) => void
   onOpenBot?: () => void
@@ -117,12 +118,17 @@ export function TeamMessageItem(props: ItemProps) {
   else content = <PersonalMentions message={message} userId={userId} onOpenPerson={onOpenPerson} />
   const peerId = !message.mine && message.senderId !== userId ? message.senderId : null
   const openAuthor = byBot ? onOpenBot : onOpenPerson && peerId ? () => onOpenPerson(peerId) : undefined
-  return <li className="team-message" data-mine={message.mine || undefined} data-kind={message.kind}>
+  return <li className="team-message rooms-chat-reply-target" data-mine={message.mine || undefined} data-kind={message.kind}>
     <div className="team-byline">{openAuthor && author ? <button type="button" className="team-person-link"
       aria-label={byBot ? `Mở chat riêng với ${author}` : `Nhắn với ${author}`}
       onClick={openAuthor}><strong>{author}</strong></button> : <strong>{author}</strong>}
-      <time dateTime={message.createdAt} title={stamp?.full}>{stamp?.clock}</time></div>
+      <time dateTime={message.createdAt} title={stamp?.full}>{stamp?.clock}</time>
+      {props.onReply && <ChatReplyAction onClick={() => props.onReply?.({
+        messageId: message.id, author: author ?? '', excerpt: Array.from(message.body ?? 'Ảnh').slice(0, 160).join(''),
+      })} />}
+    </div>
     <div className="team-bubble">
+      {p?.quote && <ChatReplyQuote {...p.quote} />}
       {content}
       {inquiryId && <Link to={`/ql/yeu-cau?tab=public&inquiryId=${inquiryId}`}>Mở yêu cầu #{inquiryId}</Link>}
       {message.images ? message.images.map(photo => <div className="team-photo-slot" key={photo.position}>{photo.expired

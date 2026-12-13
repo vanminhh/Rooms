@@ -125,6 +125,54 @@ async function boot(t, { path = '/ql/nhom', user = manager, threads = [group, dm
 const directWith = (id, peer) => ({ id, kind: 'STAFF_DM', title: peer.fullName,
   peer: { userId: peer.id, fullName: peer.fullName }, canSend: true, unread: 0, lastMessageId: null, lastMessageAt: null })
 
+test('TEAM-03/15/23: reply selection survives retry, cancels separately from text and stays in its thread', async t => {
+  const stored = { messageId: 4, author: 'Rio', excerpt: 'Thông báo trước đó' }
+  let attempts = 0
+  const app = await boot(t, { histories: { 10: [msg(8, 'Đã xem', { payload: { quote: stored } })], 20: [msg(9, 'Tin nhắc')] },
+    rules: [{ prefix: team + '/messages', method: 'POST', handler: () => ++attempts === 1
+      ? fail(503, 'UNAVAILABLE', 'Thử lại') : ok({ message: msg(10, 'OK') }) }] })
+  await until(() => aria(app, 'Trả lời'), 'reply action')
+  assert.ok(text(app).includes(stored.excerpt))
+  click(app, aria(app, 'Trả lời'))
+  fill(app.container, input(app), 'OK')
+  click(app, aria(app, 'Hủy trả lời'))
+  assert.equal(input(app).value, 'OK')
+  click(app, aria(app, 'Trả lời'))
+  submit(app, input(app))
+  await until(() => alerts(app.container).includes('Thử lại'), 'failed reply')
+  assert.ok(aria(app, 'Hủy trả lời'))
+  submit(app, input(app))
+  await until(() => !aria(app, 'Hủy trả lời'), 'reply sent')
+  assert.deepEqual(callsTo(app, team + '/messages', 'POST').map(data), Array(2).fill({ body: 'OK', replyToMessageId: 8 }))
+  click(app, aria(app, 'Trả lời'))
+  click(app, button(app, dm.title))
+  await until(() => text(app).includes('Tin nhắc'), 'read only thread')
+  assert.equal(!!aria(app, 'Trả lời'), false)
+  click(app, button(app, group.title))
+  await until(() => aria(app, 'Trả lời'), 'group again')
+  assert.equal(!!aria(app, 'Hủy trả lời'), false)
+})
+
+test('TEAM-15/23: a Boss reply to a photo uses the selected private thread endpoint', async t => {
+  const direct = directWith(33, manager)
+  const app = await boot(t, { user: boss, threads: [group, dm, direct],
+    histories: { 20: [msg(30, 'Lời nhắc')], 33: [msg(40, null, { imageExpired: true })] },
+    rules: [20, 33].map(id => ({ prefix: team + '/threads/' + id + '/messages', method: 'POST', handler: () => ok({ message: msg(50, 'OK') }) })) })
+  for (const [thread, source] of [[direct, 40], [dm, 30]]) {
+    await until(() => button(app, thread.title), 'private tab')
+    click(app, button(app, thread.title))
+    const expectedText = source === 40 ? 'Ảnh đã hết hạn' : 'Lời nhắc'
+    await until(() => find(app.container, el => el.getAttribute('class') === 'team-bubble' && el.textContent.includes(expectedText)).length > 0, 'selected private history')
+    click(app, aria(app, 'Trả lời'))
+    if (source === 40) assert.ok(text(app).includes('Ảnh'))
+    fill(app.container, input(app), 'OK')
+    submit(app, input(app))
+    await until(() => !aria(app, 'Hủy trả lời'), 'sent private reply')
+    const [call] = callsTo(app, team + '/threads/' + thread.id + '/messages', 'POST')
+    assert.deepEqual(data(call), { body: 'OK', replyToMessageId: source })
+  }
+})
+
 test('TEAM-23: a private chat shows the manager’s assigned buildings', async t => {
   const direct = directWith(33, { id: 8, fullName: 'Hoàng Thị Lan' })
   direct.peer.buildingNames = ['Hà Đông', 'Thanh Xuân']

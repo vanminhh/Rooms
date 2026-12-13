@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { RoomsButton, RoomsHeader, RoomsFooter, LanguageSwitch, AccountMenu, SectionHeading, StatusBadge, FilterChip, ElevatedCard, IllustrationLabel, RoomSearch, RoomAccordion, ImageJourney, FeatureList, FloorPlan, QuoteCarousel, CostBreakdown, Reveal, SmoothScroll, Preloader, TextField, PasswordField, Checkbox, FormError, Spinner, ConfirmDialog, EditDialog, ImageUploader } from '../components'
 import type { JourneySlide, RoomCardData, RoomFeature, PlanArea } from '../components'
+import { ChatReplyAction, ChatReplyQuote } from '../components/ChatReply'
 import { formatMoney } from '../shared/formatters'
 
 const exterior = '/images/rooms-hanoi-exterior.webp'
@@ -50,6 +51,7 @@ function Sample({ id, number, name, hint, code, children }: { id: string; number
 
 export default function ComponentPreview() {
   const [feedback, setFeedback] = useState('Thử chọn khu vực, thẻ phòng hoặc các nút bên dưới.')
+  const [replying, setReplying] = useState(false)
   const [previewDistrict, setPreviewDistrict] = useState('Tất cả')
   const [previewLang, setPreviewLang] = useState<'vi' | 'en'>('vi')
   const [loading, setLoading] = useState(false)
@@ -123,6 +125,8 @@ export default function ComponentPreview() {
             </div>
             <div className="preview-filter-chips" aria-label="Lọc theo quận">{[['Tất cả', 18], ['Ba Đình', 5], ['Cầu Giấy', 8], ['Đống Đa', 5]].map(([label, count]) => <FilterChip key={label} selected={previewDistrict === label} count={Number(count)} onClick={() => setPreviewDistrict(String(label))}>{label}</FilterChip>)}<FilterChip disabled count={0}>Tây Hồ</FilterChip></div>
             <div className="preview-badges"><StatusBadge>Còn trống</StatusBadge><StatusBadge tone="occupied">Đang thuê</StatusBadge><StatusBadge tone="reserved">Đã cọc</StatusBadge><StatusBadge tone="maintenance">Bảo trì</StatusBadge></div>
+            <div className="rooms-chat-reply-target">Lịch hẹn đã xác nhận. <ChatReplyAction onClick={() => setReplying(true)} /></div>
+            {replying && <ChatReplyQuote author="Quản lý" excerpt="Lịch hẹn đã xác nhận." onCancel={() => setReplying(false)} />}
             <LanguageSwitch value={previewLang} onChange={setPreviewLang} viLabel="Tiếng Việt" enLabel="English" groupLabel="Ngôn ngữ" />
             <div className="preview-badges">
               <AccountMenu label="Tài khoản" items={[{ label: 'Đăng nhập', href: '#shared' }, { label: 'Đăng ký', href: '#shared' }]} />

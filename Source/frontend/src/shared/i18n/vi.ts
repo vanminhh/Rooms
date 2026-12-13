@@ -1,4 +1,6 @@
 export const vi = {
+  'chat.reply.action': 'Trả lời',
+  'chat.reply.cancel': 'Hủy trả lời',
   'contact.page.eyebrow': 'Liên hệ & hỗ trợ',
   'contact.page.title': 'Liên hệ với ROOMS',
   'contact.page.intro': 'Để lại thông tin hoặc liên hệ trực tiếp với Rooms để được tư vấn về phòng thuê và hỗ trợ trong thời gian lưu trú.',

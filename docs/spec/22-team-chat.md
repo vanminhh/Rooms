@@ -107,3 +107,5 @@ No new error code.
 - [ ] After 90 days an image shows "Ảnh đã hết hạn" and its message stays (TEAM-18).
 - [ ] A staff member opens a private conversation from a name, and the first message adds the tab with an unread dot for the other participant. Five photos sent together count as one message. A third account cannot read the chat or retrieve its photos (TEAM-23).
 - [ ] A deactivated manager gets `NOT_FOUND` on every team route and receives no socket push (TEAM-01).
+
+**TEAM-03/15/23 · Desktop reply (13/12/2026).** Hover a message or focus its reply action with the keyboard to select the source in a writable thread. The composer shows its author and excerpt and moves focus to the message field. Cancel clears only the quote. A failed send retains the selection. Switching threads starts a separate composer. History shows the stored quote even when its source is on an older page.

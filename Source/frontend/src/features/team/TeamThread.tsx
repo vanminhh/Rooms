@@ -1,9 +1,9 @@
-import { Fragment, useEffect, useLayoutEffect, useRef } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FormError, RoomsButton, Spinner } from '../../components'
 import { accessDenied } from '../public/manager-chat'
 import { staffChatStamp, useStaffChatDay } from '../public/staff-chat-display'
-import { getHistory, readThread, teamKeys, type Thread, type ThreadList } from './team-api'
+import { getHistory, readThread, teamKeys, type TeamQuote, type Thread, type ThreadList } from './team-api'
 import { tasksQuery, TEAM_REFRESH_MS, type TeamConnection } from './use-team-workspace'
 import { TeamComposer } from './TeamComposer'
 import { TeamMessageItem } from './TeamMessageItem'
@@ -14,6 +14,13 @@ export function TeamThread({ thread, threadsUpdatedAt, scope, userId, boss, conn
   onOpenBot?: () => void
 }) {
   const client = useQueryClient()
+  const [reply, setReply] = useState<TeamQuote | null>(null)
+  const section = useRef<HTMLElement>(null)
+  const writable = thread.kind === 'GROUP' || (thread.kind === 'STAFF_DM' ? thread.canSend : boss)
+  function selectReply(quote: TeamQuote) {
+    setReply(quote)
+    section.current?.querySelector('textarea')?.focus()
+  }
   const history = useInfiniteQuery({
     queryKey: teamKeys.messages(scope, thread.id),
     queryFn: async ({ pageParam, signal }) => {
@@ -108,7 +115,7 @@ export function TeamThread({ thread, threadsUpdatedAt, scope, userId, boss, conn
     }
   }, [denied, history.isError, history.isFetching, last, mark, atLatest, thread.kind, thread.unread, threadsUpdatedAt])
   if (denied) return <FormError>{historyDenied?.message ?? readError?.message}</FormError>
-  return <section className="team-thread" aria-label={thread.title}>
+  return <section ref={section} className="team-thread" aria-label={thread.title}>
     {connection === 'offline' && <p className="team-connection" role="status">Đang kết nối lại · Tin nhắn cập nhật mỗi 15 giây.</p>}
     <div className="team-scroll" ref={scroll} onScroll={e => {
       const el = e.currentTarget
@@ -123,7 +130,7 @@ export function TeamThread({ thread, threadsUpdatedAt, scope, userId, boss, conn
         const firstOfDay = i === 0 || staffChatStamp(messages[i - 1].createdAt, day)?.day !== stamp?.day
         return <Fragment key={message.id}>
           {firstOfDay && <li className="team-day">{stamp?.heading}</li>}
-          <TeamMessageItem {...{ message, scope, userId, boss, day, doneTasks, botName, onOpenPerson, onOpenBot }} />
+          <TeamMessageItem {...{ message, scope, userId, boss, day, doneTasks, botName, onOpenPerson, onOpenBot }} onReply={writable ? selectReply : undefined} />
         </Fragment>
       })}</ol>
       <FormError>{history.error?.message || readError?.message}</FormError>
@@ -133,6 +140,6 @@ export function TeamThread({ thread, threadsUpdatedAt, scope, userId, boss, conn
       ? <p className="team-compose team-muted">Rio gửi lời nhắc lịch và công việc tại đây. Bạn có thể nhắn trong Nhóm Rooms hoặc hỏi chatbot trợ lý.</p>
       : thread.kind === 'STAFF_DM' && !thread.canSend
       ? <p className="team-compose team-muted">Cuộc trò chuyện này chỉ còn chế độ xem.</p>
-      : <TeamComposer {...{ scope, thread, userId, botName }} />)}
+      : <TeamComposer {...{ scope, thread, userId, botName, reply }} clearReply={sent => setReply(current => current === sent ? null : current)} />)}
   </section>
 }

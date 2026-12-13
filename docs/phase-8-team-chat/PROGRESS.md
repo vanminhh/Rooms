@@ -832,3 +832,5 @@ Independent review of CP-1 — DUYỆT after corrections.
 - Follow-up suggestion implemented: the Boss's private reply to Rio has a named quote and still invokes the assistant with the new message ID.
 - No remaining findings within the persistence checkpoint. Reviewer inspected source independently. Runtime test results above come from the primary session.
 - Backend regression: 201/201 files, 4115/4115 tests (208.59 s).
+
+2026-12-13 | FE-TEAM-13 · Desktop replies CP-2 (TEAM-03/15/23, LOC-01) | Added reply selection, composer preview and cancel, and quoted history in writable internal conversations. Implemented in TeamThread, TeamMessageItem, TeamComposer and team-api with kit ChatReplyAction/ChatReplyQuote, styles, VI/EN labels and a gallery sample. Tests cover private endpoints, read-only threads, retry and tab isolation. Team tests 54/54; frontend 1423/1423; lint and build passed. Edge at 1440 px with simulated staff/API data verified desktop hover, keyboard activation, composer focus, cancel, submitted source ID and quote after reload. Live socket delivery was outside this browser check.
