@@ -173,3 +173,7 @@ Frontend lint và build đạt. Bộ kiểm thử đạt 1.431/1.432, riêng Q3-
 Trên hai banner ở `/timphong`, hai sao trên nhãn sáng luân phiên mỗi 2,6 giây. Số tiền phóng nhẹ 7,5% mỗi 3,6 giây. Khi bật giảm chuyển động, cả hai hiệu ứng đứng yên.
 
 Frontend lint và build đạt, 1.432/1.432 bài kiểm thử đạt. Chrome headless đã xác nhận tên animation và độ trễ trên mẫu dùng CSS thực, cùng trạng thái tĩnh khi bật giảm chuyển động. Chủ dự án xem trực tiếp hai banner trên desktop trước khi commit.
+
+### 14/12/2026 · PUB-ADS-01 / KIT-05 · Chốt nhịp co giãn số tiền
+
+Theo bản HTML chủ dự án đã chỉnh, số tiền trên hai banner ở `/timphong` co giãn liên tục từ 100% đến 108% rồi trở về 100% trong 1.603 ms. Chế độ giảm chuyển động giữ số tiền đứng yên. Đã kiểm tra keyframe, chu kỳ và điều kiện giảm chuyển động trên CSS thực. Frontend lint và build đạt, 1.432/1.432 bài kiểm thử đạt.

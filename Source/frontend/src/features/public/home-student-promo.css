@@ -80,7 +80,7 @@
       animation: home-promo-twinkle 2.6s ease infinite;
     }
     .home-promo-heading span::after { animation-delay: -1.1s; }
-    .home-promo-details strong { animation: home-promo-price 3.6s ease-in-out infinite; }
+    .home-promo-details strong { animation: home-promo-price 1603ms ease-in-out infinite; }
   }
   .home-student-promo img {
     min-height: 0; width: calc(100% - 2 * var(--promo-pad)); height: auto;
@@ -124,8 +124,8 @@
   25% { opacity: 1; transform: scale(1.14); }
 }
 @keyframes home-promo-price {
-  0%, 32%, 100% { transform: scale(1); }
-  15% { transform: scale(1.075); }
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
 }
 @media (max-height: 690px) {
   .home-student-promo { --promo-pad: 7px; font-size: 12px; }
