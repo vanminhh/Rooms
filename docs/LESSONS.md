@@ -357,3 +357,4 @@ FE-CHAT-03: run frontend file-edit scripts from their intended working directory
 - CHAT-09: when shrinking the expanded assistant back to /phong in a browser check, mock /public/filters with its amenities and roomTypes collections so the catalog can render.
 - CHAT-52: if Windows locks the existing Prisma query engine during client generation, point PRISMA_QUERY_ENGINE_LIBRARY at a differently named copy of the matching packaged engine for that command.
 - UI-21: check decorative hover images on a touch viewport against the shared .rooms-theme img display rule; the hidden selector needs sufficient specificity.
+- UI-21: When PublicLayout imports a helper, register it in the explicit layout test loader; carousel tests should count the active cards separately from the inert outgoing page.

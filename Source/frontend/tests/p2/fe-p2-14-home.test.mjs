@@ -36,7 +36,8 @@ const room = (overrides = {}) => ({
 })
 const location = (overrides = {}) => ({ district: 'Cầu Giấy', roomCount: 5, wards: [], ...overrides })
 const vacancySection = container => find(container, n => n.getAttribute('id') === 'phong-trong')[0]
-const roomCards = container => find(vacancySection(container), n => n.tagName === 'ARTICLE')
+const roomCards = container => find(vacancySection(container), n => n.tagName === 'ARTICLE' &&
+  n.parentNode.getAttribute('aria-hidden') !== 'true')
 const searchForm = container => find(container, n => n.tagName === 'FORM' && n.attributes.class === 'home-room-search')[0]
 const sectionByLabel = (container, label) => find(container, n => n.tagName === 'SECTION' && n.getAttribute('aria-label') === label)[0]
 const alertsOf = container => find(container, n => n.attributes.role === 'alert')
@@ -214,12 +215,13 @@ test('UI-21: on a phone one visible card rotates through both rooms and the paus
   const app = await mountHome([publicRoomList([room(), room({ id: 2, code: 'B204' })]), ...emptyRules])
   try {
     await until(() => tick && roomCards(app.container).length === 1, 'mobile auto rotation')
-    assert.equal(interval.mock.calls.at(-1).arguments[1], 4000)
+    assert.equal(interval.mock.calls.at(-1).arguments[1], 2646)
     const dots = find(vacancySection(app.container), n => n.getAttribute('class') === 'home-vacancy-dot')
     assert.equal(dots.length, 2)
     assert.equal(dots[0].getAttribute('aria-current'), 'page')
     tick()
     await until(() => roomCards(app.container)[0].textContent.includes('B204'), 'rotate to second room')
+    await until(() => interval.mock.calls.at(-1).arguments[1] === 4646, '2000 ms transition plus 2646 ms hold')
     tick()
     await until(() => roomCards(app.container)[0].textContent.includes('B203'), 'wrap to first room')
     dispatch(app.container, buttonByText(vacancySection(app.container), 'Tạm dừng tự chuyển'), 'click')

@@ -947,3 +947,9 @@ Moved white surface tokens from administration to the screen-only staff layout. 
 - Manual check: open /timphong#mo-hinh-3d, select Cầu Giấy, select a floor and open a room code. No new business assumptions.
 - Full frontend suite passed 1428/1428 with two workers.
 - UI-21 (14/12/2026): Corrected the room plan buttons and legend to match the green vacant and red rented 3D markers. Checked computed dot colors in Chrome at 1240 and 360 px with mock inventory. Frontend lint, build and 1432/1432 tests passed.
+
+### 14/12/2026 · FE-P2-14 / UI-21 / KIT-05 · Chuyển động trên trang tìm phòng
+
+Áp dụng lựa chọn từ bản HTML cho 17 nhóm nút trên `/timphong`. Nút nhún trong 319 ms khi rê chuột, lấy focus bằng bàn phím hoặc bấm. Danh sách phòng giữ trang đầu 2.646 ms; khi chuyển trang, thẻ nâng lần lượt từ 25 px trong tổng cộng 2.000 ms. Trang kế tiếp giữ 2.646 ms trước vòng chuyển tiếp. Trang cũ mờ dần và bị khóa tương tác. Chế độ giảm chuyển động dùng điều khiển chuyển trang thủ công.
+
+Frontend lint, build và 1.432/1.432 bài test đạt. Chrome headless trên bản build cục bộ của `/timphong` với API giả lập xác nhận thời lượng nhún 319 ms, ba thẻ vào lần lượt ở 0/240/480 ms và trang cũ inert. Mẫu kiểm tra dùng mã thật xác nhận thời lượng với một, hai, ba thẻ và chế độ giảm chuyển động.

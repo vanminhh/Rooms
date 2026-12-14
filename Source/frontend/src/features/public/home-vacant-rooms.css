@@ -235,6 +235,12 @@
 }
 .home-vacancy-actions > .home-vacancy-cta {
   flex: 1;
+  display: flex;
+  background: transparent;
+  padding: 0;
+}
+.home-vacancy-cta-face {
+  width: 100%; align-self: stretch; display: grid; place-items: center; border-radius: inherit;
   padding: .6em;
   background: var(--rooms-text);
   color: var(--rooms-paper);
@@ -263,3 +269,23 @@
   .home-vacancies-grid { grid-template-columns: minmax(0, 1fr); }
   .home-vacancies-heading { align-items: flex-start; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-vacancy-track { isolation: isolate; }
+  .home-vacancies-leaving {
+    position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    animation: home-vacancy-fade 1300ms cubic-bezier(.35, 0, .2, 1) both;
+  }
+  .home-vacancies-grid[data-lift] > article {
+    animation: home-vacancy-lift 2000ms cubic-bezier(.35, 0, .2, 1) backwards;
+  }
+  .home-vacancies-grid[data-lift]:has(> :nth-child(2)) > article { animation-duration: 1760ms; }
+  .home-vacancies-grid[data-lift]:has(> :nth-child(3)) > article { animation-duration: 1520ms; }
+  .home-vacancies-grid[data-lift] > :nth-child(2) { animation-delay: 240ms; }
+  .home-vacancies-grid[data-lift] > :nth-child(3) { animation-delay: 480ms; }
+}
+@keyframes home-vacancy-lift {
+  from { opacity: 0; translate: 0 25px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes home-vacancy-fade { to { opacity: 0; } }

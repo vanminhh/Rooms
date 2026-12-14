@@ -15,6 +15,7 @@ import { useSignOut } from '../features/auth/useSignOut'
 import { publicContactEmail, usePublicContact } from '../features/auth/usePublicContact'
 import { useI18n } from '../shared/i18n'
 import { handleInternalLinkClick } from './internal-links'
+import { playHomeButtonMotion } from '../features/public/home-button-motion'
 import './layouts.css'
 
 const quickViewingHash = '#dat-lich'
@@ -63,7 +64,10 @@ export function PublicLayout() {
     items={accountItems} />
 
   return <div className="rooms-theme" data-rooms-ui={showEntry ? undefined : ''} data-rooms-type={showEntry ? undefined : isPublicHome ? 'home' : 'app'} data-functional={isPublicHome || pathname === '/khu-vuc' || isRoomDetail || isServices || isContact ? undefined : ''} onClick={event => handleInternalLinkClick(event, navigate)}>
-    <div className={isPublicHome ? 'layout-public layout-site layout-public-home' : isRoomDetail ? 'layout-public layout-site layout-public-room' : showcaseHeader ? 'layout-public layout-site layout-public-reference' : 'layout-public layout-site'} inert={showEntry}>
+    <div className={isPublicHome ? 'layout-public layout-site layout-public-home' : isRoomDetail ? 'layout-public layout-site layout-public-room' : showcaseHeader ? 'layout-public layout-site layout-public-reference' : 'layout-public layout-site'} inert={showEntry}
+      onPointerOver={isPublicHome ? playHomeButtonMotion : undefined}
+      onFocusCapture={isPublicHome ? playHomeButtonMotion : undefined}
+      onClickCapture={isPublicHome ? playHomeButtonMotion : undefined}>
     {showEntry ? <RoomsHeader
       homeHref="/timphong" currentPath={pathname + hash} links={entryLinks}
       account={<><DisplayPreferences />{account}</>} logoSrc="/images/rooms-logo.webp"

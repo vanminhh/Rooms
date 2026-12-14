@@ -285,6 +285,7 @@ function loadLayout(file, { auth = { status: 'ready', user: null }, pathname = '
     '../features/buildings/BuildingSelector': { BuildingSelector: fakes.BuildingSelector },
     '../features/buildings/BuildingSelectionProvider': { BuildingSelectionProvider: fakes.BuildingSelectionProvider },
     './internal-links': internalLinks,
+    '../features/public/home-button-motion': loadModule(draftFirst('src/features/public/home-button-motion.ts')),
     './StaffQuickNav': { StaffIcon: () => null, StaffQuickNav: () => null },
     './layouts.css': {},
     './tenant.css': {},

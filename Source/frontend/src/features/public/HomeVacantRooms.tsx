@@ -64,7 +64,7 @@ function VacantRoomCard({ room, catalog, distanceLabel, saved, onToggle, onPrevi
           event.currentTarget.focus({ preventScroll: true })
           onPreview(event.detail > 0)
         }} aria-label={t('room.jump.book', { code: room.code }) + ' · ' + room.buildingName}>
-          {t('home.featured.viewing')}
+          <span className="home-vacancy-cta-face">{t('home.featured.viewing')}</span>
         </Link>
         <button type="button" aria-pressed={saved}
           aria-label={t(saved ? 'rooms.saved.remove' : 'rooms.saved.add', { room: roomName + ' · ' + room.buildingName })} onClick={onToggle}>
