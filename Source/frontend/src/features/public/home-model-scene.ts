@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { I18nValue } from '../../shared/i18n'
 import { createRoomPins } from './model-room-pins'
+import { createModelCompass } from './model-compass'
 import type { ModelRoomStatus } from './model-catalog'
 
 // Architectural geometry from the owner's Rooms-Dong-Da-3D v14 working model.
@@ -97,6 +98,7 @@ export function createBuildingScene(container: HTMLElement, options: Options) {
   renderer.shadowMap.type = THREE.PCFShadowMap
   renderer.shadowMap.autoUpdate = false // the scene is static: shadows are redrawn only when parts show or hide
   container.prepend(renderer.domElement)
+  const compass = createModelCompass(container, options.t('home.scene.compass'))
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 600)
   const controls = new OrbitControls(camera, renderer.domElement)
@@ -1560,6 +1562,7 @@ export function createBuildingScene(container: HTMLElement, options: Options) {
       const dz = camera.position.z
       for (const neighbor of part.neighbors) neighbor.visible = floorFilter !== 0 && dx * neighbor.position.x + dz * neighbor.position.z < 0
     }
+    compass.update(controls.getAzimuthalAngle())
     renderer.render(scene, camera)
     pins.update(camera, focusedId, floorFilter, selectedId, roomStatuses)
   }
@@ -1613,6 +1616,7 @@ export function createBuildingScene(container: HTMLElement, options: Options) {
       canvas.removeEventListener('pointerup', onUp)
       canvas.removeEventListener('pointerleave', onLeave)
       controls.dispose()
+      compass.dispose()
       sun.shadow.dispose()
       scene.traverse(object => {
         if (object instanceof THREE.InstancedMesh) object.dispose()

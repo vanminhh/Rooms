@@ -470,6 +470,7 @@ export const vi = {
   'home.scene.pin': 'Tầng {floor} · P.{code}',
   'home.scene.unavailable': 'Trình duyệt chưa hiển thị được mô hình 3D. Bạn vẫn có thể chọn tòa, tầng và phòng bằng các nút bên dưới.',
   'home.scene.canvas': 'Mô hình tòa nhà tương tác. Kéo để xoay, hoặc dùng các nút bên dưới để chọn tầng và phòng.',
+  'home.scene.compass': 'La bàn theo trục mô hình 3D',
   'home.scene.loading': 'Đang tải mô hình 3D…',
   'home.hero.updating': 'Đang cập nhật',
   'home.hero.inventory': '{count} phòng trống tại {districts}',

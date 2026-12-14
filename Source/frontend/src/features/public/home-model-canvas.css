@@ -1,6 +1,43 @@
 .home-model-viewport { position: absolute; inset: 0; overflow: hidden; }
 .home-model-viewport canvas { cursor: grab; }
 .home-model-viewport canvas:active { cursor: grabbing; }
+.home-model-compass {
+  --compass-angle: 0rad;
+  position: absolute;
+  inset-block-start: clamp(10px, 1.2vw, 16px);
+  inset-inline-end: clamp(10px, 1.2vw, 16px);
+  z-index: 1;
+  width: clamp(50px, 6vw, 64px);
+  aspect-ratio: 1;
+  border: 1px solid var(--rooms-line);
+  border-radius: 50%;
+  background: var(--rooms-paper);
+  color: var(--rooms-text);
+  box-shadow: 0 2px 6px #0f2b2626;
+  pointer-events: none;
+}
+.home-model-compass-dial {
+  position: absolute;
+  inset: 0;
+  rotate: var(--compass-angle);
+}
+.home-model-compass-dial span {
+  position: absolute;
+  translate: -50% -50%;
+  rotate: calc(-1 * var(--compass-angle));
+  font: 700 10px/1 var(--rooms-font-body);
+}
+.home-model-compass-dial span:nth-child(1) { top: 14%; left: 50%; color: #ac3b2e; }
+.home-model-compass-dial span:nth-child(2) { top: 50%; left: 86%; }
+.home-model-compass-dial span:nth-child(3) { top: 86%; left: 50%; }
+.home-model-compass-dial span:nth-child(4) { top: 50%; left: 14%; }
+.home-model-compass-dial::after {
+  content: '';
+  position: absolute;
+  inset: 24% 40%;
+  background: linear-gradient(#ac3b2e 50%, var(--rooms-text) 50%);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
 .home-model-tooltip {
   position: absolute;
   top: 0;

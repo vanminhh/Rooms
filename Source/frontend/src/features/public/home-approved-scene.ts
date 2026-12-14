@@ -5,6 +5,7 @@ import type { DictKey } from '../../shared/i18n/core'
 import { approvedAssets } from './home-approved-assets'
 import { approvedFloorBase, approvedRoomFootprint, type ApprovedLayer } from './home-approved-layout'
 import { haDongModel, thanhXuanModel, type ModelBuilding, type ModelRoomStatus, type ModelSide } from './model-catalog'
+import { createModelCompass } from './model-compass'
 
 export interface ApprovedView {
   floor: number | null
@@ -100,6 +101,7 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
   canvas.dataset.approvedModel = building.id
   canvas.dataset.modelLayer = layer
   target.prepend(canvas)
+  const compass = createModelCompass(target, t('home.scene.compass'))
   const overlay = document.createElement('div')
   overlay.className = 'home-model-room-pins home-approved-labels'
   target.append(overlay)
@@ -164,6 +166,7 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
         fitCamera()
       }
     }
+    compass.update(controls.getAzimuthalAngle())
     renderer.render(scene, camera)
     const width = target.clientWidth
     const height = target.clientHeight
@@ -468,6 +471,7 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
       observer.disconnect()
       eventScope.abort()
       controls.dispose()
+      compass.dispose()
       for (const mesh of picks) mesh.geometry.dispose()
       pickMaterial.dispose()
       disposeModel(model)

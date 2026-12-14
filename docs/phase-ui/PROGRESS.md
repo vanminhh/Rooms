@@ -929,3 +929,13 @@ Moved white surface tokens from administration to the screen-only staff layout. 
 
 - Added the three supplied illustrations to the matching rental steps on /timphong. Mouse movement reveals a floating landscape preview. Touch keeps the text cards and reduced motion uses a stationary image.
 - Frontend lint and production build passed. Full frontend suite passed (1428/1428). Chrome checks on the production build verified all three previews, switching, pointer leave, stable card bounds, reduced motion and hidden previews under emulated Pixel 7 touch input.
+
+### Rental step preview placement (FE-P2-14 / UI-21)
+
+- Keep the floating illustration outside the hovered card. It follows the pointer horizontally above the card and moves below when that side has more room and the top space is insufficient.
+- Chrome verified all three images stay outside the active card, both placement directions, stable layout, reduced motion and touch. Frontend lint and build passed. The full suite passed on rerun with four workers (1428/1428).
+
+### 3D viewer compass (UI-21)
+
+- The compass in the upper-right corner follows the camera in exterior and floor views. Directions are relative to the model axes.
+- Production build, scoped lint and all eight 3D model tests passed. Six Chrome checks covered placement, front and rear navigation, and cutaway transitions on desktop and mobile.

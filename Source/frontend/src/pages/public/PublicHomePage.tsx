@@ -46,8 +46,10 @@ function positionStepPreview(event: PointerEvent<HTMLLIElement>) {
   if (event.pointerType !== 'mouse') return
   const card = event.currentTarget
   const bounds = card.getBoundingClientRect()
+  const previewHeight = Math.min(280, bounds.width * 0.86) * 2 / 3
+  const spaceBelow = window.innerHeight - bounds.bottom
+  card.dataset.previewSide = bounds.top < previewHeight + 32 && spaceBelow > bounds.top ? 'below' : 'above'
   card.style.setProperty('--preview-x', `${event.clientX - bounds.left}px`)
-  card.style.setProperty('--preview-y', `${event.clientY - bounds.top}px`)
   card.style.setProperty('--preview-tilt', `${Math.max(-8, Math.min(8, event.movementX * 0.25))}deg`)
   card.dataset.preview = 'on'
 }

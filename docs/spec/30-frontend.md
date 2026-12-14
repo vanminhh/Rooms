@@ -167,3 +167,5 @@ Viewing availability (VIEW-21): `/phong/:id` uses `/public/rooms/:id/viewing-tim
 UI-21: The Thanh Xuân architectural preview uses the approved five-storey facade, apartments 101–105 in ascending floor order, studios 101 and 102, and the corresponding room photos. It is selectable alongside Hà Đông and has no linked public listing inventory.
 
 UI-21: The 3D selector and information panel show building codes HD01 for Hà Đông and TX01 for Thanh Xuân. Both previews retain their illustration labels.
+
+UI-21: The upper-right corner of the 3D viewer shows a compass that follows the camera as visitors rotate or change views. Its directions use the model axes.

@@ -472,6 +472,7 @@ export const en: Record<keyof typeof vi, string> = {
   'home.scene.pin': 'Floor {floor} · R.{code}',
   'home.scene.unavailable': 'The 3D view could not load. You can still choose a building, floor and room with the controls below.',
   'home.scene.canvas': 'Interactive building model. Drag to rotate, or use the controls below to choose a floor and room.',
+  'home.scene.compass': 'Compass aligned to the 3D model axes',
   'home.scene.loading': 'Loading the 3D model…',
   'home.hero.updating': 'Updating',
   'home.hero.inventory': '{count} available rooms in {districts}',
