@@ -924,3 +924,8 @@ Moved white surface tokens from administration to the screen-only staff layout. 
 - Signed-out visitors on discovery pages can choose the tenant or staff login. A signed-in guest, tenant, manager or Boss sees only Home, Account and Sign out. Home and Account lead to that role's portal.
 - Focused session, navigation and logout checks passed (13/13). Frontend lint and production build passed.
 - Full frontend suite passed on rerun (1421/1421). The area dialog language check also passed in isolation after it failed during the first full run.
+
+## 14/12/2026 - Rental step hover illustrations (FE-P2-14 / UI-21)
+
+- Added the three supplied illustrations to the matching rental steps on /timphong. Mouse movement reveals a floating landscape preview. Touch keeps the text cards and reduced motion uses a stationary image.
+- Frontend lint and production build passed. Full frontend suite passed (1428/1428). Chrome checks on the production build verified all three previews, switching, pointer leave, stable card bounds, reduced motion and hidden previews under emulated Pixel 7 touch input.

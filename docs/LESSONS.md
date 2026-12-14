@@ -351,3 +351,4 @@ FE-CHAT-03: run frontend file-edit scripts from their intended working directory
 - TEAM-23: when testing reply after a tab switch, wait for a message unique to the destination before selecting the reply action shared by both tabs.
 - CHAT-09: when shrinking the expanded assistant back to /phong in a browser check, mock /public/filters with its amenities and roomTypes collections so the catalog can render.
 - CHAT-52: if Windows locks the existing Prisma query engine during client generation, point PRISMA_QUERY_ENGINE_LIBRARY at a differently named copy of the matching packaged engine for that command.
+- UI-21: check decorative hover images on a touch viewport against the shared .rooms-theme img display rule; the hidden selector needs sufficient specificity.

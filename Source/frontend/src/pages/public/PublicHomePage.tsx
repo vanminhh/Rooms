@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import type { PointerEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { RoomSearch } from '../../components'
 import type { RoomSearchValues } from '../../components'
@@ -31,12 +32,25 @@ const reasons = [
 
 const steps = [
   { number: '01', title: 'home.steps.1.title', body: 'home.steps.1.body',
+    image: '/images/rental-01-chon-phong.jpg',
     icon: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6M7 12V9m3 3V7m3 5v-2' },
   { number: '02', title: 'home.steps.2.title', body: 'home.steps.2.body',
+    image: '/images/rental-02-dat-lich.jpg',
     icon: 'M18.5 9c0 4.5-6.5 10-6.5 10S5.5 13.5 5.5 9a6.5 6.5 0 1 1 13 0Zm-4.5 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM6 22h12' },
   { number: '03', title: 'home.steps.3.title', body: 'home.steps.3.body',
+    image: '/images/rental-03-nhan-phong.jpg',
     icon: 'M12.2 14a5 5 0 1 1 0-4H21l1.5 1.5-3 3-2-2-2 2-1.5-.5h-1.8ZM6.5 12h.01' },
 ] as const
+
+function positionStepPreview(event: PointerEvent<HTMLLIElement>) {
+  if (event.pointerType !== 'mouse') return
+  const card = event.currentTarget
+  const bounds = card.getBoundingClientRect()
+  card.style.setProperty('--preview-x', `${event.clientX - bounds.left}px`)
+  card.style.setProperty('--preview-y', `${event.clientY - bounds.top}px`)
+  card.style.setProperty('--preview-tilt', `${Math.max(-8, Math.min(8, event.movementX * 0.25))}deg`)
+  card.dataset.preview = 'on'
+}
 
 function roomsSearch({ district, maxPrice, area, roomType }: RoomSearchValues): string {
   const params = new URLSearchParams()
@@ -146,13 +160,15 @@ export function PublicHomePage() {
         <p>{t('home.process.intro')}</p>
       </header>
       <ol className="public-step-grid" role="list">
-        {steps.map(step => <li key={step.number}>
+        {steps.map(step => <li key={step.number} onPointerEnter={positionStepPreview} onPointerMove={positionStepPreview}
+          onPointerLeave={event => { delete event.currentTarget.dataset.preview }}>
           <div className="public-step-symbols" aria-hidden="true">
             <span>{step.number}</span>
             <svg viewBox="0 0 24 24" focusable="false"><path d={step.icon} /></svg>
           </div>
           <h3>{t(step.title)}</h3>
           <p>{t(step.body)}</p>
+          <img className="public-step-preview" src={step.image} alt="" loading="lazy" width="672" height="448" />
         </li>)}
       </ol>
     </section>
