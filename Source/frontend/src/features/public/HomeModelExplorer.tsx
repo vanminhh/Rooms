@@ -87,6 +87,7 @@ export function HomeModelExplorer() {
   const selected = model?.rooms.find(room => room.id === roomId)
   const listing = selected && rooms.find(room => room.floor === selected.floor && room.code === selected.code)
   const roomOptions = (isIllustration ? positionedRooms : listedModelRooms).filter(room => floor === null || room.floor === floor)
+  const roomFloors = [...new Set(roomOptions.map(room => room.floor))].sort((a, b) => b - a)
   const name = building?.name ?? location?.name ?? t('home.model.network')
   const address = building ? [building.address, building.ward, building.district, t('areas.city')].filter(Boolean).join(', ')
     : location ? publicBuildingAddress(location) : undefined
@@ -141,7 +142,7 @@ export function HomeModelExplorer() {
   return <section id="mo-hinh-3d" className="home-model-explorer" aria-label={t('home.model.title')}>
     <header className="home-model-heading">
       <SectionHeading eyebrow={t('home.model.eyebrow')} description={t('home.model.intro')}>{t('home.model.title')}</SectionHeading>
-      {(!isIllustration || rooms.length > 0) && <ul className="home-model-legend" aria-label={t('home.model.legend')}>
+      {!model && <ul className="home-model-legend" aria-label={t('home.model.legend')}>
         <li data-kind="available">{t('home.model.available')}</li>
         <li data-kind="rented">{t('home.model.rented')}</li>
       </ul>}
@@ -238,15 +239,26 @@ export function HomeModelExplorer() {
           : selected
           ? [floorLabel(selected.floor), t('room.name', { code: selected.code }), listing ? statusText(listing.modelStatus) : t('home.model.noStatus')].join(' · ')
           : noModel ? t('home.model.chooseRoomList') : buildingId === 'DD01' && floor === 1 ? t('home.model.groundParking') : t(model ? 'home.model.hint' : 'home.model.choose')}</p>
-        {roomOptions.length > 0 && <div className="home-model-room-options" role="group" aria-label={t('home.model.chooseRoom')}>
-          {roomOptions.map(room => {
-            const status = roomStatuses.get(room.id)
-            const label = t('room.name', { code: room.code })
-            return <button type="button" key={room.id} aria-pressed={room.id === roomId}
-              data-state={status} aria-label={status ? label + ' · ' + statusText(status) : label}
-              onClick={() => chooseRoom(room.id)}>{label}</button>
-          })}
-        </div>}
+        {roomFloors.length > 0 && <section className="home-model-plan" aria-label={t('home.model.plan')}>
+          <header><h4>{t('home.model.plan')}</h4>
+            {(!isIllustration || rooms.length > 0) && <ul className="home-model-legend" aria-label={t('home.model.legend')}>
+              <li data-kind="available">{t('home.model.planVacant')}</li>
+              <li data-kind="rented">{t('home.model.rented')}</li>
+            </ul>}
+          </header>
+          {roomFloors.map(level => <div className="home-model-plan-floor" key={level} role="group" aria-label={t('home.model.floor', { floor: level })}>
+            <span className="home-model-plan-label">{t('home.model.floor', { floor: level })}</span>
+            <div className="home-model-room-options">
+              {roomOptions.filter(room => room.floor === level).sort((a, b) => a.code.localeCompare(b.code, lang, { numeric: true })).map(room => {
+                const status = roomStatuses.get(room.id)
+                const label = t('room.name', { code: room.code })
+                return <button type="button" key={room.id} aria-pressed={room.id === roomId}
+                  data-state={status} aria-label={status ? label + ' · ' + statusText(status) : label}
+                  onClick={() => chooseRoom(room.id)}><span className="rooms-visually-hidden">{t('room.name', { code: '' })}</span>{room.code}</button>
+              })}
+            </div>
+          </div>)}
+        </section>}
         {isThanhXuan && selected?.assetSlot && <div className="home-model-room-photos">
           {Object.entries(thanhXuanPhotos).filter(([path]) => path.includes('/' + selected.assetSlot + '-')).map(([path, url], index) =>
             <a key={path} href={url} target="_blank" rel="noreferrer">

@@ -433,6 +433,8 @@ export const en: Record<keyof typeof vi, string> = {
   'home.model.noViewableRooms': 'No rooms are available to view yet.',
   'home.model.buildingUnavailable': 'Could not load this building. Please try again.',
   'home.model.noModel': 'This building has no 3D model yet',
+  'home.model.plan': 'Room plan',
+  'home.model.planVacant': 'Vacant',
   'home.model.rooms': 'Rooms',
   'home.model.noModelHelp': 'You can still see its details and choose a room from the list beside it.',
   'home.model.chooseRoom': 'Choose a room on the model',

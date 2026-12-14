@@ -431,6 +431,8 @@ export const vi = {
   'home.model.noViewableRooms': 'Chưa có phòng nào để xem.',
   'home.model.buildingUnavailable': 'Chưa tải được thông tin tòa. Vui lòng thử lại.',
   'home.model.noModel': 'Tòa này hiện chưa có mô hình 3D',
+  'home.model.plan': 'Sơ đồ phòng',
+  'home.model.planVacant': 'Trống',
   'home.model.rooms': 'Danh sách phòng',
   'home.model.noModelHelp': 'Bạn vẫn có thể xem thông tin chi tiết và chọn phòng ở danh sách bên cạnh.',
   'home.model.chooseRoom': 'Chọn phòng trên mô hình',

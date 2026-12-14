@@ -939,3 +939,10 @@ Moved white surface tokens from administration to the screen-only staff layout. 
 
 - The compass in the upper-right corner follows the camera in exterior and floor views. Directions are relative to the model axes.
 - Production build, scoped lint and all eight 3D model tests passed. Six Chrome checks covered placement, front and rear navigation, and cutaway transitions on desktop and mobile.
+
+## 14/12/2026 · Public 3D room plan (UI-21, LOC-01)
+
+- HomeModelExplorer and its styles place the floor selector above a separate camera control row and group the room codes in the information panel by descending floor. Vacancies have a green dot and rented rooms use a muted button. Public inventory and model picking still supply room identity and status. Updated the Vietnamese and English labels and the frontend spec.
+- Chrome with mock Cầu Giấy inventory confirmed floors 6 then 5, four aligned room columns, separate control rows and a plan within the viewport at 1240 px and 360 px. All 28 focused home tests passed, including room previews for matching codes in different buildings. Frontend lint and production build passed.
+- Manual check: open /timphong#mo-hinh-3d, select Cầu Giấy, select a floor and open a room code. No new business assumptions.
+- Full frontend suite passed 1428/1428 with two workers.
