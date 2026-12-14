@@ -56,13 +56,31 @@
     text-transform: uppercase; color: var(--rooms-warm-gold-text);
   }
   .home-promo-heading span {
-    margin: 3px 10px 8px; padding: 4px;
+    position: relative;
+    margin: 3px 10px 8px; padding: 4px 1.1em;
     color: var(--rooms-warm-line);
     border-radius: 12px;
     background: color-mix(in srgb, var(--rooms-gold) 18%, transparent);
   }
   .home-promo-heading strong {
     display: block; font: 700 1.25em/1.3 Taviraj, Georgia, serif;
+  }
+  .home-promo-heading span::before, .home-promo-heading span::after {
+    content: "";
+    position: absolute;
+    width: .85em; height: .85em;
+    background: var(--rooms-warm-line);
+    clip-path: polygon(50% 0, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0 50%, 35% 35%);
+    pointer-events: none;
+  }
+  .home-promo-heading span::before { left: .18em; top: .3em; }
+  .home-promo-heading span::after { right: .18em; bottom: .3em; }
+  @media (prefers-reduced-motion: no-preference) {
+    .home-promo-heading span::before, .home-promo-heading span::after {
+      animation: home-promo-twinkle 2.6s ease infinite;
+    }
+    .home-promo-heading span::after { animation-delay: -1.1s; }
+    .home-promo-details strong { animation: home-promo-price 3.6s ease-in-out infinite; }
   }
   .home-student-promo img {
     min-height: 0; width: calc(100% - 2 * var(--promo-pad)); height: auto;
@@ -79,13 +97,35 @@
     border-top: 1px solid var(--rooms-warm-line);
     color: var(--rooms-muted); font-size: .9em;
   }
-  .rooms-theme .home-promo-details a {
+  .rooms-theme .home-promo-book {
     display: block; padding: .75em 3px; border-radius: var(--rooms-radius-button);
     background: var(--rooms-receipt-ink); color: var(--rooms-white); font-weight: 700;
   }
-  .rooms-theme .home-promo-details a:is(:hover, :focus-visible) {
-    background: var(--rooms-text); color: var(--rooms-white); text-decoration: underline;
+  .home-promo-book:focus-visible {
+    outline: var(--rooms-focus-ring); outline-offset: 3px;
   }
+  @media (hover: hover) and (pointer: fine) {
+    .home-promo-book:hover {
+      box-shadow: 0 4px 10px color-mix(in srgb, var(--rooms-receipt-ink) 25%, transparent);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .home-promo-book {
+        transition: translate .16s var(--rooms-ease-out), box-shadow .16s var(--rooms-ease-out);
+      }
+      .home-promo-book:hover:not(:active) { translate: 0 -2px; }
+    }
+  }
+  .home-promo-book:active {
+    box-shadow: inset 0 2px 4px color-mix(in srgb, black 25%, transparent);
+  }
+}
+@keyframes home-promo-twinkle {
+  0%, 55%, 100% { opacity: .13; transform: scale(.65); }
+  25% { opacity: 1; transform: scale(1.14); }
+}
+@keyframes home-promo-price {
+  0%, 32%, 100% { transform: scale(1); }
+  15% { transform: scale(1.075); }
 }
 @media (max-height: 690px) {
   .home-student-promo { --promo-pad: 7px; font-size: 12px; }

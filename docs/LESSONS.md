@@ -1,5 +1,7 @@
 # Lessons – mistakes already made in this project
 
+- Give links styled as buttons their own class. The kit's selector for unclassed links made both promotion labels the same color as their background on hover [PUB-ADS-01, 14/12/2026].
+
 - Keep footer gutter values viewport-relative when reused inside grid cells. A percentage resolved against the contact cell and pushed the footer beyond the window beside the fixed offers [PUB-ADS-01, 14/12/2026].
 - Use a block spinner for standalone dashboard loading states. The inline promotion loader failed the D3 page check [PUB-ADS-01, 14/12/2026].
 

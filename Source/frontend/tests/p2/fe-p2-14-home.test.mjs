@@ -92,7 +92,10 @@ test('PUB-ADS-01 / UI-40: both fixed offers lead to the viewing form and close i
     for (const offer of offers()) {
       assert.match(offer.textContent, /500\.000 đ/)
       assert.match(offer.textContent, /6 tháng/)
-      assert.equal(find(offer, n => n.tagName === 'A')[0].getAttribute('href'), '#dat-lich')
+      const book = find(offer, n => n.tagName === 'A')[0]
+      assert.equal(book.getAttribute('href'), '#dat-lich')
+      assert.equal(book.textContent, 'Đặt lịch ngay')
+      assert.match(book.getAttribute('class') ?? '', /\bhome-promo-book\b/, 'PUB-ADS-01: keep the CTA out of the generic a:not([class]):hover color rule')
       assert.equal(find(offer, n => n.tagName === 'IMG')[0].getAttribute('src'), '/images/student-promo.png')
     }
     dispatch(app.container, buttonByText(offers()[0], '×'), 'click')

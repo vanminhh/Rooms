@@ -946,3 +946,4 @@ Moved white surface tokens from administration to the screen-only staff layout. 
 - Chrome with mock Cầu Giấy inventory confirmed floors 6 then 5, four aligned room columns, separate control rows and a plan within the viewport at 1240 px and 360 px. All 28 focused home tests passed, including room previews for matching codes in different buildings. Frontend lint and production build passed.
 - Manual check: open /timphong#mo-hinh-3d, select Cầu Giấy, select a floor and open a room code. No new business assumptions.
 - Full frontend suite passed 1428/1428 with two workers.
+- UI-21 (14/12/2026): Corrected the room plan buttons and legend to match the green vacant and red rented 3D markers. Checked computed dot colors in Chrome at 1240 and 360 px with mock inventory. Frontend lint, build and 1432/1432 tests passed.

@@ -26,7 +26,7 @@ export function HomeStudentPromo() {
         <strong>{formatMoney(500_000)}</strong>
         <p>{t('home.promo.description')}</p>
         <small>{t('home.promo.terms')}</small>
-        <a href="#dat-lich">{t('home.promo.book')}</a>
+        <a className="home-promo-book" href="#dat-lich">{t('home.promo.book')}</a>
       </div>
     </aside>
   ))

@@ -12,7 +12,7 @@ Trạng thái: `chưa làm` · `đang làm` · `chờ commit` (đã dừng ở �
 
 | Phần | Trạng thái | Điểm dừng gần nhất đã xong | Commit | Việc tiếp theo | Ghi chú |
 |---|---|---|---|---|---|
-| PUB-ADS-01 | chờ commit | CP-1 · Quảng cáo tân sinh viên | – | Chủ dự án kiểm tra | [Kế hoạch](plans/PUB-ADS-01/PLAN.md) |
+| PUB-ADS-01 | chờ commit bản sửa | Hiệu ứng nút Đặt lịch ngay | c35f9993 (CP-1) | Kiểm tra hai nút khi rê chuột | [Kế hoạch](plans/PUB-ADS-01/PLAN.md) |
 | EX-0 Chủ dự án chuẩn bị | xong trong phạm vi local/dev | MAIL_* và email thử đã có; EX-8/EX-9 được nghiệm thu | đã có trong code/config hiện tại | sender/tên miền riêng khi rollout; Q-13 thuộc Phase 5 | ảnh tĩnh đã được chấp nhận; không yêu cầu gửi lại email |
 | EX-1 Tài khoản khách (BE) | xong | các task đã hoàn tất; tổng kết cùng nghiệm thu EX-9 | đã commit, có trong c5adfde | – | plan: plans/EX-1/PLAN.md |
 | EX-2 Tài khoản khách (FE) | xong | đăng ký/khôi phục đã xác nhận trước; tổng kết cùng EX-9 | đã commit, có trong c5adfde | – | sửa SĐT đầu/cuối đã được owner xác nhận riêng |
@@ -159,3 +159,17 @@ Rà soát tĩnh, chưa chạy lại test hoặc kiểm tra ảnh trên trình du
 Đã đối chiếu PUB-ADS-01, AUD-01, UI-13, UI-21 và UI-40 với cấu hình cache, controller và service cài đặt, quyền Boss, khóa ghi, audit, API công khai, route `/timphong`, đích `#dat-lich`, hai banner, CSS, công tắc `/ql`, bản dịch và các test BE/FE.
 
 Sau rà soát đã thực hiện cả hai đề xuất trên.
+
+### 14/12/2026 · PUB-ADS-01 / KIT-05 · Sửa chữ trên hai nút đặt lịch
+
+Đã tách liên kết đặt lịch khỏi quy tắc màu của liên kết thường. Khi rê chuột, nút nhô lên 2 px và có bóng. Nhấn giữ tạo bóng bên trong. Chế độ giảm chuyển động bỏ hiệu ứng nâng nút.
+
+Chrome cục bộ trước khi sửa cho thấy cả chữ và nền ở hai bên cùng màu #0f2b26 khi rê chuột. Sau khi sửa, cả hai nút giữ chữ trắng trên nền #173f38 ở trạng thái thường, rê chuột, nhấn giữ, dùng Tab và giảm chuyển động. Cả hai mở đúng #dat-lich.
+
+Frontend lint và build đạt. Bộ kiểm thử đạt 1.431/1.432, riêng Q3-A / AUTH-10 về liên hệ ở chân trang và form đặt lịch đạt 1/1 khi chạy lại độc lập.
+
+### 14/12/2026 · PUB-ADS-01 / KIT-05 · Hiệu ứng nhãn và số tiền
+
+Trên hai banner ở `/timphong`, hai sao trên nhãn sáng luân phiên mỗi 2,6 giây. Số tiền phóng nhẹ 7,5% mỗi 3,6 giây. Khi bật giảm chuyển động, cả hai hiệu ứng đứng yên.
+
+Frontend lint và build đạt, 1.432/1.432 bài kiểm thử đạt. Chrome headless đã xác nhận tên animation và độ trễ trên mẫu dùng CSS thực, cùng trạng thái tĩnh khi bật giảm chuyển động. Chủ dự án xem trực tiếp hai banner trên desktop trước khi commit.
