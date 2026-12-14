@@ -7,6 +7,12 @@ export class SettingsController {
   constructor(private readonly settings: SettingsService) {}
 
   @Public()
+  @Get('student-promo')
+  studentPromo() {
+    return this.settings.getStudentPromo();
+  }
+
+  @Public()
   @Get('contact')
   contact(): Promise<PublicContact | null> {
     return this.settings.getDefaultContact();

@@ -1,0 +1,95 @@
+/* PUB-ADS-01: share the home column's outer edges without resizing the room grid. */
+.home-student-promo { display: none; }
+@media screen and (min-width: 900px) and (min-height: 580px) {
+  .layout-public-home:has(.home-student-promo) .rooms-footer-shell--home {
+    /* This token also sets padding inside individual grid cells. Keep it viewport-relative. */
+    --footer-gutter: calc((100vw - var(--public-content-width)) / 2);
+  }
+  @media (max-width: 1199px) {
+    .layout-public-home:has(.home-student-promo) .rooms-footer-shell--home .rooms-footer {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .home-student-promo {
+    --promo-top: calc(53px + var(--rooms-grid-gap));
+    --promo-gap: clamp(10px, 1.35vw, 24px);
+    --promo-inset: calc((100% - var(--public-content-width)) / 2 - var(--promo-gap));
+    --promo-pad: clamp(8px, 1vw, 16px);
+    position: fixed;
+    z-index: 5;
+    top: var(--promo-top);
+    width: min(13.5vw, 212px, calc(var(--promo-inset) - 10px));
+    max-height: calc(100dvh - var(--promo-top) - 190px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: hidden auto;
+    border: 1px solid var(--rooms-warm-line);
+    border-radius: var(--rooms-radius-card);
+    box-shadow: 0 2px 5px color-mix(in srgb, var(--rooms-ink) 18%, transparent);
+    background: var(--rooms-receipt-paper);
+    color: var(--rooms-receipt-ink);
+    text-align: center;
+    text-wrap: balance;
+    font: 500 clamp(12px, .98vw, 15px)/1.35 var(--rooms-font-body);
+  }
+  .home-student-promo[data-side="left"] { right: calc(100% - var(--promo-inset)); }
+  .home-student-promo[data-side="right"] { left: calc(100% - var(--promo-inset)); }
+  .home-promo-heading, .home-promo-details {
+    width: 100%; flex: none; padding: var(--promo-pad);
+  }
+  .home-promo-heading {
+    position: relative;
+    background: var(--rooms-receipt-ink);
+    color: var(--rooms-receipt-paper);
+    text-transform: uppercase;
+  }
+  .home-promo-heading button {
+    position: absolute; right: 0; top: 0;
+    width: 28px; height: 28px; padding: 0; border: 0;
+    font: 500 18px/1 var(--rooms-font-body); cursor: pointer;
+    color: inherit; background: transparent;
+  }
+  .home-promo-heading button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+  .home-promo-heading span, .home-promo-details > span {
+    display: block; font-weight: 700; font-size: .82em; letter-spacing: .055em;
+    text-transform: uppercase; color: var(--rooms-warm-gold-text);
+  }
+  .home-promo-heading span {
+    margin: 3px 10px 8px; padding: 4px;
+    color: var(--rooms-warm-line);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--rooms-gold) 18%, transparent);
+  }
+  .home-promo-heading strong {
+    display: block; font: 700 1.25em/1.3 Taviraj, Georgia, serif;
+  }
+  .home-student-promo img {
+    min-height: 0; width: calc(100% - 2 * var(--promo-pad)); height: auto;
+    margin-top: var(--promo-pad); object-fit: contain;
+    background: var(--rooms-warm-sand); border-radius: 8px;
+  }
+  .home-promo-details strong {
+    display: block; margin: 4px 0;
+    color: var(--rooms-price-text); font: 700 1.6em/1.2 Taviraj, Georgia, serif;
+  }
+  .home-promo-details p { margin: 0; }
+  .home-promo-details small {
+    display: block; margin: .8em 0; padding-top: .8em;
+    border-top: 1px solid var(--rooms-warm-line);
+    color: var(--rooms-muted); font-size: .9em;
+  }
+  .rooms-theme .home-promo-details a {
+    display: block; padding: .75em 3px; border-radius: var(--rooms-radius-button);
+    background: var(--rooms-receipt-ink); color: var(--rooms-white); font-weight: 700;
+  }
+  .rooms-theme .home-promo-details a:is(:hover, :focus-visible) {
+    background: var(--rooms-text); color: var(--rooms-white); text-decoration: underline;
+  }
+}
+@media (max-height: 690px) {
+  .home-student-promo { --promo-pad: 7px; font-size: 12px; }
+  .home-promo-heading span { display: none; }
+  .home-promo-heading strong { margin-inline: 12px; }
+  .home-promo-details small { margin: .5em 0; padding-top: .5em; }
+}

@@ -291,3 +291,8 @@ Independent review: DUYỆT. No blocking findings and no additional recommendati
 ### 13/12/2026 · Reply deployment
 
 With owner approval, Prisma applied `20261213000000_manager_chat_replies` to the Rooms Supabase database and confirmed all 30 migrations were up to date. Vercel and Render both reported successful deployment of `3be9685`. The public chat page returned 200 and served the manager reply UI. The health endpoint returned 200 both directly on Render and through Vercel. A two-account message exchange on the live site is unverified.
+
+### 14/12/2026 — FE-CHAT-58 (CHAT-09, KIT-05)
+
+- Drag either floating button with a mouse or touch to move the pair. The open panel uses its original anchor. Closing restores the position until the widget unmounts or the page reloads.
+- Frontend chat tests passed 73/73. Frontend lint and the production build passed. The browser could not open the local preview. Manual check on `/timphong`: scroll, drag either button, open and close chat, then click the arrow to return to the top.

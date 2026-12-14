@@ -24,6 +24,18 @@
 }
 
 .chat-widget:has(.chat-back-top) { gap: var(--chat-action-gap); }
+/* Percentages in translate use the live group size, including the scroll arrow when visible. */
+.chat-widget[data-moved] {
+  translate:
+    clamp(12px, var(--launcher-x), calc(100vw - 100% - 20px))
+    clamp(min(var(--public-header-clearance, 80px), 25dvh), var(--launcher-y), calc(100dvh - 100% - var(--chat-panel-bottom)));
+}
+.chat-widget .rooms-button:is([aria-expanded="false"], .chat-back-top) {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.chat-widget .rooms-button:is([aria-expanded="false"], .chat-back-top):active { cursor: grabbing; }
 /* Keep the launcher level when the scroll arrow appears below it. */
 .app-chat .chat-widget:has(.chat-widget-toggle > [aria-expanded="false"]):not(:has(.chat-back-top)) {
   bottom: calc(var(--chat-bottom) + var(--chat-top-size) + var(--chat-action-gap));

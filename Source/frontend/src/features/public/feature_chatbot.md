@@ -35,6 +35,7 @@ Before you start: root `CLAUDE.md`, `Source/frontend/CLAUDE.md`, `docs/LESSONS.m
 | [x] | FE-CHAT-56 | GUEST accounts get the manager channel and its direct button. A Boss thread has no building, and the staff inbox labels it "Khách chưa thuê" (CHAT-50, CHAT-61). | manager-chat and staff-chat UI tests; owner manual walk passed 03/12/2026 |
 | [x] | FE-CHAT-57 | Reply to an assistant or user message in the floating and full chat (CHAT-01/07/09/20/30) | Source preview, cancel, retry and old-history selection checked. |
 | [x] | FE-CHAT-55/56 · CP-6 | Quote a message in the tenant/guest and staff conversation views (CHAT-52/53/55/58, LOC-01). | Manager and staff chat tests cover selection, cancellation, retry, photo quotes, read-only history and thread switches. Desktop Edge checked both directions and history after reload using a mock API. |
+| [x] | FE-CHAT-58 | Move the floating assistant and back-to-top controls together with a mouse or touch, keeping the open panel anchored (CHAT-09, KIT-05). | Widget tests cover drag, tap, keyboard activation, open and restore. |
 
 ## Issues log
 

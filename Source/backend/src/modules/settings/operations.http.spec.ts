@@ -12,15 +12,18 @@ describe('BE-P5-26 settings and consumption HTTP', () => {
   let boss: string, manager: string, tenant: string;
   const bank = { bankBin: '970436', accountNo: '1234', accountName: 'ROOMS', bankName: 'VCB' };
   const findFirst = vi.fn(), findMany = vi.fn(), audit = vi.fn(), upsert = vi.fn();
+  let promo: { enabled: boolean } | undefined;
   beforeAll(async () => {
     vi.stubEnv('JWT_SECRET', 'test-only-operations');
     vi.stubEnv('BANK_WEBHOOK_SECRET', 'test-only-webhook');
     const db = await createFakePrisma();
     db.account('tenant').mustChangePassword = false;
     const setting = { findMany: async () => [{ key: 'bank_account', value: bank },
+      ...(promo ? [{ key: 'student_promo', value: promo }] : []),
       { key: 'email_templates', value: { obsolete: { vi: { text: 'legacy' } },
         emailCode: { vi: { subject: 'Code', text: '{code}' }, en: { subject: 'Broken', text: 'x' } } } }],
-      findUnique: async () => ({ value: bank }), upsert };
+      findUnique: async ({ where }: { where: { key: string } }) =>
+        where.key === 'student_promo' ? (promo ? { value: promo } : null) : { value: bank }, upsert };
     const tx = { setting, auditLog: { create: audit }, $queryRaw: vi.fn() };
     const module = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(PrismaService)
       .useValue({ ...db, setting, contract: { findFirst }, invoice: { findMany }, meterReading: { findMany: async () => [] },
@@ -62,6 +65,32 @@ describe('BE-P5-26 settings and consumption HTTP', () => {
     const official = { content: 'Hợp đồng {{contract.code}} – {{landlord.fullName}}', isDraft: false };
     await api('patch', 'settings', boss).send({ key: 'contract_template', value: official }).expect(200);
     expect(upsert).toHaveBeenLastCalledWith(expect.objectContaining({ update: expect.objectContaining({ value: official }) }));
+  });
+  it('PUB-ADS-01 / AUD-01: only Boss changes the global flag and public reads expose just its state', async () => {
+    const key = 'student_promo';
+    const write = { key, value: { enabled: false } };
+    const read = () => request(app.getHttpServer()).get('/api/v1/public/student-promo').expect(200);
+    expect((await read()).body.data).toEqual({ enabled: true });
+    expect((await api('get', 'settings', boss).expect(200)).body.data.student_promo).toEqual({ enabled: true });
+    await request(app.getHttpServer()).patch('/api/v1/settings').send(write).expect(401);
+    for (const token of [manager, tenant]) await api('patch', 'settings', token).send(write).expect(403);
+    for (const value of [true, {}, { enabled: 'false' }, { enabled: true, extra: 1 }]) {
+      await api('patch', 'settings', boss).send({ key, value }).expect(400);
+    }
+    expect(upsert).not.toHaveBeenCalledWith(expect.objectContaining({ where: { key } }));
+    for (const enabled of [false, true]) {
+      const value = { enabled };
+      const before = promo ?? null;
+      upsert.mockImplementationOnce(({ update }: { update: { value: typeof value } }) => { promo = update.value; });
+      await api('patch', 'settings', boss).send({ key, value }).expect(200);
+      expect(upsert).toHaveBeenLastCalledWith({ where: { key }, create: { key, value, updatedById: 1 }, update: { value, updatedById: 1 } });
+      expect(audit).toHaveBeenLastCalledWith({ data: expect.objectContaining({ action: 'settings.change',
+        entity: 'setting', entityId: 0, before: { key, value: before }, after: { key, value } }) });
+      const res = await read();
+      expect(res.body.data).toEqual(value);
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect((await api('get', 'settings', boss).expect(200)).body.data.student_promo).toEqual(value);
+    }
   });
   it('scopes consumption to the caller and returns measured units for the available periods', async () => {
     await api('get', 'me/consumption', manager).expect(403);

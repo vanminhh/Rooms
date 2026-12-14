@@ -160,6 +160,7 @@ export interface PublicRoomsQuery {
 }
 
 export const publicQueryKeys = {
+  studentPromo: ['public', 'student-promo'] as const,
   locations: ['public', 'locations'] as const,
   filters: ['public', 'filters'] as const,
   featured: ['public', 'featured'] as const,
@@ -168,6 +169,14 @@ export const publicQueryKeys = {
   roomInventory: (id: number, lang: string) => ['public', 'room', id, 'inventory', lang] as const,
   building: (id: number) => ['public', 'building', id] as const,
   buildings: ['public', 'buildings'] as const,
+}
+
+export const studentPromoQuery = {
+  queryKey: publicQueryKeys.studentPromo,
+  queryFn: () => apiRequest<{ enabled: boolean }>('/public/student-promo'),
+  staleTime: 0,
+  refetchOnWindowFocus: true,
+  refetchInterval: 60_000,
 }
 
 export function listPublicBuildings(freshInventory = false): Promise<PublicBuildingLocation[]> {

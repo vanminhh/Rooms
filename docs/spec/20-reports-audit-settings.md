@@ -39,6 +39,8 @@ API: `GET /reports/revenue?buildingId&from&to` (monthly series) · `GET /reports
 
 ## Settings
 
+**PUB-ADS-01 / AUD-01 (14/12/2026).** The Boss controls both student offer banners together from the staff overview at `/ql`. The global `student_promo` setting uses the existing Boss-only settings API, validation, write lock and audit. Its value must be exactly `{ enabled: boolean }`. It defaults to enabled when absent. No building overrides. Public `GET /public/student-promo` returns only `{ enabled: boolean }` inside the standard data envelope, with no caching. The offer is advertising only and never changes a contract or invoice.
+
 Key/value in `settings`, edited by Boss (`GET/PATCH /settings` **Boss**). No secrets here — secrets are env vars.
 
 | Key | Value |

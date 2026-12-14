@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react'
 import { Link } from 'react-router'
 import { chatKeyDown, pastedPhotos } from './chat-input'
+import { useChatLauncher } from './useChatLauncher'
 import { TextAreaField } from '../buildings/fields'
 import { ChatReplyAction, ChatReplyQuote, FormError, RoomsButton, Spinner, TextField } from '../../components'
 import { usePublicMoney } from './display-currency'
@@ -67,7 +68,7 @@ function AttachFolder() {
   return <span className="chat-folder" aria-hidden="true" />
 }
 
-function BackToTop() {
+function BackToTop({ button }: { button: ReturnType<typeof useChatLauncher>['button'] }) {
   const { t } = useI18n()
   const [progress, setProgress] = useState(0)
   useEffect(() => {
@@ -88,7 +89,7 @@ function BackToTop() {
   }, [])
   if (!progress) return null
   return <RoomsButton variant="outline" magnetic={false} className="chat-back-top" aria-label={t('chat.backToTop')}
-    onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })}>
+    {...button(() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }))}>
     <svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor">
       <circle cx="24" cy="24" r="23" pathLength="100" strokeDasharray="100" strokeDashoffset={100 * (1 - progress)} transform="rotate(-90 24 24)" />
       <path d="M24 33V15m-8 8 8-8 8 8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -122,6 +123,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
   const managerKey = entry && ('conversationId' in entry ? entry.conversationId : entry.source)
   const isManager = Boolean(entry)
   const panelOpen = open || isManager || fullPage
+  const launcher = useChatLauncher()
   const panelTitle = t(isManager ? 'chat.manager.title' : 'chat.title')
   useEffect(() => {
     if (managerKey !== undefined) managerHeading.current?.focus()
@@ -240,7 +242,8 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
   ]
   const normalize = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/đ/g, 'd')
   const visibleChannels = channels.filter(item => normalize(item.label + ' ' + item.description).includes(normalize(filter.trim())))
-  const panel = <div className={fullPage ? 'chat-widget support-chat' : 'chat-widget'}>
+  const panel = <div className={fullPage ? 'chat-widget support-chat' : 'chat-widget'} ref={launcher.group}
+    style={panelOpen ? undefined : launcher.style} data-moved={!panelOpen && launcher.style ? '' : undefined}>
     {fullPage && <header className="support-intro">
       <span>{t('chat.page.eyebrow')}</span><h1>{t('chat.page.heading')}</h1>
       <p>{t(tenantId ? 'chat.page.tenantIntro' : staff ? 'chat.page.staffIntro' : 'chat.page.intro')}</p>
@@ -343,9 +346,12 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
     </section>}
     {/* Always mounted, so Escape / close can give focus back to it (KIT-05). */}
     {!fullPage && <span ref={toggleRef} className="chat-widget-toggle">
-      <RoomsButton aria-expanded={panelOpen} aria-controls={panelOpen ? panelId : undefined} onClick={() => (panelOpen ? close() : setOpen(true))}><span className="rooms-visually-hidden">{t('chat.open')}</span></RoomsButton>
+      <RoomsButton magnetic={false} aria-expanded={panelOpen} aria-controls={panelOpen ? panelId : undefined}
+        {...(panelOpen ? { onClick: close } : launcher.button(() => setOpen(true)))}>
+        <span className="rooms-visually-hidden">{t('chat.open')}</span>
+      </RoomsButton>
     </span>}
-    {!panelOpen && !inDialog && <BackToTop />}
+    {!panelOpen && !inDialog && <BackToTop button={launcher.button} />}
   </div>
   return host ? createPortal(panel, host) : panel
 }

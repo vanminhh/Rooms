@@ -3,6 +3,8 @@ import type { Lang } from './core'
 
 // Source-language keys only describe application copy. Building names and user-entered values pass through separately.
 const english: Readonly<Record<string, string>> = {
+  'Quảng cáo tân sinh viên': 'First-year student promotion',
+  'Tải lại quảng cáo': 'Reload promotion',
   'Lưu trữ hoặc khôi phục': 'Archive or restore',
   'Đã lưu trữ': 'Archived',
   'Hiện tòa đã lưu trữ': 'Show archived buildings',

@@ -44,8 +44,9 @@ export function configureApp(app: INestApplication): void {
       const http = context.switchToHttp();
       const req = http.getRequest<Request>();
       if (req.method !== 'GET' || !req.path.startsWith('/api/v1/public/')) return next.handle();
-      // Polled inventory must not combine a 60s CDN cache with another 60s client poll.
-      if (/^\/api\/v1\/public\/buildings\/(?:live-directory|by-code\/[^/]+)\/?$/i.test(req.path) ||
+      // Live inventory and promotion visibility must not accumulate CDN and polling delays.
+      if (/^\/api\/v1\/public\/student-promo\/?$/i.test(req.path) ||
+        /^\/api\/v1\/public\/buildings\/(?:live-directory|by-code\/[^/]+)\/?$/i.test(req.path) ||
         (req.query.includeInventory === 'true' && req.params.id !== undefined && /^\/api\/v1\/public\/(buildings|rooms)\/[^/]+\/?$/i.test(req.path))) return next.handle();
       const res = http.getResponse<Response>();
       return next.handle().pipe(tap(() => {

@@ -1,5 +1,8 @@
 # Lessons – mistakes already made in this project
 
+- Keep footer gutter values viewport-relative when reused inside grid cells. A percentage resolved against the contact cell and pushed the footer beyond the window beside the fixed offers [PUB-ADS-01, 14/12/2026].
+- Use a block spinner for standalone dashboard loading states. The inline promotion loader failed the D3 page check [PUB-ADS-01, 14/12/2026].
+
 - Cast PostgreSQL advisory-lock `void` results before Prisma reads them, and test the actual query against PostgreSQL; a mocked database missed the production create-with-photo failure. [BLD-12 / BANK-09, 12/12/2026]
 - A Geoapify console action can copy an entire API URL instead of its key; extract only the provider's `apiKey` at build time rather than passing the full URL as a credential. [BLD-12, 12/12/2026]
 - Reset the located-address state when reopening an invalidated pin; otherwise the map can allow confirming the Hà Nội fallback without searching again. [BLD-12, 12/12/2026]

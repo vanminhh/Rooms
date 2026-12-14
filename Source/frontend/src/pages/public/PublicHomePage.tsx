@@ -10,6 +10,7 @@ import { HomeModelExplorer } from '../../features/public/HomeModelExplorer'
 import { HomeResidentStories } from '../../features/public/HomeResidentStories'
 import { HomeVacantRooms } from '../../features/public/HomeVacantRooms'
 import { HomeViewingInvitation } from '../../features/public/HomeViewingInvitation'
+import { HomeStudentPromo } from '../../features/public/HomeStudentPromo'
 import { wardLocations } from '../../features/public/ward-locations'
 import { useSearchPresets } from '../../features/public/search-presets'
 import { useI18n } from '../../shared/i18n'
@@ -91,6 +92,7 @@ export function PublicHomePage() {
     : t('home.hero.available', { count: availableRoomCount })
   return <>
     {deleted && <p className="auth-notice auth-home-notice" role="status">{t('auth.delete.done')}</p>}
+    <HomeStudentPromo />
     <div className="home-intro-band">
       <section id="tim-phong" className="public-hero" aria-labelledby="public-home-title">
         <div className="public-hero-copy">

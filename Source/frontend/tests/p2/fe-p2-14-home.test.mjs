@@ -48,6 +48,7 @@ const buttonByText = (container, label) => find(container, n => n.tagName === 'B
 // /phong are real and observable.
 async function mountHome(rules) {
   const defaults = [
+    { prefix: '/public/student-promo', method: 'GET', handler: () => ok({ enabled: false }) },
     { prefix: '/public/buildings/featured', method: 'GET', handler: () => ok(featuredBuildings) },
     { prefix: '/public/contact', method: 'GET', handler: () => ok(null) },
     { prefix: '/public/filters', method: 'GET', handler: () => ok({ amenities: [], roomTypes: [] }) },
@@ -65,7 +66,7 @@ async function mountHome(rules) {
   ], { initialEntries: ['/'] })
   const app = await mount(React.createElement(QueryClientProvider, { client: queryClient },
     React.createElement(RouterProvider, { router })))
-  return { ...app, calls, path: () => router.state.location.pathname + router.state.location.search }
+  return { ...app, calls, queryClient, path: () => router.state.location.pathname + router.state.location.search }
 }
 
 async function searchAndSubmit(app, { district = '', maxPrice = '', roomType = '', area = '' } = {}) {
@@ -81,6 +82,37 @@ async function searchAndSubmit(app, { district = '', maxPrice = '', roomType = '
 const emptyRules = [
   { prefix: '/public/locations', method: 'GET', handler: () => ok([]) },
 ]
+
+test('PUB-ADS-01 / UI-40: both fixed offers lead to the viewing form and close independently', async () => {
+  const app = await mountHome([...emptyRules, { prefix: '/public/student-promo', handler: () => ok({ enabled: true }) }])
+  const offers = () => find(app.container, n => n.attributes.class === 'home-student-promo')
+  try {
+    await until(() => offers().length === 2, 'student offers')
+    assert.deepEqual(offers().map(n => n.getAttribute('data-side')), ['left', 'right'])
+    for (const offer of offers()) {
+      assert.match(offer.textContent, /500\.000 đ/)
+      assert.match(offer.textContent, /6 tháng/)
+      assert.equal(find(offer, n => n.tagName === 'A')[0].getAttribute('href'), '#dat-lich')
+      assert.equal(find(offer, n => n.tagName === 'IMG')[0].getAttribute('src'), '/images/student-promo.png')
+    }
+    dispatch(app.container, buttonByText(offers()[0], '×'), 'click')
+    await until(() => offers().length === 1, 'left offer dismissed')
+    assert.equal(offers()[0].getAttribute('data-side'), 'right')
+  } finally { await app.stop() }
+})
+
+test('PUB-ADS-01: disabled or unavailable promotion leaves the room search usable', async () => {
+  for (const result of [ok({ enabled: false }), fail(500, 'INTERNAL', 'Unavailable')]) {
+    const app = await mountHome([...emptyRules, { prefix: '/public/student-promo', handler: () => result }])
+    try {
+      const expected = result.status === 200 ? 'success' : 'error'
+      await until(() => app.queryClient.getQueryState(['public', 'student-promo'])?.status === expected, 'promotion settled')
+      await until(() => searchForm(app.container), 'room search')
+      await new Promise(resolve => setTimeout(resolve, 30))
+      assert.equal(find(app.container, n => n.attributes.class === 'home-student-promo').length, 0)
+    } finally { await app.stop() }
+  }
+})
 
 const featuredBuildings = [
   { id: 1, code: 'CG01', name: 'Tòa Cầu Giấy', district: 'Cầu Giấy', vacancyCount: 5, lowestPrice: 3000000 },

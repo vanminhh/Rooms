@@ -12,9 +12,20 @@ export interface PublicContact {
 
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
+// PUB-ADS-01: an unconfigured site starts enabled. Invalid stored values fail closed.
+export function studentPromo(value: unknown) {
+  return { enabled: value === undefined ||
+    (typeof value === 'object' && value !== null && 'enabled' in value && value.enabled === true) };
+}
+
 @Injectable()
 export class SettingsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async getStudentPromo() {
+    const row = await this.prisma.setting.findUnique({ where: { key: 'student_promo' }, select: { value: true } });
+    return studentPromo(row?.value);
+  }
 
   // AUTH-10, D-02: only public contact fields leave the server (P11).
   async getDefaultContact(buildingId?: number): Promise<PublicContact | null> {

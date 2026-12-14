@@ -4,6 +4,10 @@ App: `Source/frontend` (React 19 + Vite + TS). Every page is built from the offi
 
 ## Apps and layouts
 
+**PUB-ADS-01 / UI-13 / UI-21 / UI-40 (14/12/2026).** On `/timphong` only, keep matching first-year student offers fixed in both side margins during scrolling. Show the provided illustration, 500,000 đồng off the first month when booking a viewing today, minimum lease of six months, and “Đặt lịch ngay” linking to the quick viewing form at `#dat-lich`. Use the existing public currency and language settings. The Boss switch on `/ql` applies to all buildings and reflects the saved state. Failed updates keep the previous state and show the error.
+
+[ASSUMPTION] Show both at 900 × 580 CSS pixels and above, preserving the room column. Dismiss each independently until the page is reopened. Refresh on entry, focus and every minute while visible. If the public setting cannot be loaded, leave room search available without banners.
+
 **UI-21 / KIT-15 / KIT-17, owner reference 07/12/2026.** The sticky public header pairs the ROOMS mark with a category button, a nearby-search selector and a keyword search. Its actions open saved rooms, notifications, contact, the existing account menu and “Đặt lịch xem” / “Book a viewing”. This last action opens the existing quick viewing inquiry at `/timphong#dat-lich` (UI-40). Signed-out visitors can open login from the bell. Signed-in accounts that have an inbox see their existing notification control (NOTI-01/11). The header and its panels use the kit's `#FAFAFA` paper token.
 
 **UI-21 / UI-22, owner 08/12/2026; updated by D-61.** The header defaults to Tất cả. Choose device location or a fixed Hanoi landmark and a 0–50 km radius (5/10/15/20/50 km presets). Rank mapped active buildings from PUB-08 by straight-line distance. Apply the radius across matching rooms before pagination, closest building first. No geocoding or routing service is required for the nearby search.

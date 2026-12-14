@@ -12,6 +12,7 @@ Trạng thái: `chưa làm` · `đang làm` · `chờ commit` (đã dừng ở �
 
 | Phần | Trạng thái | Điểm dừng gần nhất đã xong | Commit | Việc tiếp theo | Ghi chú |
 |---|---|---|---|---|---|
+| PUB-ADS-01 | chờ commit | CP-1 · Quảng cáo tân sinh viên | – | Chủ dự án kiểm tra | [Kế hoạch](plans/PUB-ADS-01/PLAN.md) |
 | EX-0 Chủ dự án chuẩn bị | xong trong phạm vi local/dev | MAIL_* và email thử đã có; EX-8/EX-9 được nghiệm thu | đã có trong code/config hiện tại | sender/tên miền riêng khi rollout; Q-13 thuộc Phase 5 | ảnh tĩnh đã được chấp nhận; không yêu cầu gửi lại email |
 | EX-1 Tài khoản khách (BE) | xong | các task đã hoàn tất; tổng kết cùng nghiệm thu EX-9 | đã commit, có trong c5adfde | – | plan: plans/EX-1/PLAN.md |
 | EX-2 Tài khoản khách (FE) | xong | đăng ký/khôi phục đã xác nhận trước; tổng kết cùng EX-9 | đã commit, có trong c5adfde | – | sửa SĐT đầu/cuối đã được owner xác nhận riêng |
@@ -134,3 +135,27 @@ Mới nhất ở trên. Mỗi dòng: `ngày · phần · task vừa xong · kế
 
 - 15/11/2026 · BE-EX-17 · ảnh terminal của chủ dự án: DB kết nối được, 7 migrations và chỉ viewing_hours chưa áp. Đã chuẩn bị helper local kiểm pending/checksum + đối chiếu lịch trước/sau, syntax và 5 guard checks đạt; chờ chủ dự án chạy ngoài sandbox. Chưa có kết quả deploy; không seed.
  - 09/12/2026 - VIEW-03 / VIEW-07: Boss dashboard includes pending viewings in managed buildings. Preview and staff list prioritize the oldest pending bookings before truncation. Handled bookings follow newest first. Date/status filters retained. Targeted checks passed: backend 63/63 and frontend 69/69. Both lint commands passed. Full frontend and backend suites reported failures.
+
+### 14/12/2026 · PUB-ADS-01 · CP-1 · UI-13, UI-21, UI-40, AUD-01
+
+Boss bật hoặc tắt cả hai banner trên `/ql`. Mặc định bật toàn hệ thống và ghi nhật ký khi lưu. Nút “Đặt lịch ngay” mở `#dat-lich`. Chỉ quảng cáo trên `/timphong`, giữ nguyên hợp đồng và hóa đơn. Không cần đổi schema hay chạy seed.
+
+- BE · Lint 0 lỗi, 4 cảnh báo ở pricing và team-chat. Kiểm tra kiểu theo tsconfig.build.json đạt. Chạy toàn bộ có 3.957 kiểm thử đạt, 4 nhóm quá 10 giây ở bước khởi tạo. Chạy riêng 4 nhóm với thời gian chờ dài hơn đạt 180/180. Nhóm settings đạt 16/16. Kiểm tra kiểu mở rộng bằng tsconfig.json báo 87 lỗi trong seed và các tệp kiểm thử ngoài thay đổi này.
+- FE · Lần đầu đạt 1.431/1.432. Đã sửa trạng thái chờ của công tắc theo D3. Chạy lại nhóm trang chủ, tổng quan và D3 đạt 55/55. Chạy lại toàn bộ đạt 1.432/1.432. Lint và build đạt, Vite cảnh báo có gói lớn hơn 500 kB.
+- Trình duyệt cục bộ với API giả · Kiểm tra các chiều rộng 390, 899, 900, 1024, 1366, 1536, 1920 px. Ở 1366 × 768, hai banner cách đỉnh 69 px trước khi cuộn, tại biểu mẫu và cuối trang. Khoảng cách dọc đến nút chat 25 px. Đóng riêng một bên còn một banner. Tắt từ tổng quan rồi mở lại trang còn 0. Đã thử tiếng Anh và USD.
+- [ASSUMPTION] Hiện từ 900 × 580 px. Nút × đóng riêng từng bên đến khi rời hoặc tải lại trang. Đọc lại khi mở, quay lại tab và mỗi 60 giây khi đang xem. Dùng tùy chọn VND/USD của trang.
+
+**Báo cáo rà soát độc lập · DUYỆT**
+
+Phạm vi gồm 19 file chưa commit của PUB-ADS-01, +336/−6 dòng và một ảnh PNG tại thời điểm rà soát. Đã loại trừ các thay đổi chatbot.
+
+Không phát hiện lỗi chặn. Có hai đề xuất.
+
+1. `Source/frontend/tests/p2/fe-p2-14-home.test.mjs:108` chỉ đợi yêu cầu được gửi. Nên đợi truy vấn thành công hoặc thất bại và React cập nhật xong rồi mới kiểm tra không có banner, tránh kết quả xanh khi truy vấn còn chờ.
+2. `Source/frontend/tests/p2/fe-p2-14-home.test.mjs:86` kiểm tra nội dung, liên kết và nút đóng. Nên đo vị trí hai banner trước và sau khi cuộn trên trình duyệt để xác nhận CSS cố định.
+
+Rà soát tĩnh, chưa chạy lại test hoặc kiểm tra ảnh trên trình duyệt. Ngưỡng 900 × 580, đóng riêng từng bên và chu kỳ tải lại 60 giây đã được ghi là [ASSUMPTION].
+
+Đã đối chiếu PUB-ADS-01, AUD-01, UI-13, UI-21 và UI-40 với cấu hình cache, controller và service cài đặt, quyền Boss, khóa ghi, audit, API công khai, route `/timphong`, đích `#dat-lich`, hai banner, CSS, công tắc `/ql`, bản dịch và các test BE/FE.
+
+Sau rà soát đã thực hiện cả hai đề xuất trên.

@@ -58,6 +58,54 @@ async function openAndAsk(app, text) {
   dispatch(app.container, formOf(input(app)), 'submit')
 }
 
+test('CHAT-09, KIT-05: dragging either control moves both, but opening chat uses its original anchor', async t => {
+  storage()
+  Object.assign(window, { innerHeight: 600, scrollY: 500, scrollTo: t.mock.fn() })
+  fakeDocument.documentElement.scrollHeight = 1600
+  const app = await boot('/phong')
+  try {
+    const arrow = () => byLabel(app, 'Về đầu trang')
+    await until(arrow, 'floating controls')
+    const group = arrow().parentNode
+    assert.equal(toggle(app).parentNode.parentNode, group)
+    group.style.setProperty = (name, value) => { group.style[name] = value }
+    group.getBoundingClientRect = () => ({ left: 300, top: 400 })
+    function move(button, pointerType, dx, dy) {
+      button.setPointerCapture = t.mock.fn()
+      const start = { pointerId: 7, isPrimary: true, pointerType, clientX: 325, clientY: 425 }
+      const end = { ...start, clientX: 325 + dx, clientY: 425 + dy }
+      dispatch(app.container, button, 'pointerdown', start)
+      assert.deepEqual(button.setPointerCapture.mock.calls[0].arguments, [7])
+      dispatch(app.container, button, 'pointermove', end)
+      dispatch(app.container, button, 'pointerup', end)
+      dispatch(app.container, button, 'click', { detail: 1 })
+    }
+    move(arrow(), 'touch', -90, -80)
+    await until(() => group.style['--launcher-x'] === '210px', 'drag arrow')
+    assert.equal(group.style['--launcher-y'], '320px')
+    assert.equal(window.scrollTo.mock.callCount(), 0)
+    move(toggle(app), 'mouse', -200, -150)
+    await until(() => group.style['--launcher-x'] === '100px', 'drag assistant')
+    assert.equal(panel(app), undefined)
+    dispatch(app.container, toggle(app), 'click', { detail: 0 })
+    await until(() => input(app), 'keyboard open')
+    assert.ok(!group.style.inset)
+    dispatch(app.container, input(app), 'keydown', { key: 'Escape' })
+    await until(() => !panel(app), 'close')
+    assert.equal(group.style['--launcher-y'], '250px')
+    assert.ok(group.style.inset)
+    move(toggle(app), 'touch', 2, 1)
+    await until(() => input(app), 'a slight movement still counts as a tap')
+    assert.ok(!group.style.inset)
+  } finally {
+    await app.stop()
+    delete window.scrollY
+    delete window.innerHeight
+    delete window.scrollTo
+    delete fakeDocument.documentElement.scrollHeight
+  }
+})
+
 test('KIT-05: the floating arrow tracks document progress and returns to the top with the preferred motion', async t => {
   storage()
   let onScroll

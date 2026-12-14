@@ -213,6 +213,9 @@ const fail = (status, code, message, fields) => json(status, { error: { code, me
 function fakeFetch(rules) {
   const calls = []
   globalThis.fetch = async (url, init = {}) => {
+    if (url.endsWith('/public/student-promo') && !rules.some(r => r.prefix === '/public/student-promo')) {
+      return Response.json({ data: { enabled: true } })
+    }
     if (url.startsWith('/api/v1/reports/')) {
       const data = url.includes('/occupancy') ? { rooms: 0, occupied: 0, percent: 0 } :
         { months: [], outstanding: 0, overdue: 0, depositsHeld: 0 }
@@ -249,6 +252,39 @@ function baseViewing(overrides = {}) {
     ...overrides,
   }
 }
+
+test('PUB-ADS-01 / UI-13: Boss switches both banners globally, keeps state on failure, manager has no control', async () => {
+  const writes = []
+  const calls = fakeFetch([
+    { prefix: '/dashboard', handler: () => ok(baseDashboard()) },
+    { prefix: '/public/student-promo', handler: () => ok({ enabled: true }) },
+    { prefix: '/settings', method: 'PATCH', handler: c => {
+      writes.push(JSON.parse(c.body))
+      return writes.length === 1 ? fail(500, 'INTERNAL', 'Lưu thất bại') : ok(writes.at(-1))
+    } },
+  ])
+  const control = root => buttons(root).find(n => n.getAttribute('role') === 'switch')
+  const app = await mountHome({ selection: 5 })
+  try {
+    const root = app.container
+    await until(() => control(root)?.getAttribute('aria-checked') === 'true', 'Boss switch')
+    dispatch(root, control(root), 'click')
+    await until(() => root.textContent.includes('Lưu thất bại'), 'failed write')
+    assert.equal(control(root).getAttribute('aria-checked'), 'true')
+    dispatch(root, control(root), 'click')
+    await until(() => control(root).getAttribute('aria-checked') === 'false', 'disabled')
+    dispatch(root, control(root), 'click')
+    await until(() => control(root).getAttribute('aria-checked') === 'true', 'enabled')
+    assert.deepEqual(writes, [false, false, true].map(enabled => ({ key: 'student_promo', value: { enabled } })))
+  } finally { await app.stop() }
+  calls.length = 0
+  const manager = await mountHome({ user: MANAGER_USER })
+  try {
+    await until(() => manager.container.textContent.includes('Lịch hẹn mới'), 'manager')
+    assert.equal(control(manager.container), undefined)
+    assert.ok(!calls.some(c => c.url.endsWith('/student-promo')))
+  } finally { await manager.stop() }
+})
 
 // ======================================================================================
 // FE8B-6 / NOTI-06: "Giá chờ duyệt" card only when pendingPrices !== null

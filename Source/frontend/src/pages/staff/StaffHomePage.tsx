@@ -11,6 +11,8 @@ import type { DashboardView } from '../../features/dashboard/api'
 import { todayHanoi, viewingTime } from '../../features/viewings/time'
 import { markViewingCalled, type ViewingView } from '../../features/viewings/api'
 import { useContractAction } from '../../features/contracts/actions'
+import { studentPromoQuery } from '../../features/public/api'
+import { apiRequest } from '../../shared/api'
 import { formatDate, formatMoney } from '../../shared/formatters'
 import { MoneyCards } from '../../features/dashboard/MoneyCards'
 import { DashboardCharts } from '../../features/reports/DashboardCharts'
@@ -18,6 +20,37 @@ import { StaffIcon } from '../../layouts/StaffQuickNav'
 import '../../features/dashboard/dashboard.css'
 
 const newViewingsHref = '/ql/lich-hen?status=NEW'
+
+function StudentPromoSwitch() {
+  const tr = useStaffText()
+  const client = useQueryClient()
+  const action = useContractAction()
+  const promo = useQuery(studentPromoQuery)
+  const label = tr('Quảng cáo tân sinh viên')
+  if (promo.isPending) return <RoomsButton variant="outline" disabled aria-busy="true">{label} · {tr('Đang xử lý')}</RoomsButton>
+  if (promo.isError) return <div>
+    <FormError>{promo.error.message}</FormError>
+    <RoomsButton variant="outline" onClick={() => void promo.refetch()}>{tr('Tải lại quảng cáo')}</RoomsButton>
+  </div>
+  const enabled = promo.data.enabled
+  function toggle() {
+    void action.run(async () => {
+      const result = await apiRequest<{ value: { enabled: boolean } }>('/settings', {
+        method: 'PATCH', body: { key: 'student_promo', value: { enabled: !enabled } },
+      })
+      await client.cancelQueries({ queryKey: studentPromoQuery.queryKey })
+      client.setQueryData(studentPromoQuery.queryKey, result.value)
+      await Promise.all(['settings', 'audit-logs'].map(key => client.invalidateQueries({ queryKey: [key] })))
+    })
+  }
+  return <div className="dashboard-promo">
+    <RoomsButton role="switch" aria-checked={enabled} aria-label={label} disabled={action.pending}
+      variant="outline" magnetic={false} onClick={toggle}>
+      {label}<span aria-hidden="true" />{action.pending ? tr('Đang xử lý') : enabled ? tr('Đang bật') : tr('Đang tắt')}
+    </RoomsButton>
+    {action.error && <FormError>{action.error}</FormError>}
+  </div>
+}
 
 function DashboardShortcut({ to, icon, count, label }: {
   to: string
@@ -179,8 +212,11 @@ export function StaffHomePage() {
 
   return <>
     <header className="workspace-home-heading">
-      <time className="dashboard-date" dateTime={today}>{dateLabel}</time>
-      <h1>{user ? `${tr("Xin chào, ")}${user.fullName}` : tr('Tổng quan')}</h1>
+      <div>
+        <time className="dashboard-date" dateTime={today}>{dateLabel}</time>
+        <h1>{user ? `${tr("Xin chào, ")}${user.fullName}` : tr('Tổng quan')}</h1>
+      </div>
+      {isBoss && <StudentPromoSwitch />}
     </header>
     <div className="dashboard-body">
       {data && <div className="dashboard-summary">

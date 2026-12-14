@@ -20,6 +20,26 @@
   }
 }
 
+.workspace-home-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dashboard-promo { max-width: 100%; }
+.dashboard-promo .rooms-button[role="switch"] {
+  gap: 9px; padding: 8px 12px; min-height: 40px; white-space: normal;
+  border-color: var(--dashboard-border); font-size: var(--rooms-type-detail);
+}
+.dashboard-promo [role="switch"] span {
+  display: flex; flex: none; width: 34px; padding: 3px;
+  background: var(--dashboard-muted); border-radius: var(--rooms-radius-button);
+}
+.dashboard-promo [aria-checked="true"] span { justify-content: end; background: var(--rooms-ink); }
+.dashboard-promo [role="switch"] span::before {
+  content: ''; width: 14px; height: 14px; border-radius: 50%; background: var(--rooms-white);
+}
 .dashboard-date {
   display: block;
   margin-bottom: 6px;

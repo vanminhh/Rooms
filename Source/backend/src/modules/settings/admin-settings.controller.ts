@@ -7,8 +7,9 @@ import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { CONTRACT_PRINT_KEYS, DEFAULT_CONTRACT_TEMPLATE, renderContractPrint, type ContractPrintValues } from '../contracts/contract-print.js';
 import { validEmailTemplates } from '../mailer/email-templates.js';
+import { studentPromo } from './settings.service.js';
 
-const writable = ['bank_account', 'default_contact', 'contract_template', 'email_templates'] as const;
+const writable = ['bank_account', 'default_contact', 'contract_template', 'email_templates', 'student_promo'] as const;
 type Key = typeof writable[number];
 class SettingUpdate {
   @IsIn(writable) key: Key;
@@ -18,6 +19,7 @@ const invalid = () => new BadRequestException({ code: ErrorCode.VALIDATION_FAILE
 const templateValues = Object.fromEntries(CONTRACT_PRINT_KEYS.map(key => [key, ''])) as ContractPrintValues;
 
 export function readableSetting(key: Key, value: unknown) {
+  if (key === 'student_promo') return studentPromo(value);
   if (key === 'contract_template') {
     if (value === undefined || value === null) return { content: DEFAULT_CONTRACT_TEMPLATE, isDraft: false };
     try {
@@ -52,6 +54,9 @@ export function settingValue(key: Key, value: unknown): Prisma.InputJsonValue {
   const data = value as Record<string, unknown>;
   const only = (...allowed: string[]) => Object.keys(data).every(k => allowed.includes(k));
   switch (key) {
+    case 'student_promo':
+      if (!only('enabled') || typeof data.enabled !== 'boolean') throw invalid();
+      break;
     case 'bank_account':
       if (!only('bankBin','bankName','accountNo','accountName') || typeof data.bankBin !== 'string' || !/^\d{6}$/.test(data.bankBin)
         || typeof data.accountNo !== 'string' || !/^[a-zA-Z0-9]{1,30}$/.test(data.accountNo)
