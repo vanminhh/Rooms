@@ -17,7 +17,6 @@ export const ERRORS_EN: Record<ErrorCode, string> = {
   WRONG_PORTAL: 'This account cannot sign in through this entry. Please choose the right entry.',
   OTP_INVALID: 'The verification code is incorrect or has expired',
   MAIL_UNAVAILABLE: 'Unable to send the email. Please try again later',
-  MANAGER_MAX_2_BUILDINGS: 'A manager can manage at most 2 buildings',
   ROOM_NOT_AVAILABLE: 'This room is no longer available',
   VIEWING_TIME_TAKEN: 'This time is full or conflicts with a viewing at another building. Please choose another time',
   VIEWING_OVERLAP_WARNING: 'The guest already has a viewing at another building at this time',

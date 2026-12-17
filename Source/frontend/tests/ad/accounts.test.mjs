@@ -397,15 +397,23 @@ test('ACC-13: a building of another manager warns with that name; cancelling sen
   await app.stop()
 })
 
-test('ACC-13 / BLD-03: the API refusal of a third building is shown as it is', async () => {
-  fakeFetch(managerRules([{ prefix: '/buildings/5', method: 'PATCH', handler: () => fail(409, 'MANAGER_MAX_2_BUILDINGS', 'Mỗi quản lý phụ trách tối đa 2 tòa') }]))
+test('ACC-13 / BLD-03: a third building can be selected from page two and assigned', async () => {
+  const fetches = fakeFetch(managerRules([
+    { prefix: '/accounts/37', method: 'GET', handler: () => ok(managerDetail({ buildings: [ASSIGNABLE[0], { id: 8, code: 'B2', name: 'Tòa B', isActive: true }] })) },
+    { prefix: '/buildings', method: 'GET', handler: call => {
+      const page = Number(query(call).get('page') ?? 1)
+      return list(page === 1 ? [ASSIGNABLE[0], ASSIGNABLE[2]] : [ASSIGNABLE[1]], { page, limit: 2, total: 3 })
+    } },
+    { prefix: '/buildings/5', method: 'PATCH', handler: () => ok({ ...ASSIGNABLE[1], managerId: 37 }) },
+  ]))
   const app = await mountPage()
   await openManager(app)
   pick(app, '5')
   dispatch(app.container, buttonByText(app.container, 'Giao tòa'), 'click')
   await until(() => dialogs(app).length === 1, 'confirm')
   dispatch(app.container, confirmButton(app, 'Giao tòa'), 'click')
-  await until(() => text(app.container).includes('Mỗi quản lý phụ trách tối đa 2 tòa'), 'api error shown')
+  await until(() => calls(fetches, 'PATCH', '/buildings/5').length === 1, 'third building assigned')
+  assert.deepEqual(JSON.parse(calls(fetches, 'PATCH', '/buildings/5')[0].body), { managerId: 37 })
   await app.stop()
 })
 

@@ -152,7 +152,7 @@ describe('D2-14, BE-P2-09: Buildings and manager API against real Prisma', () =>
     managerTemporaryPassword = '';
   });
 
-  it('BLD-01, BLD-03, API-01: creates isolated buildings and enforces the two-building assignment limit', async () => {
+  it('BLD-01, BLD-03, API-01: creates isolated buildings and allows assigning and releasing a third building', async () => {
     const codes: string[] = [];
     for (let index = 0; index < 3; index++) {
       const code = await uniqueBuildingCode(
@@ -162,8 +162,10 @@ describe('D2-14, BE-P2-09: Buildings and manager API against real Prisma', () =>
         code,
         name: `[E2E ${e2e.runId}] Building ${index + 1}`,
         address: `${100 + index} Đường thử nghiệm`,
-        district: 'Cầu Giấy',
-        ward: 'Dịch Vọng',
+        district: '',
+        ward: 'Phường Cầu Giấy',
+        latitude: 21.034883,
+        longitude: 105.787744,
         waterMode: 'PER_M3',
         ...(index < 2 ? { managerId: created.managerId } : {}),
       };
@@ -183,10 +185,13 @@ describe('D2-14, BE-P2-09: Buildings and manager API against real Prisma', () =>
     const assignment = await send(app, 'patch', `/buildings/${created.buildingIds[2]}`, {
       managerId: created.managerId,
     }, boss);
-    expect(assignment.status).toBe(409);
-    expect(assignment.body.error.code).toBe('MANAGER_MAX_2_BUILDINGS');
+    expect(assignment.status).toBe(200);
+    expect(assignment.body.data.managerId).toBe(created.managerId);
     const persisted = await prisma.building.findUnique({ where: { id: created.buildingIds[2] } });
-    expect(persisted?.managerId).toBeNull();
+    expect(persisted?.managerId).toBe(created.managerId);
+    const released = await send(app, 'patch', `/buildings/${created.buildingIds[2]}`, { managerId: null }, boss);
+    expect(released.status).toBe(200);
+    expect(released.body.data.managerId).toBeNull();
   });
 
   it('BLD-02, SCOPE-02, BLD-07: manager edits allowed fields only and sees only assigned active buildings', async () => {
@@ -243,11 +248,11 @@ describe('D2-14, BE-P2-09: Buildings and manager API against real Prisma', () =>
     expect(reassign.status).toBe(200);
     expect(reassign.body.data.managerId).toBe(created.managerId);
 
-    const releaseCapacity = await send(app, 'patch', `/buildings/${created.buildingIds[1]}`, {
+    const secondLock = await send(app, 'patch', `/buildings/${created.buildingIds[1]}`, {
       isActive: false,
     }, boss);
-    expect(releaseCapacity.status).toBe(200);
-    expect(releaseCapacity.body.data.managerId).toBeNull();
+    expect(secondLock.status).toBe(200);
+    expect(secondLock.body.data.managerId).toBeNull();
 
     const unlockedAndAssigned = await send(app, 'patch', `/buildings/${created.buildingIds[0]}`, {
       isActive: true,

@@ -82,18 +82,6 @@ describe('BE-P2-01 / BE-P2-02: AllExceptionsFilter.catch, body per PLAN 2.2 scen
     });
   });
 
-  it('scenario 6: trigger message MANAGER_MAX_2_BUILDINGS -> 409 with its own message (not CONFLICT_STATE)', () => {
-    const { host, status, json } = fakeHost();
-    filter.catch(new Error('MANAGER_MAX_2_BUILDINGS: this manager already runs 2 buildings'), host);
-    expect(status).toHaveBeenCalledWith(409);
-    expect(json).toHaveBeenCalledWith({
-      error: {
-        code: 'MANAGER_MAX_2_BUILDINGS',
-        message: 'Mỗi quản lý chỉ phụ trách tối đa 2 tòa',
-      },
-    });
-  });
-
   it('scenario 7: trigger message BUILDING_MANAGER_ROLE -> 400 VALIDATION_FAILED + fields.managerId', () => {
     const { host, status, json } = fakeHost();
     filter.catch(new Error('BUILDING_MANAGER_ROLE: user is not an active manager'), host);

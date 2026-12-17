@@ -28,21 +28,16 @@ ALTER TABLE rooms ADD CONSTRAINT rooms_price_positive CHECK (price IS NULL OR pr
 ALTER TABLE rooms ADD CONSTRAINT rooms_area_positive CHECK (area_m2 > 0);
 ALTER TABLE rooms ADD CONSTRAINT rooms_max_occupants CHECK (max_occupants >= 1);
 
--- Quản lý của tòa phải là tài khoản MANAGER đang hoạt động, mỗi quản lý tối đa 2 tòa
+-- BLD-03: each building can have one active manager or none.
 CREATE FUNCTION check_building_manager() RETURNS trigger AS $$
 DECLARE
   r "Role";
-  n int;
 BEGIN
   IF NEW.manager_id IS NULL THEN RETURN NEW; END IF;
-  -- khóa dòng quản lý để hai lệnh gán song song không cùng lọt qua
+  -- Serialize assignment with changes to the manager account.
   SELECT role INTO r FROM users WHERE id = NEW.manager_id AND is_active FOR UPDATE;
   IF r IS DISTINCT FROM 'MANAGER' THEN
     RAISE EXCEPTION 'BUILDING_MANAGER_ROLE: manager_id phải là tài khoản MANAGER đang hoạt động';
-  END IF;
-  SELECT count(*) INTO n FROM buildings WHERE manager_id = NEW.manager_id AND id <> NEW.id;
-  IF n >= 2 THEN
-    RAISE EXCEPTION 'MANAGER_MAX_2_BUILDINGS: một quản lý tối đa 2 tòa';
   END IF;
   RETURN NEW;
 END $$ LANGUAGE plpgsql;

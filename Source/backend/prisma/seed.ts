@@ -167,8 +167,6 @@ export async function seed(prisma: PrismaClient): Promise<void> {
   const roomId: Record<string, number> = {}; // key "<building>/<room>"
   const serviceId: Record<string, number> = {}; // key "<building>/<service>"
   for (const b of BUILDINGS) {
-    // findFirst + create, not upsert: Prisma's native upsert fires the BEFORE INSERT manager trigger
-    // even when the row exists, which raises MANAGER_MAX_2_BUILDINGS for a manager with 2 buildings.
     // BE-EX-16: an existing dev building gets the sample amenity codes too (owner 13/11/2026: overwrite), so the filters can be tried.
     const existing = await prisma.building.findFirst({ where: { code: b.code } });
     const building = existing

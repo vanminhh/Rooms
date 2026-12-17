@@ -23,7 +23,7 @@ Before working on a module, open its `feature_<feature>.md` (e.g. `src/modules/a
 - Controllers are thin: validate DTO, call one service method, return `{ data }`. Business logic lives in services.
 - Every staff query goes through the building-scope helper (`SCOPE-02`); tenant queries through `tenant_id = user.id` (`SCOPE-03`).
 - Multi-step and money flows run in one `prisma.$transaction`. Status changes use conditional updates (`where: { id, status: 'UNPAID' }`) and treat 0 updated rows as `CONFLICT_STATE`.
-- Map Prisma/Postgres errors (unique, FK, CHECK, trigger messages like `MANAGER_MAX_2_BUILDINGS`) to spec error codes in the global filter; never leak raw DB messages.
+- Map Prisma/Postgres errors (unique, FK, CHECK, trigger messages like `BUILDING_MANAGER_ROLE`) to spec error codes in the global filter; never leak raw DB messages.
 - Period/date math lives in one tested helper (`BIL-01`, `BIL-02`); never compute periods inline.
 - Money: `number` integers only; no `Decimal`/float math except `rooms.area_m2`.
 - Write `audit_logs` for actions listed in `AUD-01`.

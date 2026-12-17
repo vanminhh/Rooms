@@ -76,11 +76,12 @@ describe('BE-P2-11/12 · BuildingsService', () => {
     await expect(h.service.update({ ...actor, id: 3, buildingIds: [] }, 10, { internalNote: 'other' })).rejects.toThrow(ForbiddenException);
   });
 
-  it('BLD-03: assigning a manager with two existing buildings conflicts, including inactive buildings', async () => {
+  it('BLD-03: Boss can create a third building and assign a fourth to the same manager', async () => {
     const h = harness();
-    h.state.buildings.push(building({ id: 11, managerId: 2, isActive: false }), building({ id: 12, managerId: 2 }));
-    await expect(h.service.create(boss, { code: 'HN03', name: 'Tòa 3', address: 'X', district: '', ward: 'Phường Cầu Giấy', waterMode: 'PER_M3', managerId: 2 } as any)).rejects.toThrow('MANAGER_MAX_2_BUILDINGS');
-    expect(h.tx.building.create).not.toHaveBeenCalled();
+    h.state.buildings.push(building({ id: 11, managerId: 2 }), building({ id: 12, managerId: 2 }));
+    await expect(h.service.create(boss, { code: 'HN03', name: 'Tòa 3', address: 'X', district: '', ward: 'Phường Cầu Giấy', waterMode: 'PER_M3', managerId: 2 } as any)).resolves.toMatchObject({ managerId: 2 });
+    await expect(h.service.update(boss, 10, { managerId: 2 } as any)).resolves.toMatchObject({ managerId: 2 });
+    expect(h.state.buildings.filter(b => b.managerId === 2)).toHaveLength(4);
   });
 
   it('BLD-03: inactive, non-manager and missing targets fail validation with managerId field', async () => {
@@ -102,7 +103,7 @@ describe('BE-P2-11/12 · BuildingsService', () => {
     await expect(h.service.update(user, 11, { description: 'Khác' } as any)).rejects.toMatchObject({ response: { message: 'OUT_OF_SCOPE' } });
   });
 
-  it('BLD-03: unassigning audits the before and after manager ids, same assignment does not re-run the limit check', async () => {
+  it('BLD-03: unassigning audits the before and after manager ids', async () => {
     const h = harness();
     h.state.buildings[0] = building({ managerId: 2, manager: manager(2) });
     await h.service.update(boss, 10, { managerId: null } as any, '10.0.0.1');

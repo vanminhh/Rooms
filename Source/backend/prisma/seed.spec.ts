@@ -111,11 +111,6 @@ const MODELS: Record<string, Model> = {
       if (r.managerId === null) return;
       const mgr = db.t.user.find((u) => u.id === r.managerId && u.isActive);
       ensure(mgr?.role === 'MANAGER', 'BUILDING_MANAGER_ROLE');
-      ensure(
-        db.t.building.filter((b) => b.managerId === r.managerId && b.id !== r.id)
-          .length < 2,
-        'MANAGER_MAX_2_BUILDINGS',
-      );
     },
     check: (r, db) => {
       ensure(/^[A-Z0-9]{2,6}$/.test(r.code), `buildings_code_format: ${r.code}`);
@@ -624,23 +619,17 @@ describe('BE-LOGIN-06: seed (in-memory Prisma)', { timeout: 120_000 }, () => {
       ).rejects.toThrow(/users_one_boss/);
     });
 
-    it('BLD-03: a native upsert of a building of a manager who already has 2 buildings raises MANAGER_MAX_2_BUILDINGS (why seed uses findFirst + create)', async () => {
-      const c = db.client();
-      await expect(
-        c.building.upsert({
-          where: { code: 'CG01' },
-          update: {},
-          create: {
-            code: 'CG01',
-            name: 'x',
-            address: 'x',
-            district: 'x',
-            ward: 'x',
-            managerId: user('0900000002').id,
-            waterMode: 'PER_M3',
-          },
-        }),
-      ).rejects.toThrow(/MANAGER_MAX_2_BUILDINGS/);
+    it('BLD-03: the seeded manager can take a third building', async () => {
+      const managerId = user('0900000002').id;
+      const isolated = new FakeDb();
+      isolated.t.user.push(...structuredClone(db.t.user));
+      for (const code of ['CG01', 'DD01']) {
+        const { name, address, district, ward, waterMode } = bld(code);
+        isolated.insert('building', { code, name, address, district, ward, waterMode, managerId });
+      }
+      await expect(isolated.client().building.create({
+        data: { code: 'TX03', name: 'Third', address: 'A', district: '', ward: 'B', managerId, waterMode: 'PER_M3' },
+      })).resolves.toMatchObject({ managerId });
     });
 
     it('DB-07 (rate_plans_one_per_day): a second APPROVED plan for the same (building, kind, service, effective day) is rejected', async () => {

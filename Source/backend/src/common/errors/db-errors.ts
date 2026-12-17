@@ -15,7 +15,7 @@ export function isUniqueOn(error: unknown, ...names: string[]): boolean {
 }
 
 // Keys: constraint, index and trigger names from prisma/constraints.sql and the init migration.
-// Trigger messages start with the key ("MANAGER_MAX_2_BUILDINGS: ..."). The [ASSUMPTION] wordings are from the plan.
+// Trigger messages start with the key ("BUILDING_MANAGER_ROLE: ..."). The [ASSUMPTION] wordings are from the plan.
 export const DB_ERROR_MAP: Record<string, DbErrorMapping> = {
   INVOICE_NOT_UNPAID: { code: ErrorCode.INVOICE_NOT_UNPAID },
   PAYMENT_AMOUNT_MISMATCH: { code: ErrorCode.PAYMENT_AMOUNT_MISMATCH },
@@ -35,7 +35,6 @@ export const DB_ERROR_MAP: Record<string, DbErrorMapping> = {
   rate_plans_one_pending: { code: ErrorCode.CONFLICT_STATE },
   rate_plans_one_per_day: { code: ErrorCode.CONFLICT_STATE },
   invoices_one_per_period: { code: ErrorCode.CONFLICT_STATE }, // BIL-21 racing the BIL-05 job
-  MANAGER_MAX_2_BUILDINGS: { code: ErrorCode.MANAGER_MAX_2_BUILDINGS },
   BUILDING_MANAGER_ROLE: {
     code: ErrorCode.VALIDATION_FAILED,
     fields: { managerId: 'Người được gán phải là quản lý đang hoạt động' }, // [ASSUMPTION A2-1]

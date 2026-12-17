@@ -516,11 +516,11 @@ test('BLD-06: dueDays 1 and 31 (the boundary) are accepted and sent as-is', asyn
   }
 })
 
-test('BLD-03: assigning a manager already at 2 buildings gets 409 MANAGER_MAX_2_BUILDINGS, shown as the API message on the form', async () => {
+test('BLD-03: assigning a deactivated manager gets 400 VALIDATION_FAILED, shown as the API message on the form', async () => {
   const manager = { id: 2, fullName: 'Quản lý A', isActive: true }
   const calls = fakeFetch([
     { prefix: '/managers', handler: () => ok([manager], pageMeta([manager])) },
-    { prefix: '/buildings', method: 'POST', handler: () => fail(409, 'MANAGER_MAX_2_BUILDINGS', 'Mỗi quản lý chỉ phụ trách tối đa 2 tòa') },
+    { prefix: '/buildings', method: 'POST', handler: () => fail(400, 'VALIDATION_FAILED', 'Người được gán phải là quản lý đang hoạt động') },
   ])
   const app = await mountBuildingForm()
   await wait(30)
@@ -536,7 +536,7 @@ test('BLD-03: assigning a manager already at 2 buildings gets 409 MANAGER_MAX_2_
   dispatch(app.container, find(app.container, n => n.tagName === 'FORM')[0], 'submit')
   await wait(30)
   assert.ok(calls.some(c => c.method === 'POST'), 'POST /buildings should have been attempted')
-  assert.ok(app.container.textContent.includes('Mỗi quản lý chỉ phụ trách tối đa 2 tòa'), 'BLD-03: the 409 MANAGER_MAX_2_BUILDINGS message must be shown to the user')
+  assert.ok(app.container.textContent.includes('Người được gán phải là quản lý đang hoạt động'), 'BLD-03: the validation message must be shown to the user')
   await app.stop()
 })
 

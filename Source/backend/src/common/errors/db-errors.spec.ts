@@ -43,12 +43,6 @@ describe('BE-P2-01 / BE-P2-02: mapDbError, one test per row of PLAN 2.2', () => 
     expect(mapDbError(p2002('invoices_one_per_period'))).toEqual({ code: ErrorCode.CONFLICT_STATE });
   });
 
-  it('BLD-03 row 6: trigger message "MANAGER_MAX_2_BUILDINGS: ..." -> dedicated ErrorCode.MANAGER_MAX_2_BUILDINGS (spec wins, PLAN 2.2 note)', () => {
-    expect(
-      mapDbError(dbMessage('MANAGER_MAX_2_BUILDINGS: manager already has 2 buildings')),
-    ).toEqual({ code: ErrorCode.MANAGER_MAX_2_BUILDINGS });
-  });
-
   it('BLD-03 row 7: trigger message "BUILDING_MANAGER_ROLE: ..." -> VALIDATION_FAILED + fields.managerId (A2-1)', () => {
     expect(mapDbError(dbMessage('BUILDING_MANAGER_ROLE: not a manager'))).toEqual({
       code: ErrorCode.VALIDATION_FAILED,
@@ -107,7 +101,6 @@ describe('BE-P2-01 / BE-P2-02: mapDbError, one test per row of PLAN 2.2', () => 
         'room_prices_one_pending',
         'rate_plans_one_pending',
         'rate_plans_one_per_day',
-        'MANAGER_MAX_2_BUILDINGS',
         'BUILDING_MANAGER_ROLE',
         'buildings_code_format',
       ].sort(),

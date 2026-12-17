@@ -86,7 +86,6 @@ BE maps DB constraint/trigger errors to these codes. Module specs add their own.
 | `CHAT_UNAVAILABLE` | 503 | chatbot key missing, provider failed or refused (CHAT-06); the app still starts without a key |
 | `VIEWING_TIME_TAKEN` | 409 | a fourth distinct guest in a building/hour, or the responsible person has an open viewing in another building at that hour (VIEW-16) |
 | `VIEWING_OVERLAP_WARNING` | 409 | same phone in another building at that hour; nothing saved until explicit acceptOverlap acknowledgement; fields.visitAt contains generic or different-district warning only (VIEW-16a) |
-| `MANAGER_MAX_2_BUILDINGS` | 409 | trigger |
 | `ROOM_NOT_AVAILABLE` | 409 | `contracts_one_open_per_room` or room not listable |
 | `CONTRACT_TERM_TOO_SHORT` | 400 | `contracts_term_min_3` |
 | `DEPOSIT_NOT_PAID` | 409 | move-in before deposit invoice is PAID |

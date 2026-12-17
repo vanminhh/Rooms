@@ -276,7 +276,7 @@ export class BuildingsService {
       }
 
       if (dto.managerId !== undefined && dto.managerId !== null && dto.managerId !== current.managerId) {
-        await assertAssignableManager(tx, dto.managerId, id);
+        await assertAssignableManager(tx, dto.managerId);
       }
 
       const statusChanged = finalIsActive !== current.isActive;

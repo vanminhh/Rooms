@@ -1,6 +1,6 @@
 # Trọ Thông Minh
 
-Management system for a chain of mini apartment buildings for rent in Hà Nội: one Boss, managers (≤ 2 buildings each), tenants, guests. Postpaid monthly rent via VietQR, confirmed by a bank webhook.
+Management system for a chain of mini apartment buildings for rent in Hà Nội: one Boss, managers (any number of buildings each), tenants, guests. Postpaid monthly rent via VietQR, confirmed by a bank webhook.
 
 ## Change workflow (highest priority)
 

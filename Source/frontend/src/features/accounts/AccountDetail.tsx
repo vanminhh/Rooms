@@ -4,6 +4,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ConfirmDialog, EditDialog, FormError, PasswordField, RoomsButton, Spinner, StatusBadge, TextField } from '../../components'
+import { allPages } from '../../shared/api'
 import { applyApiError } from '../../shared/form-errors'
 import { formatDate } from '../../shared/formatters'
 import { useI18n } from '../../shared/i18n'
@@ -260,14 +261,14 @@ export function AccountDetail({ id, onClose }: { id: number; onClose(): void }) 
   </div>)
 }
 
-// ACC-13: each change is one PATCH /buildings/:id, so BLD-03 (max 2), BLD-06 (active buildings) and the audit stay in the
+// ACC-13: each change is one PATCH /buildings/:id, so BLD-03 (active manager), BLD-06 (active buildings) and the audit stay in the
 // building API; the page only asks first and shows the API's refusal.
 function ManagedBuildings({ account, ask }: { account: Account; ask(confirm: Confirm): void }) {
   const tr = useStaffText()
   const queryClient = useQueryClient()
   const [picked, setPicked] = useState('')
-  const buildings = useQuery({ queryKey: ['buildings', 'account-assign'], queryFn: () => listBuildings({ limit: 100 }) })
-  const choices = (buildings.data?.data ?? []).filter(b => b.isActive && b.managerId !== account.id)
+  const buildings = useQuery({ queryKey: ['buildings', 'account-assign'], queryFn: () => allPages(page => listBuildings({ page, limit: 100 })) })
+  const choices = (buildings.data ?? []).filter(b => b.isActive && b.managerId !== account.id)
   const assign = (managerId: number | null, buildingId: number) => async () => {
     await updateBuilding(buildingId, { managerId })
     await queryClient.invalidateQueries({ queryKey: ['buildings'] })

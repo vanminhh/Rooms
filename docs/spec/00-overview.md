@@ -2,7 +2,7 @@
 
 ## Product
 
-Trọ Thông Minh manages a chain of mini apartment buildings (chung cư mini) for rent in Hà Nội. One owner (Boss) employs managers; each manager runs up to 2 buildings. Guests browse rooms without an account and sign up (phone, email, password; the email is verified by a code) to book, follow and cancel viewings; the building's manager confirms each booking by phone or email; the same account gets tenant rights when a contract is signed (D-25, D-26). Rent is collected monthly via VietQR bank transfer confirmed automatically by a bank webhook.
+Trọ Thông Minh manages a chain of mini apartment buildings (chung cư mini) for rent in Hà Nội. One owner (Boss) employs managers; each manager can manage any number of buildings. Guests browse rooms without an account and sign up (phone, email, password; the email is verified by a code) to book, follow and cancel viewings; the building's manager confirms each booking by phone or email; the same account gets tenant rights when a contract is signed (D-25, D-26). Rent is collected monthly via VietQR bank transfer confirmed automatically by a bank webhook.
 
 ## Roles
 
@@ -11,14 +11,14 @@ Trọ Thông Minh manages a chain of mini apartment buildings (chung cư mini) f
 | Khách (visitor) | – | Public pages only | No |
 | Khách có tài khoản (guest) | `GUEST` | Own viewings (`/toi`) | Yes, self sign-up with a verified email (D-25) |
 | Người thuê (tenant) | `TENANT` | Everything a guest has + own contracts (may rent several rooms) | Yes: the guest account at contract creation, or created at signing when the signer has none (D-01, D-26) |
-| Quản lý (manager) | `MANAGER` | Buildings where `buildings.manager_id = user.id` (max 2) | Yes, created by Boss |
+| Quản lý (manager) | `MANAGER` | Buildings where `buildings.manager_id = user.id` (no limit) | Yes, created by Boss |
 | Boss | `BOSS` | Everything. Exactly one Boss exists | Yes, seeded |
 
 Boss uses the same staff app as managers, with all buildings visible plus 5 Boss-only pages. A building without a manager (or whose manager is deactivated) falls back to Boss: Boss's contact is shown publicly and the building's tasks appear for Boss.
 
 ## Hierarchy
 
-Boss → Manager (≤ 2 buildings) → Building (address, district, ward in Hà Nội) → Room → Contract (≥ 3 months) → Occupants + Vehicles. The signer of a contract holds the tenant account.
+Boss → Manager (0..* buildings) → Building (address, district, ward in Hà Nội) → Room → Contract (≥ 3 months) → Occupants + Vehicles. The signer of a contract holds the tenant account.
 
 ## Glossary (VI → EN → identifier)
 
@@ -91,7 +91,7 @@ Boss → Manager (≤ 2 buildings) → Building (address, district, ward in Hà 
 | D-15 | Repair cost of incidents is always paid by the owner; it is recorded for reports |
 | D-16 | Contract is printed from a template, signed on paper, scan uploaded (the "PDF" is the browser's print / save as PDF of the filled template, D-36) |
 | D-17 | The contract keeps its signer's CCCD information for residence registration; roommates' CCCD numbers/photos are optional (owner 20/11/2026). When supplied, numbers remain encrypted and photos private. This does not make the optional signer idNumber at initial contract creation newly mandatory (CON-01), expose anyone's full number or delete existing records |
-| D-18 | Each building has at most 1 manager; each manager at most 2 buildings |
+| D-18 | Each building has at most 1 manager; a manager can manage any number of buildings (owner 16/12/2026) |
 | D-19 | Database: PostgreSQL on Neon or Supabase, Prisma 6, integer auto-increment ids |
 | D-20 | Deferred: Zalo reminders, e-signature. The AI chatbot was deferred until D-49 (26/11/2026) |
 | D-21 | The monthly invoice cron also runs at app start and catches up missed days: it creates DRAFTs for billing dates in the last 7 days that have none, so a server restart at 00:05 never loses an invoice. Periods missed for more than 7 days show red in "Việc hôm nay", and staff create them with the button "Tạo hóa đơn kỳ này" (owner 04/11/2026, [16-billing.md](16-billing.md) BIL-05, BIL-21) |
