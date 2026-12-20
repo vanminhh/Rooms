@@ -263,6 +263,26 @@ describe('BE-TEAM-06 part A TeamAssistantService with the real ChatbotService', 
     expect(JSON.stringify(toolRunner.mock.calls[1][0].messages)).not.toContain('Tin riêng không được đọc');
   });
 
+  it('TEAM-08/TEAM-17: a command without a reply carries the recent notices, phone masked', async () => {
+    const { assistant, toolRunner } = fixture();
+    command({ kind: 'BOT', senderId: null, body: 'Đăng ký xem phòng nhanh #11\nKhách: Văn Nhật Minh · 0932214800',
+      payload: { type: 'public_inquiry', inquiryId: 11 } });
+    await assistant.answer(MANAGER, command({ body: '@bot thêm task này cho quản lý Đống Đa' }).id);
+    const sent = JSON.stringify(toolRunner.mock.calls[0][0].messages);
+    expect(sent).toContain('Đăng ký xem phòng nhanh #11');
+    expect(sent).not.toContain('0932214800');
+  });
+
+  it('TEAM-08: a quoted command keeps the quoted message only, without the notice block', async () => {
+    const { assistant, toolRunner } = fixture();
+    const source = command({ kind: 'BOT', senderId: null, body: 'Lịch hẹn mới #41',
+      payload: { type: 'viewing_notice', viewingId: 41 } });
+    await assistant.answer(MANAGER, command({ payload: { quote: { messageId: source.id } } }).id);
+    const sent = JSON.stringify(toolRunner.mock.calls[0][0].messages);
+    expect(sent).toContain('Tin nhắn được trả lời');
+    expect(sent).not.toContain('Thông báo gần đây của bot');
+  });
+
   it('TEAM-08/TEAM-17: sends exactly one current command, date and role, with no group history or viewing data', async () => {
     const { assistant, toolRunner } = fixture();
     const row = command();
@@ -482,7 +502,8 @@ describe('BE-TEAM-06 part A TeamAssistantService with the real ChatbotService', 
   it('TEAM-08: prompt scopes image questions and describes supported group behavior', () => {
     const text = teamBotSystem('08/12/2026', 'MANAGER').map(block => block.text).join('\n');
     expect(text).toContain(TEAM_BOT_CAPABILITY);
-    for (const rule of ['Sửa vòi P302', 'không tự bịa id', 'Nhiều kết quả', 'không có kết quả', 'chính mình', 'tiếng Việt']) expect(text).toContain(rule);
+    for (const rule of ['Sửa vòi P302', 'không tự bịa id', 'Nhiều kết quả', 'không có kết quả', 'chính mình', 'tiếng Việt',
+      'mặc định một lần và không hạn', 'Thông báo gần đây của bot']) expect(text).toContain(rule);
   });
 });
 
@@ -584,6 +605,7 @@ describe('BE-TEAM-13 part A group conversations', () => {
     // Only own commands and linked bot replies were queried; no automatic read of people's group text.
     expect(db.teamMessage.findMany.mock.calls.map(([query]) => query.where)).toEqual([
       expect.objectContaining({ kind: 'TEXT', senderId: MANAGER }), expect.objectContaining({ senderId: null }),
+      expect.objectContaining({ kind: 'BOT', senderId: null }),
     ]);
     expect(JSON.stringify(toolRunner.mock.calls[0][0].messages)).not.toContain(OLD_PRIVATE_TEXT);
     for (const text of ['@bot giao việc sửa vòi', 'Bạn muốn giao cho ai?', 'Trả lời riêng người khác']) {

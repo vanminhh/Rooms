@@ -4,6 +4,28 @@ import type { Prisma } from '@prisma/client';
 export const CONTEXT_WINDOW_MS = 12 * 60 * 60 * 1000;
 export const CONTEXT_EXCHANGES = 20;
 const CONTEXT_PAGE_SIZE = 50;
+export const NOTICE_WINDOW_MS = 30 * 60 * 1000;
+export const NOTICE_LIMIT = 3;
+const NOTICE_TYPES = ['public_inquiry', 'viewing_notice', 'viewing_assigned'];
+
+// TEAM-08 (owner 17/12/2026): "giao task này" without a reply needs the notices the bot has just posted.
+// Phone numbers are masked because the model only has to name the work, not call the customer.
+export async function recentNotices(tx: Prisma.TransactionClient,
+  args: { threadId: number; beforeId: number; now: Date }): Promise<string[]> {
+  const rows = await tx.teamMessage.findMany({
+    where: { threadId: args.threadId, senderId: null, kind: 'BOT', id: { lt: args.beforeId },
+      createdAt: { gte: new Date(args.now.getTime() - NOTICE_WINDOW_MS) } },
+    orderBy: { id: 'desc' }, take: CONTEXT_PAGE_SIZE, select: { body: true, payload: true },
+  });
+  const notices: string[] = [];
+  for (const { body, payload } of rows) {
+    if (!body || !payload || typeof payload !== 'object' || Array.isArray(payload)) continue;
+    if (typeof payload.type !== 'string' || !NOTICE_TYPES.includes(payload.type)) continue;
+    notices.push(body.replace(/\d{9,11}/gu, '***'));
+    if (notices.length === NOTICE_LIMIT) break;
+  }
+  return notices.reverse();
+}
 
 // TEAM-08/15: the asker's own recent exchanges with the bot, text only, oldest first.
 export async function recentExchanges(tx: Prisma.TransactionClient, args: {

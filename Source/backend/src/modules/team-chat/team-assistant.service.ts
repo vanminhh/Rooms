@@ -13,7 +13,7 @@ import { TasksService } from './tasks.service.js';
 import { TeamBotService } from './team-bot.service.js';
 import { TEAM_BOT_BUSY, teamBotSystem, teamDmSystem } from './team-bot-prompt.js';
 import { groupCommandText, isGroupBotCommand } from './team-mentions.js';
-import { recentExchanges } from './team-bot-context.js';
+import { recentExchanges, recentNotices } from './team-bot-context.js';
 import { inquiryHandoff } from './inquiry-handoff.js';
 import { isCurrentTeamMemory, parseMemoryCommand, readTeamMemory, type TeamBotMemory } from './team-dm-memory.js';
 import { findTaskTool, proposeGroupPostTool, readGroupTool, teamBotTools } from './team-bot-tools.js';
@@ -108,18 +108,22 @@ export class TeamAssistantService {
         });
         const handoff = viewingId ? null : await inquiryHandoff(tx, this.bot, member, message.threadId, messageId, groupCommandText(message.body, message.payload, memory.name), context);
         if (handoff) return { handoff };
-        return { member, message, body: message.body, context, memory, quotedBody, viewingId };
+        const notices = quotedBody ? [] : await recentNotices(tx, { threadId: message.threadId, beforeId: messageId, now: new Date() });
+        return { member, message, body: message.body, context, memory, quotedBody, viewingId, notices };
       });
       if (!snapshot) return;
       if (snapshot.handoff) { this.bot.publishMessage(snapshot.handoff); return; }
-      const { member, message, body, context, memory, quotedBody, viewingId } = snapshot;
+      const { member, message, body, context, memory, quotedBody, viewingId, notices } = snapshot;
       if (member.role !== 'BOSS' && member.role !== 'MANAGER') return;
       const image = message.imageAssetId !== null && message.imageDeletedAt === null ? await this.image(message.imageAssetId) : undefined;
       // TEAM-01/19: image I/O can outlive a deactivation or removal; recheck before any model request.
       await this.db.$transaction(async tx => {
         await assertGroupMember(tx, await assertTeamMember(tx, senderId));
       });
-      const messages: BetaMessageParam[] = [...context, { role: 'user', content: questionContent(memory, quotedBody ? `Tin nhắn được trả lời (dữ liệu): ${JSON.stringify(quotedBody)}\nCâu hỏi: ${body}` : body, image) }];
+      const question = quotedBody ? `Tin nhắn được trả lời (dữ liệu): ${JSON.stringify(quotedBody)}\nCâu hỏi: ${body}`
+        : notices?.length ? `Thông báo gần đây của bot (dữ liệu, số điện thoại đã ẩn): ${JSON.stringify(notices)}\nCâu hỏi: ${body}`
+        : body;
+      const messages: BetaMessageParam[] = [...context, { role: 'user', content: questionContent(memory, question, image) }];
       let reply: string;
       let toolReplied = false;
       try {

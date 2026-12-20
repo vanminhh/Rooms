@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client';
-import { recentExchanges } from './team-bot-context.js';
+import { NOTICE_WINDOW_MS, recentExchanges, recentNotices } from './team-bot-context.js';
 import { isGroupBotCommand } from './team-mentions.js';
 
 const NOW = new Date('2026-12-08T02:00:00Z');
@@ -37,7 +37,7 @@ function fixture() {
   const tx = db as unknown as Prisma.TransactionClient;
   const read = (beforeId = rows.length + 1, isCommand = isGroupBotCommand) =>
     recentExchanges(tx, { threadId: GROUP, senderId: SENDER, beforeId, now: NOW, isCommand });
-  return { db, add, reply, read };
+  return { db, tx, add, reply, read };
 }
 
 describe('BE-TEAM-13 recent exchanges', () => {
@@ -136,5 +136,32 @@ describe('BE-TEAM-13 recent exchanges', () => {
     expect(await f.read(undefined, () => true)).toEqual([
       { role: 'user', content: row.body }, { role: 'assistant', content: 'Hướng dẫn của bạn' },
     ]);
+  });
+});
+
+describe('TEAM-08 recent bot notices', () => {
+  const notice = (f: ReturnType<typeof fixture>, body: string, overrides: Partial<Row> = {}) =>
+    f.add({ senderId: null, kind: 'BOT', body, payload: { type: 'public_inquiry', inquiryId: 11 }, ...overrides });
+  const read = (f: ReturnType<typeof fixture>, beforeId: number) =>
+    recentNotices(f.tx, { threadId: GROUP, beforeId, now: NOW });
+
+  it('TEAM-08: gives the three newest notices oldest-first with the phone masked', async () => {
+    const f = fixture();
+    for (const id of [8, 9, 10, 11]) notice(f, `Đăng ký xem phòng nhanh #${id}\nKhách: Văn Nhật Minh · 0932214800`);
+    const current = f.add();
+    expect(await read(f, current.id)).toEqual([9, 10, 11].map(id =>
+      `Đăng ký xem phòng nhanh #${id}\nKhách: Văn Nhật Minh · ***`));
+  });
+
+  it('TEAM-08: skips plain bot replies, people\'s messages, other threads and notices older than 30 minutes', async () => {
+    const f = fixture();
+    notice(f, 'Thông báo khác thread', { threadId: 101 });
+    notice(f, 'Thông báo quá cũ', { createdAt: new Date(NOW.getTime() - NOTICE_WINDOW_MS - 1000) });
+    notice(f, 'Câu trả lời thường của bot', { payload: { replyTo: 1 } });
+    notice(f, 'Tin của người', { senderId: SENDER, kind: 'TEXT' });
+    const kept = notice(f, 'Lịch hẹn mới\nKhách: quynh · 0384874239', { payload: { type: 'viewing_notice', viewingId: 41 } });
+    const current = f.add();
+    expect(await read(f, current.id)).toEqual(['Lịch hẹn mới\nKhách: quynh · ***']);
+    expect(await read(f, kept.id)).toEqual([]);
   });
 });
