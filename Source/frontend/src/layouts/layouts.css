@@ -315,6 +315,43 @@ body:has(.layout-staff) { margin: 0; }
   .workspace-intro { display: grid; gap: 10px; }
   .layout-staff .layout-building-select { width: 100%; }
 }
+/* /ql/tin-nhan and /ql/nhom: the shell is exactly one screen tall, so a chat pane takes all the space left under the header. */
+@media screen {
+  .rooms-theme.layout-staff:has(> .layout-main[data-chat-workspace]) {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .layout-staff .layout-main[data-chat-workspace] {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    padding: 10px clamp(10px, 1.4vw, 20px) 12px;
+    /* Width the composer leaves free for the floating chat launcher (CHAT-07): its 52px plus an 8px margin on each side. */
+    --chat-dock: 68px;
+  }
+  body:has(.layout-main[data-chat-workspace]) .app-chat .chat-widget:has(.chat-widget-toggle [aria-expanded="false"]) {
+    right: calc(clamp(10px, 1.4vw, 20px) + 8px);
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    flex-direction: row;
+    gap: 8px;
+  }
+}
+@media screen and (max-width: 680px) {
+  .layout-staff .layout-main[data-chat-workspace] { --chat-dock: 64px; }
+  body:has(.layout-main[data-chat-workspace]) .app-chat .chat-widget:has(.chat-widget-toggle [aria-expanded="false"]) {
+    right: 8px;
+    bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media screen and (max-width: 760px) {
+  .rooms-theme.layout-staff:has(> .layout-main[data-chat-workspace]) { grid-template-columns: minmax(0, 1fr); }
+  .layout-staff .layout-main[data-chat-workspace] { padding: 0 0 env(safe-area-inset-bottom, 0px); }
+}
 @media print {
   .layout-staff { padding: 0; }
   .layout-staff .workspace-header, .layout-staff .workspace-intro, .layout-staff .workspace-tabs, .layout-staff .workspace-skip { display: none; }

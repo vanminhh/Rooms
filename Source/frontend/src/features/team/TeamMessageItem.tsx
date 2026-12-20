@@ -83,6 +83,10 @@ interface ItemProps {
   message: TeamMessage; scope: string; userId: number; boss: boolean; day: number; doneTasks?: ReadonlySet<number>; botName?: string | null
   onOpenPerson?: (id: number) => void
   onOpenBot?: () => void
+  /** Continues the sender's run: no name or time above it (Messenger style). */
+  continued?: boolean
+  /** Last message of its run. */
+  ends?: boolean
 }
 
 function PersonalMentions({ message, userId, onOpenPerson }: Pick<ItemProps, 'message' | 'userId' | 'onOpenPerson'>) {
@@ -123,16 +127,16 @@ export function TeamMessageItem(props: ItemProps) {
   else content = <PersonalMentions message={message} userId={userId} onOpenPerson={onOpenPerson} />
   const peerId = !message.mine && message.senderId !== userId ? message.senderId : null
   const openAuthor = byBot ? onOpenBot : onOpenPerson && peerId ? () => onOpenPerson(peerId) : undefined
-  return <li className="team-message rooms-chat-reply-target" data-mine={message.mine || undefined} data-kind={message.kind}>
-    <div className="team-byline">{openAuthor && author ? <button type="button" className="team-person-link"
-      aria-label={byBot ? `Mở chat riêng với ${author}` : `Nhắn với ${author}`}
-      onClick={openAuthor}><strong>{author}</strong></button> : <strong>{author}</strong>}
+  return <li className="team-message rooms-chat-reply-target" data-mine={message.mine || undefined} data-kind={message.kind}
+    data-continued={props.continued || undefined} data-ends={props.ends || undefined}>
+    {!props.continued && <div className="team-byline">
+      {message.mine ? null : openAuthor && author ? <button type="button" className="team-person-link"
+        aria-label={byBot ? `Mở chat riêng với ${author}` : `Nhắn với ${author}`}
+        onClick={openAuthor}><strong>{author}</strong></button> : <strong>{author}</strong>}
       <time dateTime={message.createdAt} title={stamp?.full}>{stamp?.clock}</time>
-      {props.onReply && <ChatReplyAction onClick={() => props.onReply?.({
-        messageId: message.id, author: author ?? '', excerpt: Array.from(message.body ?? 'Ảnh').slice(0, 160).join(''),
-      })} />}
-    </div>
-    <div className="team-bubble">
+    </div>}
+    <div className="team-bubble-row">
+    <div className="team-bubble" title={stamp?.full}>
       {p?.quote && <ChatReplyQuote {...p.quote} />}
       {content}
       {inquiryId && <Link to={`/ql/yeu-cau?tab=public&inquiryId=${inquiryId}`}>Mở yêu cầu #{inquiryId}</Link>}
@@ -141,6 +145,11 @@ export function TeamMessageItem(props: ItemProps) {
         : message.imageExpired ? <span className="team-muted">Ảnh đã hết hạn</span> : message.hasImage && <TeamPhoto id={message.id} />}
       {canUndo && <RoomsButton variant="outline" disabled={undo.isPending} onClick={() => undo.mutate(taskId)}>Hoàn tác</RoomsButton>}
       <FormError>{undo.error?.message}</FormError>
+    </div>
+    {props.onReply && <ChatReplyAction onClick={() => props.onReply?.({
+      messageId: message.id, author: author ?? '', excerpt: Array.from(message.body ?? 'Ảnh').slice(0, 160).join(''),
+    })} />}
+    {props.continued && <time className="team-time" dateTime={message.createdAt}>{stamp?.clock}</time>}
     </div>
   </li>
 }

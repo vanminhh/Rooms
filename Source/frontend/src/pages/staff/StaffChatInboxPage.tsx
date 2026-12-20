@@ -44,6 +44,7 @@ function Inbox({ scope, connection }: StaffChatContext) {
   const [buildingId, setBuildingId] = useState<number>()
   const [name, setName] = useState('')
   const [view, setView] = useState<(typeof views)[number]['key']>('all')
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [page, setPage] = useState(1)
   const today = useStaffChatDay()
   const filters = { page, limit: PAGE_SIZE, buildingId, unread: view === 'unread' }
@@ -87,36 +88,41 @@ function Inbox({ scope, connection }: StaffChatContext) {
   useEffect(() => {
     if (threadOpen && backRef.current?.offsetWidth) backRef.current.focus({ preventScroll: true })
     else if (!threadOpen && previousId.current !== null && !threadRef.current?.offsetWidth) {
-      const target = inboxRef.current?.querySelector<HTMLElement>(`a[data-conversation="${previousId.current}"]`) ?? inboxRef.current?.querySelector('h2')
+      const target = inboxRef.current?.querySelector<HTMLElement>(`a[data-conversation="${previousId.current}"]`) ?? inboxRef.current?.querySelector('h1')
       target?.focus({ preventScroll: true })
     }
     previousId.current = selectedId
   }, [selectedId, threadOpen])
 
   return <section className="staff-chat-page" aria-labelledby="staff-chat-title">
-    <header className="staff-chat-heading"><div><h1 id="staff-chat-title">{copy.title}</h1><p>{copy.intro}</p></div>
-      <Link className="rooms-button rooms-button--outline" to="/tro-chuyen" state={{ fromWidget: true, chatSource: STAFF_CHAT_ROUTE }}>
-        <img src="/images/chat-assistant.png" width="24" height="24" alt="" />{copy.assistant}
-      </Link>
-    </header>
     <ElevatedCard className="staff-chat-grid" data-thread-open={threadOpen || undefined}>
-      <aside ref={inboxRef} className="staff-chat-inbox" aria-labelledby="staff-inbox-title">
-        <header className="staff-chat-list-heading"><h2 id="staff-inbox-title" tabIndex={-1}>{copy.inbox}</h2>
+      <aside ref={inboxRef} className="staff-chat-inbox" aria-labelledby="staff-chat-title">
+        <header className="staff-chat-list-heading"><h1 id="staff-chat-title" tabIndex={-1} title={copy.intro}>{copy.title}</h1>
           {list.isSuccess && !denied && <span className="staff-chat-count">{copy.count(total)}</span>}
+          <Link className="staff-chat-assistant" to="/tro-chuyen" state={{ fromWidget: true, chatSource: STAFF_CHAT_ROUTE }} title={copy.assistant}>
+            <img src="/images/chat-assistant.png" width="28" height="28" alt="" /><span className="rooms-visually-hidden">{copy.assistant}</span>
+          </Link>
         </header>
         <div className="staff-chat-filters">
-          <div className="staff-chat-search">
-            <StaffIcon name="search" />
-            <TextField type="search" name="staffChatName" label="Tìm hội thoại theo tên" placeholder="Tìm theo tên…"
-              value={name} onChange={event => { setName(event.target.value); setPage(1) }} />
+          <div className="staff-chat-searchrow">
+            <div className="staff-chat-search">
+              <StaffIcon name="search" />
+              <TextField type="search" name="staffChatName" label="Tìm hội thoại theo tên" placeholder="Tìm theo tên…"
+                value={name} onChange={event => { setName(event.target.value); setPage(1) }} />
+            </div>
+            <RoomsButton variant="outline" magnetic={false} className="staff-chat-filter-toggle" aria-expanded={filtersOpen} aria-controls="staff-chat-building"
+              aria-label={copy.building} title={copy.building} data-active={buildingId !== undefined || undefined}
+              onClick={() => setFiltersOpen(open => !open)}><StaffIcon name="building" /></RoomsButton>
           </div>
-          <SelectField name="staffChatBuilding" label={copy.building} value={buildingId ?? ''} onChange={event => {
-            setBuildingId(event.target.value ? Number(event.target.value) : undefined)
-            setPage(1)
-          }}>
-            <option value="">{copy.allBuildings}</option>
-            {[...buildings].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </SelectField>
+          <div id="staff-chat-building" hidden={!filtersOpen && buildingId === undefined}>
+            <SelectField name="staffChatBuilding" label={copy.building} value={buildingId ?? ''} onChange={event => {
+              setBuildingId(event.target.value ? Number(event.target.value) : undefined)
+              setPage(1)
+            }}>
+              <option value="">{copy.allBuildings}</option>
+              {[...buildings].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </SelectField>
+          </div>
           <div className="staff-chat-chips" role="group" aria-label="Lọc hội thoại">
             {views.map(({ key, label }) =>
               <FilterChip key={key} name={'staffChat-' + key} selected={view === key}
@@ -141,11 +147,13 @@ function Inbox({ scope, connection }: StaffChatContext) {
         </div>}
       </aside>
       <div className="staff-chat-thread" ref={threadRef}>
-        {threadOpen && <Link className="staff-chat-back" ref={backRef} replace to={STAFF_CHAT_ROUTE}><StaffIcon name="back" />{copy.back}</Link>}
         {selected ? <ManagerThread key={selected.id} id={selected.id} unread={selected.unread} scope={scope} audience="staff"
-          contactName={selected.tenantName} header={<StaffChatContact key={selected.contract?.roomId ?? 'no-room'} thread={selected} scope={scope} />}
+          contactName={selected.tenantName} header={<StaffChatContact key={selected.contract?.roomId ?? 'no-room'} thread={selected} scope={scope}
+            back={threadOpen && <Link className="staff-chat-back" ref={backRef} replace to={STAFF_CHAT_ROUTE} title={copy.back}><StaffIcon name="back" /><span className="rooms-visually-hidden">{copy.back}</span></Link>} />}
           canChat={selected.canChat} connection={connection} purgeAt={selected.purgeAt} staffDay={today} />
-          : selectedId === null ? <div className="staff-chat-placeholder"><StaffIcon name="chat" /><p>{threadOpen ? copy.invalid : copy.select}</p></div>
+          : selectedId === null ? <div className="staff-chat-placeholder">
+            {threadOpen && <Link className="staff-chat-back" ref={backRef} replace to={STAFF_CHAT_ROUTE}><StaffIcon name="back" />{copy.back}</Link>}
+            <StaffIcon name="chat" /><p>{threadOpen ? copy.invalid : copy.select}</p></div>
           : directory.isPending ? <Spinner block label={copy.loading} />
           : <><FormError>{directory.error?.message ?? (denied ? inbox.error?.message : undefined) ?? copy.unavailable}</FormError>
             {directory.isError && <RoomsButton variant="outline" onClick={() => void directory.refetch()}>{copy.retry}</RoomsButton>}</>}

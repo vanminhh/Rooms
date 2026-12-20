@@ -7,6 +7,8 @@ import { roomIdOfPath } from '../features/public/chat'
 import { I18nProvider } from '../shared/i18n'
 import { useAuth } from './auth-context'
 import { ChatHostContext } from './chat-host'
+import { CHAT_SCROLLERS, readPosition, restorePosition } from './chat-scroll'
+import type { ReadingPosition } from './chat-scroll'
 
 export function AppChatLayout() {
   const { pathname, search, hash, state } = useLocation()
@@ -22,10 +24,26 @@ export function AppChatLayout() {
     element.setAttribute('data-chat-surface', '')
     return element
   })
+  // What each message list was showing just before the surface moves (expand and shrink).
+  const reading = useRef(new Map<HTMLElement, ReadingPosition>())
+  function rememberReading() {
+    reading.current = new Map([...surface.querySelectorAll<HTMLElement>(CHAT_SCROLLERS)].map(box => [box, readPosition(box)]))
+  }
   useLayoutEffect(() => {
     const target = host ?? floating.current
     target?.appendChild(surface)
-    return () => { if (target && surface.parentNode === target) target.removeChild(surface) }
+    const remembered = reading.current
+    const restore = () => { for (const box of surface.querySelectorAll<HTMLElement>(CHAT_SCROLLERS)) restorePosition(box, remembered.get(box)) }
+    restore()
+    reading.current = new Map()
+    // The page header and fonts settle after the move and change the box height again: keep the position for a moment.
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(restore)
+    for (const box of surface.querySelectorAll(CHAT_SCROLLERS)) observer?.observe(box)
+    const stop = window.setTimeout(() => observer?.disconnect(), 1000)
+    const interrupt = () => observer?.disconnect()
+    surface.addEventListener('wheel', interrupt, { once: true, passive: true })
+    surface.addEventListener('touchmove', interrupt, { once: true, passive: true })
+    return () => { window.clearTimeout(stop); observer?.disconnect(); surface.removeEventListener('wheel', interrupt); surface.removeEventListener('touchmove', interrupt); if (target && surface.parentNode === target) target.removeChild(surface) }
   }, [host, surface])
   const fullPage = pathname.replace(/\/$/, '') === '/tro-chuyen'
   const staff = user?.role === 'BOSS' || user?.role === 'MANAGER'
@@ -45,12 +63,14 @@ export function AppChatLayout() {
   }
   const sourcePage = fullPage && typeof state?.chatSource === 'string' ? state.chatSource : pathname
   function showPage(manager: boolean, id?: number) {
+    rememberReading()
     const query = manager ? '?kenh=quan-ly' + (id ? '&c=' + id : '') : ''
     void navigate('/tro-chuyen' + query, {
       replace: fullPage, state: fullPage ? state : { chatSource: pathname, fromWidget: true },
     })
   }
   function leavePage() {
+    rememberReading()
     if (state?.fromWidget) void navigate(-1)
     else void navigate(staff ? '/ql' : tenantId ? '/thue' : '/timphong', { replace: true })
   }

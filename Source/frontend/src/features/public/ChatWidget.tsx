@@ -157,6 +157,17 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
     const body = bodyRef.current
     if (body && panelOpen && !isManager) body.scrollTop = body.scrollHeight
   }, [messages, chat.isPending, panelOpen, isManager])
+  // The expanded page is one screen tall under the sticky site header, whatever height that header has.
+  useEffect(() => {
+    if (!fullPage || typeof ResizeObserver === 'undefined') return
+    const root = launcher.group.current
+    const header = document.querySelector('.public-discovery-header')
+    if (!root || !header) return
+    const apply = () => root.style.setProperty('--support-top', `${header.getBoundingClientRect().height}px`)
+    const observer = new ResizeObserver(apply)
+    observer.observe(header)
+    return () => observer.disconnect()
+  }, [fullPage, launcher.group])
   // A failed question stays in the box, so sending again is the retry; history keeps user/assistant turns.
   const question = draft.trim()
   const canSend = !chat.isPending && question.length > 0 && question.length <= CHAT_MAX_CHARS
@@ -244,11 +255,11 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
   const visibleChannels = channels.filter(item => normalize(item.label + ' ' + item.description).includes(normalize(filter.trim())))
   const panel = <div className={fullPage ? 'chat-widget support-chat' : 'chat-widget'} ref={launcher.group}
     style={panelOpen ? undefined : launcher.style} data-moved={!panelOpen && launcher.style ? '' : undefined}>
-    {fullPage && <header className="support-intro">
-      <span>{t('chat.page.eyebrow')}</span><h1>{t('chat.page.heading')}</h1>
-      <p>{t(tenantId ? 'chat.page.tenantIntro' : staff ? 'chat.page.staffIntro' : 'chat.page.intro')}</p>
-    </header>}
     {fullPage && <aside className="support-sidebar" aria-label={t('chat.page.channels')}>
+      <header className="support-intro">
+        <span>{t('chat.page.eyebrow')}</span><h1>{t('chat.page.heading')}</h1>
+        <p>{t(tenantId ? 'chat.page.tenantIntro' : staff ? 'chat.page.staffIntro' : 'chat.page.intro')}</p>
+      </header>
       <TextField label={t('chat.page.search')} name="chatFilter" value={filter} placeholder={t('chat.page.search')}
         onChange={event => setFilter(event.target.value)} autoComplete="off" />
       <div className="support-channels">{visibleChannels.map(item => {
@@ -268,6 +279,10 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
       <div className="chat-widget-head">
         <span className="support-avatar">{isManager ? ICON_BUILDING : ASSISTANT_LOGO}</span>
         <h2 ref={managerHeading} tabIndex={isManager ? -1 : undefined}>{isManager ? (fullPage ? managerLabel : panelTitle) : assistantLabel}</h2>
+        {fullPage && <nav className="support-links" aria-label={t('chat.page.shortcuts')}>
+          {tenantId ? <><Link to="/thue/hop-dong">{t('chat.page.contract')}</Link><Link to="/thue/yeu-cau">{t('chat.page.request')}</Link></>
+            : staff ? <Link to="/ql/tin-nhan">{t('chat.page.staffInbox')}</Link> : <Link to="/phong">{t('nav.findRoom')}</Link>}
+        </nav>}
         <div className="chat-widget-actions">
           <RoomsButton variant="outline" magnetic={false} className="chat-widget-icon" aria-label={t(fullPage ? 'chat.shrink' : 'chat.expand')}
             onClick={() => {
@@ -278,10 +293,6 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
           {!fullPage && <RoomsButton variant="outline" magnetic={false} className="chat-widget-icon" aria-label={t(isManager ? 'chat.manager.close' : 'chat.close')} onClick={close}>{ICON_CLOSE}</RoomsButton>}
         </div>
       </div>
-      {fullPage && <nav className="support-links" aria-label={t('chat.page.shortcuts')}>
-        {tenantId ? <><Link to="/thue/hop-dong">{t('chat.page.contract')}</Link><Link to="/thue/yeu-cau">{t('chat.page.request')}</Link></>
-          : staff ? <Link to="/ql/tin-nhan">{t('chat.page.staffInbox')}</Link> : <Link to="/phong">{t('nav.findRoom')}</Link>}
-      </nav>}
       {entry && chatAccountId ? <ManagerChatPanel key={managerKey} entry={entry} tenantId={chatAccountId} /> : <>
       {signedOut && !fullPage && <a className="manager-chat-direct" href={hotlineHref}>{hotlineLabel}{fallbackPhone && ` · ${fallbackPhone}`}</a>}
       {chatAccountId && !fullPage && <RoomsButton variant="outline" magnetic={false} className="manager-chat-direct"

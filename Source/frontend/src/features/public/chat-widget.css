@@ -111,16 +111,26 @@
   .chat-widget-toggle .rooms-button:hover::before { transform: scale(1.06); }
 }
 
+/* Floating chat: 408px wide and up to 660px tall, shrinking with the screen so the close button stays reachable. */
 .chat-widget:not(.support-chat) .chat-widget-panel {
   box-sizing: border-box;
-  width: min(368px, calc(100vw - 32px));
-  height: min(480px, calc(100dvh - var(--chat-panel-bottom) - var(--chat-toggle-size) - var(--chat-panel-gap) - var(--public-header-clearance, 96px) - env(safe-area-inset-top, 0px)));
-  overflow-y: auto;
+  width: min(408px, calc(100vw - 32px));
+  height: min(660px, calc(100vh - var(--chat-panel-bottom) - var(--chat-toggle-size) - var(--chat-panel-gap) - var(--public-header-clearance, 96px) - env(safe-area-inset-top, 0px)));
+  height: min(660px, calc(100dvh - var(--chat-panel-bottom) - var(--chat-toggle-size) - var(--chat-panel-gap) - var(--public-header-clearance, 96px) - env(safe-area-inset-top, 0px)));
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.chat-widget:not(.support-chat) .chat-widget-panel > :is(.chat-widget-note, .manager-chat-contact, .manager-chat-status, .manager-chat-direct, .rooms-form-error) {
+  margin-inline: 12px;
 }
 .chat-widget:not(.support-chat) .chat-widget-body {
   flex: 1;
   min-height: 6rem;
+  padding: 10px 12px;
+  gap: 6px;
 }
+.chat-widget:not(.support-chat) .chat-widget-form { padding: 6px 10px 10px; gap: 6px; }
 
 .chat-widget-panel {
   display: flex;
@@ -152,16 +162,18 @@
 }
 
 .chat-widget:not(.support-chat) .chat-widget-head {
-  margin: -16px -16px 0;
-  padding: 12px 16px;
+  flex: none;
+  min-height: 52px;
+  margin: 0;
+  padding: 8px 10px 8px 14px;
   border-radius: var(--rooms-radius-card) var(--rooms-radius-card) 0 0;
   background: #153d36;
   color: #fff;
 }
 
 .chat-widget:not(.support-chat) .chat-widget-head .support-avatar {
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
 }
 
 .chat-widget:not(.support-chat) .chat-widget-head .chat-widget-icon {
@@ -209,7 +221,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
 }
 
 .chat-widget:not(.support-chat) .chat-widget-body > .chat-widget-log:first-child {
@@ -217,12 +229,25 @@
 }
 
 .chat-widget-msg {
-  max-width: 85%;
-  padding: 8px 12px;
-  border-radius: var(--rooms-radius-input);
+  position: relative;
+  max-width: 82%;
+  padding: 7px 12px;
+  border-radius: 14px;
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+/* The reply action sits beside the bubble, so it never makes a one-line message taller. */
+.chat-widget-msg > .rooms-chat-reply-action {
+  position: absolute;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  min-width: 28px;
+  min-height: 28px;
+  font-size: 1.05rem;
+}
+@media (hover: none) { .chat-widget-msg > .rooms-chat-reply-action { opacity: .55; } }
+.chat-widget-msg--assistant > .rooms-chat-reply-action { inset-inline-start: calc(100% + 2px); }
+.chat-widget-msg--user > .rooms-chat-reply-action { inset-inline-end: calc(100% + 2px); }
 
 .chat-widget-msg--assistant {
   align-self: flex-start;
@@ -248,7 +273,7 @@
 .chat-widget:not(.support-chat) .chat-widget-panel:not(.manager-chat-panel) .chat-widget-msg--assistant {
   position: relative;
   margin-inline-start: 38px;
-  max-width: min(85%, calc(100% - 38px));
+  max-width: min(82%, calc(100% - 38px));
 }
 .chat-widget:not(.support-chat) .chat-widget-panel:not(.manager-chat-panel) .chat-widget-msg--assistant::before {
   content: '';
@@ -289,14 +314,14 @@
   margin: 0;
   padding: 0;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
 }
 
 .chat-widget-suggest .chat-widget-chip {
   min-height: 0;
-  padding: 6px 12px;
+  padding: 5px 11px;
   white-space: normal;
   text-align: right;
 }
@@ -357,9 +382,9 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 4px 4px 6px;
+  padding: 3px 3px 3px 4px;
   border: 1px solid var(--rooms-ink);
-  border-radius: 999px;
+  border-radius: 22px;
   background: var(--rooms-paper);
 }
 
@@ -381,9 +406,10 @@
   white-space: nowrap;
 }
 
-.chat-widget-pill textarea.rooms-field-input { min-height: 0; resize: none; }
+/* The box grows with the text (up to ~5 lines) where the browser supports field-sizing; elsewhere it scrolls. */
+.chat-widget-pill textarea.rooms-field-input { min-height: 0; max-height: 7.5rem; resize: none; field-sizing: content; }
 .chat-widget-pill .rooms-field-input {
-  min-height: 40px;
+  min-height: 38px;
   padding: 8px 4px;
   border: 0;
   background: transparent;
@@ -396,8 +422,8 @@
 .chat-widget .rooms-button.chat-widget-round {
   flex: none;
   min-height: 0;
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   padding: 0;
   gap: 0;
   justify-content: center;
@@ -445,8 +471,8 @@
 .chat-widget .rooms-button.chat-widget-attach {
   flex: none;
   min-height: 0;
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   padding: 0;
   gap: 0;
   justify-content: center;

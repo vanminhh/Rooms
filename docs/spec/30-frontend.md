@@ -175,3 +175,5 @@ UI-21: The Thanh Xuân architectural preview uses the approved five-storey facad
 UI-21: The 3D selector and information panel show building codes HD01 for Hà Đông and TX01 for Thanh Xuân. Both previews retain their illustration labels.
 
 UI-21: The upper-right corner of the 3D viewer shows a compass that follows the camera as visitors rotate or change views. Its directions use the model axes.
+
+**UI-13 / CHAT-09 / TEAM-14 (owner 20/12/2026).** `/ql/tin-nhan` and `/ql/nhom` are one-screen chat workspaces: the staff shell is exactly as tall as the window, the conversation list and the message history scroll independently, and the composer stays at the bottom. See CHAT-09 and TEAM-14 for the details.

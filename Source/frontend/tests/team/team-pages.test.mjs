@@ -28,7 +28,10 @@ const msg = (id, body, extra = {}) => ({ id, body, threadId: 10, kind: 'TEXT', m
 const task = (id, title, extra = {}) => ({ id, title, assigneeId: 2, assigneeName: manager.fullName, buildingId: null, buildingCode: null, dueDate: null, repeat: 'NONE', doneAt: null, doneToday: false, isActive: true, overdue: false, group: 'today', canDone: true, canEdit: true, ...extra })
 const team = '/staff/team'
 const text = app => app.container.textContent
-const button = (app, label) => buttonByText(app.container, label)
+// A conversation row also carries its time and subtitle, so it is found by its title element.
+const rail = (app, label) => find(app.container, el => el.tagName === 'BUTTON' && /team-rail-item/.test(el.getAttribute('class') ?? '')
+  && find(el, child => /team-rail-title/.test(child.getAttribute?.('class') ?? '') && child.textContent.trim() === label).length > 0)[0]
+const button = (app, label) => buttonByText(app.container, label) ?? rail(app, label)
 const aria = (app, label) => find(app.container, el => el.getAttribute('aria-label') === label)[0]
 const click = (app, node) => { assert.ok(node); dispatch(app.container, node, 'click') }
 const input = app => byName(app.container, 'teamMessage')

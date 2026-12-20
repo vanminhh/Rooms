@@ -18,6 +18,7 @@ import { useChatExpired } from './use-manager-chat-expiry'
 import { useManagerChatSocket } from './use-manager-chat-socket'
 import type { ManagerChatConnection } from './use-manager-chat-socket'
 import { staffChatStamp } from './staff-chat-display'
+import { chatRuns } from './chat-runs'
 
 export type ManagerChatEntry = { source: ManagerChatSource; draft: string } | { conversationId: number }
 
@@ -182,6 +183,7 @@ export function ManagerThread({ id, unread, scope, audience, header, contactName
   const messages = history.data?.pages.flatMap(page => page.messages).reverse() ?? []
   const dateTime = new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' })
   const stamps = staff ? messages.map(message => staffChatStamp(message.createdAt, staffDay)) : []
+  const runs = staff ? chatRuns(messages.map(message => ({ createdAt: message.createdAt, sender: message.kind === 'SYSTEM' ? 'system' : message.mine ? 'me' : message.senderName ?? '' })), staffDay ?? Date.now()) : []
   return <>
     {header ?? ((contactName || caption) && <div className="manager-chat-contact">
       {contactName && <strong>{contactName}</strong>}
@@ -204,16 +206,19 @@ export function ManagerThread({ id, unread, scope, audience, header, contactName
             {stamp && stamp.day !== stamps[index - 1]?.day && <li className="staff-chat-day">{stamp.heading}</li>}
             {message.kind === 'SYSTEM'
               ? <li className="manager-chat-system rooms-chat-reply-target">{t('chat.manager.handoffMessage')} {replyAction}</li>
-              : <li className={`rooms-chat-reply-target chat-widget-msg chat-widget-msg--${message.mine ? 'user' : 'assistant'}`}>
-                  <div className="manager-chat-message-meta">
+              : <li className={`rooms-chat-reply-target chat-widget-msg chat-widget-msg--${message.mine ? 'user' : 'assistant'}`}
+                  data-continued={runs[index] || undefined} data-ends={!runs[index + 1] || undefined} title={stamp?.full}>
+                  {/* Staff view: a name only above the first message of a run, and none for the tenant or yourself. */}
+                  {(!staff || !runs[index]) && <div className="manager-chat-message-meta">
                     <strong className={staff && (message.mine || message.senderName === contactName) ? 'rooms-visually-hidden' : undefined}>{message.mine ? t('chat.you') : message.senderName}</strong>
                     {!staff && <time dateTime={message.createdAt}>{dateTime.format(new Date(message.createdAt))}</time>}
-                    {replyAction}
-                  </div>
+                    {!staff && replyAction}
+                  </div>}
                   {message.quote && <ManagerQuote quote={message.quote} />}
                   {message.body && <div>{message.body}</div>}
                   {message.hasImage && <ManagerPhoto conversationId={id} messageId={message.id} audience={audience} />}
-                  {stamp && <time className="staff-chat-sent-at" dateTime={message.createdAt} title={stamp.full}>{stamp.clock}</time>}
+                  {stamp && !runs[index + 1] && <time className="staff-chat-sent-at" dateTime={message.createdAt} title={stamp.full}>{stamp.clock}</time>}
+                  {staff && replyAction}
                 </li>}
           </Fragment>
         })}

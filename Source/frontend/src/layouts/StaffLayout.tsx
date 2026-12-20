@@ -32,6 +32,8 @@ function StaffWorkspace() {
   const pathname = currentPath.replace(/\/+$/, '') || '/'
   const chatPage = pathname === STAFF_CHAT_ROUTE
   const teamPage = pathname === '/ql/nhom' || pathname === '/ql/viec'
+  // Chat workspaces fill the screen under the header and scroll inside their own panes.
+  const chatWorkspace = chatPage || pathname === '/ql/nhom'
   const vietnamese = chatPage || teamPage
   const tr = vietnamese ? (text: string) => text : translate
   const sectionIcons = {
@@ -154,7 +156,7 @@ function StaffWorkspace() {
         ]} />
       </>}
     />
-    <main className="layout-main" id="workspace-main" tabIndex={-1} data-home={home || undefined} data-property={section?.links[0]?.href === '/ql/toa-nha' || undefined} data-tenants={tenantIndex || undefined} data-money={moneyIndex || undefined} data-admin={adminIndex || undefined} data-chat={chatPage || undefined}>
+    <main className="layout-main" id="workspace-main" tabIndex={-1} data-home={home || undefined} data-property={section?.links[0]?.href === '/ql/toa-nha' || undefined} data-tenants={tenantIndex || undefined} data-money={moneyIndex || undefined} data-admin={adminIndex || undefined} data-chat={chatPage || undefined} data-chat-workspace={chatWorkspace || undefined}>
 
         {section ? <>
           <div className="workspace-intro">

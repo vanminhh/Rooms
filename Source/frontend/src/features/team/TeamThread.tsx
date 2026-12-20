@@ -7,6 +7,7 @@ import { getHistory, readThread, teamKeys, type TeamQuote, type Thread, type Thr
 import { tasksQuery, TEAM_REFRESH_MS, type TeamConnection } from './use-team-workspace'
 import { TeamComposer } from './TeamComposer'
 import { TeamMessageItem } from './TeamMessageItem'
+import { messageRuns } from './team-grouping'
 
 export function TeamThread({ thread, threadsUpdatedAt, scope, userId, boss, connection, botName, onOpenPerson, onOpenBot }: {
   thread: Thread; threadsUpdatedAt: number; scope: string; userId: number; boss: boolean; connection: TeamConnection; botName?: string | null
@@ -42,6 +43,7 @@ export function TeamThread({ thread, threadsUpdatedAt, scope, userId, boss, conn
   const messages = historyDenied ? [] : (history.data?.pages.flatMap(p => p.messages) ?? []).reverse()
   const tasks = useQuery({ ...tasksQuery(scope, boss ? {} : { assigneeId: userId }),
     enabled: messages.some(m => m.payload?.type === 'task_done') })
+  const runs = messageRuns(messages, day)
   const doneTasks = new Set(tasks.data?.tasks.filter(t => t.doneToday).map(t => t.id))
   const scroll = useRef<HTMLDivElement>(null)
   const pinned = useRef(true)
@@ -130,7 +132,8 @@ export function TeamThread({ thread, threadsUpdatedAt, scope, userId, boss, conn
         const firstOfDay = i === 0 || staffChatStamp(messages[i - 1].createdAt, day)?.day !== stamp?.day
         return <Fragment key={message.id}>
           {firstOfDay && <li className="team-day">{stamp?.heading}</li>}
-          <TeamMessageItem {...{ message, scope, userId, boss, day, doneTasks, botName, onOpenPerson, onOpenBot }} onReply={writable ? selectReply : undefined} />
+          <TeamMessageItem {...{ message, scope, userId, boss, day, doneTasks, botName, onOpenPerson, onOpenBot }} onReply={writable ? selectReply : undefined}
+            continued={runs[i] && !firstOfDay} ends={!runs[i + 1]} />
         </Fragment>
       })}</ol>
       <FormError>{history.error?.message || readError?.message}</FormError>
