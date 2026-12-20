@@ -681,7 +681,9 @@ test('TEAM-15/22: a manager sees the renamed bot on old messages and @, and its 
   const fresh = msg(42, 'Tin mới của bot', { kind: 'BOT', senderName: null })
   app.live.histories[10].unshift(fresh)
   app.edge.emit('message', fresh)
-  await until(() => authors().filter(author => author === 'Rio').length === 2, 'new and existing bot messages use the same name')
+  // The new bot message joins the old one's run (same sender, same minute), so the run shows the shared name once.
+  await until(() => text(app).includes('Tin mới của bot'), 'new bot message shown')
+  assert.deepEqual(authors().filter(author => author === 'Rio' || author === 'Bot Rooms'), ['Rio'])
   fill(app.container, input(app), '@')
   await until(() => find(app.container, el => el.getAttribute('role') === 'option' && el.textContent.includes('@Rio')).length, 'shared alias')
   assert.equal(Boolean(aria(app, 'Đổi tên bot')), false)

@@ -97,43 +97,22 @@
   & form.team-form .rooms-field-input { width: 100%; background-color: white; }
   & form.team-form .rooms-field-label { font-size: var(--rooms-type-label); }
 }
-/* TEAM-14 / TEAM-23: the Nội bộ chat workspace. List on the left, conversation on the right, each scrolling by itself. */
+/* TEAM-14 / TEAM-23 (Stitch "Nội bộ"): heading and one row of chips on top, one chat card below that takes the rest of the screen and scrolls inside. */
 .rooms-theme[data-rooms-ui] .layout-main .team-chat-page {
-  container: team-chat / inline-size;
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 8px;
   min-height: 0;
-  overflow: hidden;
-  border: 1px solid var(--rooms-line);
-  border-radius: 12px;
-  background: var(--rooms-paper);
 
-  & .team-chat-grid { display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); height: 100%; min-height: 0; }
-  & .team-rail { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-inline-end: 1px solid var(--rooms-line); }
-  & .team-rail-head { display: flex; align-items: center; justify-content: space-between; flex: none; gap: 8px; min-height: 56px; padding: 8px 10px 8px 16px; }
-  & .team-rail-head h1 { margin: 0; font: 700 1.25rem/1.2 var(--rooms-font-display); }
-  & .team-rail-head .team-actions { flex-wrap: nowrap; gap: 6px; }
-  & .team-rail-head .rooms-button { min-height: 36px; padding: 4px 10px; gap: 6px; }
-  & .team-rail > :is(.rooms-form-error, .rooms-button) { margin: 6px 16px; }
-  & .team-rail-list { flex: 1; min-height: 0; margin: 0; padding: 0 0 8px; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
-  & .team-rail-item { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: 'avatar title time' 'avatar sub unread';
-    align-items: center; gap: 1px 10px; width: 100%; min-height: 64px; padding: 8px 14px 8px 13px;
-    border: 0; border-inline-start: 3px solid transparent; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
-  & .team-rail-item:hover { background: var(--rooms-sand); }
-  & .team-rail-item[aria-pressed=true] { border-inline-start-color: var(--rooms-ink); background: #edeade; }
-  & .team-rail-item:focus-visible { outline: 2px solid var(--rooms-ink); outline-offset: -3px; }
-  & .team-rail-avatar { grid-area: avatar; display: grid; place-items: center; width: 44px; aspect-ratio: 1; overflow: hidden; border-radius: 50%;
-    color: var(--rooms-ink); background: #e8e7db; font-weight: 700; }
-  & .team-rail-avatar[data-kind=GROUP] { color: white; background: var(--rooms-ink); }
-  & .team-rail-avatar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
-  & .team-rail-avatar img { width: 100%; height: 100%; object-fit: contain; background: #fffef9; }
-  & .team-rail-title { grid-area: title; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  & .team-rail-time { grid-area: time; color: var(--rooms-muted); font-size: var(--rooms-type-caption); white-space: nowrap; }
-  & .team-rail-sub { grid-area: sub; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--rooms-muted); font-size: var(--rooms-type-caption); }
-  & .team-rail-item .team-unread-dot { grid-area: unread; justify-self: end; margin: 0; }
-  & .team-rail-unread { grid-area: unread; justify-self: end; min-width: 1.5em; padding: 1px 6px; border-radius: 99px; background: #835d2a; color: white;
-    font-size: var(--rooms-type-caption); font-weight: 600; line-height: 1.4; text-align: center; }
-  & .team-surface { display: flex; flex-direction: column; min-width: 0; min-height: 0; border: 0; border-radius: 0; background: var(--rooms-paper); }
-  & .team-back { display: none; flex: none; width: 40px; min-width: 40px; min-height: 40px; padding: 0; border-color: transparent; background: transparent; }
+  & .team-heading { flex: none; margin-bottom: 0; }
+  & .team-heading h1 { font-size: 1.25rem; line-height: 1.2; }
+  & .team-heading .rooms-button { min-height: 36px; padding: 4px 12px; gap: 6px; }
+  & .team-switch { flex: none; flex-wrap: nowrap; gap: 6px; padding-bottom: 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  & .team-switch button { flex: none; min-height: 32px; padding: 4px 14px; white-space: nowrap; }
+  & .team-surface { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+  & .team-private-heading { min-height: 44px; }
+  & .team-private-heading:is([data-kind=GROUP], [data-kind=BOT_DM])::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #1f9d63; }
   & .team-connection { padding: 4px 16px; }
   & .team-empty { padding: 1.5rem 1rem; }
   & .team-scroll > .rooms-button { display: flex; margin: 4px auto 8px; min-height: 36px; }
@@ -143,16 +122,6 @@
   .rooms-theme[data-rooms-ui] .layout-main .team-chat-page {
     & .team-time { display: none; }
     & .team-bubble-row .rooms-chat-reply-action { opacity: .55; }
-  }
-}
-@container team-chat (max-width: 679.98px) {
-  .rooms-theme[data-rooms-ui] .layout-main .team-chat-page {
-    & .team-chat-grid { grid-template-columns: minmax(0, 1fr); }
-    & .team-chat-grid > .team-rail { border-inline-end: 0; }
-    &[data-thread-open] .team-rail { display: none; }
-    & .team-back { display: inline-flex; }
-    & .team-rail-list { padding-bottom: 72px; }
-    & .team-bubble-row { max-width: 92%; }
   }
 }
 .team-heading, .team-actions, .team-proposal-head, .team-attachment { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }

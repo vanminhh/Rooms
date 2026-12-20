@@ -364,3 +364,4 @@ FE-CHAT-03: run frontend file-edit scripts from their intended working directory
 - CHAT-52: if Windows locks the existing Prisma query engine during client generation, point PRISMA_QUERY_ENGINE_LIBRARY at a differently named copy of the matching packaged engine for that command.
 - UI-21: check decorative hover images on a touch viewport against the shared .rooms-theme img display rule; the hidden selector needs sufficient specificity.
 - UI-21: When PublicLayout imports a helper, register it in the explicit layout test loader; carousel tests should count the active cards separately from the inert outgoing page.
+- FE-CHAT-UX-02: ask which Stitch screens are the target before redesigning; a layout the brief describes (vertical list) can differ from the owner's own design (chips), and a run-grouped chat hides repeated names, so tests that count bylines must count runs.

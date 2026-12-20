@@ -224,7 +224,7 @@
   gap: 4px;
 }
 
-.chat-widget:not(.support-chat) .chat-widget-body > .chat-widget-log:first-child {
+.chat-widget:not(.support-chat) .chat-widget-body > :first-child {
   margin-top: auto;
 }
 
@@ -357,9 +357,77 @@
 
 .chat-widget-room-text {
   display: flex;
+  flex: 1;
+  min-width: 0;
   flex-direction: column;
   gap: 2px;
 }
+.chat-widget-room-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.chat-widget-room-head b { flex: none; color: #8a2f25; font-size: var(--rooms-type-caption); font-weight: 700; }
+.chat-widget-room-actions { display: flex; gap: 6px; margin-top: 4px; }
+.chat-widget-room-actions > span {
+  flex: 1;
+  padding: 4px 8px;
+  border: 1px solid var(--rooms-line);
+  border-radius: 8px;
+  font-size: var(--rooms-type-caption);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+.chat-widget-room-actions > [data-primary] { border-color: var(--rooms-ink); background: var(--rooms-ink); color: #fff; }
+
+/* Design (Stitch "Trợ lý ROOMS"): title with an online line, a hotline band with a round phone, a day chip, a thinking bubble. */
+.chat-widget-title { flex: 1; min-width: 0; }
+.chat-widget-title h2 { flex: none; }
+.chat-widget-status { display: flex; align-items: center; gap: 5px; margin-top: 1px; font-size: var(--rooms-type-caption); line-height: 1.2; opacity: .85; }
+.chat-widget-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #35c07b; }
+.chat-widget:not(.support-chat) .chat-widget-panel > a.manager-chat-direct {
+  margin-inline: 0;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  align-self: stretch;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 12px 6px 14px;
+  border-bottom: 1px solid var(--rooms-line);
+  background: #f6f3e6;
+  color: #153d36;
+  font-size: var(--rooms-type-caption);
+  font-weight: 600;
+  text-decoration: none;
+}
+.chat-widget:not(.support-chat) .chat-widget-panel > a.manager-chat-direct svg {
+  flex: none;
+  box-sizing: content-box;
+  padding: 7px;
+  border-radius: 50%;
+  background: #e8e7db;
+}
+.chat-widget-day {
+  align-self: center;
+  margin: 0;
+  margin-block: 4px;
+  padding: 2px 12px;
+  border-radius: 99px;
+  background: var(--rooms-sand);
+  color: var(--rooms-muted);
+  font-size: var(--rooms-type-caption);
+}
+.chat-widget-thinking {
+  align-self: flex-start;
+  margin-inline-start: 38px;
+  padding: 7px 12px;
+  border-radius: 14px;
+  background: var(--rooms-sand);
+  color: var(--rooms-muted);
+  font-style: italic;
+}
+.chat-widget-thinking > span::after { content: '•••'; margin-inline-start: 6px; letter-spacing: 2px; color: #835d2a; animation: chat-thinking 1.2s steps(4, end) infinite; }
+@keyframes chat-thinking { 0% { opacity: .25; } 50% { opacity: 1; } 100% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .chat-widget-thinking > span::after { animation: none; } }
 
 .chat-widget-head .rooms-button {
   min-height: 0;

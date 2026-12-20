@@ -6,7 +6,7 @@ import { Link } from 'react-router'
 import { chatKeyDown, pastedPhotos } from './chat-input'
 import { useChatLauncher } from './useChatLauncher'
 import { TextAreaField } from '../buildings/fields'
-import { ChatReplyAction, ChatReplyQuote, FormError, RoomsButton, Spinner, TextField } from '../../components'
+import { ChatReplyAction, ChatReplyQuote, FormError, RoomsButton, TextField } from '../../components'
 import { usePublicMoney } from './display-currency'
 import { useI18n } from '../../shared/i18n'
 import { getPublicRoom, publicQueryKeys } from './api'
@@ -39,9 +39,13 @@ function ChatRoomCard({ roomId }: { roomId: number }) {
       ? <img src={images[0].url} alt={t('room.imageAlt', { code, building: building.name })} loading="lazy" />
       : <span className="chat-widget-room-nophoto">{t('room.noPhoto')}</span>}
     <span className="chat-widget-room-text">
-      <strong>{t('room.name', { code })}</strong>
+      <span className="chat-widget-room-head">
+        <strong>{t('room.name', { code })}</strong>
+        <b>{formatMoney(price)}</b>
+      </span>
       <span>{building.name}</span>
-      <span>{formatMoney(price)}</span>
+      {/* The whole card is one link to the room page, where the viewing form lives; these are its two visible actions. */}
+      <span className="chat-widget-room-actions" aria-hidden="true"><span>{t('chat.roomView')}</span><span data-primary>{t('chat.roomBook')}</span></span>
     </span>
   </Link>
 }
@@ -55,7 +59,8 @@ const ICON_CLOSE = icon('M3.5 3.5l9 9M12.5 3.5l-9 9')
 const ICON_SEND = icon('M2.5 8L13.5 2.5 10 13.5 7.5 8.5zM7.5 8.5L13.5 2.5')
 const ICON_STOP = <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><rect x="3" y="3" width="10" height="10" rx="1.5" fill="currentColor" /></svg>
 const ASSISTANT_LOGO = <img src="/images/chat-assistant.png" alt="" />
-const ICON_BUILDING = icon('M3 14V2h9v12M1 14h14M6 5h1m2 0h1M6 8h1m2 0h1M7 14v-3h2v3')
+const ICON_PHONE = icon('M3 2.5h3l1 3-1.5 1a8 8 0 003.5 3.5l1-1.5 3 1v3a1.5 1.5 0 01-1.5 1.5A10.5 10.5 0 011.5 4 1.5 1.5 0 013 2.5z')
+const ICON_BUILDING =icon('M3 14V2h9v12M1 14h14M6 5h1m2 0h1M6 8h1m2 0h1M7 14v-3h2v3')
 const directEntry: ManagerChatEntry = { source: 'DIRECT', draft: '' }
 
 /*
@@ -278,7 +283,10 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
     {panelOpen && <section id={panelId} className={`chat-widget-panel${isManager ? ' manager-chat-panel' : ''}`} aria-label={panelTitle} onKeyDown={onKeyDown}>
       <div className="chat-widget-head">
         <span className="support-avatar">{isManager ? ICON_BUILDING : ASSISTANT_LOGO}</span>
-        <h2 ref={managerHeading} tabIndex={isManager ? -1 : undefined}>{isManager ? (fullPage ? managerLabel : panelTitle) : assistantLabel}</h2>
+        <div className="chat-widget-title">
+          <h2 ref={managerHeading} tabIndex={isManager ? -1 : undefined}>{isManager ? (fullPage ? managerLabel : panelTitle) : assistantLabel}</h2>
+          {!isManager && <small className="chat-widget-status">{t('chat.online')}</small>}
+        </div>
         {fullPage && <nav className="support-links" aria-label={t('chat.page.shortcuts')}>
           {tenantId ? <><Link to="/thue/hop-dong">{t('chat.page.contract')}</Link><Link to="/thue/yeu-cau">{t('chat.page.request')}</Link></>
             : staff ? <Link to="/ql/tin-nhan">{t('chat.page.staffInbox')}</Link> : <Link to="/phong">{t('nav.findRoom')}</Link>}
@@ -294,10 +302,11 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
         </div>
       </div>
       {entry && chatAccountId ? <ManagerChatPanel key={managerKey} entry={entry} tenantId={chatAccountId} /> : <>
-      {signedOut && !fullPage && <a className="manager-chat-direct" href={hotlineHref}>{hotlineLabel}{fallbackPhone && ` · ${fallbackPhone}`}</a>}
+      {signedOut && !fullPage && <a className="manager-chat-direct" href={hotlineHref}>{hotlineLabel}{fallbackPhone && ` · ${fallbackPhone}`}{ICON_PHONE}</a>}
       {chatAccountId && !fullPage && <RoomsButton variant="outline" magnetic={false} className="manager-chat-direct"
         onClick={() => setManagerEntry({ source: 'DIRECT', draft: '' })}>{t('chat.manager.direct')}</RoomsButton>}
       <div className="chat-widget-body" ref={bodyRef}>
+        {!staff && !isManager && <p className="chat-widget-day">{t('chat.today')}</p>}
         <ol className="chat-widget-log" aria-live="polite">
           <li className="chat-widget-msg chat-widget-msg--assistant rooms-chat-reply-target"><span className="rooms-visually-hidden">{t('chat.bot')}: </span>{greeting}{replyAction('assistant', greeting)}</li>
           {(chat.isPending ? chat.variables.next : messages).map((m, i) => <li key={i} className={`chat-widget-msg chat-widget-msg--${m.role} rooms-chat-reply-target`}>
@@ -320,7 +329,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
             <RoomsButton variant="outline" magnetic={false} className="chat-widget-chip" onClick={() => ask(t(key))}>{t(key)}</RoomsButton>
           </li>)}
         </ul>}
-        {chat.isPending && <Spinner label={t('chat.sending')} />}
+        {chat.isPending && <div className="chat-widget-thinking" role="status">{t('chat.thinking')}<span aria-hidden="true" /></div>}
       </div>
       <FormError>{(errorKey || imageError) && <>
         {imageError && <p>{t(imageError)}</p>}
