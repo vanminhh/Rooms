@@ -480,6 +480,22 @@ describe('CP-2 and CP-3 manager chat over HTTP', () => {
     expect(conversations[0].tenantLastReadAt).toEqual(new Date('2026-12-02T12:59:00.000Z'));
   });
 
+  it('CHAT-51, A-40: the Boss reading a managed thread leaves it unread; the manager clears it, and the Boss clears an unmanaged one', async () => {
+    const boss = await call('POST', '/11/read', 1, { upToId: 59 }, STAFF_ROOT);
+    expect(boss.status).toBe(200);
+    expect(conversations[0].staffLastReadAt ?? null).toBeNull();
+
+    const manager = await call('POST', '/11/read', 2, { upToId: 59 }, STAFF_ROOT);
+    expect(manager.status).toBe(200);
+    expect(conversations[0].staffLastReadAt).toEqual(new Date('2026-12-02T12:59:00.000Z'));
+
+    conversations[0].staffLastReadAt = null;
+    assignments.delete(BUILDING_A);
+    const alone = await call('POST', '/11/read', 1, { upToId: 59 }, STAFF_ROOT);
+    expect(alone.status).toBe(200);
+    expect(conversations[0].staffLastReadAt).toEqual(new Date('2026-12-02T12:59:00.000Z'));
+  });
+
   it('CHAT-50: the same active tenant opens one chat, and the server decides the building', async () => {
     conversations = [];
     const state = await call('GET', '');

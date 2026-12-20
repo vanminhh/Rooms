@@ -12,8 +12,8 @@ import { useI18n } from '../../shared/i18n'
 import { getPublicRoom, publicQueryKeys } from './api'
 import type { PublicRoomDetail } from './api'
 import {
-  CHAT_IMAGE_TYPES, CHAT_MAX_CHARS, chatErrorKey, imageSrc, isAbortError, pickImageError, prepareImage,
-  roomIdsOfReply, sendChat, splitRoomLinks,
+  CHAT_IMAGE_TYPES, CHAT_MAX_CHARS, chatErrorKey, chatHistoryKey, imageSrc, isAbortError, loadChatHistory, pickImageError, prepareImage,
+  roomIdsOfReply, saveChatHistory, sendChat, splitRoomLinks,
 } from './chat'
 import type { ChatImage, ChatMessage, ChatMode, ChatQuote } from './chat'
 import { ManagerChatPanel } from './ManagerChatPanel'
@@ -103,7 +103,7 @@ function BackToTop({ button }: { button: ReturnType<typeof useChatLauncher>['but
 }
 
 // CHAT-01..12: public room-advice bubble. Nothing is fetched until the visitor sends a question,
-// and the conversation lives only in this component (gone on reload, CHAT-07).
+// and the conversation is never stored on the server (CHAT-07); the tab keeps it across a reload in sessionStorage.
 // CHAT-20..25 / CHAT-30..37: `mode` staff (Boss, manager) or tenant turns the same bubble into a read-only assistant.
 export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page, tenantId, chatAccountId, linkedEntry, closeLinkedChat,
   fullPage = false, pageManager = false, pageConversationId, showPage, leavePage, inDialog, signedOut }: {
@@ -134,7 +134,9 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
     if (managerKey !== undefined) managerHeading.current?.focus()
   }, [managerKey])
   const [filter, setFilter] = useState('')
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const historyKey = chatHistoryKey(mode, chatAccountId ?? tenantId)
+  const [messages, setMessages] = useState<ChatMessage[]>(() => loadChatHistory(historyKey))
+  useEffect(() => { saveChatHistory(historyKey, messages) }, [historyKey, messages])
   const [draft, setDraft] = useState('')
   const [quote, setQuote] = useState<ChatQuote | undefined>()
   const composer = useRef<HTMLFormElement>(null)

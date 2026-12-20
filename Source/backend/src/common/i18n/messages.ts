@@ -185,6 +185,7 @@ export function translateField(text: string, lang: Lang): string {
 export const ESTIMATE_EN = {
   rent: 'Rent',
   waterPerPerson: 'Water (1 person)',
+  perPerson: (name: string) => `${name} (1 person)`,
   meteredNote: 'excludes electricity and water billed by room meter readings',
   missing: (name: string) => `excludes: ${name} (no rate available)`,
 };

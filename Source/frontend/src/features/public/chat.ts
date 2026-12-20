@@ -14,6 +14,27 @@ export interface ChatMessage {
   imageUrl?: string
 }
 
+// CHAT-07 (owner 20/12/2026): still nothing on the server; the thread survives a reload inside the same tab only.
+// A key per mode and account, so another account in the same tab starts a new thread.
+export function chatHistoryKey(mode: ChatMode, accountId?: number): string {
+  return `rooms-chat-${mode}-${accountId ?? 'guest'}`
+}
+
+export function loadChatHistory(key: string): ChatMessage[] {
+  try {
+    const parsed: unknown = JSON.parse(sessionStorage.getItem(key) ?? 'null')
+    return Array.isArray(parsed) ? parsed as ChatMessage[] : []
+  } catch { return [] }
+}
+
+export function saveChatHistory(key: string, messages: ChatMessage[]): void {
+  // shortcut: the saved copy drops imageUrl (data URLs blow the ~5 MB quota); upgrade if images must survive a reload.
+  try {
+    if (messages.length === 0) sessionStorage.removeItem(key)
+    else sessionStorage.setItem(key, JSON.stringify(messages.map(m => ({ role: m.role, content: m.content, quote: m.quote }))))
+  } catch { /* quota or private mode: the thread simply does not survive the reload */ }
+}
+
 // CHAT-11: one image per question; the browser shrinks it before it is sent.
 export interface ChatImage { mediaType: 'image/jpeg'; data: string }
 export const CHAT_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']

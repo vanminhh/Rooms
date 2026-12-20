@@ -29,7 +29,7 @@ describe('CP-2 (BE-P2-30) · buildEstimate: ROOM-08 PER_M3', () => {
     expect(out.estimate.items).toEqual([
       { label: 'Giá thuê', amount: 2_500_000 },
       { label: 'Wifi', amount: 100_000 },
-      { label: 'Rác', amount: 50_000 },
+      { label: 'Rác (1 người)', amount: 50_000 },
     ]);
     expect(out.estimate.missing).toEqual([]);
     expect(out.estimate.meteredNote).toBe('chưa gồm điện, nước – tính theo đồng hồ của phòng');

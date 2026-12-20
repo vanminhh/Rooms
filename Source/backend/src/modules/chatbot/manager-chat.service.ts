@@ -87,6 +87,14 @@ async function participantScope(
   return { tenantId, contract: scope.contract, conversation, writable: scope.conversation?.id === id };
 }
 
+// A-40: a building has at most one manager (buildings.manager_id, a MANAGER account by DB trigger);
+// a locked account can no longer read, so the building counts as having none.
+async function hasOwnManager(tx: Prisma.TransactionClient, buildingId: number | null): Promise<boolean> {
+  if (buildingId === null) return false;
+  const building = await tx.building.findUnique({ where: { id: buildingId }, select: { manager: { select: { isActive: true } } } });
+  return building?.manager?.isActive === true;
+}
+
 function invalidPhoto(message: string) {
   return new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, fields: { image: message } });
 }
@@ -291,14 +299,19 @@ export class ManagerChatService {
 
   async markRead(actor: AuthUser, conversationId: number, upToId: number) {
     const updated = await this.db.$transaction(async tx => {
-      const { tenantId } = await participantScope(tx, actor, conversationId, 'write');
+      const { tenantId, conversation } = await participantScope(tx, actor, conversationId, 'write');
       const message = await tx.chatMessage.findFirst({
         where: { id: upToId, conversationId, conversation: { tenantId } },
         select: { createdAt: true },
       });
       if (!message) throw new NotFoundException();
 
+      // A-40 (owner 20/12/2026): the staff mark belongs to the building's manager. The Boss reads over their
+      // shoulder, so his read only counts where no active manager can read it (no building, or none assigned).
       const field = isChatStaff(actor) ? 'staffLastReadAt' : 'tenantLastReadAt';
+      if (field === 'staffLastReadAt' && actor.role === 'BOSS' && await hasOwnManager(tx, conversation.buildingId)) {
+        return { count: 0 };
+      }
       return tx.chatConversation.updateMany({
         where: {
           id: conversationId,

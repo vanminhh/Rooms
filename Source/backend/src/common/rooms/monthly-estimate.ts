@@ -27,7 +27,13 @@ export function buildEstimate(input: MonthlyEstimateInput, lang: Lang = 'vi'): {
   const missing: string[] = [];
   for (const service of input.services) {
     if (!service.rate) missing.push(lang === 'en' ? ESTIMATE_EN.missing(service.name) : `chưa gồm: ${service.name} (chưa có giá)`);
-    else if (service.unit !== 'VEHICLE') items.push({ label: service.name, amount: service.rate.tiers[0].unitPrice });
+    else if (service.unit !== 'VEHICLE') {
+      // ROOM-08: a PERSON service is one person's share; the label says so, like water, so a reader can scale it.
+      const label = service.unit === 'PERSON'
+        ? (lang === 'en' ? ESTIMATE_EN.perPerson(service.name) : `${service.name} (1 người)`)
+        : service.name;
+      items.push({ label, amount: service.rate.tiers[0].unitPrice });
+    }
   }
   if (input.waterMode === 'PER_PERSON' && input.water) {
     items.push({ label: lang === 'en' ? ESTIMATE_EN.waterPerPerson : 'Nước (1 người)', amount: input.water.tiers[0].unitPrice });

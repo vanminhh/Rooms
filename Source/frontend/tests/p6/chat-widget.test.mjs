@@ -725,3 +725,29 @@ test('CHAT-31: a tenant out of questions sees the tenant limit text with a link 
   } finally { await app.stop() }
 })
 
+
+// CHAT-07 (owner 20/12/2026): the thread survives a reload in the same tab, images excluded.
+test('CHAT-07: history is saved per mode and account, without images, and reloads from sessionStorage', () => {
+  const store = new Map()
+  globalThis.sessionStorage = {
+    getItem: key => store.has(key) ? store.get(key) : null,
+    setItem: (key, value) => store.set(key, value),
+    removeItem: key => store.delete(key),
+  }
+  const { chatHistoryKey, loadChatHistory, saveChatHistory } = mod('features/public/chat.ts')
+  const key = chatHistoryKey('tenant', 7)
+  assert.equal(key, 'rooms-chat-tenant-7')
+  assert.notEqual(key, chatHistoryKey('tenant', 8))
+  assert.equal(chatHistoryKey('public'), 'rooms-chat-public-guest')
+
+  assert.deepEqual(loadChatHistory(key), [])
+  saveChatHistory(key, [{ role: 'user', content: 'Phòng 101 bao nhiêu?', imageUrl: 'data:image/jpeg;base64,AAAA' }])
+  assert.deepEqual(loadChatHistory(key), [{ role: 'user', content: 'Phòng 101 bao nhiêu?' }])
+
+  saveChatHistory(key, [])
+  assert.deepEqual(loadChatHistory(key), [])
+
+  store.set(key, 'not json')
+  assert.deepEqual(loadChatHistory(key), [])
+  delete globalThis.sessionStorage
+})
