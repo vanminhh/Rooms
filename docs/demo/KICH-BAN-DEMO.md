@@ -27,9 +27,17 @@ Mô hình đang dùng là Claude Haiku 5.5 qua Claude API.
 ### Trước một ngày
 
 - [ ] Tổng duyệt toàn bộ, chạy hết các câu 🔁 và ghi lại câu trả lời thật.
-- [ ] Kiểm tra bốn tài khoản đăng nhập được: Khách (email đã xác minh), Người thuê, Quản lý, Boss. Mật khẩu để ngoài file này. Tài khoản trong `Source/backend/prisma/seed.ts` chỉ dành cho máy dev.
-- [ ] Người thuê phải có hợp đồng đang hiệu lực, một hóa đơn chưa trả và vài hóa đơn đã trả. Gợi ý: Nguyễn Khánh Linh, ngày 07/12 có hóa đơn quá hạn TT395. Kiểm tra lại vì trạng thái có thể đã đổi.
-- [ ] Phòng của người thuê thuộc tòa mà tài khoản Quản lý phụ trách.
+- [ ] Đăng nhập thử bốn tài khoản. Mật khẩu để ngoài file này vì file nằm trong git.
+
+| Vai | Số điện thoại | Lối đăng nhập |
+|---|---|---|
+| Boss (chủ nhà) | 0999999999 | "Quản lý tòa nhà" |
+| Quản lý Hoàng Mai | 0966666666 | "Quản lý tòa nhà" |
+| Người thuê | 0106192744 | "Tôi đang thuê" |
+| Khách xem phòng | 0123456790 | Trang `/dang-nhap`; vào bằng "Tôi đang thuê" sẽ bị từ chối |
+
+- [ ] Người thuê phải có hợp đồng đang hiệu lực, một hóa đơn chưa trả và vài hóa đơn đã trả.
+- [ ] Phòng của người thuê phải ở Tòa Hoàng Mai. Nếu không, tin nhắn và sự cố ở cảnh 7, thông báo ở cảnh 9 sẽ không đến đúng tài khoản Quản lý: khi đó dùng Boss thay cho Quản lý ở các bước này.
 - [ ] Quản lý đã được thêm vào Nhóm Rooms. Xem tên hiện tại của bot (có thể đã đổi thành Rio); gõ `@bot` luôn dùng được.
 - [ ] Mở `/ql/chi-so`. Danh sách chốt chỉ số thường đầy từ ngày 1 đầu tháng, nên cuối tháng có thể trống. Nếu trống, dùng phương án dự phòng ở cảnh 6.
 - [ ] Kiểm tra còn tín dụng Claude API.
@@ -72,7 +80,7 @@ Thao tác có ký hiệu ⚠️ sẽ **ghi dữ liệu thật** vào hệ thốn
 |---|---|
 | Bấm "Tìm phòng", lướt trang chủ, mở phần mô hình 3D, chọn một tòa và một tầng | "Khách xem không cần tài khoản. Họ thấy được tòa nhà, tầng và phòng còn trống." |
 | Mở `/phong`, lọc theo quận và khoảng giá | "Phòng đã có người thuê tự biến mất khỏi đây, không ai phải gỡ tin." |
-| Mở phòng 501 Tòa Cầu Giấy (`/phong/665`) | "Có ảnh, tiện ích, tiền cọc và chi phí dự tính mỗi tháng." |
+| Mở phòng 602 Tòa Hoàng Mai (`/phong/651`) | "Có ảnh, tiện ích, tiền cọc và chi phí dự tính mỗi tháng." |
 
 **Chuyển cảnh:** "Bộ lọc thì web nào cũng có. Giờ thử nói chuyện với nó."
 
@@ -91,11 +99,11 @@ Bấm bong bóng chat ("Hỏi trợ lý"). Gửi lần lượt:
 - Kết quả lúc thử: phòng 301 Tòa Đống Đa (4.200.000 đ, khoảng 2,4 km) và phòng 602 Tòa Hoàng Mai (4.400.000 đ, khoảng 2,7 km), kèm thẻ phòng bấm được.
 - Nói: "Một câu có ba điều kiện: địa điểm, giá, tiện ích. AI tự gọi công cụ tìm phòng trong dữ liệu thật và tính khoảng cách. Nó không tự nghĩ ra phòng."
 
-**2. Hiểu trang đang xem và tính tiền ✅** (mở `/phong/665` rồi hỏi)
+**2. Hiểu trang đang xem và tính tiền ✅** (mở `/phong/651` rồi hỏi)
 
 > Phòng này 2 người ở mỗi tháng hết bao nhiêu?
 
-- Kết quả lúc thử: khoảng 4.860.000 đ = phòng 4.700.000 + wifi 100.000 + rác 30.000 × 2, chưa gồm điện nước.
+- Kết quả lúc thử: khoảng 4.560.000 đ = phòng 4.400.000 + wifi 100.000 + rác 30.000 × 2, chưa gồm điện nước.
 - Nói: "Tôi không nói số phòng, nó biết tôi đang xem phòng nào. Rác tính theo người nên nhân hai, wifi tính theo phòng thì giữ nguyên."
 
 **3. Hiểu ảnh 🔁** (bấm "Đính kèm ảnh", chọn ảnh phòng có ban công)
@@ -121,7 +129,7 @@ Còn thời gian thì hỏi thêm "Phòng cho nuôi thú cưng?" ✅ (lúc thử
 
 | Làm | Nói |
 |---|---|
-| ⚠️ A: tại `/phong/665`, chọn ngày, chọn giờ, bấm "Gửi yêu cầu" | "Khách đặt lịch mất vài giây." |
+| ⚠️ A: tại `/phong/651`, chọn ngày, chọn giờ, bấm "Gửi yêu cầu" | "Khách đặt lịch mất vài giây." |
 | C: chỉ tin "Lịch hẹn mới" vừa hiện trong Nhóm Rooms | "Quản lý thấy ngay, không cần tải lại trang. Hệ thống cũng gửi email cho người phụ trách." |
 
 Tin này hiện đầy đủ số điện thoại của khách, nên tài khoản Khách phải dùng số giả.
@@ -134,14 +142,14 @@ Tin này hiện đầy đủ số điện thoại của khách, nên tài khoả
 
 **1. Giao việc từ thông báo vừa đến 🔁 ⚠️**
 
-> @bot giao task này cho quản lý Cầu Giấy
+> @bot giao task này cho quản lý Hoàng Mai
 
 - Kết quả mong đợi: bot hiểu "task này" là lịch hẹn vừa đặt, tìm đúng quản lý và tạo thẻ có "Xác nhận" / "Hủy".
 - Gửi trong vòng 30 phút sau khi có thông báo. Chắc ăn hơn: bấm trả lời vào đúng tin "Lịch hẹn mới" rồi mới gõ lệnh.
 
 **2. Giao việc bằng ảnh 🔁 ⚠️** (đính ảnh vòi nước hỏng)
 
-> @bot giao cho quản lý tòa CG01 sửa cái này, hạn ngày mai
+> @bot giao cho quản lý tòa HM01 sửa cái này, hạn ngày mai
 
 - Kết quả mong đợi: thẻ có tên việc rút ra từ ảnh, đúng người và đúng hạn.
 - Bấm "Xác nhận", rồi sang cửa sổ C mở `/ql/viec` để thấy việc đã đến tay quản lý.

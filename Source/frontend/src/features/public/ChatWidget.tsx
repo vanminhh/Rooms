@@ -60,7 +60,8 @@ const ICON_SEND = icon('M2.5 8L13.5 2.5 10 13.5 7.5 8.5zM7.5 8.5L13.5 2.5')
 const ICON_STOP = <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><rect x="3" y="3" width="10" height="10" rx="1.5" fill="currentColor" /></svg>
 const ASSISTANT_LOGO = <img src="/images/chat-assistant.png" alt="" />
 const ICON_PHONE = icon('M3 2.5h3l1 3-1.5 1a8 8 0 003.5 3.5l1-1.5 3 1v3a1.5 1.5 0 01-1.5 1.5A10.5 10.5 0 011.5 4 1.5 1.5 0 013 2.5z')
-const ICON_BUILDING =icon('M3 14V2h9v12M1 14h14M6 5h1m2 0h1M6 8h1m2 0h1M7 14v-3h2v3')
+const ICON_BACK = icon('M10 3L5 8l5 5')
+const ICON_BUILDING = icon('M3 14V2h9v12M1 14h14M6 5h1m2 0h1M6 8h1m2 0h1M7 14v-3h2v3')
 const directEntry: ManagerChatEntry = { source: 'DIRECT', draft: '' }
 
 /*
@@ -230,6 +231,11 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
     const trigger = pageTrigger ?? toggleRef.current?.querySelector('button')
     trigger?.focus()
   }
+  // The manager chat has no bot history of its own, so going back just drops the manager entry and shows the assistant again.
+  function backToAssistant() {
+    setManagerEntry(undefined)
+    if (linkedEntry) closeLinkedChat?.()
+  }
   function onKeyDown(event: KeyboardEvent) {
     if (!fullPage && event.key === 'Escape') close()
   }
@@ -306,7 +312,10 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
           {!fullPage && <RoomsButton variant="outline" magnetic={false} className="chat-widget-icon" aria-label={t(isManager ? 'chat.manager.close' : 'chat.close')} onClick={close}>{ICON_CLOSE}</RoomsButton>}
         </div>
       </div>
-      {entry && chatAccountId ? <ManagerChatPanel key={managerKey} entry={entry} tenantId={chatAccountId} /> : <>
+      {entry && chatAccountId ? <>
+        {!fullPage && <RoomsButton variant="outline" magnetic={false} className="manager-chat-direct manager-chat-back" onClick={backToAssistant}>{ICON_BACK}{t('chat.manager.back')}</RoomsButton>}
+        <ManagerChatPanel key={managerKey} entry={entry} tenantId={chatAccountId} />
+      </> : <>
       {signedOut && !fullPage && <a className="manager-chat-direct" href={hotlineHref}>{hotlineLabel}{fallbackPhone && ` · ${fallbackPhone}`}{ICON_PHONE}</a>}
       {chatAccountId && !fullPage && <RoomsButton variant="outline" magnetic={false} className="manager-chat-direct"
         onClick={() => setManagerEntry({ source: 'DIRECT', draft: '' })}>{t('chat.manager.direct')}</RoomsButton>}

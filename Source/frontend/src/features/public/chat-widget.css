@@ -382,8 +382,11 @@
 .chat-widget-title h2 { flex: none; }
 .chat-widget-status { display: flex; align-items: center; gap: 5px; margin-top: 1px; font-size: var(--rooms-type-caption); line-height: 1.2; opacity: .85; }
 .chat-widget-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #35c07b; }
-.chat-widget:not(.support-chat) .chat-widget-panel > a.manager-chat-direct {
+.chat-widget:not(.support-chat) .chat-widget-panel > :is(a, button).manager-chat-direct {
   margin-inline: 0;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  text-align: start;
   display: flex;
   flex: none;
   align-items: center;
@@ -399,13 +402,14 @@
   font-weight: 600;
   text-decoration: none;
 }
-.chat-widget:not(.support-chat) .chat-widget-panel > a.manager-chat-direct svg {
+.chat-widget:not(.support-chat) .chat-widget-panel > :is(a, button).manager-chat-direct svg {
   flex: none;
   box-sizing: content-box;
   padding: 7px;
   border-radius: 50%;
   background: #e8e7db;
 }
+.chat-widget:not(.support-chat) .chat-widget-panel > button.manager-chat-back { justify-content: flex-start; }
 .chat-widget-day {
   align-self: center;
   margin: 0;

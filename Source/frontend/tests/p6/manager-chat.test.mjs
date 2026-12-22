@@ -94,6 +94,11 @@ test('CHAT-50/52/56/58, KIT-05: direct contact opens once, shows history and ret
     assert.equal(text(app).indexOf('Tin cũ') < text(app).indexOf('Tin mới'), true)
     assert.deepEqual(requests(app, PATH, 'POST').map(call => JSON.parse(call.body)), [{ source: 'DIRECT' }])
     assert.equal(queryOf(requests(app, `${PATH}/8/messages`, 'GET')[0].url).get('limit'), '50')
+    // The band under the head takes the visitor back to the assistant without closing the panel.
+    dispatch(app.container, button(app, 'Quay lại trợ lý'), 'click')
+    await until(() => !holder(app) && button(app, 'Liên hệ trực tiếp với quản lý'), 'assistant shown again')
+    dispatch(app.container, button(app, direct), 'click')
+    await until(() => holder(app), 'manager chat reopened')
     dispatch(app.container, holder(app), 'keydown', { key: 'Escape' })
     await until(() => !holder(app), 'panel closed')
     assert.equal(fakeDocument.activeElement === bubble(app), true)

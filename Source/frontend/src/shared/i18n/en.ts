@@ -1128,6 +1128,7 @@ export const en: Record<keyof typeof vi, string> = {
   "chat.manager.title": "Chat with the manager",
   "chat.manager.close": "Close manager chat",
   "chat.manager.direct": "Contact the manager directly",
+  "chat.manager.back": "Back to the assistant",
   "chat.manager.handoff": "Transfer to the manager",
   "chat.manager.handoffMessage": "Transferred from the virtual assistant",
   "chat.manager.retention": "Your chat history is deleted 90 days after your last exchange.",

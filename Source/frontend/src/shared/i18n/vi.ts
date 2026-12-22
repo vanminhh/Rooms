@@ -1126,6 +1126,7 @@ export const vi = {
   "chat.manager.title": "Chat với quản lý",
   "chat.manager.close": "Đóng chat với quản lý",
   "chat.manager.direct": "Liên hệ trực tiếp với quản lý",
+  "chat.manager.back": "Quay lại trợ lý",
   "chat.manager.handoff": "Chuyển cho quản lý",
   "chat.manager.handoffMessage": "Đã chuyển từ trợ lý ảo",
   "chat.manager.retention": "Lịch sử tư vấn sẽ tự xóa sau 90 ngày kể từ lần trao đổi cuối.",
