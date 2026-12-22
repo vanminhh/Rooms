@@ -396,6 +396,19 @@ test('CHAT-50: a signed-out visitor can call the configured hotline from the wid
   } finally { await app.stop() }
 })
 
+test('CHAT-58: a signed-out visitor gets the hotline call link under the latest reply only, and no manager handoff', async () => {
+  storage()
+  const app = await boot('/phong')
+  const links = () => find(app.container, n => n.tagName === 'A' && String(n.attributes.class).includes('manager-chat-handoff'))
+  try {
+    await openAndAsk(app, 'Cho tôi gặp người thật')
+    await until(() => logText(app).includes('3.000.000'), 'reply')
+    await until(() => links().length === 1, 'hotline link')
+    assert.equal(links()[0].attributes.href, 'tel:0900000000')
+    assert.equal(app.container.textContent.includes('Chuyển cho quản lý'), false)
+  } finally { await app.stop() }
+})
+
 test('CHAT-09: expanding opens the chat page with the same conversation and draft; shrink returns to the launcher', async () => {
   storage()
   const app = await boot('/phong')
@@ -531,6 +544,23 @@ test('CHAT-11: a picked image is shrunk to 1568 px JPEG, previewed, sent once wi
     const second = JSON.parse(chatCalls(app.calls)[1].body)
     assert.equal(second.image, undefined)
     assert.deepEqual(second.messages[0], { role: 'user', content: 'Phòng giống ảnh này?' })
+  } finally { await app.stop(); canvas.restore() }
+})
+
+test('CHAT-11: a failed send puts the photo and the question back in the box, so sending again is the retry', async () => {
+  storage()
+  const canvas = fakeCanvas()
+  const app = await boot('/phong', () => fail(500, 'INTERNAL', 'x'))
+  try {
+    dispatch(app.container, toggle(app), 'click')
+    await until(() => fileInput(app), 'open')
+    pick(app, photo())
+    await until(() => byLabel(app, 'Bỏ ảnh'), 'preview shown')
+    fill(app.container, input(app), 'Phòng giống ảnh này?')
+    dispatch(app.container, formOf(input(app)), 'submit')
+    await until(() => alertText(app).length > 0, 'error shown')
+    assert.ok(byLabel(app, 'Bỏ ảnh'), 'the photo is back in the box')
+    assert.equal(input(app).value, 'Phòng giống ảnh này?')
   } finally { await app.stop(); canvas.restore() }
 })
 

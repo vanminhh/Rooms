@@ -5,6 +5,7 @@ import { Paginated } from '../../common/pagination.js';
 import type { PublicBuildingsService } from '../buildings/public-buildings.service.js';
 import type { PublicRoomsService } from '../rooms/public-rooms.service.js';
 import { CHAT_INSTRUCTIONS } from './chat-prompt.js';
+import { TENANT_CHAT_INSTRUCTIONS } from './tenant-chat-prompt.js';
 import { CHAT_SEARCH_MAX, CHAT_TOOL_NAMES, LOOKUP_FAILED_TEXT, NOT_FOUND_TEXT, chatTools } from './chat-tools.js';
 import { CHAT_MAX_ITERATIONS, CHAT_MODEL, ChatbotService } from './chatbot.service.js';
 import type { ChatRequestDto } from './dto/chat.dto.js';
@@ -32,6 +33,7 @@ function stubs() {
   const buildings = {
     locations: vi.fn(async () => [{ district: 'Cầu Giấy', roomCount: 1, wards: [{ ward: 'Dịch Vọng', roomCount: 1 }] }]),
     detail: vi.fn(async () => ({ id: 10, name: 'Dương Đình 1', amenities: ['PARKING'], contact: ROOM_DETAIL.contact, rooms: [LIST_ITEM] })),
+    defaultContact: vi.fn(async (): Promise<{ phone: string | null } | null> => ({ phone: '0988000111' })),
     directory: vi.fn(async () => [{ id: 10, name: 'Dương Đình 1', latitude: 21.02409, longitude: 105.84491 }]),
   };
   return { rooms, buildings, r: rooms as unknown as PublicRoomsService, b: buildings as unknown as PublicBuildingsService };
@@ -82,6 +84,34 @@ describe('ChatbotService (CHAT-01..07)', () => {
     const system = (toolRunner.mock.calls[0] as unknown as [{ system: { text: string; cache_control?: unknown }[] }])[0].system;
     expect(system[0]).toEqual({ type: 'text', text: CHAT_INSTRUCTIONS, cache_control: { type: 'ephemeral' } });
     expect(system[1].text).toContain('room id 101');
+  });
+
+  it('CHAT-15: the general contact phone goes into the facts; without it, or when it cannot be read, the bot still answers', async () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const facts = async (contact: () => Promise<{ phone: string | null } | null>) => {
+      const { r, b, buildings } = stubs();
+      buildings.defaultContact.mockImplementation(contact);
+      const { client, toolRunner } = fakeClient(message());
+      await new ChatbotService(client, r, b).reply(ask('Cho tôi gặp người thật'), '1.1.1.2', 'vi');
+      return (toolRunner.mock.calls[0] as unknown as [{ system: { text: string }[] }])[0].system[1].text;
+    };
+    expect(await facts(async () => ({ phone: '0988000111' }))).toContain('Rooms hotline: 0988000111.');
+    expect(await facts(async () => null)).toContain('Rooms hotline: not available now.');
+    expect(await facts(async () => { throw new Error('db secret'); })).toContain('Rooms hotline: not available now.');
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('db secret');
+  });
+
+  it('CHAT-17: bold marks never reach the plain-text chat', async () => {
+    const { r, b } = stubs();
+    const { client } = fakeClient(message({ content: [{ type: 'text', text: 'Gọi **0988000111** nhé.' }] }));
+    await expect(new ChatbotService(client, r, b).reply(ask(), '1.1.1.2', 'vi')).resolves.toEqual({ reply: 'Gọi 0988000111 nhé.' });
+  });
+
+  it('CHAT-15..17: both assistants carry the person-first, refund and date rules', () => {
+    for (const text of [CHAT_INSTRUCTIONS, TENANT_CHAT_INSTRUCTIONS]) {
+      for (const rule of ['your FIRST sentence', 'Never promise, estimate or calculate a refund', 'the manager decides how much of the deposit is kept',
+        'such as 30/2', 'Never write a placeholder']) expect(text).toContain(rule);
+    }
   });
 
   it('CHAT-04/05: the frozen instructions carry the scope, no-invention, money, language and handoff rules', () => {
@@ -331,6 +361,7 @@ describe('ChatbotService image and stop (CHAT-11, CHAT-12)', () => {
     }));
     const client = { beta: { messages: { toolRunner } } } as unknown as Anthropic;
     const pending = new ChatbotService(client, r, b).reply(ask(), '1.1.1.2', 'vi', stop.signal);
+    await vi.waitFor(() => expect(toolRunner).toHaveBeenCalled()); // the hotline is read first (CHAT-15)
     stop.abort();
     await expectError(pending, 503, ErrorCode.CHAT_UNAVAILABLE);
     expect(callArgs(toolRunner)[1].signal.aborted).toBe(true);

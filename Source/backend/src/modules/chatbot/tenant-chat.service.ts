@@ -8,7 +8,7 @@ import { PublicBuildingsService } from '../buildings/public-buildings.service.js
 import { ContractsService } from '../contracts/contracts.service.js';
 import { RequestsService } from '../requests/requests.service.js';
 import { PublicRoomsService } from '../rooms/public-rooms.service.js';
-import { chatTools } from './chat-tools.js';
+import { chatHotline, chatTools } from './chat-tools.js';
 import { ChatbotService, modelMessages } from './chatbot.service.js';
 import type { ChatRequestDto } from './dto/chat.dto.js';
 import { tenantChatSystem } from './tenant-chat-prompt.js';
@@ -36,7 +36,7 @@ export class TenantChatService {
   async reply(dto: ChatRequestDto, user: AuthUser, lang: Lang, clientSignal?: AbortSignal): Promise<{ reply: string }> {
     const { db, invoices, contracts, requests } = this;
     return this.chat.ask({
-      system: tenantChatSystem(formatDateVn(todayHanoi()), dto.roomId, dto.page),
+      system: tenantChatSystem(formatDateVn(todayHanoi()), dto.roomId, dto.page, await chatHotline(this.buildings)),
       // CHAT-34: the public room tools stay in the same assistant.
       tools: [...tenantChatTools(user, { db, invoices, contracts, requests }), ...chatTools(this.rooms, this.buildings, lang), pageGuideTool(GUIDE_AREAS.tenant)],
       messages: modelMessages(dto),

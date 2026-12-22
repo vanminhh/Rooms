@@ -9,7 +9,7 @@ import { PublicBuildingsService } from '../buildings/public-buildings.service.js
 import { PublicRoomsService } from '../rooms/public-rooms.service.js';
 import { ANTHROPIC_CLIENT } from './anthropic.provider.js';
 import { chatSystem } from './chat-prompt.js';
-import { chatTools } from './chat-tools.js';
+import { chatHotline, chatTools } from './chat-tools.js';
 import { GUIDE_AREAS, pageGuideTool } from './page-guides.js';
 import type { ChatRequestDto } from './dto/chat.dto.js';
 import type { BetaMessageParam, BetaTextBlockParam } from '@anthropic-ai/sdk/resources/beta/messages/messages.js';
@@ -38,7 +38,8 @@ export function modelMessages(dto: ChatRequestDto): BetaMessageParam[] {
 function replyText(message: BetaMessage): string {
   // refusal = the model declined; tool_use = the 4-call budget ran out mid-answer (CHAT-06).
   if (message.stop_reason !== 'end_turn' && message.stop_reason !== 'max_tokens') return '';
-  return message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n').trim();
+  // Every chat shows plain text, and the model sometimes adds bold marks despite the prompt.
+  return message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n').replaceAll('**', '').trim();
 }
 
 @Injectable()
@@ -55,7 +56,7 @@ export class ChatbotService {
   // CHAT-07: nothing is stored and message text is never logged.
   async reply(dto: ChatRequestDto, _ip: string, lang: Lang, clientSignal?: AbortSignal): Promise<{ reply: string }> {
     return this.ask({
-      system: chatSystem(formatDateVn(todayHanoi()), dto.roomId, dto.page),
+      system: chatSystem(formatDateVn(todayHanoi()), dto.roomId, dto.page, this.client ? await chatHotline(this.buildings) : null),
       tools: [...chatTools(this.rooms, this.buildings, lang), pageGuideTool(GUIDE_AREAS.public)],
       messages: modelMessages(dto),
       maxIterations: CHAT_MAX_ITERATIONS,

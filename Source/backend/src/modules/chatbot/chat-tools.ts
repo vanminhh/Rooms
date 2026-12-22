@@ -94,6 +94,16 @@ async function guarded(run: () => Promise<unknown>): Promise<string> {
   }
 }
 
+// CHAT-15: a missing or unreadable hotline never stops the answer.
+export async function chatHotline(buildings: PublicBuildingsService): Promise<string | null> {
+  try {
+    return (await buildings.defaultContact())?.phone ?? null;
+  } catch (error) {
+    logger.warn(`chat hotline failed: ${error instanceof Error ? error.name : 'unknown'}`);
+    return null;
+  }
+}
+
 async function validId(id: unknown): Promise<number | null> {
   const dto = plainToInstance(PublicIdParamsDto, { id });
   return (await validate(dto)).length === 0 ? dto.id : null;

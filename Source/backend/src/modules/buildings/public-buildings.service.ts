@@ -26,6 +26,11 @@ const byName = (a: string, b: string): number => a.localeCompare(b, 'vi');
 export class PublicBuildingsService {
   constructor(private readonly prisma: PrismaService, private readonly contacts: BuildingContactService) {}
 
+  // CHAT-15: the general contact, for a person who names no building. No manager = the default contact.
+  defaultContact() {
+    return this.contacts.buildingContact({ manager: null });
+  }
+
   // PUB-08: the directory includes every active building, even before it has rooms.
   async directory() {
     const rows = await this.prisma.building.findMany({ where: { isActive: true },

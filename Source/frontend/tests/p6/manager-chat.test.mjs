@@ -338,6 +338,31 @@ test('CHAT-50: a GUEST keeps the public bot, ignores a tenant link, and can open
   } finally { await app.stop() }
 })
 
+test('CHAT-58: a GUEST hands the last question over to the Boss chat from the public bot reply', async t => {
+  const boss = { ...conversation, buildingId: null, buildingName: null, roomCode: null }
+  const app = await boot(t, { path: '/thue', user: { ...tenant, role: 'GUEST' }, rules: [
+    { prefix: '/public/chat', method: 'POST', handler: () => ok({ reply: 'Bạn bấm nút bên dưới.' }) },
+    { prefix: PATH, method: 'POST', handler: call => {
+      if (call.url.includes(`${PATH}/`)) return ok({ ok: true })
+      app.live.conversation = boss
+      return ok({ conversation: boss })
+    } },
+  ] })
+  try {
+    dispatch(app.container, bubble(app), 'click')
+    await until(() => byName(app.container, 'chatQuestion'), 'bot')
+    const input = byName(app.container, 'chatQuestion')
+    fill(app.container, input, 'Cho tôi gặp người thật')
+    dispatch(app.container, formOf(input), 'submit')
+    await until(() => button(app, 'Chuyển cho quản lý'), 'handoff below the public reply')
+    dispatch(app.container, button(app, 'Chuyển cho quản lý'), 'click')
+    await until(() => holder(app), 'manager composer')
+    assert.deepEqual(requests(app, PATH, 'POST').map(call => JSON.parse(call.body)), [{ source: 'BOT_HANDOFF' }])
+    await until(() => holder(app).value === 'Cho tôi gặp người thật', 'the question is the unsent draft')
+    assert.equal(requests(app, `${PATH}/8/messages`, 'POST').length, 0)
+  } finally { await app.stop() }
+})
+
 for (const role of ['MANAGER', 'BOSS', null]) {
   test(`CHAT-50: ${role ?? 'visitor'} keeps the bot and cannot reveal the tenant chat`, async t => {
     const app = await boot(t, { path: '/thue?chat=8', user: role ? { ...tenant, role } : null })

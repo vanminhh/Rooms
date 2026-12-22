@@ -146,15 +146,16 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
     mutationFn: ({ next, image: sentImage, signal }: { next: ChatMessage[]; image: ChatImage | null; signal: AbortSignal }) =>
       sendChat(next, roomId, sentImage ?? undefined, signal, mode, page),
     // Clears the box only if it still holds the question just answered (the visitor may have typed the next one).
-    onSuccess: ({ reply }, { next, image: sentImage, signal }) => {
+    onSuccess: ({ reply }, { next, signal }) => {
       if (signal.aborted) return
       setMessages([...next, { role: 'assistant', content: reply }])
       setQuote(current => current === next.at(-1)?.quote ? undefined : current)
       setDraft(current => (current.trim() === next[next.length - 1].content ? '' : current))
-      setImage(current => (current === sentImage ? null : current))
     },
-    onError: (_error, { next, signal }) => {
-      if (!signal.aborted) setDraft(current => current || next[next.length - 1].content)
+    onError: (_error, { next, image: sentImage, signal }) => {
+      if (signal.aborted) return
+      setDraft(current => current || next[next.length - 1].content)
+      setImage(current => current ?? sentImage) // The photo goes back to the box so sending again is the retry.
     },
     onSettled: (_data, _error, { signal }) => {
       if (abortRef.current?.signal === signal) abortRef.current = null
@@ -188,6 +189,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
     abortRef.current = controller
     setDraft(current => current.trim() === text ? '' : current)
     chat.mutate({ next: [...messages, { role: 'user', content: text, quote, ...(image ? { imageUrl: imageSrc(image) } : {}) }], image, signal: controller.signal })
+    setImage(null) // The photo now belongs to the sent message; it returns to the box only if the send fails or is stopped.
   }
   function stopReply() {
     const pending = chat.variables
@@ -195,6 +197,7 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
     abortRef.current.abort()
     abortRef.current = null
     setDraft(current => current.trim() ? current : pending.next[pending.next.length - 1].content)
+    setImage(current => current ?? pending.image)
     chat.reset()
   }
   function submit(event: FormEvent) {
@@ -318,12 +321,15 @@ export function ChatWidget({ roomId, fallbackPhone, host, mode = 'public', page,
             {splitRoomLinks(m.content).map((part, j) => part.href ? <a key={j} href={part.href}>{part.text}</a> : part.text)}
             {replyAction(m.role, m.content)}
             {m.role === 'assistant' && !staff && roomIdsOfReply(m.content).map(id => <ChatRoomCard key={id} roomId={id} />)}
-            {m.role === 'assistant' && tenantId && <RoomsButton variant="outline" magnetic={false} className="manager-chat-handoff"
+            {m.role === 'assistant' && chatAccountId && <RoomsButton variant="outline" magnetic={false} className="manager-chat-handoff"
               onClick={() => {
                 const lastQuestion = (chat.isPending ? chat.variables.next : messages).findLast(message => message.role === 'user')
                 setManagerEntry({ source: 'BOT_HANDOFF', draft: lastQuestion?.content ?? '' })
                 if (fullPage) showPage?.(true)
               }}>{t('chat.manager.handoff')}</RoomsButton>}
+            {/* CHAT-58: no account, no manager chat; the latest reply offers the call instead. */}
+            {m.role === 'assistant' && signedOut && fallbackPhone && !chat.isPending && i === messages.length - 1
+              && <a className="manager-chat-handoff" href={hotlineHref}>{hotlineLabel} · {fallbackPhone}</a>}
           </li>)}
         </ol>
         {suggestions.length > 0 && <ul className="chat-widget-suggest" aria-label={t('chat.suggest.label')}>

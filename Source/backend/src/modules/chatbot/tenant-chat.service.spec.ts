@@ -83,7 +83,7 @@ function service() {
   const { deps } = stubs();
   const chat = new ChatbotService(client, {} as never, {} as never);
   const rooms = { list: vi.fn(), detail: vi.fn() } as unknown as PublicRoomsService;
-  const buildings = { locations: vi.fn(), detail: vi.fn() } as unknown as PublicBuildingsService;
+  const buildings = { locations: vi.fn(), detail: vi.fn(), defaultContact: vi.fn(async () => ({ phone: '0988000111' })) } as unknown as PublicBuildingsService;
   return { toolRunner, tenantChat: new TenantChatService(chat, deps.db, deps.invoices, deps.contracts, deps.requests, rooms, buildings) };
 }
 const ask = (text = 'Tôi còn nợ hóa đơn nào?'): ChatRequestDto => ({ messages: [{ role: 'user', content: text }] });
@@ -101,6 +101,7 @@ describe('TenantChatService (CHAT-30..37)', () => {
     expect(params.system[0].text).toBe(TENANT_CHAT_INSTRUCTIONS);
     expect(params.system[1].text).toContain('The tenant is on the page /thue/hoa-don/7.');
     expect(params.system[1].text).toContain('room id 101');
+    expect(params.system[1].text).toContain('Rooms hotline: 0988000111.'); // CHAT-15
     expect(options.signal).toBeInstanceOf(AbortSignal);
   });
 
