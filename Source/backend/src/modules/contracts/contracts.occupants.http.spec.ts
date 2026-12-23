@@ -141,7 +141,7 @@ describe('BE-P3-23/24 / CON-13/15/16 / DB-B6/B9: occupants over HTTP', () => {
     const building = state.buildings.get(row.buildingId);
     return { ...row, building: { ...building, manager: state.users.get(building.managerId) ?? null },
       room: state.rooms.get(row.roomId), tenant: state.users.get(row.tenantId),
-      occupants: state.occupants.filter(value => value.contractId === id), vehicles: [], services: [], invoices: [] };
+      occupants: state.occupants.filter(value => value.contractId === id), vehicles: [], services: [], invoices: [], nextContracts: [] };
   };
   const occupantRows = () => state.occupants.map(row => ({ ...row, contract: contractRow(row.contractId) }));
   const lookupContract = async ({ where, select }: any) => {

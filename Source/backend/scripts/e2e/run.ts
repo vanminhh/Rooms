@@ -197,7 +197,7 @@ function contractFixtureWhere(log: E2eRunLog): Prisma.ContractWhereInput {
     roomId: { in: log.ids.rooms },
     createdById: { in: log.ids.users }, createdBy: { fullName: { startsWith: prefix } },
     tenantId: { in: log.ids.users }, tenant: { fullName: { startsWith: prefix } },
-    previousContractId: null, nextContract: null,
+    previousContractId: null, nextContracts: { none: {} },
     signedAt: null, movedInAt: null, signedScanAssetId: null,
     // BE-P4-13: a fixture may carry MONTHLY drafts of its own; they must be cancelled by this cleanup first.
     invoices: { every: { type: 'MONTHLY', status: 'CANCELLED', cancelReason: CLEANUP_NOTE } },

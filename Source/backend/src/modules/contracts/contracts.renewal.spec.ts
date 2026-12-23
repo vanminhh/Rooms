@@ -11,7 +11,7 @@ const manager: AuthUser = { id: 2, role: 'MANAGER', buildingIds: [1], mustChange
 
 function fixture() {
   const source = {
-    buildingId: 1, roomId: 7, tenantId: 22, status: 'ACTIVE', nextContract: null as { id: number } | null,
+    buildingId: 1, roomId: 7, tenantId: 22, status: 'ACTIVE', successors: [] as { id: number; status: string }[],
     building: { code: 'HM01', managerId: 2, isActive: true, manager: { isActive: true } },
     terms: 'Original', deposit: 0, rent: 3500000, endDate: new Date('2028-02-28'), services: [{ serviceId: 17 }],
   };
@@ -19,7 +19,9 @@ function fixture() {
     $queryRaw: vi.fn(),
     contract: {
       findUnique: vi.fn(async () => source),
-      findUniqueOrThrow: vi.fn(async () => source),
+      // Like Prisma: the successor list applies the where of the select.
+      findUniqueOrThrow: vi.fn(async ({ select }: any) => ({ ...source,
+        nextContracts: source.successors.filter(next => next.status !== select.nextContracts.where.status.not) })),
       create: vi.fn(async () => ({ id: 31 })),
       update: vi.fn(async () => ({ createdAt: new Date(), startDate: new Date('2028-02-29'), endDate: new Date('2028-05-28') })),
     },
@@ -71,8 +73,14 @@ describe('CON-17 renewal creation', () => {
     const { service, source, tx } = fixture();
     await expect(service.renew(manager, 19, { termMonths: 2 })).rejects.toThrow('CONTRACT_TERM_TOO_SHORT');
     await expect(service.renew({ ...manager, buildingIds: [5] }, 19, { termMonths: 3 })).rejects.toThrow('OUT_OF_SCOPE');
-    source.nextContract = { id: 31 };
+    source.successors = [{ id: 31, status: 'HOLD' }];
     await expect(service.renew(manager, 19, { termMonths: 3 })).rejects.toThrow('CONFLICT_STATE');
     expect(tx.contract.create).not.toHaveBeenCalled();
+  });
+  it('CON-17 renews again after the previous renewal was cancelled', async () => {
+    const { service, source, tx } = fixture();
+    source.successors = [{ id: 30, status: 'CANCELLED' }];
+    await expect(service.renew(manager, 19, { termMonths: 3 })).resolves.toMatchObject({ previousContractId: 19 });
+    expect(tx.contract.create).toHaveBeenCalledOnce();
   });
 });

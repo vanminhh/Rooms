@@ -572,7 +572,7 @@ model Contract {
   buildingId          Int            @map("building_id") // lưu kèm để lọc theo tòa và làm khóa ngoại kép
   roomId              Int            @map("room_id")
   tenantId            Int            @map("tenant_id")
-  previousContractId  Int?           @unique @map("previous_contract_id") // gia hạn từ hợp đồng nào
+  previousContractId  Int?           @map("previous_contract_id") // gia hạn từ hợp đồng nào; unique trừ bản đã hủy (constraints.sql, D-72)
   startDate           DateTime       @map("start_date") @db.Date // ngày vào ở
   termMonths          Int            @map("term_months")
   endDate             DateTime       @map("end_date") @db.Date
@@ -597,7 +597,7 @@ model Contract {
   tenant           User              @relation("ContractTenant", fields: [tenantId], references: [id], onDelete: Restrict)
   createdBy        User              @relation("ContractCreator", fields: [createdById], references: [id], onDelete: Restrict)
   previousContract Contract?         @relation("Renewal", fields: [previousContractId], references: [id], onDelete: Restrict)
-  nextContract     Contract?         @relation("Renewal")
+  nextContracts    Contract[]        @relation("Renewal") // tối đa một bản chưa hủy
   viewing          Viewing?          @relation("ViewingWonContract")
   services         ContractService[]
   occupants        Occupant[]

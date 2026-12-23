@@ -73,6 +73,8 @@ ALTER TABLE contracts ADD CONSTRAINT contracts_signed_scan_asset_id_nonblank
 -- D-45 (1): Gia hạn HOLD có thể chờ cùng hợp đồng ACTIVE của phòng.
 CREATE UNIQUE INDEX contracts_one_open_per_room ON contracts (room_id)
   WHERE status = 'ACTIVE' OR (status = 'HOLD' AND previous_contract_id IS NULL);
+-- D-72: mỗi hợp đồng chỉ có một bản gia hạn chưa hủy.
+CREATE UNIQUE INDEX contracts_one_live_renewal ON contracts (previous_contract_id) WHERE status <> 'CANCELLED';
 
 -- Người ký hợp đồng phải là tài khoản TENANT
 CREATE FUNCTION check_contract_tenant() RETURNS trigger AS $$

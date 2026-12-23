@@ -36,6 +36,7 @@ function initialState() {
     viewings: [{ id: 90, userId: 3, contractId: 42, status: 'WON' }, { id: 91, userId: 4, status: 'CANCELLED' }],
     sessions: [{ id: 92, userId: 3, revokedAt: null }],
     vehicles: [] as any[],
+    requests: [] as any[],
     room: { id: 30, buildingId: 7, code: 'P301', isActive: true, underMaintenance: false, price: 2_500_000 },
   };
 }
@@ -121,6 +122,11 @@ describe('BE-P3-21 / CON-12 / BIL-17 / API-05: HOLD cancellation over HTTP', () 
     user: {
       findUnique: vi.fn(async ({ where, select }: any) => project(state.users.get(where.id) ?? null, select)),
       update: forbiddenMutation, updateMany: forbiddenMutation,
+    },
+    request: {
+      findFirst: vi.fn(async ({ where: { payload, ...where }, select }: any) => project(state.requests.find(row =>
+        matches(row, where) && row.payload[payload.path[0]] === payload.equals) ?? null, select)),
+      update: vi.fn(async ({ where, data }: any) => Object.assign(state.requests.find(row => matches(row, where)), data)),
     },
     building: { findMany: vi.fn(async ({ where, select }: any) => [...state.buildings.values()]
       .filter(building => matches(building, where)).map(building => project(building, select))) },
@@ -352,6 +358,12 @@ describe('BE-P3-21 / CON-12 / BIL-17 / API-05: HOLD cancellation over HTTP', () 
     const result = await cancel({ reason: BODY.reason });
     expect(result.status).toBe(201); expect(result.body.data.settlement).toBeNull();
     expect(result.body.data.depositInvoice).toBeNull(); expect(state.users.get(3)).toEqual(user);
+  });
+  it('D-72: cancelling a renewal releases its approved RENEW request for a new one', async () => {
+    state.contract.previousContractId = 19; state.invoices = [];
+    state.requests = [{ id: 5, contractId: 19, type: 'RENEW', status: 'APPROVED', payload: { termMonths: 6, contractId: 42 } }];
+    expect((await cancel({ reason: BODY.reason })).status).toBe(201);
+    expect(state.requests[0].payload).toEqual({ termMonths: 6 });
   });
   it.each([true, false])('D-45: cancelling a renewal signed=%s retains the source deposit', async signed => {
     state.contract.previousContractId = 19;

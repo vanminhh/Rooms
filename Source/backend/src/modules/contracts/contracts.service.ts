@@ -207,7 +207,7 @@ export class ContractsService {
     assertStaff(actor);
     const contract = await this.prisma.contract.findUnique({
       where: { id, ...scopeWhere(actor) },
-      select: { ...CONTRACT_DETAIL, previousContractId: true, nextContract: { select: { id: true } } },
+      select: { ...CONTRACT_DETAIL, previousContractId: true, nextContracts: { where: { status: { not: 'CANCELLED' } }, select: { id: true } } },
     });
     if (!contract) {
       const exists = actor.buildingIds !== null &&
@@ -215,7 +215,7 @@ export class ContractsService {
       if (exists) throw new ForbiddenException(ErrorCode.OUT_OF_SCOPE);
       throw new NotFoundException(ErrorCode.NOT_FOUND);
     }
-    const { previousContractId, nextContract, ...detail } = contract;
+    const { previousContractId, nextContracts: [nextContract], ...detail } = contract;
     const changes = await this.prisma.auditLog.findMany({
       where: { entity: 'contract', entityId: id, action: 'contract.set_rent' },
       select: { before: true, after: true, actor: { select: { fullName: true } }, createdAt: true },
@@ -410,11 +410,11 @@ export class ContractsService {
         select: {
           roomId: true, buildingId: true, tenantId: true, rent: true, deposit: true, terms: true, endDate: true, status: true,
           building: { select: { code: true, isActive: true, managerId: true, manager: { select: { isActive: true } } } },
-          services: { select: { serviceId: true } }, nextContract: { select: { id: true } },
+          services: { select: { serviceId: true } }, nextContracts: { where: { status: { not: 'CANCELLED' } }, select: { id: true } },
         },
       });
       assertViewingScope(actor, source);
-      if (source.status !== 'ACTIVE' || source.nextContract) throw new ConflictException(ErrorCode.CONFLICT_STATE);
+      if (source.status !== 'ACTIVE' || source.nextContracts.length) throw new ConflictException(ErrorCode.CONFLICT_STATE);
       const dates = this.termDates(addDays(source.endDate, 1), dto.termMonths);
       const created = await tx.contract.create({
         data: {

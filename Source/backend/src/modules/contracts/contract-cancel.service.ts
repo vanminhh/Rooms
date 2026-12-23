@@ -85,7 +85,7 @@ export class ContractCancelService {
         await tx.$queryRaw`SELECT id FROM rooms WHERE id = ${scoped.roomId} FOR UPDATE`;
         await tx.$queryRaw`SELECT id FROM contracts WHERE id = ${id} FOR UPDATE`;
         const contract = await tx.contract.findUnique({ where: { id, ...scopeWhere(actor) }, select: {
-          id: true, code: true, status: true,
+          id: true, code: true, status: true, previousContractId: true,
           building: { select: { managerId: true, isActive: true, manager: { select: { isActive: true } } } },
         } });
         if (!contract) throw new ForbiddenException(ErrorCode.OUT_OF_SCOPE);
@@ -123,6 +123,15 @@ export class ContractCancelService {
         }
         const saved = await tx.contract.updateMany({ where: { id, status: 'HOLD' }, data: { status: 'CANCELLED', cancelReason: reason } });
         if (saved.count !== 1) throw new ConflictException(ErrorCode.CONFLICT_STATE);
+        // D-72: the approved RENEW request of a cancelled renewal can create a new one.
+        if (contract.previousContractId !== null) {
+          const request = await tx.request.findFirst({ where: { contractId: contract.previousContractId, type: 'RENEW', status: 'APPROVED',
+            payload: { path: ['contractId'], equals: id } }, select: { id: true, payload: true } });
+          if (request) {
+            const { contractId: _released, ...payload } = request.payload as Prisma.JsonObject;
+            await tx.request.update({ where: { id: request.id }, data: { payload } });
+          }
+        }
         // CON-14/Q-P3-21: preserve registration history and release plates atomically.
         const stoppedVehicles = await tx.vehicle.updateMany({ where: { contractId: id, isActive: true },
           data: { isActive: false, removedAt: todayHanoi() } });

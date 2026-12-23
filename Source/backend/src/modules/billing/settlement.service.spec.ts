@@ -13,7 +13,7 @@ function setup(contract: Record<string, unknown> = {}, invoices: unknown[] = [])
     contract: {
       findUnique: vi.fn(async () => ({ roomId: 4, building: { managerId: 2, isActive: true, manager: { isActive: true } } })),
       findUniqueOrThrow: vi.fn(async () => ({ id: 9, code: 'HD9', status: 'ACTIVE', settlement: null, startDate: d('2026-09-01'), termMonths: 6,
-        endDate: d('2027-02-28'), previousContractId: null, ...contract })),
+        endDate: d('2027-02-28'), previousContractId: null, nextContracts: [], ...contract })),
     },
     invoice: { findMany: vi.fn(async () => invoices) },
     settlement: { create: vi.fn() },
@@ -28,7 +28,7 @@ describe('BIL-13 settlement refusals', () => {
   const at = () => vi.useFakeTimers({ toFake: ['Date'] }).setSystemTime(new Date('2026-11-22T05:00:00Z'));
 
   it.each([true, false])('D-45: signed HOLD renewal blocks settlement dryRun=%s before money writes', async dryRun => {
-    const { service, tx } = setup({ nextContract: { status: 'HOLD', signedAt: d('2026-11-20') } });
+    const { service, tx } = setup({ nextContracts: [{ status: 'CANCELLED', signedAt: d('2026-11-10') }, { status: 'HOLD', signedAt: d('2026-11-20') }] });
     await expect(service.settle(boss, 9, body as never, dryRun)).rejects.toMatchObject({
       status: 409, publicMessage: 'Hợp đồng đã có gia hạn, hãy hủy gia hạn trước',
     });

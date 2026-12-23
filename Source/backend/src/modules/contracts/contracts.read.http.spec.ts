@@ -304,6 +304,7 @@ describe('BE-P3-10: staff contract reads', () => {
       isActive: true, registeredAt: startDate, removedAt: null,
     }],
     services: [{ service: { id: 4, name: 'Internet', unit: 'ROOM' } }],
+    nextContracts: [],
   };
 
   it('CON-13/14/16: projects last four CCCD digits and exposes only a deposit invoice summary', async () => {

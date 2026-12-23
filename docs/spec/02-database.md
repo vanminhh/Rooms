@@ -27,7 +27,7 @@ Source files (verified): [schema.prisma](../../Source/backend/prisma/schema.pris
 | | `rate_plans` | Dated rate for ELECTRIC, WATER or a SERVICE | service_id iff kind = SERVICE; 1 PENDING per (building, kind, service); 1 APPROVED per day |
 | | `rate_tiers` | Tiers of a rate plan | UK (rate_plan_id, tier_no); `up_to` null = last tier |
 | Contracts | `viewings` | Viewing appointments | UK contract_id; phone CHECK |
-| | `contracts` | Central table | UK code; composite FK to room; trigger tenant is TENANT; term ≥ 3; ACTIVE needs signed_at + moved_in_at; UK previous_contract_id. M1 limits each room to one ACTIVE or initial HOLD contract and lets a renewal on HOLD coexist with its ACTIVE predecessor. |
+| | `contracts` | Central table | UK code; composite FK to room; trigger tenant is TENANT; term ≥ 3; ACTIVE needs signed_at + moved_in_at; one non-cancelled renewal per previous_contract_id (D-72). M1 limits each room to one ACTIVE or initial HOLD contract and lets a renewal on HOLD coexist with its ACTIVE predecessor. |
 | | `contract_services` | Services chosen at signing | same building |
 | | `occupants` | People living in the room incl. signer | 1 signer per contract |
 | | `vehicles` | Registered vehicles | same building; plate unique while active |
@@ -69,6 +69,7 @@ The EX-1, EX-5 and EX-6 changes below are included in the owner-accepted Phase E
 | Phase 3 | `meter_readings` | Owner approved schema/migration creation and dev DB application 20/11, then accepted BE-P3-20 after checking without errors: `is_opening` default false; preserve existing rows; partial indexes for one opening per contract/kind and ordinary readings per contract/day (or per room/day when unassigned). Same-day old closing/new opening/new closing coexist. Migration `20261120000000_contract_meter_openings` validated on full offline schema; acceptance and evidence in [checkpoint](../phase-3-contracts/plans/P3-4/CHECKPOINT-BE-P3-20.md). No independent deploy/status output was supplied to Codex | CON-10, MTR-02, BIL-07 |
 | Phase 3 | `contracts` | `billing_day` is no longer used: every period is a calendar month (D-40). Whether to drop the column or fix it to 1 is decided in P3-1's PLAN.md; dropping needs the owner's OK before the migration | CON-03 |
 | Phase 5 · P5-2 | `contracts` | M1 `20261124000000_renewal_open_room` changes `contracts_one_open_per_room` to `WHERE status = 'ACTIVE' OR (status = 'HOLD' AND previous_contract_id IS NULL)`. A remaining renewal on HOLD reserves the room through the BE guard in BE-P5-06. The status of deployment to dev is recorded in [Phase 5 progress](../phase-5-operations/PROGRESS.md). | D-45 (1), DB-07, CON-17 |
+| Change · renew after cancel | `contracts`, `requests` | `20261223000000_renewal_after_cancel` replaces the full unique index on `previous_contract_id` with `contracts_one_live_renewal` (`WHERE status <> 'CANCELLED'`) and removes `payload.contractId` from `RENEW` requests that point at a cancelled renewal. Apply it before deploying the code that relies on it. Applied to dev 23/12/2026; production not yet. | D-72, CON-17, REQ-04 |
 | Phase 5 M2 | `requests` | `review_rating` (1–5, INCIDENT), `review_comment`, `review_at`, `review_updated_at`, `review_hidden_reason`, `review_hidden_at`, `review_hidden_by_id` (users FK, SET NULL). Hide requires a rating and paired reason/time. The review API requires CLOSED. | REQ-09 |
 | Phase 5 M3 | `invoices` | `archived_at` and `archived_by_id` (users FK) must both be present or both be null. An archived invoice retains its financial status. The pair check prevents physical deletion of a referenced archiver; staff deactivation preserves the link. | D-45 (7), RPT-02 |
 | Google login (D-50) | `users` | `google_sub varchar(255) null` unique (`users_google_sub_key`) and `google_email varchar(255) null`; CHECK `users_google_pair` (both null or both set) and CHECK `users_google_sub_not_staff` (`google_sub IS NULL OR role IN ('GUEST','TENANT')`). No backfill. Ask the owner before creating and again before applying the migration | AUTH-17, AUTH-20 |
@@ -84,6 +85,8 @@ QA-P5-02 (25/11/2026): 128/128 constraint scenarios passed on embedded PostgreSQ
 | Multi-building · address | `buildings` | No schema change. New-format addresses store an empty `district` string; old district values are retained until the Boss edits the address. | D-66, BLD-01/12 |
 
 ## Enforced by DB (the BE still validates first and returns a friendly code)
+
+Latest offline `check-constraints.mjs` result is **252/252** on 23/12/2026 with D-72. Older counts below are history.
 
 Latest offline `check-constraints.mjs` result is **115/115** on 24/11/2026 for BE-P5-05 with M1. The 110-case baseline gained five renewal scenarios. The migration chain was also replayed in embedded PostgreSQL with a contract already in the database.
 

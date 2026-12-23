@@ -75,6 +75,7 @@ stateDiagram-v2
 
 - **CON-17** From an ACTIVE contract (usually after an approved `RENEW` request): create a new contract with `previous_contract_id`, same room, same tenant, `rent` = old rent, `start_date` = old `end_date` + 1, `termMonths` ≥ 3, `deposit` = old deposit (no new deposit invoice), services copied (editable).
   - **D-46 / Q-P5-17** The renewal form starts with the previous contract's supplementary clauses. At creation, omitting `terms` copies them, a string replaces them and explicit `null` clears them. The renewal's saved `terms` are used for its print page (CON-22).
+  - **D-72** A cancelled renewal does not count: the same ACTIVE contract can be renewed again, and only one renewal that is not cancelled may exist. The new renewal gets a new contract code; the cancelled one stays in history.
 - **CON-18** The renewal is signed like CON-06 (no new account, no deposit invoice). No move-in step: the first billing cron run on or after its `start_date` (00:05 or app start, BIL-06) sets the old contract ENDED and the new one ACTIVE (`moved_in_at` = start), using the period-end reading of the old contract as the new start reading.
 - **CON-19** Occupants and active vehicles are copied to the new contract at switch time.
 

@@ -95,13 +95,13 @@ export class SettlementService {
   private async quote(tx: Tx, contractId: number, moveOutDate: Date, dto: SettlementDto): Promise<Quote> {
     const today = todayHanoi();
     const c = await tx.contract.findUniqueOrThrow({ where: { id: contractId }, include: {
-      nextContract: { select: { status: true, signedAt: true } },
+      nextContracts: { select: { status: true, signedAt: true } },
       building: { select: { waterMode: true } }, room: { select: { code: true } }, settlement: { select: { id: true } },
       tenant: { select: { email: true, emailVerifiedAt: true } }, occupants: true,
       services: { include: { service: true } }, vehicles: { include: { service: true } } } });
     // BIL-13, Q-P4-42: only ACTIVE (HOLD goes through CON-12); a settlement exists only once.
     if (c.status !== 'ACTIVE' || c.settlement) throw new ConflictException(ErrorCode.CONFLICT_STATE);
-    if (c.nextContract?.status === 'HOLD' && c.nextContract.signedAt) throw new SignedRenewalConflict();
+    if (c.nextContracts.some(next => next.status === 'HOLD' && next.signedAt)) throw new SignedRenewalConflict();
     // Q-P4-10: from the contract start to today, both included.
     if (compareDates(moveOutDate, c.startDate) < 0 || compareDates(moveOutDate, today) > 0) {
       throw invalid('moveOutDate', 'Ngày dọn đi phải từ ngày bắt đầu hợp đồng đến hôm nay');

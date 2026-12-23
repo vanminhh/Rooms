@@ -17,6 +17,8 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Tests and expected values
 
+- Renaming or re-shaping a Prisma relation also breaks HTTP fakes that build contract rows by hand without naming it (sign, reset-password, occupants): run the whole suite, not only the specs that grep finds [D-72, 23/12/2026].
+
 - Never rewrite a file with a shell redirect while the Vite dev server runs: it cached the empty file and the page went blank until the file was touched. Use the editor tools. [FE-CHAT-UX-01, 20/12/2026]
 - Moving a DOM subtree (the chat portal) resets every scroll position inside it; save the reading anchor before the move and restore it after the layout settles. [FE-CHAT-UX-01, 20/12/2026]
 - A hover-only control inside a flex-wrapped bubble makes one-line messages taller; position it beside the bubble instead. [FE-CHAT-UX-01, 20/12/2026]

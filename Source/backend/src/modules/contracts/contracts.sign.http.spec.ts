@@ -59,7 +59,7 @@ describe('BE-P3-13..15: staff signing through HTTP', () => {
         if (!row || (where.buildingId && !where.buildingId.in.includes(7))) return null;
         return project({ ...row, roomId: 30, previousContract: row.previousContractId ? state.otherContract : null, tenant: state.tenant, room: { id: 30, code: 'P301' },
           building: { id: 7, code: 'CG01', name: 'Tòa A', isActive: true, managerId: state.managerId, manager: { isActive: true } },
-          occupants: [], vehicles: [], services: [], invoices: state.invoices, settlement: null, terms: null, movedInAt: null,
+          occupants: [], vehicles: [], services: [], invoices: state.invoices, settlement: null, terms: null, movedInAt: null, nextContracts: [],
         }, select);
       }),
       update: vi.fn(async ({ where, data, select }: any) => {

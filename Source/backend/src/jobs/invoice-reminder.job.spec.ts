@@ -10,7 +10,7 @@ const invoice = (id: number, dueDate: string, extra: { status?: string; type?: s
   contract: { buildingId: extra.buildingId ?? 1, room: { code: `P${id}` }, tenant: extra.tenant ?? tenant(100 + id) } });
 const contract = (id: number, endDate: string, extra: object = {}) => ({
   id, code: `HD${id}`, status: 'ACTIVE', endDate: d(endDate), buildingId: 1, room: { code: `P${id}` }, building: { name: 'Tòa A' },
-  tenant: tenant(200 + id), nextContract: null, settlement: null, ...extra });
+  tenant: tenant(200 + id), nextContracts: [], settlement: null, ...extra });
 
 function setup(data: { invoices?: any[]; contracts?: any[] } = {}) {
   const invoices = data.invoices ?? [];
@@ -20,7 +20,7 @@ function setup(data: { invoices?: any[]; contracts?: any[] } = {}) {
     invoice: { findMany: vi.fn(async ({ where }: any) => invoices.filter(i => i.status === where.status
       && (where.dueDate instanceof Date ? i.dueDate.getTime() === where.dueDate.getTime() : i.dueDate < where.dueDate.lt))) },
     contract: { findMany: vi.fn(async ({ where }: any) => contracts.filter(c => c.status === where.status &&
-      (c.nextContract === null || where.OR?.some((clause: any) => clause.nextContract && clause.nextContract.status === c.nextContract.status))
+      !c.nextContracts.some((next: any) => next.status !== where.nextContracts.none.status.not)
       && c.settlement === null && where.endDate.in.some((e: Date) => e.getTime() === c.endDate.getTime()))) },
     building: { findMany: vi.fn(async () => [{ id: 1, managerId: 7, manager: { isActive: true } }, { id: 2, managerId: null, manager: null }]) },
     user: { findFirst: vi.fn(async () => ({ id: 1 })),
@@ -38,7 +38,7 @@ function setup(data: { invoices?: any[]; contracts?: any[] } = {}) {
 
 describe('NOTI-05 invoice and contract reminders', () => {
   it('CON-21: cancelling the renewal restores expiry reminders for the source', async () => {
-    const { job, rows } = setup({ contracts: [contract(1, '2026-12-22', { nextContract: { status: 'CANCELLED' } })] });
+    const { job, rows } = setup({ contracts: [contract(1, '2026-12-22', { nextContracts: [{ status: 'CANCELLED' }] })] });
     await job.run(d('2026-11-22'));
     expect(rows().length).toBeGreaterThan(0);
   });
@@ -87,7 +87,7 @@ describe('NOTI-05 invoice and contract reminders', () => {
   });
 
   it('Q-P4-19: a contract with a renewal or a settlement, or not ACTIVE, is not reminded', async () => {
-    const { job, sent, rows } = setup({ contracts: [contract(1, '2026-12-22', { nextContract: { id: 9 } }), contract(2, '2026-12-22', { settlement: { id: 3 } }),
+    const { job, sent, rows } = setup({ contracts: [contract(1, '2026-12-22', { nextContracts: [{ status: 'HOLD' }] }), contract(2, '2026-12-22', { settlement: { id: 3 } }),
       contract(3, '2026-12-22', { status: 'ENDED' })] });
     await job.run(d('2026-11-22'));
     expect(sent()).toEqual([]);

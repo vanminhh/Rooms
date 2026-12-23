@@ -61,7 +61,7 @@ describe('BE-P3-17 / AUTH-07 / AUTH-T3: staff resets a contract tenant password 
       const building = fake.db.building.find(row => row.id === contract.buildingId)!;
       const manager = fake.db.user.find(row => row.id === building.managerId) ?? null;
       return project({ ...contract, tenant, building: { ...building, manager }, room: { id: 30, code: 'P301' },
-        occupants: [], vehicles: [], services: [], invoices: [],
+        occupants: [], vehicles: [], services: [], invoices: [], nextContracts: [],
       }, select);
     };
     fake.contract.findUnique = vi.fn(contractLookup);

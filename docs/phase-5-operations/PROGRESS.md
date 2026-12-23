@@ -118,3 +118,9 @@ Làm các mốc theo thứ tự từ trên xuống. Ký hiệu: ✅ xong (đã c
 - 26/11/2026 - Chủ dự án chốt Phase 5. QA-P5-05 được chấp nhận với ngoại lệ 141 bản ghi thử cũ. Cleanup toàn DB vẫn ghi exit 1; theo dõi riêng sau M9.
 
 - 09/12/2026 - REQ-staff-contact: staff cards show the building, room, requester and callable phone across the three request tabs. Public inquiries indicate that a room has not been selected.
+
+## 23/12/2026 · Gia hạn lại sau khi hủy bản gia hạn (D-72, CON-17, REQ-04)
+
+- Done, waiting for the owner to verify and commit: partial unique index `contracts_one_live_renewal`, code and tests; approved `RENEW` request released when its renewal is cancelled.
+- Checks: backend 4147/4147, lint 0 errors, `tsc -p tsconfig.build.json` pass, DB checker 252/252, migration replayed on PGlite; reviewer DUYỆT.
+- Migration `20261223000000_renewal_after_cancel` applied to dev on 23/12/2026 with `prisma db execute` + `migrate resolve` (owner approved); 0 rows changed. `20261216000000_unlimited_manager_buildings` applied to dev afterwards with `migrate deploy` (owner approved), so dev is up to date. Production not applied; no e2e and no browser walk.
