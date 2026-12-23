@@ -296,3 +296,9 @@ With owner approval, Prisma applied `20261213000000_manager_chat_replies` to the
 
 - Drag either floating button with a mouse or touch to move the pair. The open panel uses its original anchor. Closing restores the position until the widget unmounts or the page reloads.
 - Frontend chat tests passed 73/73. Frontend lint and the production build passed. The browser could not open the local preview. Manual check on `/timphong`: scroll, drag either button, open and close chat, then click the arrow to return to the top.
+
+### 23/12/2026 · Renewal no longer transfers the chat (CHAT-50, BIL-06)
+
+- Bug: a tenant renting in two buildings could be moved to the other building's chat when a renewal switched at 00:05 on its start date. `moved_in_at` is stored as a plain date (07:00 in Hanoi when read as an instant), after `ended_at` of the old contract.
+- Fix: `currentChatBuilding` reads a date-only start as 00:00 in Hanoi. No schema or data change; contracts renewed earlier are also resolved correctly.
+- The new regression test failed before the fix. Backend 4150/4150 across 203 files, build passed, lint 0 errors and 4 warnings in other files. No e2e run; the project database was not checked for affected tenants.

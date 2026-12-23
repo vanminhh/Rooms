@@ -1,4 +1,5 @@
 import type { ContractStatus } from '@prisma/client';
+import { hanoiMidnight, toDateOnly } from '../../common/date/today.js';
 
 export interface ChatContract {
   id: number;
@@ -16,6 +17,14 @@ interface TenancyEvent {
   started: boolean;
 }
 
+// BIL-06 stores a renewal's moved_in_at as a plain date (UTC midnight). Read as an instant that is 07:00 in Hanoi,
+// after the 00:05 switch ended the old contract, and the gap would look like a transfer.
+function tenancyStart(contract: ChatContract): number {
+  const start = contract.movedInAt ?? contract.startDate;
+  const dateOnly = start.getTime() === toDateOnly(start).getTime();
+  return (dateOnly ? hanoiMidnight(start) : start).getTime();
+}
+
 // CHAT-50: replay occupancy so the chosen building survives overlapping contracts,
 // renewals and periods in which the account has no chat. Process simultaneous
 // move-ins and ends together so a same-building renewal cannot trigger a transfer.
@@ -26,7 +35,7 @@ export function currentChatBuilding(
   const events: TenancyEvent[] = [];
   for (const contract of contracts) {
     if (contract.status !== 'ACTIVE' && contract.status !== 'ENDED') continue;
-    const start = (contract.movedInAt ?? contract.startDate).getTime();
+    const start = tenancyStart(contract);
     if (contract.status === 'ENDED' && (!contract.endedAt || contract.endedAt.getTime() <= start)) continue;
     events.push({ at: start, contract, started: true });
     if (contract.status === 'ENDED' && contract.endedAt) {
