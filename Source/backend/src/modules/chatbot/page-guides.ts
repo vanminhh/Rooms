@@ -139,7 +139,7 @@ export const PAGE_GUIDES: readonly PageGuide[] = [
   { path: '/ql/phong', area: 'staff', title: 'Phòng', steps: [
     'Lưới phòng theo tòa và tầng, màu theo trạng thái; bật "Hiện phòng đã khóa" để xem phòng đã khóa.',
     'Tạo, sửa phòng và ảnh phòng.',
-    'Đổi giá: bấm "Đề xuất giá" và chờ Boss duyệt; đề xuất quá hạn thì bấm "Đề xuất lại".',
+    'Đổi giá: quản lý bấm "Đề xuất giá" và chờ Boss duyệt, đề xuất quá hạn thì bấm "Đề xuất lại"; Boss bấm "Sửa giá", không cần duyệt.',
   ] },
   { path: '/ql/lich-hen', area: 'staff', title: 'Lịch hẹn xem phòng', steps: [
     'Danh sách theo ngày giờ; thêm lịch tay; gọi điện hoặc Zalo cho khách.',
@@ -169,7 +169,7 @@ export const PAGE_GUIDES: readonly PageGuide[] = [
   ] },
   { path: '/ql/don-gia', area: 'staff', title: 'Đơn giá', steps: [
     'Xem đơn giá điện theo bậc, nước, dịch vụ của từng tòa và lịch sử.',
-    'Muốn đổi thì gửi đề xuất và theo dõi trạng thái duyệt.',
+    'Muốn đổi: quản lý gửi đề xuất và theo dõi trạng thái duyệt; Boss bấm "Sửa" rồi "Lưu và áp dụng", không cần duyệt.',
   ] },
   { path: '/ql/yeu-cau', area: 'staff', title: 'Yêu cầu và sự cố', steps: [
     'Bảng 3 cột: Chờ / Đang xử lý / Hoàn thành.',

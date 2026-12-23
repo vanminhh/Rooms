@@ -230,12 +230,10 @@ async function mount(element) {
 function newClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 1000 }, mutations: { retry: false, gcTime: 1000 } } })
 }
-function withRouter(children, client) {
-  return React.createElement(QueryClientProvider, { client: client ?? newClient() }, React.createElement(MemoryRouter, null, children))
-}
-
 // BOSS fixture for RoomPriceDialog's useAuth() (CP-2): a context value, not a mock of RoomInspector/RoomPriceDialog.
 const BOSS_USER = { id: 1, role: 'BOSS', phone: '0900000001', fullName: 'Chủ nhà', email: null, mustChangePassword: false, contactPhone: null, zaloUrl: null, facebookUrl: null, buildings: [] }
+const MANAGER_USER = { ...BOSS_USER, id: 2, role: 'MANAGER' }
+function withRouter(children) { return withAuthedRouter(children) }
 function withAuthedRouter(children, user = BOSS_USER) {
   const authValue = { status: 'ready', user, login: async () => { throw new Error('unused in test') }, logout: async () => {}, refreshMe: async () => null, retry() {} }
   return React.createElement(QueryClientProvider, { client: newClient() },
@@ -825,7 +823,7 @@ test('ROOM-11/CON-13: the room inspector opens the roster and the add-member for
 })
 
 test('PRC-10: "Đề xuất giá" renders as a <button> (not a link) when there is no pending proposal; clicking it opens the dialog', async () => {
-  const app = await mount(withAuthedRouter(React.createElement(RoomInspector, { room: baseRoomGridItem({ pendingProposal: null }) })))
+  const app = await mount(withAuthedRouter(React.createElement(RoomInspector, { room: baseRoomGridItem({ pendingProposal: null }) }), MANAGER_USER))
   const opener = buttonByText(app.container, 'Đề xuất giá')
   assert.ok(opener, 'the "Đề xuất giá" button must render')
   assert.equal(find(app.container, n => n.tagName === 'A').find(a => a.textContent.trim() === 'Đề xuất giá'), undefined, 'CP-2: this must no longer be a link')
@@ -837,8 +835,18 @@ test('PRC-10: "Đề xuất giá" renders as a <button> (not a link) when there 
   await app.stop()
 })
 
+test('PRC-04: Boss gets "Sửa giá" with or without an expired proposal; the dialog is titled "Sửa giá phòng {code}"', async () => {
+  for (const pendingProposal of [null, { id: 1, effectiveFrom: '2026-01-01', expired: true }]) {
+    const app = await mount(withAuthedRouter(React.createElement(RoomInspector, { room: baseRoomGridItem({ pendingProposal }) })))
+    dispatch(app.container, buttonByText(app.container, 'Sửa giá'), 'click')
+    await wait(30)
+    assert.ok(find(app.container, n => n.getAttribute('role') === 'dialog')[0].textContent.includes('Sửa giá phòng A101'))
+    await app.stop()
+  }
+})
+
 test('PRC-07: an expired pending proposal changes the button text to "Đề xuất lại"; clicking it opens the dialog titled "Đề xuất lại giá phòng {code}"', async () => {
-  const app = await mount(withAuthedRouter(React.createElement(RoomInspector, { room: baseRoomGridItem({ pendingProposal: { id: 1, effectiveFrom: '2026-01-01', expired: true } }) })))
+  const app = await mount(withAuthedRouter(React.createElement(RoomInspector, { room: baseRoomGridItem({ pendingProposal: { id: 1, effectiveFrom: '2026-01-01', expired: true } }) }), MANAGER_USER))
   const opener = buttonByText(app.container, 'Đề xuất lại')
   assert.ok(opener, 'the expired-proposal button must read "Đề xuất lại"')
   assert.equal(buttonByText(app.container, 'Đề xuất giá'), undefined, 'the non-expired wording must not also render')

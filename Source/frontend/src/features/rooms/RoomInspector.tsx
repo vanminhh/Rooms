@@ -63,6 +63,7 @@ function RoomEditPanel({ room, onDone }: { room: RoomGridItem; onDone(): void })
 export function RoomInspector({ room, buildingLabel }: { room: RoomGridItem; buildingLabel?: string }) {
   const tr = useStaffText()
   const { t } = useI18n()
+  const { user } = useAuth()
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [showImages, setShowImages] = useState(false)
@@ -140,7 +141,7 @@ export function RoomInspector({ room, buildingLabel }: { room: RoomGridItem; bui
       <RoomsButton variant="outline" onClick={() => void openToggle('isActive', !room.isActive)}>{room.isActive ? tr('Khóa phòng') : tr('Mở khóa phòng')}</RoomsButton>
       <RoomsButton variant="outline" onClick={() => void openToggle('underMaintenance', !room.underMaintenance)}>{room.underMaintenance ? tr('Tắt bảo trì') : tr('Bật bảo trì')}</RoomsButton>
       {openError && <FormError>{openError}</FormError>}
-      <RoomsButton variant="outline" onClick={() => setPricing(true)}>{proposal?.expired ? tr('Đề xuất lại') : tr('Đề xuất giá')}</RoomsButton>
+      <RoomsButton variant="outline" onClick={() => setPricing(true)}>{user?.role === 'BOSS' ? tr('Sửa giá') : proposal?.expired ? tr('Đề xuất lại') : tr('Đề xuất giá')}</RoomsButton>
     </div>
 
     {/* Gallery loads only when opened: opening, unlocking or turning maintenance off must not call GET /rooms/:id (ROOM-09). */}

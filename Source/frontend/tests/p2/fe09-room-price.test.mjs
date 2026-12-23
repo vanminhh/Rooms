@@ -353,13 +353,17 @@ test('PRC-02: a non-expired pendingProposal shows "Đề xuất đang chờ duy�
   await app.stop()
 })
 
-test('PRC-04: Boss sees "Bạn là chủ nhà: đề xuất được duyệt ngay.", manager sees "Đề xuất của bạn sẽ chờ chủ nhà duyệt."', async () => {
+test('PRC-04: Boss edits ("Lưu và áp dụng", date prefilled with today), manager proposes ("Gửi đề xuất", empty date)', async () => {
   let app = await mount(mountDialog({ room: baseRoomGridItem(), user: BOSS }).tree)
-  assert.ok(app.container.textContent.includes('Bạn là chủ nhà: đề xuất được duyệt ngay.'))
+  assert.ok(app.container.textContent.includes('Giá mới không cần duyệt, có hiệu lực từ ngày áp dụng.'))
+  assert.ok(buttonByText(app.container, 'Lưu và áp dụng'))
+  assert.equal(byLabel(app.container)('Áp dụng từ ngày').value, todayHanoi())
   await app.stop()
 
   app = await mount(mountDialog({ room: baseRoomGridItem(), user: MANAGER }).tree)
   assert.ok(app.container.textContent.includes('Đề xuất của bạn sẽ chờ chủ nhà duyệt.'))
+  assert.ok(buttonByText(app.container, 'Gửi đề xuất'))
+  assert.equal(byLabel(app.container)('Áp dụng từ ngày').value, '')
   await app.stop()
 })
 
@@ -396,7 +400,7 @@ test('UI-05: a 400 with fields.effectiveFrom shows that message next to the date
 
 test('UI-05: an empty effectiveFrom shows "Vui lòng chọn ngày hiệu lực" and never sends a request', async () => {
   const calls = fakeFetch([{ prefix: '/room-prices', method: 'POST', handler: () => ok(baseRoomPriceView()) }])
-  const { tree } = mountDialog({ room: baseRoomGridItem() })
+  const { tree } = mountDialog({ room: baseRoomGridItem(), user: MANAGER })
   const app = await mount(tree)
   const by = byLabel(app.container)
   fill(app.container, by('Giá mới (đ/tháng)'), '2600000')
@@ -436,7 +440,7 @@ test('API-05/FE8B-11: two submits with the IDENTICAL payload (a slow double subm
   dispatch(app.container, form, 'submit')
   await wait(5)
   // CP-4 (PLAN §2.5, chốt 05/11/2026) unified the busy wording to "Đang xử lý"; this fallback used to read "Đang gửi".
-  assert.ok(isDisabled(buttonByText(app.container, 'Gửi đề xuất')) || app.container.textContent.includes('Đang xử lý'), '"Gửi đề xuất" must be disabled while the request is in flight')
+  assert.ok(isDisabled(buttonByText(app.container, 'Lưu và áp dụng')) || app.container.textContent.includes('Đang xử lý'), '"Lưu và áp dụng" must be disabled while the request is in flight')
   dispatch(app.container, form, 'submit') // a same-payload double submit while the first is still pending
   await wait(60)
   assert.ok(calls.length >= 1)
@@ -531,7 +535,7 @@ test('FE8B-13/UI-08: the dialog uses class "rooms-dialog", has role="dialog", a 
     assert.ok(find(app.container, n => n.tagName === 'LABEL' && n.getAttribute('for') === el.getAttribute('id')).length === 1, `input ${el.name} must have its own <label>`)
   }
   assert.ok(buttonByText(app.container, 'Đóng'))
-  assert.ok(buttonByText(app.container, 'Gửi đề xuất'))
+  assert.ok(buttonByText(app.container, 'Lưu và áp dụng'))
   await app.stop()
 })
 

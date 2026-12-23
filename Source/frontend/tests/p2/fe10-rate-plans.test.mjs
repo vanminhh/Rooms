@@ -552,7 +552,7 @@ test('RATE-05: a 409 PRICE_PROPOSAL_EXPIRED shows error.message and the form sta
   submitForm(app.container, water)
   await wait(30)
   assert.ok(app.container.textContent.includes('Đề xuất đã quá hạn, không thể duyệt'))
-  assert.ok(buttonByText(app.container, 'Gửi đề xuất'), 'the form must still be open after a failed submit')
+  assert.ok(buttonByText(app.container, 'Lưu và áp dụng'), 'the form must still be open after a failed submit')
   assert.equal(calls.filter(c => c.method === 'POST').length, 1)
   await app.stop()
 })
@@ -650,7 +650,7 @@ test('Q-FE8B-3: useBuildingWaterMode shares one GET /buildings request across si
 test('SCOPE-02: with no building picked ("Tất cả tòa" or a manager with null) PricesPage shows the hint and no propose button', async () => {
   for (const selection of ['all', null]) {
     fakeFetchRatePlans({})
-    const app = await mount(withSelection(React.createElement(PricesPage), selection))
+    const app = await mount(withSelection(React.createElement(PricesPage), selection, { user: MANAGER }))
     await wait(30)
     assert.ok(app.container.textContent.includes('Chọn một tòa ở thanh chọn tòa để xem và đề xuất đơn giá.'))
     assert.equal(buttonByText(app.container, 'Đề xuất đơn giá'), undefined)
@@ -705,6 +705,29 @@ test('UI-03: the Điện section shows loading, empty, error+retry and data stat
 // ======================================================================================
 // PRC-04 — statusLabel after a successful submit (no FE-computed approval state)
 // ======================================================================================
+
+test('PRC-04: Boss edits a rate with today prefilled and saves without touching the date; a manager still proposes with an empty date', async () => {
+  const calls = fakeFetchRatePlans({})
+  let app = await mount(withAuthedQuery(React.createElement(RatePlanList, { buildingId: 5 }), { user: BOSS }))
+  assert.ok(app.container.textContent.includes('Thay đổi đơn giá'))
+  assert.ok(!app.container.textContent.includes('Đề xuất'), 'Boss must see no proposal wording')
+  let water = sectionByLabel(app.container, 'Nước')
+  await openRateForm(app.container, water)
+  assert.ok(!app.container.textContent.includes('đề xuất'), 'nor in the open form')
+  fill(app.container, byName(app.container, 'tiers.0.unitPrice'), '18000')
+  submitForm(app.container, water)
+  await wait(30)
+  assert.equal(JSON.parse(calls.find(c => c.method === 'POST').body).effectiveFrom, todayHanoi())
+  await app.stop()
+
+  app = await mount(withAuthedQuery(React.createElement(RatePlanList, { buildingId: 5 }), { user: MANAGER }))
+  assert.ok(app.container.textContent.includes('Đề xuất thay đổi đơn giá'))
+  water = sectionByLabel(app.container, 'Nước')
+  await openRateForm(app.container, water)
+  assert.equal(byName(app.container, 'effectiveFrom').value, '')
+  assert.ok(buttonByText(app.container, 'Gửi đề xuất'))
+  await app.stop()
+})
 
 test('PRC-04: when the API returns the newly-created plan as APPROVED (Boss), the page shows "Đã duyệt", not "Chờ duyệt"', async () => {
   let listedAfterInvalidate = false

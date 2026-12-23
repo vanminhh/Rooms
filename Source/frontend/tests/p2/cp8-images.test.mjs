@@ -170,6 +170,7 @@ const upload = load(entryPath('features/rooms/upload.ts'))
 const roomsApi = load(entryPath('features/rooms/api.ts'))
 const { RoomImages } = load(entryPath('features/rooms/RoomImages.tsx'))
 const { RoomInspector } = load(entryPath('features/rooms/RoomInspector.tsx'))
+const { AuthContext } = load(entryPath('app/auth-context.ts'))
 const { setAccessToken } = load(entryPath('shared/api.ts'))
 
 const { assertRoomImageFile, signUpload, uploadToCloudinary, ROOM_IMAGE_MAX_BYTES, ROOM_IMAGE_TYPES } = upload
@@ -224,7 +225,7 @@ function withQuery(children, client) {
   return React.createElement(QueryClientProvider, { client: client ?? newClient() }, children)
 }
 function withRouter(children, client) {
-  return React.createElement(QueryClientProvider, { client: client ?? newClient() }, React.createElement(MemoryRouter, null, children))
+  return React.createElement(QueryClientProvider, { client: client ?? newClient() }, React.createElement(AuthContext.Provider, { value: { status: 'ready', user: { id: 1, role: 'BOSS' } } }, React.createElement(MemoryRouter, null, children)))
 }
 
 // ---------- fetch fake: routes our /api/v1 calls by prefix, Cloudinary by exact URL ----------

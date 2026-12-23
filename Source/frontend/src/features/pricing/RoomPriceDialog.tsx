@@ -20,7 +20,7 @@ const priceFields = ['price', 'effectiveFrom', 'reason'] as const
 export function RoomPriceDialog({ room, onClose }: { room: RoomGridItem; onClose(): void }) {
   const tr = useStaffText()
   const titleId = useId()
-  const { user } = useAuth()
+  const isBoss = useAuth().user?.role === 'BOSS'
   const expired = room.pendingProposal?.expired === true
   // PRC-07/FE8B-12: one read of the room's pending proposal, only when expired; a failed read falls back to the room's price.
   const previousQuery = useQuery({
@@ -40,9 +40,9 @@ export function RoomPriceDialog({ room, onClose }: { room: RoomGridItem; onClose
   return <div className="rooms-dialog-backdrop">
     <div className="rooms-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}
       onKeyDown={event => { if (event.key === 'Escape') onClose() }}>
-      <h2 id={titleId} className="rooms-dialog-title">{expired ? `${tr("Đề xuất lại giá phòng ")}${room.code}` : `${tr("Đề xuất giá phòng ")}${room.code}`}</h2>
+      <h2 id={titleId} className="rooms-dialog-title">{isBoss ? `${tr("Sửa giá phòng ")}${room.code}` : expired ? `${tr("Đề xuất lại giá phòng ")}${room.code}` : `${tr("Đề xuất giá phòng ")}${room.code}`}</h2>
       <div className="rooms-dialog-description">
-        <p>{user?.role === 'BOSS' ? tr('Bạn là chủ nhà: đề xuất được duyệt ngay.') : tr('Đề xuất của bạn sẽ chờ chủ nhà duyệt.')}</p>
+        <p>{isBoss ? tr('Giá mới không cần duyệt, có hiệu lực từ ngày áp dụng.') : tr('Đề xuất của bạn sẽ chờ chủ nhà duyệt.')}</p>
         {room.pendingProposal && !expired && <p>{tr("Đề xuất đang chờ duyệt cho phòng này sẽ được thay thế.")}</p>}
       </div>
       {expired && previousQuery.isPending
@@ -54,13 +54,14 @@ export function RoomPriceDialog({ room, onClose }: { room: RoomGridItem; onClose
 
 function PriceForm({ room, previous, onClose }: { room: RoomGridItem; previous?: RoomPriceView; onClose(): void }) {
   const tr = useStaffText()
+  const isBoss = useAuth().user?.role === 'BOSS'
   const queryClient = useQueryClient()
   const [formError, setFormError] = useState('')
   // Idempotency-Key (API-05): a double click replays one result; a changed proposal gets a new key, so it is never refused as a different payload.
   const sent = useRef<{ payload: string; key: string } | null>(null)
   const { register, handleSubmit, setError, formState: { errors } } = useForm<RoomPriceFormValues>({
     resolver: zodResolver(roomPriceFormSchema),
-    defaultValues: { price: previous?.price ?? room.price ?? undefined, effectiveFrom: '', reason: previous?.reason ?? '' },
+    defaultValues: { price: previous?.price ?? room.price ?? undefined, effectiveFrom: isBoss ? todayHanoi() : '', reason: previous?.reason ?? '' },
   })
 
   const propose = useMutation({
@@ -96,7 +97,7 @@ function PriceForm({ room, previous, onClose }: { room: RoomGridItem; previous?:
     <FormError>{formError}</FormError>
     <div className="rooms-dialog-actions">
       <RoomsButton variant="outline" onClick={onClose}>{tr("Đóng")}</RoomsButton>
-      <RoomsButton type="submit" disabled={propose.isPending}>{tr("Gửi đề xuất")}{propose.isPending && <Spinner label={tr("Đang xử lý")} />}</RoomsButton>
+      <RoomsButton type="submit" disabled={propose.isPending}>{tr(isBoss ? 'Lưu và áp dụng' : 'Gửi đề xuất')}{propose.isPending && <Spinner label={tr("Đang xử lý")} />}</RoomsButton>
     </div>
   </form>
 }

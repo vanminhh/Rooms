@@ -21,6 +21,7 @@ import './pricing.css'
 export function RatePlanList({ buildingId }: { buildingId: number }) {
   const tr = useStaffText()
   const { user } = useAuth()
+  const changeTitle = tr(user?.role === 'BOSS' ? 'Thay đổi đơn giá' : 'Đề xuất thay đổi đơn giá')
   const building = user?.buildings?.find(item => item.id === buildingId)
   const [editing, setEditing] = useState<string | null>(null)
   const [target, setTarget] = useState('ELECTRIC')
@@ -39,9 +40,9 @@ export function RatePlanList({ buildingId }: { buildingId: number }) {
       <div><div className="building-card-heading"><SectionHeading>{tr('Đơn giá dịch vụ')}</SectionHeading>
         {building && <small className="property-chip">{building.code} · {building.name}</small>}</div>
         <p className="pricing-hint">{tr('Đơn giá điện, nước và dịch vụ của tòa nhà.')}</p></div>
-      <RoomsButton className="property-add" onClick={() => { setTarget('ELECTRIC'); setEditing('choose') }}>{tr('Đề xuất thay đổi đơn giá')}</RoomsButton>
+      <RoomsButton className="property-add" onClick={() => { setTarget('ELECTRIC'); setEditing('choose') }}>{changeTitle}</RoomsButton>
     </header>
-    {editing === 'choose' && <EditDialog title={tr('Đề xuất thay đổi đơn giá')} closeLabel={tr('Đóng biểu mẫu')} onClose={() => setEditing(null)}>
+    {editing === 'choose' && <EditDialog title={changeTitle} closeLabel={tr('Đóng biểu mẫu')} onClose={() => setEditing(null)}>
       <div className="property-rate-picker"><SelectField label={tr('Hạng mục')} value={target} onChange={event => setTarget(event.target.value)}>
         {categories.filter(item => item.service?.isActive !== false).map(item => <option key={item.key} value={item.key}>{item.title}</option>)}
       </SelectField><RoomsButton onClick={() => setEditing(target)}>{tr('Tiếp tục')}</RoomsButton></div>
@@ -63,6 +64,7 @@ function RatePlanSection({ buildingId, kind, title, service, services, editing, 
   editing: boolean; open(): void; close(): void
 }) {
   const tr = useStaffText()
+  const { user } = useAuth()
   const plans = useQuery({
     queryKey: ['rate-plans', 'property-rates', buildingId, kind],
     queryFn: () => allPages(page => listRatePlans({ buildingId, kind, page, limit: 100, sort: '-createdAt' })),
@@ -94,7 +96,7 @@ function RatePlanSection({ buildingId, kind, title, service, services, editing, 
       {groups.upcoming.length > 0 && <PlanGroup title={tr('Sắp áp dụng')} plans={groups.upcoming} kind={kind} unit={unit} />}
       {groups.history.length > 0 && <PlanGroup title={tr('Lịch sử đơn giá')} plans={groups.history} kind={kind} unit={unit} />}
     </details>}
-    {editing && <EditDialog title={tr('Đề xuất đơn giá') + ' · ' + title} closeLabel={tr('Đóng biểu mẫu')} onClose={close}>
+    {editing && <EditDialog title={tr(user?.role === 'BOSS' ? 'Sửa đơn giá' : 'Đề xuất đơn giá') + ' · ' + title} closeLabel={tr('Đóng biểu mẫu')} onClose={close}>
       {plans.isSuccess && <RatePlanForm buildingId={buildingId} kind={kind} serviceId={service?.id} services={services}
         prefillTiers={groups.current?.tiers} onSaved={close} onCancel={close} />}
       {plans.isPending && <Spinner block label={tr('Đang xử lý')} />}

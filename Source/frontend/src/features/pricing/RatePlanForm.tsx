@@ -4,6 +4,7 @@ import type { Path } from 'react-hook-form'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useAuth } from '../../app/auth-context'
 import { FormError, RoomsButton, Spinner, TextField } from '../../components'
 import type { ServiceView } from '../buildings/api'
 import { applyApiError } from '../../shared/form-errors'
@@ -32,9 +33,10 @@ interface RatePlanFormProps {
   onCancel(): void
 }
 
-// PRC-01 / RATE-01..02: propose a rate plan. Electric has bậc; water and a service have one open tier.
+// PRC-01 / RATE-01..02: propose a rate plan; the API approves a Boss's plan at once (PRC-04), so Boss sees an edit, not a proposal. Electric has bậc; water and a service have one open tier.
 export function RatePlanForm({ buildingId, kind, serviceId, services, prefillTiers, onSaved, onCancel }: RatePlanFormProps) {
   const tr = useStaffText()
+  const isBoss = useAuth().user?.role === 'BOSS'
   const queryClient = useQueryClient()
   const waterMode = useBuildingWaterMode(buildingId)
   const [formError, setFormError] = useState('')
@@ -47,7 +49,7 @@ export function RatePlanForm({ buildingId, kind, serviceId, services, prefillTie
     defaultValues: {
       kind,
       serviceId,
-      effectiveFrom: '',
+      effectiveFrom: isBoss ? todayHanoi() : '',
       reason: '',
       tiers: prefillTiers?.length
         ? prefillTiers.map(({ tierNo, upTo, unitPrice }) => ({ tierNo, upTo, unitPrice }))
@@ -105,7 +107,7 @@ export function RatePlanForm({ buildingId, kind, serviceId, services, prefillTie
   const planError = errors.serviceId?.message ?? errors.tiers?.root?.message ?? errors.tiers?.message
 
   return <form noValidate aria-busy={propose.isPending} className="pricing-form" onSubmit={handleSubmit(onSubmit)}>
-    <p className="pricing-form-title">{tr("Đề xuất đơn giá")}{serviceName ? ` · ${serviceName}` : ''}</p>
+    <p className="pricing-form-title">{tr(isBoss ? 'Sửa đơn giá' : 'Đề xuất đơn giá')}{serviceName ? ` · ${serviceName}` : ''}</p>
     <TextField label={tr("Áp dụng từ ngày")} type="date" min={todayHanoi()} disabled={propose.isPending} error={errors.effectiveFrom?.message} {...register('effectiveFrom')} />
     {isTiered
       ? fields.map((field, index) => <div key={field.id} className="pricing-tier">
@@ -123,7 +125,7 @@ export function RatePlanForm({ buildingId, kind, serviceId, services, prefillTie
     <FormError>{formError}</FormError>
     <div className="rooms-dialog-actions">
       <RoomsButton variant="outline" disabled={propose.isPending} onClick={onCancel}>{tr("Đóng")}</RoomsButton>
-      <RoomsButton type="submit" disabled={propose.isPending}>{tr("Gửi đề xuất")}{propose.isPending && <Spinner label={tr("Đang xử lý")} />}</RoomsButton>
+      <RoomsButton type="submit" disabled={propose.isPending}>{tr(isBoss ? 'Lưu và áp dụng' : 'Gửi đề xuất')}{propose.isPending && <Spinner label={tr("Đang xử lý")} />}</RoomsButton>
     </div>
   </form>
 }

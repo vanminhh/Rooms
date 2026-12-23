@@ -17,6 +17,7 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 ## Tests and expected values
 
+- When a form default depends on the role, check which role every old test mounts with: the empty-date test used Boss, whose date is now prefilled [PRC-04, 23/12/2026].
 - Renaming or re-shaping a Prisma relation also breaks HTTP fakes that build contract rows by hand without naming it (sign, reset-password, occupants): run the whole suite, not only the specs that grep finds [D-72, 23/12/2026].
 
 - Never rewrite a file with a shell redirect while the Vite dev server runs: it cached the empty file and the page went blank until the file was touched. Use the editor tools. [FE-CHAT-UX-01, 20/12/2026]

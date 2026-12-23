@@ -237,10 +237,12 @@ function baseRoomGridItem(overrides = {}) {
 }
 
 function mountInspector(room) {
+  const { AuthContext } = loadModule(draftFirst('src/app/auth-context.ts'))
   const { QueryClientProvider } = nodeRequire('@tanstack/react-query')
   const { MemoryRouter } = nodeRequire('react-router')
   return mount(React.createElement(QueryClientProvider, { client: newClient() },
-    React.createElement(MemoryRouter, null, React.createElement(RoomInspector, { room }))))
+    React.createElement(AuthContext.Provider, { value: { status: 'ready', user: { id: 2, role: 'MANAGER' } } },
+      React.createElement(MemoryRouter, null, React.createElement(RoomInspector, { room })))))
 }
 
 test('B1: a non-expired pendingProposal shows "Đề xuất giá 2.500.000 đ áp dụng từ 01/12/2026."', async () => {
