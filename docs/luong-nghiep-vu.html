@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<title>Luồng nghiệp vụ Rooms</title>
+<meta name="claude:search" content="Sơ đồ luồng nghiệp vụ của hệ thống quản lý nhà trọ Rooms, chia làn theo khách, người thuê, quản lý, Boss và hệ thống. Mỗi sơ đồ có danh sách kịch bản; bấm một kịch bản để tô đường đi trên sơ đồ. Swimlane, flowchart, business process map.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fafafa,#0d1f1b);--ink:light-dark(#0f2b26,#eef3ea);--soft:light-dark(#4b615b,#b4c4bb);--card:light-dark(#ffffff,#17302a);--line:light-dark(#c9d2c2,#38524a);--lane:light-dark(#eef2ea,#132923);--sage:light-dark(#dbe5d1,#33503f);--deep:light-dark(#0f2b26,#dfe9d6);--ondeep:light-dark(#ffffff,#0f2b26);--red:light-dark(#d5331f,#ff7a66);--pale:light-dark(#fdeae7,#47241f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(16px,calc((100vw - 1240px)/2))}
+header.band{background:#0f2b26;color:#fff;padding-bottom:28px}
+header p{max-width:68ch;margin:12px 0 0;color:#d3dfd0}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0;letter-spacing:-.02em}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 6px;letter-spacing:-.01em}
+h3{font-size:21px;line-height:1.25;margin:0 0 4px}
+.role{background:var(--sage)}.role p{margin:0;max-width:70ch}
+.role.band{padding-block:28px}
+nav{position:static;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:6px max(16px,calc((100vw - 1240px)/2));z-index:3}
+@media(min-width:900px){nav{position:sticky;top:0}}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:10px 14px;border-radius:8px}
+nav a:hover{background:var(--sage)}
+a:focus-visible,button:focus-visible,.scroll:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.flow{padding-block:clamp(26px,3vw,44px);border-bottom:1px solid var(--line)}
+.flow>p{margin:0 0 18px;color:var(--soft);max-width:72ch}
+.cols{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1100px){.cols{grid-template-columns:minmax(0,1fr) 290px;align-items:start}.wide .cols{grid-template-columns:minmax(0,1fr)}.wide ul{display:grid;grid-template-columns:repeat(4,1fr)}}
+.scroll{overflow-x:auto}
+figure{margin:0}
+svg{display:block;height:auto;font-family:Inter,system-ui,sans-serif}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+button{display:block;width:100%;height:100%;text-align:left;font:inherit;font-size:14px;line-height:1.45;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 13px;cursor:pointer}
+button b{display:block;font-size:15px;margin-bottom:2px}
+button span{color:var(--soft)}
+button:hover{border-color:var(--ink)}
+button[aria-pressed=true]{border-color:var(--red);background:var(--pale)}
+button[aria-pressed=true] span{color:var(--ink)}
+.box{fill:var(--card);stroke:var(--deep);stroke-width:1.3}.q{fill:var(--sage)}.ok{fill:var(--deep)}.bad{fill:var(--card);stroke-dasharray:5 3}
+.n text{fill:var(--ink);font-size:13px;font-weight:500;text-anchor:middle}.n.tok text{fill:var(--ondeep)}
+.e path{fill:none;stroke:var(--soft);stroke-width:1.4}.e polygon{fill:var(--soft)}
+.e text{font-size:12px;font-weight:600;fill:var(--soft);text-anchor:middle;paint-order:stroke;stroke:var(--lane);stroke-width:5px;stroke-linejoin:round}
+.on.e path{stroke:var(--red);stroke-width:2.6}.on.e polygon,.on.e text{fill:var(--red)}
+.on.n .box{stroke:var(--red);stroke-width:2.6}
+.off{opacity:.6}
+.lh{fill:var(--deep)}.lt{fill:var(--ondeep);font-size:14px;font-weight:700;text-anchor:middle}.lb{fill:var(--lane)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}thead th{background:var(--deep);color:var(--ondeep)}td a,.open a{color:inherit;font-weight:600}
+.open li{padding:12px 0;border-bottom:1px solid var(--line);max-width:85ch}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;color:var(--soft)}.stack td:first-child{padding-left:0;font-size:16px}.stack td:first-child::before{content:none}.stack tr{border-bottom:1px solid var(--line)}}
+</style></head><body>
+<header class="band"><h1>Luồng nghiệp vụ Rooms</h1>
+<p>Từ lúc khách tìm phòng đến khi trả phòng: ai làm bước nào, hệ thống tự làm gì và mỗi kịch bản rẽ đi đâu. Bấm một kịch bản để tô đường đi của nó trên sơ đồ.</p></header>
+<nav aria-label="Mục lục"><a href="#toan-canh">Toàn cảnh</a><a href="#vai-tro">Ai làm gì</a><a href="#khach">Khách</a><a href="#nguoi-thue">Người thuê</a><a href="#quan-ly">Quản lý</a><a href="#boss">Boss</a><a href="#chua-chot">Chưa chốt</a></nav>
+<main id="main"></main>
+<section class="band open" id="chua-chot"><h2>Điểm chưa chốt hoặc chưa khớp đặc tả</h2><ul>
+<li><b>Cho thuê lại phòng khi người cũ dọn sớm.</b> Người cũ vẫn trả tiền phòng đến hết hạn. Chưa quyết định phòng có được cho người khác thuê trong thời gian đó không, và nếu có thì có giảm phần tiền trùng không (Q-01).</li>
+<li><b>Bảng bậc giá điện thật của từng tòa.</b> Đang dùng giá mẫu (Q-02).</li>
+<li><b>Tự đối soát với ngân hàng.</b> Nếu máy chủ ngừng lâu hơn khoảng 33 phút gửi lại của SePay, giao dịch bị lỡ phải xử lý tay; phần tự đối soát chưa làm (BANK-08).</li>
+<li><b>Các giá trị đang là giả định:</b> hạn trả cọc là ngày vào ở (A-02), 3 lượt đặt lịch mỗi ngày (A-03), cảnh báo khi dùng gấp đôi trung bình 3 kỳ (A-04), phải tạo đủ hóa đơn trước khi thanh lý (A-10).</li>
+<li><b>Chuyển lịch hẹn cho quản lý khác.</b> Code cho chuyển qua @bot, còn đặc tả ghi chỉ quản lý của tòa dẫn khách (VIEW-07). Sơ đồ vẽ theo code.</li>
+<li><b>Boss cất hoặc hủy khoản quá hạn.</b> Code đã có trong Báo cáo, đặc tả chưa ghi. Sơ đồ vẽ theo code.</li></ul><p>Sơ đồ được đối chiếu với code ngày 23/12/2026, bản ec347946.</p></section>
+<script>
+{
+const R={K:'Khách',T:'Người thuê',Q:'Quản lý',B:'Boss',S:'Hệ thống',U:'Người dùng',KT:'Khách, người thuê'};
+// n: id:[lane,row,type,text]; type: ''=step q=decision ok=done bad=stopped
+// e: [from,to,label,route]; route: undefined=auto, number=vertical run at that lane boundary
+// s: [title,result,path]
+const F=[
+{id:'toan-canh',wide:1,t:'Toàn cảnh một vòng thuê',d:'Bốn vai trò và hệ thống trong một lần thuê trọn vẹn. Tòa chưa có quản lý thì Boss làm thay phần của quản lý.',l:['K','T','Q','B','S'],
+n:{a:[3,0,'','Tạo tòa, đặt giá điện nước, gán quản lý'],b:[2,1,'','Tạo phòng, đề xuất giá'],c:[3,1,'','Duyệt giá'],d:[4,1,'','Phòng hiện công khai'],e:[0,2,'','Tìm phòng, đặt lịch xem'],f:[2,2,'','Xác nhận lịch, dẫn khách xem'],g:[2,3,'','Tạo hợp đồng giữ chỗ, ký giấy'],h:[4,3,'','Ghi nhận đã ký, xuất hóa đơn cọc'],i:[1,4,'','Trả cọc qua VietQR'],j:[2,4,'','Bàn giao phòng, ghi chỉ số đầu'],k:[4,5,'','Ngày 1 hằng tháng: tạo hóa đơn nháp'],l:[2,5,'','Nhập chỉ số để phát hành'],m:[1,5,'','Trả tiền phòng'],n:[4,6,'','Khớp giao dịch, báo đã thu'],o:[3,6,'','Xử lý giao dịch không khớp'],p:[1,7,'','Xin gia hạn hoặc báo trả phòng'],q:[2,7,'q','Ở tiếp hay trả phòng?'],r:[2,8,'ok','Ký hợp đồng gia hạn'],s:[4,8,'ok','Quyết toán cọc, phòng trống lại']},
+e:[['a','b'],['b','c'],['c','d'],['d','e'],['e','f'],['f','g','Chốt thuê'],['g','h'],['h','i'],['i','j'],['j','k'],['k','l'],['l','m'],['m','n'],['n','o','Lệch'],['n','k','Tháng sau',5],['n','p','Sắp hết hạn'],['p','q'],['q','r','Ở tiếp'],['q','s','Trả phòng','l']],
+s:[['Thuê suôn sẻ','Khách xem phòng, ký, trả cọc, vào ở và trả tiền mỗi tháng.','abcdefghijklmnk'],['Chuyển sai số tiền','Hóa đơn vẫn chưa thanh toán. Boss gán hoặc hoàn giao dịch.','klmno'],['Ở tiếp','Hợp đồng mới giữ giá thuê và cọc cũ.','npqr'],['Trả phòng','Trừ các khoản còn nợ vào cọc rồi hoàn hoặc thu thêm.','npqs']]},
+
+{g:'khach',gt:'Khách',gd:'Xem phòng không cần tài khoản. Đặt lịch thì cần tài khoản có email đã xác minh.'},
+{id:'dang-ky',t:'Đăng ký tài khoản',d:'Hệ thống xác minh email, không xác minh số điện thoại. Quản lý xác nhận số khi gọi cho khách.',l:['K','S'],
+n:{a:[0,0,'','Chọn đăng ký bằng email hoặc Google'],b:[0,1,'','Điền họ tên, số điện thoại; dùng email thì thêm mật khẩu'],c:[1,1,'q','Số hoặc email đã có tài khoản?'],d:[0,2,'bad','Đăng nhập tài khoản cũ hoặc lấy lại mật khẩu'],e:[1,2,'q','Đăng ký bằng Google?'],f:[0,3,'','Nhập mã 6 số gửi qua email'],g:[1,3,'q','Mã đúng và còn hạn 5 phút?'],j:[0,4,'bad','Nhập lại hoặc xin mã mới sau 60 giây'],h:[1,4,'ok','Đăng nhập, vào trang Của tôi']},
+e:[['a','b'],['b','c'],['c','d','Có'],['c','e','Chưa'],['e','f','Không'],['e','h','Có',2],['f','g'],['g','h','Đúng'],['g','j','Sai'],['j','f','',0]],
+s:[['Đăng ký bằng email','Nhập đúng mã là vào luôn.','abcefgh'],['Đăng ký bằng Google','Không cần mã và không có mật khẩu. Lần sau vào bằng Google hoặc mã gửi về Gmail.','abceh'],['Số đã có tài khoản','Không tạo thêm tài khoản và không tự gộp. Muốn dùng Google thì đăng nhập rồi liên kết.','abcd'],['Mã sai hoặc hết hạn','Mỗi mã thử tối đa 5 lần, mỗi email nhận tối đa 5 mã một ngày.','abcefgjf']]},
+{id:'dang-nhap',t:'Đăng nhập cho cả bốn vai trò',d:'Cửa “Tôi đang thuê” chỉ nhận người thuê, cửa “Quản lý tòa nhà” chỉ nhận quản lý và Boss. Chọn cửa không cấp thêm quyền.',l:['U','S'],
+n:{a:[0,0,'','Chọn cửa vào, nhập số điện thoại và mật khẩu'],b:[1,0,'q','Đúng mật khẩu và không bị khóa?'],c:[0,1,'bad','Báo lỗi; tài khoản khóa thì liên hệ quản lý'],d:[1,1,'q','Đúng loại tài khoản của cửa?'],e:[0,2,'bad','Từ chối, không đăng nhập'],f:[1,2,'q','Đang dùng mật khẩu tạm?'],g:[0,3,'','Bắt buộc đổi mật khẩu'],h:[1,3,'ok','Khách về /toi, người thuê về /thue, quản lý và Boss về /ql']},
+e:[['a','b'],['b','c','Không'],['b','d','Có'],['d','e','Sai cửa'],['d','f','Đúng'],['f','g','Có'],['f','h','Không'],['g','h']],
+s:[['Đăng nhập bình thường','Vào đúng trang của vai trò.','abdfh'],['Lần đầu dùng mật khẩu tạm','Người thuê mới hoặc quản lý mới phải đổi mật khẩu trước khi làm việc khác.','abdfgh'],['Khách vào cửa người thuê','Bị từ chối vì chưa có quyền người thuê.','abde'],['Sai mật khẩu hoặc bị khóa','Sai 5 lần trong 15 phút thì phải chờ.','abc']]},
+{id:'dat-lich',t:'Đặt lịch xem phòng',d:'Mỗi tòa nhận tối đa 3 khách trong một khung giờ. Lịch được lưu ngay, quản lý xác nhận sau.',l:['K','S','Q'],
+n:{a:[0,0,'','Chọn phòng, ngày và giờ (8:00–19:00, trong 30 ngày)'],b:[1,0,'q','Đã đăng nhập, email hợp lệ?'],c:[0,1,'bad','Đăng nhập hoặc xác minh email'],d:[1,1,'q','Còn chỗ và chưa quá 3 lượt hôm nay?'],e:[0,2,'bad','Chọn giờ khác, hoặc đặt vào hôm sau'],f:[1,2,'q','Trùng giờ lịch ở tòa khác?'],g:[0,3,'q','Vẫn đặt dù phải di chuyển?'],h:[1,3,'','Lưu lịch: Chờ xác nhận'],i:[2,3,'','Nhận email, gọi cho khách'],j:[2,4,'q','Gọi được khách?'],l:[1,4,'','Gửi email xác nhận'],k:[2,5,'','Bấm Xác nhận'],m:[1,5,'','Lịch: Đã xác nhận'],n:[0,5,'','Chờ đến giờ hẹn'],z:[0,6,'bad','Khách tự hủy trước giờ hẹn'],o:[2,6,'q','Qua giờ hẹn: khách đã xem?'],x:[1,6,'bad','Hủy, ghi lý do'],p:[2,7,'q','Khách chốt thuê?'],y:[1,7,'bad','Không thành, ghi lý do'],q:[2,8,'ok','Tạo hợp đồng']},
+e:[['a','b'],['b','c','Chưa'],['b','d','Rồi'],['c','a','',0],['d','e','Không'],['d','f','Có'],['e','a','',0],['f','g','Có'],['f','h','Không'],['g','a','Không',0],['g','h','Vẫn đặt'],['h','i'],['i','j'],['j','k','Được'],['j','l','Không'],['l','m'],['k','m'],['m','n'],['n','z','Đổi ý'],['n','o'],['o','x','Chưa'],['o','p','Rồi'],['p','y','Không'],['p','q','Có']],
+s:[['Xem rồi thuê','Lịch chuyển Đã chốt khi quản lý tạo hợp đồng.','abdfhijkmnopq'],['Không gọi được khách','Email gửi thành công thì lịch mới chuyển Đã xác nhận; gửi lỗi thì vẫn chờ.','hijlmn'],['Giờ đã kín','Đủ 3 khách, hoặc người phụ trách bận ở tòa khác. Giờ đó không đặt được.','abdea'],['Trùng giờ với tòa khác','Chỉ cảnh báo thời gian di chuyển. Khách đồng ý thì vẫn lưu.','abdfgh'],['Khách hủy','Được tự hủy trước giờ hẹn. Đổi giờ thì gọi quản lý.','mnz'],['Khách không đến','Quản lý hủy lịch kèm ghi chú, không phạt khách.','mnox'],['Xem xong không thuê','Quản lý ghi lý do Không thành.','mnopy']]},
+{id:'tu-van',t:'Hỏi tư vấn và nhắn tin',d:'Hỏi trợ lý ảo hoặc gửi form thì không cần tài khoản. Nhắn tin với người thật thì cần đăng nhập.',l:['KT','S','Q','B'],
+n:{a:[0,0,'','Hỏi trợ lý ảo'],c:[1,0,'','Trả lời từ dữ liệu phòng và giá công khai'],d:[1,1,'q','Khách cần gặp người?'],e:[0,1,'ok','Mở trang phòng và đặt lịch'],f:[1,2,'q','Khách đã đăng nhập?'],g:[0,2,'ok','Gọi hotline'],u:[1,3,'q','Có hợp đồng, tòa có quản lý?'],v:[2,3,'ok','Trả lời người thuê trong mục Tin nhắn'],h:[3,4,'ok','Trả lời trong mục Tin nhắn'],i:[0,5,'','Gửi form tư vấn hoặc xem nhanh'],j:[1,5,'','Lưu yêu cầu, báo vào nhóm nội bộ'],k:[1,6,'q','Có chọn tòa và tòa có quản lý?'],l:[2,6,'ok','Gọi lại cho khách'],m:[3,7,'','Nhận yêu cầu'],o:[2,7,'ok','Nhận việc được giao, gọi khách']},
+e:[['a','c'],['c','d'],['d','e','Không'],['d','f','Có'],['f','g','Chưa'],['f','u','Rồi'],['u','v','Có'],['u','h','Không'],['i','j'],['j','k'],['k','l','Có'],['k','m','Không'],['m','o','Giao lại']],
+s:[['Trợ lý trả lời đủ','Trợ lý chỉ gửi đường dẫn trang phòng, không đặt lịch hộ.','acde'],['Người thuê nhắn quản lý','Mở thẳng tin nhắn hoặc chuyển từ trợ lý. Tin tới quản lý tòa đang ở, Boss cũng xem và trả lời được.','acdfuv'],['Khách đã đăng nhập nhắn tin','Chưa có hợp đồng thì tin tới Boss. Tòa chưa có quản lý cũng vậy.','acdfuh'],['Khách vãng lai cần gọi','Trợ lý không xin tên hay số điện thoại trong khung chat.','acdfg'],['Gửi form có chọn tòa','Yêu cầu tới thẳng quản lý tòa đó.','ijkl'],['Gửi form không chọn tòa','Boss nhận, tự gọi hoặc giao cho một quản lý.','ijkmo']]},
+
+{g:'nguoi-thue',gt:'Người thuê',gd:'Khi quản lý tạo hợp đồng, chính tài khoản của khách có thêm quyền người thuê, giữ nguyên mật khẩu và lịch hẹn cũ.'},
+{id:'hoa-don',t:'Hóa đơn hằng tháng',d:'Thu sau: hóa đơn ngày 1 tính tiền tháng vừa ở, hạn là ngày cuối của tháng phát hành. Tháng vào và tháng ra tính theo số ngày; kỳ cuối có hóa đơn ngay sau ngày hết hạn.',l:['B','S','Q','T'],
+n:{a:[1,0,'','00:05 ngày 1: tạo hóa đơn nháp'],b:[2,0,'','Đọc đồng hồ, nhập chỉ số'],c:[1,1,'q','Đủ chỉ số và đơn giá?'],d:[0,1,'bad','Ngày 2–10, 08:00: nhận email phòng còn thiếu'],e:[1,2,'q','Dùng hơn gấp đôi trung bình 3 kỳ?'],f:[2,2,'','Kiểm tra rồi bấm Phát hành'],g:[1,3,'','Phát hành, gửi VietQR'],h:[3,3,'','Xem hóa đơn'],m:[3,4,'q','Trả bằng cách nào?'],i:[1,4,'q','Khớp mã TT, số tiền, tài khoản?'],k:[0,4,'','Gán vào hóa đơn hoặc hoàn tiền'],l:[2,5,'','Ghi thu tay'],j:[1,5,'ok','Đã thanh toán, báo người thuê và quản lý'],n:[3,5,'bad','Quá hạn: nhắc ngày thứ 1, 4, 7…'],u:[2,6,'','Phát hiện nhập sai chỉ số, sửa lại kèm lý do'],v:[1,6,'q','Đã trả tiền, hoặc đã phát hành kỳ sau?'],w:[1,7,'ok','Hủy bản cũ, tính lại, gửi bản mới cho người thuê'],y:[2,7,'bad','Không phát hành lại được'],z:[0,8,'q','Khoản quá hạn: cất hay hủy?'],r:[0,9,'','Ẩn khỏi danh sách, vẫn là nợ'],x:[1,8,'bad','Đã hủy, không còn là nợ']},
+e:[['a','b'],['b','c'],['c','d','Thiếu'],['c','e','Đủ'],['e','f','Có'],['e','g','Không'],['f','g'],['g','h'],['h','m'],['m','i','Chuyển khoản'],['i','j','Khớp'],['i','k','Lệch'],['m','l','Tiền mặt'],['l','j'],['m','n','Chưa trả'],['n','m','',4],['u','v'],['v','w','Chưa'],['v','y','Rồi'],['z','r','Cất'],['z','x','Hủy']],
+s:[['Chuyển khoản đúng','Ngân hàng báo về, hóa đơn tự chuyển Đã thanh toán.','abceghmij'],['Trả tiền mặt','Quản lý ghi thu tay đúng tổng hóa đơn. Không nhận trả một phần.','ghmlj'],['Chuyển sai số tiền hoặc nội dung','Giao dịch vào danh sách chưa khớp của Boss, hóa đơn vẫn chưa thanh toán.','ghmik'],['Quản lý nhập chỉ số muộn','Người thuê chưa thấy gì. Sau ngày 10 ngừng gửi email, phòng vẫn đỏ trong Việc hôm nay.','abcd'],['Điện nước tăng bất thường','Hóa đơn chờ quản lý kiểm tra, không tự phát hành.','abcefg'],['Trả trễ','Chỉ nhắc, không phạt tiền. Vẫn trả được như thường.','ghmnm'],['Nhập sai, hóa đơn chưa trả','Bản cũ chuyển Đã hủy và vẫn lưu lịch sử, bản mới thay cho đúng kỳ đó.','uvw'],['Nhập sai nhưng không sửa được nữa','Hóa đơn đã trả tiền, hoặc kỳ sau đã phát hành dựa trên chỉ số đó.','uvy'],['Boss hủy khoản quá hạn','Bắt buộc ghi lý do. Kỳ đó không được tạo hóa đơn lại.','zx'],['Boss cất khoản quá hạn','Chỉ ẩn khỏi danh sách của Boss, người thuê vẫn phải trả.','zr']]},
+{id:'loi-thanh-toan',t:'Báo lỗi thanh toán',d:'Dùng khi đã chuyển tiền mà hóa đơn vẫn chưa thanh toán.',l:['T','Q','B','S'],
+n:{a:[0,0,'','Gửi báo lỗi kèm biên lai'],b:[1,0,'','Kiểm tra biên lai và hóa đơn'],c:[1,1,'q','Tự xử lý được?'],f:[0,1,'bad','Nhận lý do từ chối'],d:[1,2,'','Ghi thu tay hoặc xác nhận đã thu'],e:[2,1,'','Tìm trong giao dịch chưa khớp'],g:[2,2,'q','Bằng đúng tổng hóa đơn?'],h:[3,2,'','Gán giao dịch vào hóa đơn'],m:[1,3,'ok','Hoàn thành, báo người thuê'],i:[2,3,'','Hoàn tiền ngoài hệ thống, ghi chú'],j:[3,3,'ok','Đã thanh toán, báo người thuê'],n:[0,4,'','Chuyển lại đúng số tiền']},
+e:[['a','b'],['b','c'],['c','f','Báo sai'],['c','d','Được'],['c','e','Không'],['d','m'],['e','g'],['g','h','Đúng'],['g','i','Lệch'],['h','j'],['i','n']],
+s:[['Quên ghi mã TT','Quản lý chuyển Boss, Boss gán giao dịch vào đúng hóa đơn.','abceghj'],['Chuyển thiếu hoặc thừa','Không gán được. Boss hoàn tiền, người thuê chuyển lại đủ rồi Boss đóng yêu cầu.','abcegin'],['Quản lý xác minh được ngay','Ghi thu tay, hoặc xác nhận nếu ngân hàng đã khớp trong lúc chờ.','abcdm'],['Biên lai không đúng','Từ chối và bắt buộc ghi lý do.','abcf']]},
+{id:'su-co',t:'Báo sự cố',d:'Chủ nhà luôn trả chi phí sửa. Chi phí được ghi lại để vào báo cáo.',l:['T','Q','S'],
+n:{a:[0,0,'','Gửi sự cố, kèm tối đa 5 ảnh'],b:[1,0,'','Nhận và chuyển Đang xử lý'],c:[1,1,'','Sửa xong, ghi chi phí'],d:[0,2,'q','Đã sửa ổn?'],g:[2,2,'','3 ngày không phản hồi: tự đóng'],f:[0,3,'ok','Đã đóng, có thể đánh giá 1–5 sao']},
+e:[['a','b'],['b','c'],['c','d'],['d','c','Chưa ổn',0],['d','f','Ổn'],['c','g','','l'],['g','f']],
+s:[['Sửa một lần là xong','Người thuê xác nhận rồi đánh giá nếu muốn.','abcdf'],['Sửa chưa ổn','Sự cố mở lại. Chi phí ghi theo lần sửa cuối.','abcdc'],['Người thuê không phản hồi','Tự đóng sau 3 ngày, vẫn đánh giá được.','abcgf']]},
+{id:'nguoi-xe',t:'Thay đổi người ở và xe',d:'Thêm thì người thuê tự làm. Bớt thì cần quản lý duyệt.',l:['T','S','Q'],
+n:{a:[0,0,'','Mở hợp đồng của mình'],b:[0,1,'q','Thêm hay bớt?'],c:[1,1,'q','Còn chỗ, biển số chưa đăng ký?'],e:[0,2,'bad','Báo lỗi, sửa thông tin'],d:[1,2,'ok','Lưu ngay, báo quản lý'],f:[0,3,'','Gửi yêu cầu bớt người hoặc xe'],g:[2,3,'q','Duyệt?'],h:[1,4,'ok','Cập nhật hợp đồng, báo người thuê'],i:[2,4,'bad','Từ chối kèm lý do']},
+e:[['a','b'],['b','c','Thêm'],['c','e','Không'],['c','d','Được'],['b','f','Bớt',0],['f','g'],['g','h','Có'],['g','i','Không']],
+s:[['Thêm người ở cùng','Phí theo người tính đủ cho tháng người đó vào ở.','abcd'],['Đăng ký gửi xe','Người thuê tự thêm xe máy và xe điện. Loại khác nhờ quản lý.','abcd'],['Quá số người hoặc trùng biển số','Không lưu gì, hiện lỗi để sửa.','abce'],['Bớt người hoặc ngừng gửi xe','Xe ngừng giữa tháng vẫn tính tháng đó, từ tháng sau thì thôi.','abfgh'],['Quản lý từ chối','Người thuê nhận thông báo kèm lý do.','abfgi']]},
+{id:'gia-han',t:'Gia hạn hợp đồng',d:'Giữ giá thuê và cọc cũ, thêm ít nhất 3 tháng, không có hóa đơn cọc mới.',l:['T','Q','S'],
+n:{a:[2,0,'','Còn 30 và 7 ngày: nhắc sắp hết hạn'],b:[0,1,'q','Muốn ở tiếp?'],x:[1,1,'bad','Sang luồng Trả phòng'],c:[0,2,'','Gửi yêu cầu gia hạn'],d:[1,2,'q','Duyệt?'],e:[0,3,'bad','Nhận lý do từ chối'],f:[1,3,'','Tạo hợp đồng mới nối tiếp'],g:[1,4,'q','Hai bên ký bản mới?'],h:[0,4,'bad','Hủy bản gia hạn; được làm lại'],i:[2,4,'q','Đủ hóa đơn cuối và chỉ số bàn giao?'],j:[1,5,'','Bổ sung hóa đơn cuối và chỉ số'],k:[2,5,'ok','Bản cũ kết thúc, bản mới có hiệu lực']},
+e:[['a','b'],['b','x','Không'],['b','c','Có'],['c','d'],['d','e','Không'],['d','f','Có'],['f','g'],['g','h','Hủy'],['g','i','Đã ký'],['i','k','Đủ'],['i','j','Thiếu'],['j','k']],
+s:[['Gia hạn suôn sẻ','Đến ngày nối tiếp, hệ thống tự chuyển, kể cả người ở và xe.','abcdfgik'],['Ký rồi nhưng thiếu chỉ số','Bản cũ giữ hiệu lực cho đến khi bổ sung đủ.','gijk'],['Đổi ý trước khi chuyển','Hủy bản gia hạn, không quyết toán. Có thể tạo lại từ yêu cầu cũ.','dfgh'],['Quản lý từ chối','Người thuê nhận lý do.','abcde'],['Không ai xử lý khi hết hạn','Hợp đồng báo đỏ và hệ thống ngừng tạo hóa đơn mới.','a']]},
+{id:'tra-phong',t:'Trả phòng và quyết toán',d:'Dọn trước hạn vẫn tính tiền phòng đến ngày hết hợp đồng.',l:['T','Q','S'],
+n:{a:[0,0,'','Báo trả phòng, chọn ngày dọn'],b:[1,0,'','Duyệt và hẹn bàn giao'],c:[1,1,'','Ngày dọn: chốt chỉ số, kiểm tra hư hỏng'],d:[2,2,'q','Thiếu hóa đơn, hoặc còn bản gia hạn đã ký?'],e:[1,2,'','Tạo hóa đơn thiếu, hủy bản gia hạn'],f:[2,3,'','Cọc trừ kỳ cuối, tiền phòng còn lại, nợ cũ, hư hỏng, phần cọc giữ'],j:[2,4,'','Kết thúc hợp đồng, phòng trống lại'],g:[2,5,'q','Cọc đủ để trừ?'],h:[1,5,'ok','Hoàn phần dư, ghi ngày đã trả'],i:[0,6,'ok','Trả hóa đơn cuối trong 7 ngày']},
+e:[['a','b'],['b','c'],['c','d','','l'],['d','e','Có'],['e','c'],['d','f','Không'],['f','j'],['j','g'],['g','h','Đủ'],['g','i','Thiếu']],
+s:[['Dọn đúng hạn, còn dư cọc','Quản lý hoàn phần dư rồi đánh dấu đã trả.','abcdfjgh'],['Dọn trước hạn','Các tháng còn lại chỉ tính tiền phòng, thường vượt quá cọc nên phát sinh hóa đơn cuối.','abcdfjgi'],['Còn nợ hóa đơn cũ','Nợ được gộp vào quyết toán, hóa đơn cũ chuyển Đã quyết toán.','dfjgi'],['Thiếu hóa đơn hoặc đã ký gia hạn','Chưa quyết toán được cho đến khi tạo đủ hóa đơn và hủy bản gia hạn.','cdecdfj'],['Sau khi trả phòng','Tài khoản vẫn mở để xem hợp đồng, hóa đơn cũ và đặt lịch mới.','j']]},
+
+{g:'quan-ly',gt:'Quản lý',gd:'Chỉ thấy các tòa mình phụ trách. Ngoài các luồng dưới đây, quản lý còn xử lý lịch hẹn, chỉ số và yêu cầu ở phần trên.'},
+{id:'ky-hop-dong',t:'Giữ chỗ, ký, nhận cọc, bàn giao',d:'Phòng được giữ ngay khi tạo hợp đồng. Chưa đủ cọc thì chưa bàn giao được.',l:['Q','S','KT'],
+n:{a:[0,0,'','Nhập người ký, ngày vào ở, số tháng (từ 3), tiền cọc'],b:[1,0,'q','Phòng trống, đủ giá phòng, điện, nước?'],x:[0,1,'bad','Chưa tạo được hợp đồng'],c:[1,1,'q','Số người ký đã có tài khoản?'],d:[2,1,'','Xác nhận đó là tài khoản của mình'],e:[1,2,'','Tạo tài khoản chờ kích hoạt'],f:[1,3,'','Giữ chỗ, hủy lịch xem khác của phòng'],g:[0,3,'','In hợp đồng, ký giấy, tải bản ký lên'],h:[1,4,'','Kích hoạt tài khoản mới, xuất hóa đơn cọc'],i:[2,4,'','Quét VietQR hoặc trả cọc tại chỗ'],j:[1,5,'q','Đã nhận đủ cọc?'],k:[0,5,'','Ghi chỉ số điện nước lúc bàn giao'],l:[2,5,'q','Còn muốn thuê?'],n:[0,6,'ok','Hợp đồng có hiệu lực'],m:[1,6,'bad','Hủy giữ chỗ, phòng trống lại'],p:[1,7,'','Hoàn cọc, trừ phần quản lý quyết định giữ']},
+e:[['a','b'],['b','x','Không'],['b','c','Có'],['c','d','Có'],['c','e','Chưa'],['e','f'],['d','f'],['f','g'],['g','h'],['h','i'],['i','j'],['j','k','Đủ'],['j','l','Chưa'],['l','i','Còn',3],['l','m','Không'],['k','n'],['k','m','Khách rút'],['m','p','Đã trả cọc']],
+s:[['Khách đã có tài khoản','Có quyền người thuê ngay khi tạo hợp đồng, giữ mật khẩu và lịch hẹn. Nếu tài khoản không phải của người ký, hợp đồng không được tạo và Boss xử lý.','abcdfghijkn'],['Người ký chưa có tài khoản','Mật khẩu tạm hiện đúng một lần sau khi tải bản ký, quản lý đưa cho người thuê.','abcefghijkn'],['Phòng chưa đủ giá hoặc đã có người giữ','Phòng đang bảo trì cũng bị từ chối.','abx'],['Rút trước khi trả cọc','Hóa đơn cọc bị hủy, không có quyết toán.','hijlm'],['Rút sau khi trả cọc','Quản lý chọn số tiền giữ lại, phần còn lại hoàn cho khách.','ijkmp'],['Khách khác đã đặt xem phòng này','Lịch của họ bị hủy. Quản lý gọi báo rồi bấm Đã gọi.','f']]},
+{id:'gia',t:'Đề xuất và duyệt giá',d:'Áp dụng cho giá phòng, bậc điện, nước và dịch vụ.',l:['Q','S','B'],
+n:{a:[0,0,'','Đề xuất giá, ngày áp dụng và lý do'],b:[1,0,'','Chờ duyệt, thay đề xuất đang chờ trước đó'],c:[2,0,'q','Duyệt?'],d:[2,1,'bad','Từ chối kèm lý do'],e:[1,1,'q','Đã quá ngày áp dụng?'],f:[0,1,'bad','Đề xuất lại'],g:[1,2,'q','Đến ngày áp dụng chưa?'],j:[2,2,'','Boss tự đặt giá, được duyệt ngay'],i:[1,3,'','Chờ đến 01:00 ngày áp dụng'],h:[1,4,'ok','Giá mới có hiệu lực']},
+e:[['a','b'],['b','c'],['c','d','Không'],['c','e','Có'],['e','f','Rồi'],['f','a','',0],['e','g','Chưa'],['j','g'],['g','i','Chưa'],['g','h','Rồi',1],['i','h']],
+s:[['Duyệt, áp dụng ngay','Hợp đồng đang chạy giữ nguyên giá thuê đã ký.','abcegh'],['Duyệt trước, áp dụng sau','Điện, nước, dịch vụ tính theo kỳ bắt đầu từ ngày áp dụng trở đi.','abcegih'],['Boss từ chối','Quản lý thấy lý do.','abcd'],['Boss duyệt quá muộn','Đề xuất quá hạn không duyệt được, quản lý đề xuất lại.','abcefa'],['Boss tự đổi giá','Không cần bước chờ duyệt.','jgh']]},
+
+{g:'boss',gt:'Boss',gd:'Thấy toàn bộ các tòa. Chỉ Boss mở tòa, duyệt giá, quản lý tài khoản và xử lý giao dịch ngân hàng.'},
+{id:'mo-toa',t:'Mở, khóa và xóa tòa',d:'Mở tòa có ba bước: thông tin, dịch vụ và giá, rồi phòng. Bước phòng có thể làm sau.',l:['B','S','Q'],
+n:{a:[0,0,'','Nhập thông tin, chọn phường, ghim vị trí'],b:[0,1,'','Nhập dịch vụ, giá điện nước, tài khoản nhận tiền'],c:[1,1,'','Tạo tòa, giá được duyệt ngay'],d:[0,2,'','Nhập phòng, tối đa 60 phòng một lần'],e:[1,2,'q','Mọi dòng hợp lệ?'],f:[0,3,'bad','Sửa các dòng báo lỗi'],g:[1,3,'','Tạo tất cả phòng'],h:[0,4,'','Gán quản lý'],i:[2,4,'','Nhận tòa, bổ sung ảnh và mô tả phòng'],j:[1,5,'ok','Phòng đủ giá được hiện công khai'],k:[0,6,'','Muốn ngừng một tòa'],l:[1,6,'q','Còn hợp đồng giữ chỗ hoặc hiệu lực?'],m:[0,7,'bad','Chưa khóa được, chờ hợp đồng kết thúc'],n:[1,7,'q','Muốn xóa hẳn, tòa chưa từng có hợp đồng?'],o:[0,8,'ok','Khóa tòa, giữ lịch sử, mở lại được'],p:[1,8,'','Hiện số dữ liệu sẽ mất, chờ xác nhận'],q:[1,9,'ok','Xóa hẳn tòa và phòng']},
+e:[['a','b'],['b','c'],['c','d'],['d','e'],['e','f','Không'],['f','d','',0],['e','g','Có'],['g','h'],['h','i'],['i','j'],['k','l'],['l','m','Còn'],['l','n','Không'],['n','o','Không'],['n','p','Đúng'],['p','q','Xác nhận']],
+s:[['Mở tòa đầy đủ','Phòng hiện khi có giá phòng, giá điện và giá nước.','abcdeghij'],['Một dòng phòng bị lỗi','Không tạo phòng nào cho đến khi sửa hết lỗi.','defd'],['Chưa gán quản lý','Boss nhận lịch hẹn và việc của tòa, liên hệ công khai là của Boss.','g'],['Khóa tòa','Tòa ẩn khỏi trang công khai và bỏ gán quản lý. Lịch hẹn còn lại về Boss.','klno'],['Còn người thuê hoặc giữ chỗ','Không khóa và không xóa được.','klm'],['Xóa hẳn tòa','Không khôi phục được. Tòa đã từng có hợp đồng thì chỉ khóa.','klnpq']]},
+{id:'nhan-su',t:'Quản lý nhân sự',d:'Mỗi tòa có tối đa một quản lý, một quản lý phụ trách được nhiều tòa.',l:['B','S','Q'],
+n:{a:[0,0,'','Tạo tài khoản quản lý'],b:[1,0,'','Cấp mật khẩu tạm'],c:[2,0,'','Đăng nhập, đổi mật khẩu'],d:[0,1,'','Gán tòa'],e:[2,1,'','Làm việc trong các tòa được gán'],f:[0,2,'q','Quản lý còn làm?'],k:[0,3,'','Đổi tòa phụ trách khi cần'],g:[1,2,'','Khóa tài khoản, đăng xuất mọi thiết bị'],h:[1,3,'ok','Việc và liên hệ của tòa về Boss']},
+e:[['a','b'],['b','c'],['c','d'],['d','e'],['e','f'],['f','g','Nghỉ'],['f','k','Còn'],['g','h']],
+s:[['Thêm quản lý mới','Quản lý chỉ thấy tòa được gán.','abcde'],['Quản lý nghỉ việc','Lịch hẹn và hợp đồng giữ nguyên, Boss phụ trách đến khi gán người mới.','efgh'],['Chuyển tòa cho người khác','Có cảnh báo tên quản lý hiện tại trước khi chuyển.','efk']]},
+{id:'giao-viec',t:'Giao việc nội bộ',d:'Boss giao cho bất kỳ ai. Quản lý chỉ tự giao cho mình. Lịch hẹn xem phòng thì chuyển được cho quản lý khác.',l:['B','S','Q'],
+n:{a:[0,0,'','Nhắn @bot trong nhóm: việc gì, ai làm, hạn nào'],b:[1,0,'','Bot soạn thẻ việc'],c:[0,1,'q','Thẻ đúng ý?'],d:[0,2,'bad','Hủy thẻ, nhắn lại'],e:[1,1,'','Tạo việc, đăng vào nhóm'],f:[2,1,'','Thấy việc trong mục Việc'],g:[1,2,'','08:00: bot nhắc việc chưa xong'],h:[2,2,'','Làm và báo xong'],j:[1,3,'ok','Ghi hoàn thành, hoàn tác được trong ngày'],k:[2,4,'','Trích tin báo lịch hẹn, nhờ @bot chuyển người'],l:[1,4,'','Bot soạn thẻ chuyển lịch'],m:[2,5,'q','Xác nhận thẻ?'],n:[1,5,'ok','Đổi người phụ trách, báo nhóm và người nhận'],o:[2,6,'bad','Giữ người phụ trách cũ']},
+e:[['a','b'],['b','c'],['c','d','Sai'],['c','e','Đúng'],['e','f'],['e','g'],['f','h'],['g','h'],['h','j'],['k','l'],['l','m'],['m','n','Đúng'],['m','o','Hủy']],
+s:[['Giao việc một lần','Bot không tự tạo việc. Người nhắn phải xác nhận thẻ.','abcefhj'],['Việc lặp lại hằng ngày','Mỗi sáng nhắc lại, kể cả việc hôm qua chưa xong.','abceghj'],['Bot hiểu sai','Hủy thẻ. Thẻ không xác nhận tự hết hạn sau 24 giờ.','abcd'],['Chuyển lịch hẹn','Boss hoặc quản lý của tòa đều làm được. Người nhận phải rảnh ở giờ đó.','klmn']]}
+];
+const M=[['dang-ky','Đăng ký bằng email hoặc Google','','',''],['dang-nhap','Đăng nhập','Đăng nhập cửa Tôi đang thuê','Đăng nhập cửa Quản lý tòa nhà','Đăng nhập cửa Quản lý tòa nhà'],['dat-lich','Đặt, theo dõi, hủy lịch','Đặt lịch như khách','Xác nhận, dẫn xem, ghi kết quả','Làm thay tòa chưa có quản lý'],['tu-van','Hỏi trợ lý, gửi form, gọi','Nhắn tin với quản lý','Gọi lại, trả lời người thuê','Trả lời khách chưa có hợp đồng, giao lại yêu cầu'],['ky-hop-dong','Ký và trả cọc','Xem, in hợp đồng của mình','Tạo, tải bản ký, bàn giao, hủy','Làm được ở mọi tòa'],['hoa-don','','Xem và trả hóa đơn','Nhập chỉ số, phát hành, ghi thu','Xử lý giao dịch không khớp, cất hoặc hủy khoản quá hạn'],['loi-thanh-toan','','Gửi báo lỗi kèm biên lai','Kiểm tra, ghi thu, từ chối hoặc chuyển Boss','Gán giao dịch hoặc hoàn tiền'],['su-co','','Báo sự cố, xác nhận, đánh giá','Xử lý, ghi chi phí','Làm được ở mọi tòa'],['nguoi-xe','','Thêm trực tiếp, xin bớt','Duyệt yêu cầu bớt','Làm được ở mọi tòa'],['gia-han','','Xin gia hạn','Duyệt, tạo và ký bản mới','Làm được ở mọi tòa'],['tra-phong','','Báo trả phòng, trả phần thiếu','Chốt chỉ số, quyết toán, hoàn cọc','Làm được ở mọi tòa'],['gia','','','Đề xuất','Duyệt, từ chối, tự đặt giá'],['mo-toa','','','Sửa mô tả, tiện ích, phòng','Tạo, khóa, xóa tòa; gán quản lý'],['nhan-su','','','Nhận tài khoản và tòa được gán','Tạo, khóa tài khoản; đổi tòa phụ trách'],['giao-viec','','','Tự giao việc, báo xong, chuyển lịch hẹn','Giao việc cho mọi người, chuyển lịch hẹn']];
+
+const LW=232,W=164,GAP=58,HEAD=40,ctx=document.createElement('canvas').getContext('2d');
+const wrap=(t,w)=>{ctx.font='500 13px Inter,system-ui,sans-serif';const o=[];let c='';for(const x of t.split(' ')){const y=c?c+' '+x:x;if(ctx.measureText(y).width>w&&c){o.push(c);c=x}else c=y}o.push(c);return o};
+const pts=(a,b,r)=>{
+  const side=(n,x)=>x>n.x?n.x+W/2:n.x-W/2, A={x:a.x,y:a.y+a.h/2}, B={x:b.x,y:b.y-b.h/2};
+  if(typeof r==='number'){const gx=r===0?-20:r===b.nl?r*LW+20:r*LW;return[[side(a,gx),a.y],[gx,a.y],[gx,b.y],[side(b,gx),b.y]]}
+  if(r==='l')return[[side(a,b.x),a.y],[b.x,a.y],[b.x,B.y]];
+  if(a.r===b.r)return[[side(a,b.x),a.y],[side(b,a.x),b.y]];
+  if(a.x===b.x&&b.r<a.r)return[[a.x,a.y-a.h/2],[b.x,b.y+b.h/2]];
+  if(a.x===b.x)return[[A.x,A.y],[B.x,B.y]];
+  const y=b.top-36;return[[A.x,A.y],[A.x,y],[B.x,y],[B.x,B.y]]};
+const lab=(p,r,m)=>{const[a,b,c]=p;
+  if(typeof r==='number'){const s=p[2][1]<p[1][1]?-1:1;return[p[1][0],p[1][1]+s*Math.min(56,Math.abs(p[2][1]-p[1][1])/2)]}
+  if(r==='l')return[(a[0]+b[0])/2,a[1]-7];
+  if(p.length===4)return[(b[0]+c[0])/2,b[1]-6];
+  if(a[1]===b[1])return[(a[0]+b[0])/2,a[1]-7];
+  return[a[0],Math.max(a[1],b[1])-(m?47:20)]};
+const draw=f=>{
+  const N={},rows=[];
+  for(const k in f.n){const[l,r,t,s]=f.n[k],L=wrap(s,t==='q'?W-34:W-22);N[k]={l,r,t,L,x:(l+.5)*LW,h:Math.max(44,L.length*17+(t==='q'?26:20)),nl:f.l.length};rows[r]=Math.max(rows[r]||0,N[k].h)}
+  const top=[];let y=HEAD+22;rows.forEach((h,i)=>{top[i]=y;y+=h+GAP});const H=y-GAP+22,WW=f.l.length*LW,P=f.e.some(e=>e[3]===0||e[3]===f.l.length)?52:0,VW=WW+2*P;
+  for(const k in N){const n=N[k];n.y=top[n.r]+rows[n.r]/2;n.top=top[n.r]}
+  let o=f.l.map((l,i)=>`<rect class="lb" x="${i*LW+3}" y="0" width="${LW-6}" height="${H}" rx="10"/><path class="lh" d="M${i*LW+3} ${HEAD-4}V10a10 10 0 0 1 10-10H${(i+1)*LW-13}a10 10 0 0 1 10 10V${HEAD-4}z"/><text class="lt" x="${(i+.5)*LW}" y="24">${R[l]}</text>`).join(''),labels='';
+  for(const[a,b,t,r]of f.e){const p=pts(N[a],N[b],r),z=p[p.length-1],w=p[p.length-2],dx=Math.sign(z[0]-w[0]),dy=Math.sign(z[1]-w[1]);
+    o+=`<g class="e" data-e="${a+b}"><path d="M${p.map(q=>q.join(' ')).join('L')}"/><polygon points="${z} ${[z[0]-9*dx+5*dy,z[1]-9*dy+5*dx]} ${[z[0]-9*dx-5*dy,z[1]-9*dy-5*dx]}"/></g>`;
+    if(t){const q=lab(p,r,f.e.some(v=>v[1]===b&&v[0]!==a&&typeof v[3]!=='number'&&pts(N[v[0]],N[b],v[3]).length===4));labels+=`<g class="e" data-e="${a+b}"><text x="${q[0]}" y="${q[1]+3}">${t}</text></g>`}}
+  for(const k in N){const n=N[k],x=n.x-W/2,y=n.y-n.h/2,c='box '+n.t;
+    o+=`<g class="n t${n.t}" data-n="${k}">${n.t==='q'?`<polygon class="${c}" points="${x},${n.y} ${x+15},${y} ${x+W-15},${y} ${x+W},${n.y} ${x+W-15},${y+n.h} ${x+15},${y+n.h}"/>`:`<rect class="${c}" x="${x}" y="${y}" width="${W}" height="${n.h}" rx="${n.t?n.h/2.2:6}"/>`}${n.L.map((s,i)=>`<text x="${n.x}" y="${n.y+4.5+(i-(n.L.length-1)/2)*17}">${s}</text>`).join('')}</g>`}
+  return`<svg viewBox="${-P} 0 ${VW} ${H}" style="width:100%;max-width:${VW}px;min-width:${Math.round(VW*.8)}px" role="img" aria-label="Sơ đồ ${f.t}: ${f.d}">${o}${labels}</svg>`};
+const table=`<section class="band" id="vai-tro"><h2>Ai làm gì ở từng luồng</h2><table class="stack"><thead><tr><th>Luồng</th><th>Khách</th><th>Người thuê</th><th>Quản lý</th><th>Boss</th></tr></thead><tbody>${M.map(m=>`<tr><td><a href="#${m[0]}">${F.find(f=>f.id===m[0]).t}</a></td>${m.slice(1).map((c,i)=>`<td data-l="${['Khách','Người thuê','Quản lý','Boss'][i]}">${c||'–'}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`;
+const main=document.getElementById('main');
+const pick=(el,f,i)=>{const p=f.s[i][2],E=new Set([...p].slice(1).map((c,j)=>p[j]+c));
+  el.querySelectorAll('[data-n]').forEach(g=>{const y=p.includes(g.dataset.n);g.classList.toggle('on',y);g.classList.toggle('off',!y)});
+  el.querySelectorAll('[data-e]').forEach(g=>{const y=E.has(g.dataset.e);g.classList.toggle('on',y);g.classList.toggle('off',!y)});
+  el.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i))};
+const render=()=>{main.innerHTML=F.map(f=>f.g?`<section class="band role" id="${f.g}"><h2>${f.gt}</h2><p>${f.gd}</p></section>`:`<section class="band flow${f.wide?' wide':''}" id="${f.id}"><h3>${f.t}</h3><p>${f.d}</p><div class="cols"><figure class="scroll" tabindex="0" aria-label="${f.t}, cuộn ngang được">${draw(f)}</figure><ul>${f.s.map(s=>`<li><button type="button"><b>${s[0]}</b><span>${s[1]}</span></button></li>`).join('')}</ul></div></section>${f.wide?table:''}`).join('');
+  for(const f of F)if(!f.g){const el=document.getElementById(f.id);el.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>pick(el,f,i));pick(el,f,0)}};
+render();
+if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView();
+}
+</script></body></html>
