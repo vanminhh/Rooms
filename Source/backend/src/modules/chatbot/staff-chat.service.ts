@@ -39,6 +39,7 @@ export class StaffChatService {
   // CHAT-26: nothing is stored, no audit row, message text never logged. roomId is ignored (CHAT-20).
   async reply(dto: ChatRequestDto, user: AuthUser, clientSignal?: AbortSignal): Promise<{ reply: string }> {
     return this.chat.ask({
+      bot: 'staff',
       system: staffChatSystem(formatDateVn(todayHanoi()), user.role, dto.page),
       tools: this.tools(user),
       messages: modelMessages(dto),

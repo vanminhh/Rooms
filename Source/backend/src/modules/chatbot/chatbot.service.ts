@@ -1,4 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
+import type { Middleware } from '@anthropic-ai/sdk';
 import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool.js';
 import type { BetaMessage } from '@anthropic-ai/sdk/resources/beta/messages/messages.js';
 import { Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
@@ -19,6 +20,25 @@ export const CHAT_MODEL = 'claude-haiku-5-5'; // D-49, CHAT-02
 export const CHAT_MAX_ITERATIONS = 4;
 export const CHAT_TIMEOUT_MS = 15_000;
 const CHAT_MAX_TOKENS = 2048;
+
+// CHAT-18: numbers only, never message text (CHAT-07).
+function usageMeter() {
+  const started = Date.now();
+  const total = { calls: 0, input: 0, cacheRead: 0, cacheWrite: 0, output: 0 };
+  const middleware: Middleware = async (request, next, ctx) => {
+    total.calls += 1; // before the request, so a call that times out still counts
+    const response = await next(request);
+    const usage = (await ctx.parse<Partial<BetaMessage> | undefined>(response))?.usage;
+    total.input += usage?.input_tokens ?? 0;
+    total.cacheRead += usage?.cache_read_input_tokens ?? 0;
+    total.cacheWrite += usage?.cache_creation_input_tokens ?? 0;
+    total.output += usage?.output_tokens ?? 0;
+    return response;
+  };
+  const line = (bot: string, result: string) => `chat usage: bot=${bot} result=${result} calls=${total.calls} ms=${Date.now() - started} ` +
+    `input=${total.input} cache_read=${total.cacheRead} cache_write=${total.cacheWrite} output=${total.output}`;
+  return { middleware, line };
+}
 
 const unavailable = () => new ServiceUnavailableException(ErrorCode.CHAT_UNAVAILABLE);
 
@@ -56,6 +76,7 @@ export class ChatbotService {
   // CHAT-07: nothing is stored and message text is never logged.
   async reply(dto: ChatRequestDto, _ip: string, lang: Lang, clientSignal?: AbortSignal): Promise<{ reply: string }> {
     return this.ask({
+      bot: 'public',
       system: chatSystem(formatDateVn(todayHanoi()), dto.roomId, dto.page, this.client ? await chatHotline(this.buildings) : null),
       tools: [...chatTools(this.rooms, this.buildings, lang), pageGuideTool(GUIDE_AREAS.public)],
       messages: modelMessages(dto),
@@ -67,6 +88,7 @@ export class ChatbotService {
 
   // Shared by the public bot and the staff assistant (CHAT-20): one model call loop, timeout, stop and error mapping.
   async ask(params: {
+    bot: 'public' | 'staff' | 'tenant' | 'team' | 'team-dm';
     system: BetaTextBlockParam[];
     tools: BetaRunnableTool[];
     messages: BetaMessageParam[];
@@ -77,6 +99,13 @@ export class ChatbotService {
     const { signal: clientSignal } = params;
     if (!this.client) throw unavailable();
 
+    const meter = usageMeter();
+    let result = 'failed';
+    // The runner forwards middleware but its option type leaves it out; the CHAT-18 tests run the real SDK and fail if that changes.
+    const options = {
+      signal: clientSignal ? AbortSignal.any([AbortSignal.timeout(params.timeoutMs), clientSignal]) : AbortSignal.timeout(params.timeoutMs),
+      middleware: [meter.middleware],
+    };
     let message: BetaMessage;
     try {
       message = await this.client.beta.messages.toolRunner(
@@ -84,18 +113,26 @@ export class ChatbotService {
           model: CHAT_MODEL,
           max_tokens: CHAT_MAX_TOKENS,
           output_config: { effort: 'low' },
+          // CHAT-18: also caches the conversation and tool results, so each further call of the loop rereads them cheaply.
+          cache_control: { type: 'ephemeral' },
           system: params.system,
           tools: params.tools,
           messages: params.messages,
           max_iterations: params.maxIterations,
         },
-        { signal: clientSignal ? AbortSignal.any([AbortSignal.timeout(params.timeoutMs), clientSignal]) : AbortSignal.timeout(params.timeoutMs) },
+        options,
       );
+      result = message.stop_reason ?? 'unknown';
     } catch (error) {
       // CHAT-12: the visitor stopped or left; nobody reads this answer, so it is not logged as a failure.
-      if (clientSignal?.aborted) throw unavailable();
+      if (clientSignal?.aborted) {
+        result = 'stopped';
+        throw unavailable();
+      }
       this.logger.warn(`chat provider failed: ${error instanceof Error ? error.name : 'unknown'}`);
       throw unavailable();
+    } finally {
+      this.logger.log(meter.line(params.bot, result));
     }
     const reply = replyText(message);
     if (!reply) {

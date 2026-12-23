@@ -1,5 +1,5 @@
 import { HttpException, Logger, NotFoundException } from '@nestjs/common';
-import type Anthropic from '@anthropic-ai/sdk';
+import Anthropic from '@anthropic-ai/sdk';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import { Paginated } from '../../common/pagination.js';
 import type { PublicBuildingsService } from '../buildings/public-buildings.service.js';
@@ -376,5 +376,54 @@ describe('ChatbotService image and stop (CHAT-11, CHAT-12)', () => {
     expect(callArgs(toolRunner)[1].signal.aborted).toBe(false);
     expect(warn).toHaveBeenCalledWith('chat provider failed: APIConnectionTimeoutError');
     expect(JSON.stringify(warn.mock.calls)).not.toContain('AAAA');
+  });
+});
+
+// BE-CHAT-66: the real SDK client and tool runner over a fake fetch, so the request body and usage are the real ones.
+describe('ChatbotService usage log and conversation cache (CHAT-07, CHAT-18)', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  const usage = (input: number, read: number, write: number, output: number) =>
+    ({ input_tokens: input, cache_read_input_tokens: read, cache_creation_input_tokens: write, output_tokens: output });
+  const turn = (stop_reason: string, content: unknown[], u: unknown) => Response.json(
+    { id: 'msg_1', type: 'message', role: 'assistant', model: CHAT_MODEL, stop_reason, stop_sequence: null, content, usage: u });
+  const toolTurn = () => turn('tool_use', [{ type: 'tool_use', id: 'toolu_1', name: 'list_locations', input: {} }], usage(10, 0, 3000, 40));
+  const lastTurn = (text: string) => () => turn('end_turn', [{ type: 'text', text }], usage(5, 3000, 200, 60));
+
+  function realClient(responses: (() => Response)[]) {
+    const bodies: Record<string, unknown>[] = [];
+    const fetch = async (_url: unknown, init?: { body?: unknown }) => {
+      bodies.push(JSON.parse(init?.body as string) as Record<string, unknown>);
+      return responses[bodies.length - 1]();
+    };
+    const { r, b } = stubs();
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    const client = new Anthropic({ apiKey: 'test', maxRetries: 0, fetch: fetch as typeof globalThis.fetch });
+    return { bodies, log, service: new ChatbotService(client, r, b) };
+  }
+
+  it('CHAT-18: every model call caches the conversation and keeps the breakpoint on the frozen prompt', async () => {
+    const { bodies, service } = realClient([toolTurn, lastTurn('Có phòng.')]);
+    await expect(service.reply(ask(), '1.1.1.1', 'vi')).resolves.toEqual({ reply: 'Có phòng.' });
+    expect(bodies).toHaveLength(2);
+    for (const body of bodies) expect(body.cache_control).toEqual({ type: 'ephemeral' });
+    // The SDK runs the loop on a message thread: system and tools go with the first call only.
+    expect((bodies[0].system as { cache_control?: unknown }[])[0].cache_control).toEqual({ type: 'ephemeral' });
+  });
+
+  it('CHAT-18, CHAT-07: one line per answer adds up all calls and never holds message text', async () => {
+    const { log, service } = realClient([toolTurn, lastTurn('Trả lời bí mật')]);
+    await service.reply(ask('Câu hỏi bí mật'), '1.1.1.1', 'vi');
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0][0]).toMatch(/^chat usage: bot=public result=end_turn calls=2 ms=\d+ input=15 cache_read=3000 cache_write=3200 output=100$/);
+    expect(JSON.stringify(log.mock.calls)).not.toContain('bí mật');
+  });
+
+  it('CHAT-18, CHAT-06: a failed call is counted too, with the tokens already spent', async () => {
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const { log, service } = realClient([toolTurn, () => Response.json({ type: 'error', error: { type: 'overloaded_error', message: 'busy' } }, { status: 529 })]);
+    await expectError(service.reply(ask(), '1.1.1.1', 'vi'), 503, ErrorCode.CHAT_UNAVAILABLE);
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0][0]).toMatch(/^chat usage: bot=public result=failed calls=2 ms=\d+ input=10 cache_read=0 cache_write=3000 output=40$/);
   });
 });

@@ -365,3 +365,4 @@ FE-CHAT-03: run frontend file-edit scripts from their intended working directory
 - UI-21: check decorative hover images on a touch viewport against the shared .rooms-theme img display rule; the hidden selector needs sufficient specificity.
 - UI-21: When PublicLayout imports a helper, register it in the explicit layout test loader; carousel tests should count the active cards separately from the inert outgoing page.
 - FE-CHAT-UX-02: ask which Stitch screens are the target before redesigning; a layout the brief describes (vertical list) can differ from the owner's own design (chips), and a run-grouped chat hides repeated names, so tests that count bylines must count runs.
+- CHAT-18: the SDK tool runner uses a message thread by default, so only the first request carries system and tools; assert those on call 1 only. Its option type also omits middleware although it forwards it [BE-CHAT-66, 22/12/2026].

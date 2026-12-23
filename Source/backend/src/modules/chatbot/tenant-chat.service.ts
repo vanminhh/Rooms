@@ -36,6 +36,7 @@ export class TenantChatService {
   async reply(dto: ChatRequestDto, user: AuthUser, lang: Lang, clientSignal?: AbortSignal): Promise<{ reply: string }> {
     const { db, invoices, contracts, requests } = this;
     return this.chat.ask({
+      bot: 'tenant',
       system: tenantChatSystem(formatDateVn(todayHanoi()), dto.roomId, dto.page, await chatHotline(this.buildings)),
       // CHAT-34: the public room tools stay in the same assistant.
       tools: [...tenantChatTools(user, { db, invoices, contracts, requests }), ...chatTools(this.rooms, this.buildings, lang), pageGuideTool(GUIDE_AREAS.tenant)],

@@ -1,6 +1,6 @@
 # Kịch bản demo: Trọ Thông Minh (ROOMS)
 
-Dành cho người xem chưa từng vào web. Bản đầy đủ khoảng 30 phút, bản rút gọn 10 phút ở mục 5.
+Dành cho người xem chưa từng vào web. Đi theo năm chức năng chính trong slide. Bản đầy đủ khoảng 34 phút, bản rút gọn 10 phút ở mục 5.
 
 - Web demo: https://rooms-sigma-ten.vercel.app
 - Soạn ngày 22/12/2026.
@@ -10,7 +10,7 @@ Dành cho người xem chưa từng vào web. Bản đầy đủ khoảng 30 ph�
 
 > "ROOMS quản lý trọn vòng đời một phòng trọ: khách tìm phòng, xem phòng, ký hợp đồng, đóng tiền, báo hỏng. Ở mỗi bước có một trợ lý AI phù hợp với vai trò của người đang dùng."
 
-Cả buổi demo đi theo một câu chuyện: **một khách tìm phòng, đặt lịch, quản lý xử lý, người thuê đóng tiền và báo hỏng, chủ trọ xem kết quả.** AI xuất hiện năm lần:
+Cả buổi demo đi theo một câu chuyện: **chủ trọ đăng phòng, khách tìm phòng và đặt lịch, ký hợp đồng, đóng tiền hằng tháng, được hỗ trợ khi cần.** AI xuất hiện năm lần:
 
 | # | AI ở đâu | Ai dùng | Làm được gì | Giới hạn |
 |---|---|---|---|---|
@@ -37,12 +37,12 @@ Mô hình đang dùng là Claude Haiku 5.5 qua Claude API.
 | Khách xem phòng | 0123456790 | Trang `/dang-nhap`; vào bằng "Tôi đang thuê" sẽ bị từ chối |
 
 - [ ] Người thuê phải có hợp đồng đang hiệu lực, một hóa đơn chưa trả và vài hóa đơn đã trả.
-- [ ] Phòng của người thuê phải ở Tòa Hoàng Mai. Nếu không, tin nhắn và sự cố ở cảnh 7, thông báo ở cảnh 9 sẽ không đến đúng tài khoản Quản lý: khi đó dùng Boss thay cho Quản lý ở các bước này.
+- [ ] Phòng của người thuê phải ở Tòa Hoàng Mai. Nếu không, tin nhắn và sự cố ở mục 5.1, 5.2 sẽ không đến đúng tài khoản Quản lý: khi đó dùng Boss thay cho Quản lý ở các bước này.
 - [ ] Quản lý đã được thêm vào Nhóm Rooms. Xem tên hiện tại của bot (có thể đã đổi thành Rio); gõ `@bot` luôn dùng được.
-- [ ] Mở `/ql/chi-so`. Danh sách chốt chỉ số thường đầy từ ngày 1 đầu tháng, nên cuối tháng có thể trống. Nếu trống, dùng phương án dự phòng ở cảnh 6.
+- [ ] Mở `/ql/chi-so`. Danh sách chốt chỉ số thường đầy từ ngày 1 đầu tháng, nên cuối tháng có thể trống. Nếu trống, dùng phương án dự phòng ở phần 4.
 - [ ] Kiểm tra còn tín dụng Claude API.
 - [ ] Chuẩn bị hai ảnh: một phòng trọ có ban công, một vòi nước hoặc bóng đèn hỏng.
-- [ ] Quay video dự phòng các cảnh AI (2, 4, 7, 8).
+- [ ] Quay video dự phòng các mục AI (2.2, 5.2, 5.3, 5.4).
 
 ### Trước 15 phút
 
@@ -61,18 +61,67 @@ Mô hình đang dùng là Claude Haiku 5.5 qua Claude API.
 
 Thao tác có ký hiệu ⚠️ sẽ **ghi dữ liệu thật** vào hệ thống demo. Mục 6 có danh sách dọn.
 
-## 3. Kịch bản chi tiết (30 phút)
+## 3. Kịch bản chi tiết (34 phút)
+
+Đi theo đúng năm mục của slide "Các chức năng chính của hệ thống". Trước mỗi phần, chiếu lại slide vài giây và chỉ vào mục sắp demo.
+
+| Phần | Chức năng trên slide | Phút | AI |
+|---|---|---|---|
+| | Mở đầu | 1,5 | |
+| 1 | Quản lý tòa nhà, phòng, dịch vụ và bảng giá | 3,5 | |
+| 2 | Tìm kiếm, lọc phòng và đặt lịch xem phòng | 10 | ⭐ 2.2 |
+| 3 | Quản lý hợp đồng từ giữ chỗ, nhận phòng đến thanh lý | 3 | |
+| 4 | Chốt chỉ số điện nước, lập hóa đơn và thanh toán qua VietQR | 3 | |
+| 5 | Hỗ trợ người dùng qua báo sự cố, nhắn tin trực tiếp và trợ lý AI | 12 | ⭐ 5.2, 5.3, 5.4 |
+| | Kết | 1 | |
 
 ### Mở đầu · 1,5 phút
 
-**Nói:**
-> "Chủ trọ thường quản lý bằng sổ, Excel và Zalo: chốt điện nước bằng tay, nhắn từng người đòi tiền, sự cố thì trôi tin nhắn. ROOMS gom tất cả vào một nơi cho bốn nhóm: khách tìm phòng, người thuê, quản lý và chủ trọ. Tôi sẽ đi theo một khách từ lúc tìm phòng."
+**Làm:** chiếu slide năm chức năng, rồi mở cửa sổ A, chỉ ba lối vào "Tìm phòng", "Tôi đang thuê", "Quản lý tòa nhà".
 
-**Làm:** cửa sổ A, chỉ ba lối vào "Tìm phòng", "Tôi đang thuê", "Quản lý tòa nhà".
+**Nói:**
+> "Chủ trọ thường quản lý bằng sổ, Excel và Zalo: chốt điện nước bằng tay, nhắn từng người đòi tiền, sự cố thì trôi tin nhắn. ROOMS gom tất cả vào một nơi cho bốn nhóm: khách tìm phòng, người thuê, quản lý và chủ trọ. Hệ thống có năm chức năng chính, đi theo vòng đời một phòng trọ: đăng phòng, khách tìm phòng, ký hợp đồng, thu tiền và hỗ trợ. Tôi sẽ demo lần lượt."
 
 ---
 
-### Cảnh 1 · Khách tìm phòng · 2,5 phút
+### Phần 1 · Quản lý tòa nhà, phòng, dịch vụ và bảng giá · 3,5 phút
+
+#### 1.1 Tổng quan trang quản lý · 1,5 phút
+
+**Cửa sổ D (Boss), trang `/ql`.** Chỉ lướt qua, các phần sau sẽ vào từng trang.
+
+| Làm | Nói |
+|---|---|
+| Chỉ hai biểu đồ đầu trang: "Lấp đầy hiện tại", "Đã thu và còn phải thu" | "Mở ra là biết bao nhiêu phòng đang thuê, đã thu bao nhiêu, còn nợ bao nhiêu." |
+| Chỉ các ô đếm ("Lịch hẹn mới", "Giá chờ duyệt", "Cọc chưa thu", "Yêu cầu chờ xử lý"), kéo xuống "Việc hôm nay" | "Không phải đi tìm việc. Việc cần làm hiện sẵn, bấm vào là tới đúng chỗ." |
+| Mở lần lượt bốn nhóm menu (ghi chú bên dưới) | "Menu chia theo công việc hằng ngày." |
+| Chỉ ô chọn tòa, đổi từ "Tất cả tòa" sang Tòa Hoàng Mai rồi **đổi lại** | "Một chủ nhiều tòa: xem cả chuỗi hoặc riêng từng tòa." |
+| Sang cửa sổ C (Quản lý), mở `/ql`, chỉ menu ngắn hơn | "Cùng giao diện nhưng quản lý chỉ thấy tòa mình phụ trách. Duyệt giá, giao dịch ngân hàng, nhân sự và cài đặt chỉ chủ trọ có." |
+
+- Bốn nhóm menu: Nhà & phòng (phần 1), Khách thuê (phần 2, 3, 5), Thu tiền (phần 4), Quản trị (mục 5.4).
+- Xong thì trả C về `/ql/nhom` để kịp thấy tin ở mục 2.3.
+- **Không** bấm nút "Quảng cáo tân sinh viên" ở đầu trang Boss: nút này bật/tắt quảng cáo thật.
+
+#### 1.2 Tòa nhà, phòng, dịch vụ, bảng giá · 2 phút
+
+**Cửa sổ D.** Chọn Tòa Hoàng Mai ở ô chọn tòa trước; để "Tất cả tòa" thì trang đơn giá không hiện gì.
+
+| Làm | Nói |
+|---|---|
+| `/ql/toa-nha`: mở Tòa Hoàng Mai, chỉ địa chỉ, tiện ích, phần "Dịch vụ" | "Mỗi tòa có thông tin, tiện ích và danh sách dịch vụ riêng." |
+| `/ql/phong`: lưới phòng theo tầng, màu theo trạng thái | "Trạng thái trống hay đang thuê tính từ hợp đồng, không ai phải sửa tay." |
+| `/ql/don-gia`: chỉ bảng đơn giá hiện hành và lịch sử đơn giá | "Điện, nước và dịch vụ có giá riêng cho từng tòa, có ngày bắt đầu áp dụng và lưu lại lịch sử." |
+| `/ql/duyet-gia`: chỉ xem, không bấm duyệt | "Quản lý chỉ được đề xuất. Chủ trọ duyệt thì giá mới có hiệu lực." |
+
+Xong thì đổi ô chọn tòa về "Tất cả tòa".
+
+**Chuyển phần:** "Phòng đã có giá và còn trống thì khách nhìn thấy. Giờ sang phía khách."
+
+---
+
+### Phần 2 · Tìm kiếm, lọc phòng và đặt lịch xem phòng · 10 phút
+
+#### 2.1 Tìm và lọc phòng · 2,5 phút
 
 *Đề bài: Tìm kiếm và đăng tin cho thuê*
 
@@ -84,9 +133,7 @@ Thao tác có ký hiệu ⚠️ sẽ **ghi dữ liệu thật** vào hệ thốn
 
 **Chuyển cảnh:** "Bộ lọc thì web nào cũng có. Giờ thử nói chuyện với nó."
 
----
-
-### Cảnh 2 · AI tư vấn phòng · 4 phút ⭐
+#### 2.2 AI tư vấn phòng · 4 phút ⭐
 
 *Đề bài: Chatbot hỗ trợ 24/7*
 
@@ -97,7 +144,13 @@ Bấm bong bóng chat ("Hỏi trợ lý"). Gửi lần lượt:
 > Phòng nào gần Bách khoa, dưới 5 triệu, có ban công?
 
 - Kết quả lúc thử: phòng 301 Tòa Đống Đa (4.200.000 đ, khoảng 2,4 km) và phòng 602 Tòa Hoàng Mai (4.400.000 đ, khoảng 2,7 km), kèm thẻ phòng bấm được.
-- Nói: "Một câu có ba điều kiện: địa điểm, giá, tiện ích. AI tự gọi công cụ tìm phòng trong dữ liệu thật và tính khoảng cách. Nó không tự nghĩ ra phòng."
+- Nói: "Một câu có ba điều kiện: địa điểm, giá, tiện ích. AI đọc câu này rồi gọi hàm `rooms_near_landmark`, nghĩa là tìm phòng gần địa danh. Nó điền Bách khoa vào địa danh, 5 triệu vào giá tối đa và đánh dấu có ban công. Từ đó máy chủ làm: lọc phòng trong cơ sở dữ liệu, tính khoảng cách từ tọa độ, rồi trả danh sách về cho AI viết câu trả lời. AI hiểu câu hỏi, còn phòng, giá và số km lấy từ hệ thống."
+- Nếu bị hỏi sâu hơn:
+  - AI gửi tham số dạng `{ landmark: "Bách khoa", maxPrice: 5000000, balcony: true }`. Không nói bán kính thì mặc định 5 km.
+  - Tọa độ địa danh nằm trong danh sách cố định 31 nơi, tọa độ tòa nhà nằm trong cơ sở dữ liệu. Khoảng cách tính bằng công thức Haversine, là **đường chim bay**, không phải đường đi thực tế.
+  - Hàm dùng chung bộ lọc với trang `/phong`, nên chỉ trả về phòng đang công khai.
+  - Câu không có địa danh thì AI gọi `search_rooms`. Tên địa danh khớp nhiều nơi hoặc không khớp nơi nào thì nó hỏi lại khách.
+  - Mã nguồn: `Source/backend/src/modules/chatbot/chat-tools.ts`.
 
 **2. Hiểu trang đang xem và tính tiền ✅** (mở `/phong/651` rồi hỏi)
 
@@ -121,9 +174,7 @@ Bấm bong bóng chat ("Hỏi trợ lý"). Gửi lần lượt:
 
 Còn thời gian thì hỏi thêm "Phòng cho nuôi thú cưng?" ✅ (lúc thử: ba phòng ở TayHoLake), hoặc hỏi bằng tiếng Anh để AI trả lời tiếng Anh 🔁.
 
----
-
-### Cảnh 3 · Đặt lịch, nhóm nhận tin ngay · 1,5 phút
+#### 2.3 Đặt lịch, nhóm nhận tin ngay · 1,5 phút
 
 **Chuẩn bị màn hình:** đặt cửa sổ A và C cạnh nhau. Cửa sổ A đăng nhập tài khoản Khách.
 
@@ -134,53 +185,60 @@ Còn thời gian thì hỏi thêm "Phòng cho nuôi thú cưng?" ✅ (lúc thử
 
 Tin này hiện đầy đủ số điện thoại của khách, nên tài khoản Khách phải dùng số giả.
 
+#### 2.4 Khách để lại yêu cầu · 2 phút
+
+**Màn hình:** cửa sổ A (Khách) đặt cạnh cửa sổ D (Boss, trang `/ql/nhom`).
+
+Hai biểu mẫu dưới đây không cần đăng nhập. Dùng tên và số giả; số 0123456790 sẽ hiện "Đã có tài khoản" trong nhóm.
+
+**1. Khách nhập yêu cầu tư vấn 🔁 ⚠️** (A: `/lien-he`, mục "Gửi yêu cầu tư vấn")
+
+- Nhập họ tên, số điện thoại. "Nhu cầu quan tâm" chọn "Tư vấn & Thuê phòng". Ô tòa nhà **để "Chưa chọn tòa"**. Dán nội dung:
+
+> Tôi cần phòng cho 2 người ở Hoàng Mai, dưới 5 triệu, dọn vào đầu tháng sau
+
+- Bấm "Gửi cho Rooms": khách thấy "Gửi yêu cầu tư vấn thành công". Cửa sổ D hiện ngay tin "Yêu cầu tư vấn #số", phụ trách là Boss.
+- Nói: "Khách chưa biết chọn tòa nào thì yêu cầu về chủ trọ, không bị trôi trong Zalo."
+- D: giao lại cho quản lý, thay `123` bằng số vừa hiện:
+
+> @bot giao yêu cầu #123 cho tòa HM01, hạn ngày mai
+
+- Kết quả mong đợi: thẻ "Liên hệ khách theo yêu cầu #123". Bấm "Xác nhận" thì vừa tạo việc, vừa chuyển yêu cầu sang quản lý Hoàng Mai.
+- Phải để trống tòa: nếu chọn tòa, yêu cầu vào thẳng quản lý và bot sẽ báo yêu cầu không chờ Boss phân công.
+- Riêng lệnh có số yêu cầu này chạy theo mẫu câu cố định, không qua AI. Đừng giới thiệu nó là AI; phần AI là câu giao việc bằng ảnh ở mục 5.3.
+
+**2. Khách đăng ký xem phòng nhanh 🔁 ⚠️** (A: trang chủ, bấm "Lên lịch xem" trên menu, mục "Đăng ký xem phòng nhanh")
+
+- Nhập họ tên, số điện thoại, chọn **Tòa Hoàng Mai**, bấm "Gửi cho Rooms".
+- Nhóm hiện "Đăng ký xem phòng nhanh #số", lần này phụ trách là quản lý Hoàng Mai.
+- Sang cửa sổ C (Quản lý), bấm "Mở yêu cầu #số" ngay trong tin để thấy thông tin khách và nút "Đánh dấu đã xử lý".
+- Nói: "Chỉ cần tên, số điện thoại và tòa. Đã chọn tòa thì vào thẳng người phụ trách, không qua chủ trọ."
+
+**Chuyển phần:** "Khách xem phòng và đồng ý thuê. Bước tiếp theo là hợp đồng."
+
 ---
 
-### Cảnh 4 · AI giao việc trong nhóm · 4 phút ⭐
-
-**Làm bằng cửa sổ D (Boss), trang `/ql/nhom`.** Quản lý chỉ được tự giao việc cho mình.
-
-**1. Giao việc từ thông báo vừa đến 🔁 ⚠️**
-
-> @bot giao task này cho quản lý Hoàng Mai
-
-- Kết quả mong đợi: bot hiểu "task này" là lịch hẹn vừa đặt, tìm đúng quản lý và tạo thẻ có "Xác nhận" / "Hủy".
-- Gửi trong vòng 30 phút sau khi có thông báo. Chắc ăn hơn: bấm trả lời vào đúng tin "Lịch hẹn mới" rồi mới gõ lệnh.
-
-**2. Giao việc bằng ảnh 🔁 ⚠️** (đính ảnh vòi nước hỏng)
-
-> @bot giao cho quản lý tòa HM01 sửa cái này, hạn ngày mai
-
-- Kết quả mong đợi: thẻ có tên việc rút ra từ ảnh, đúng người và đúng hạn.
-- Bấm "Xác nhận", rồi sang cửa sổ C mở `/ql/viec` để thấy việc đã đến tay quản lý.
-
-**3. Báo xong bằng lời 🔁 ⚠️** (cửa sổ C, Quản lý)
-
-> @bot xong việc sửa vòi nước
-
-- Kết quả mong đợi: việc được đánh dấu xong ngay, có nút "Hoàn tác".
-
-**Câu chốt, nên nói chậm:**
-> "AI soạn, con người quyết định. Việc mới chỉ được tạo sau khi người gửi bấm Xác nhận. AI cũng không có quyền riêng: quản lý nhờ nó giao việc cho người khác thì hệ thống vẫn chặn."
-
----
-
-### Cảnh 5 · Lịch hẹn và hợp đồng · 2,5 phút
+### Phần 3 · Quản lý hợp đồng từ giữ chỗ, nhận phòng đến thanh lý · 3 phút
 
 *Đề bài: Quản lý phòng và hợp đồng, xuất PDF*
 
-| Làm (cửa sổ C) | Nói |
-|---|---|
-| `/ql/lich-hen`: chỉ lịch vừa đặt, các nút "Xác nhận", "Gửi email xác nhận" | "Xem xong mà khách thuê thì bấm Chốt, thông tin chạy sang hợp đồng." |
-| `/ql/phong`: lưới phòng theo tầng, màu theo trạng thái | "Trạng thái trống hay đang thuê tính từ hợp đồng, không ai phải sửa tay." |
-| `/ql/hop-dong`: mở một hợp đồng **có sẵn** | "Đủ giá thuê, tiền cọc, người ở, xe, dịch vụ và bản scan đã ký." |
-| Bấm "In / Lưu PDF", bấm in, chọn "Lưu dưới dạng PDF" | "Hợp đồng điền sẵn, lưu thành PDF được ngay." |
+**Cửa sổ C.** Trước buổi demo, tìm sẵn trong `/ql/hop-dong` (lọc theo trạng thái) một hợp đồng cho mỗi trạng thái: "Giữ chỗ", "Đang hiệu lực", "Đã kết thúc". Thiếu trạng thái nào thì chỉ nói bước đó.
 
-Không tạo hợp đồng mới khi demo: tốn thời gian và làm phòng biến khỏi trang công khai.
+| Bước | Làm | Nói |
+|---|---|---|
+| Từ lịch hẹn | `/ql/lich-hen`: chỉ lịch vừa đặt, các nút "Xác nhận", "Gửi email xác nhận" | "Xem xong mà khách thuê thì bấm Chốt, thông tin chạy sang hợp đồng." |
+| Giữ chỗ | Mở hợp đồng "Giữ chỗ": chỉ phần ký hợp đồng và tiền cọc | "Tạo hợp đồng là phòng được giữ, người khác không thuê được nữa. Ký xong thì tải bản scan lên, hệ thống mở tài khoản cho người thuê và lập hóa đơn cọc." |
+| Nhận phòng | Vẫn trang đó: chỉ "Nhận phòng và ghi chỉ số đầu" (chỉ hiện khi hợp đồng đã ký) | "Đã ký và đã thu cọc thì mới nhận phòng được. Chỉ số điện nước đầu tiên ghi ngay lúc này." |
+| Đang thuê | Mở hợp đồng "Đang hiệu lực": giá thuê, người ở, xe, dịch vụ. Bấm "In / Lưu PDF", chọn "Lưu dưới dạng PDF" | "Mọi thông tin nằm một chỗ, hợp đồng điền sẵn và lưu thành PDF được ngay." |
+| Thanh lý | Mở hợp đồng "Đã kết thúc": chỉ "Quyết toán trả phòng" | "Khi trả phòng, hệ thống tính tiền kỳ cuối, nợ cũ, hư hỏng và tiền cọc để ra số phải trả lại hoặc thu thêm." |
+
+Chỉ mở và chỉ, **không** bấm ký, nhận phòng hay xác nhận quyết toán: quyết toán không hoàn tác được. Không tạo hợp đồng mới: tốn thời gian và làm phòng biến khỏi trang công khai.
+
+**Chuyển phần:** "Đang thuê thì mỗi tháng phải thu tiền."
 
 ---
 
-### Cảnh 6 · Điện nước, hóa đơn, VietQR · 2,5 phút
+### Phần 4 · Chốt chỉ số điện nước, lập hóa đơn và thanh toán qua VietQR · 3 phút
 
 *Đề bài: Tính điện nước, hóa đơn, thanh toán QR*
 
@@ -193,12 +251,24 @@ Không tạo hợp đồng mới khi demo: tốn thời gian và làm phòng bi�
 
 - **Dự phòng khi trang chốt chỉ số trống:** nói "tháng này đã chốt xong", rồi mở hóa đơn đã phát hành, chỉ phần "Chỉ số chốt".
 - **Không** quét mã trả tiền thật và **không** bấm "Lưu chỉ số": bấm là phát hành hóa đơn luôn.
+- Còn thời gian: cửa sổ D mở `/ql/giao-dich`: "Tiền chuyển sai số hoặc sai nội dung thì nằm ở đây để chủ trọ gán tay, không bị mất."
+
+**Chuyển phần:** "Tiền xong rồi. Còn lại là những lúc người thuê cần giúp."
 
 ---
 
-### Cảnh 7 · Người thuê và AI cá nhân · 5 phút ⭐
+### Phần 5 · Hỗ trợ người dùng qua báo sự cố, nhắn tin trực tiếp và trợ lý AI · 12 phút
 
-*Đề bài: Phản ánh, sự cố, thông báo, chatbot*
+#### 5.1 Báo sự cố · 1,5 phút
+
+*Đề bài: Phản ánh, sự cố*
+
+⚠️ Cửa sổ B: mở `/thue/yeu-cau`, chọn "Báo sự cố", đính ảnh, bấm "Gửi yêu cầu". Sang cửa sổ C mở `/ql/yeu-cau`, chuyển sang đang xử lý. Quay lại B: trạng thái đã đổi.
+- Nói: "Báo hỏng kèm ảnh, người thuê tự theo dõi được trạng thái, không phải nhắn hỏi lại."
+
+#### 5.2 Trợ lý AI của người thuê, rồi nhắn tin cho quản lý · 3,5 phút ⭐
+
+*Đề bài: Chatbot, nhắn tin*
 
 **Cửa sổ B.** Lướt `/thue` (30 giây): hóa đơn cần trả, hợp đồng, biểu đồ điện nước. Mở bong bóng chat, bấm các câu gợi ý có sẵn:
 
@@ -221,14 +291,36 @@ Tiếp theo, mở một hóa đơn và hỏi:
 - Kết quả mong đợi: không đưa ra số liệu của người khác.
 - Nói: "Cái này chặn ở máy chủ, không chỉ dặn AI. Công cụ của nó chỉ lấy được dữ liệu của tài khoản đang đăng nhập."
 
-**Chuyển sang người thật ⚠️:** bấm "Chuyển cho quản lý". Câu hỏi được điền sẵn, người thuê sửa rồi gửi. Sang cửa sổ C mở "Tin nhắn" (`/ql/tin-nhan`) để thấy tin đến.
+**Nhắn tin trực tiếp với quản lý ⚠️:** bấm "Chuyển cho quản lý". Câu hỏi được điền sẵn, người thuê sửa rồi gửi. Sang cửa sổ C mở "Tin nhắn" (`/ql/tin-nhan`) để thấy tin đến.
 - Nói: "AI không giải quyết được thì có đường sang người thật."
 
-**Báo sự cố ⚠️:** `/thue/yeu-cau`, chọn "Báo sự cố", đính ảnh, bấm "Gửi yêu cầu". Sang cửa sổ C mở `/ql/yeu-cau`, chuyển sang đang xử lý. Quay lại B: trạng thái đã đổi.
+#### 5.3 AI giao việc trong nhóm · 3 phút ⭐
 
----
+**Cửa sổ D (Boss), trang `/ql/nhom`.** Quản lý chỉ được tự giao việc cho mình, nên lệnh giao việc gõ ở cửa sổ này.
 
-### Cảnh 8 · Boss và AI phân tích · 4 phút ⭐
+**1. Giao việc bằng ảnh 🔁 ⚠️** (D, đính ảnh vòi nước hỏng)
+
+> @bot giao cho quản lý tòa HM01 sửa cái này, hạn ngày mai
+
+- Kết quả mong đợi: thẻ có tên việc rút ra từ ảnh, đúng người và đúng hạn.
+- Bấm "Xác nhận", rồi sang cửa sổ C mở `/ql/viec` để thấy việc đã đến tay quản lý.
+
+**2. Báo xong bằng lời 🔁 ⚠️** (cửa sổ C, Quản lý)
+
+> @bot xong việc sửa vòi nước
+
+- Kết quả mong đợi: việc được đánh dấu xong ngay, có nút "Hoàn tác".
+
+**Còn thời gian: giao việc từ lịch hẹn ở mục 2.3 🔁 ⚠️.** Ở cửa sổ D, bấm trả lời vào đúng tin "Lịch hẹn mới" rồi gõ:
+
+> @bot giao task này cho quản lý Hoàng Mai
+
+- Phải bấm trả lời, vì lúc này nhóm có nhiều thông báo mới và bot có thể hiểu nhầm "task này".
+
+**Câu chốt, nên nói chậm:**
+> "AI soạn, con người quyết định. Việc mới chỉ được tạo sau khi người gửi bấm Xác nhận. AI cũng không có quyền riêng: quản lý nhờ nó giao việc cho người khác thì hệ thống vẫn chặn."
+
+#### 5.4 Boss và AI phân tích · 4 phút ⭐
 
 **Cửa sổ D.** Mở `/ql/bao-cao` trước: doanh thu, lợi nhuận, công nợ, tỷ lệ lấp đầy, so sánh các tòa.
 
@@ -251,20 +343,9 @@ Mở bong bóng chat và hỏi:
 
 ---
 
-### Cảnh 9 · Thông báo chung và quản lý xe · 1,5 phút
-
-| Làm | Nói |
-|---|---|
-| ⚠️ C: `/ql/thong-bao`, soạn "Lịch thu gom rác", phạm vi **một phòng** (phòng của người thuê demo), gửi. Mở B, `/thue/thong-bao` | "Gửi được cho một phòng, cả tòa hoặc toàn hệ thống, và biết bao nhiêu người đã đọc." |
-| C: `/ql/xe`, gõ một phần biển số | "Có xe lạ, gõ vài số là biết của phòng nào." |
-
-Phạm vi "Cả tòa" gửi đến mọi người thuê của tòa, nên khi demo chỉ chọn một phòng.
-
----
-
 ### Kết · 1 phút
 
-> "Tóm lại có ba điểm. Một, ROOMS đi hết vòng đời thuê trọ trên một hệ thống. Hai, AI có mặt ở mọi vai trò và luôn trả lời từ dữ liệu thật. Ba, AI bị giới hạn theo quyền từng người, và việc quan trọng vẫn cần con người xác nhận. Mời mọi người đặt câu hỏi, hoặc tự gõ thử một câu cho trợ lý."
+> "Tóm lại có ba điểm. Một, năm chức năng vừa rồi đi hết vòng đời thuê trọ, từ đăng phòng đến trả phòng, trên một hệ thống. Hai, AI có mặt ở mọi vai trò và luôn trả lời từ dữ liệu thật. Ba, AI bị giới hạn theo quyền từng người, và việc quan trọng vẫn cần con người xác nhận. Mời mọi người đặt câu hỏi, hoặc tự gõ thử một câu cho trợ lý."
 
 Cho khán giả tự hỏi chatbot công khai là cách kết hay nhất: nó chỉ đọc dữ liệu công khai nên an toàn.
 
@@ -277,6 +358,7 @@ Cho khán giả tự hỏi chatbot công khai là cách kết hay nhất: nó ch
 | Có lưu lịch sử chat không? | Chat với trợ lý ở bong bóng không lưu trên máy chủ. Chat với quản lý lưu 90 ngày kể từ lần trao đổi cuối. Tin nhóm nội bộ được lưu. |
 | AI hỏng thì sao? | Khung chat báo bận và gợi ý gọi số của tòa. Các chức năng khác không phụ thuộc AI. |
 | Chuyển khoản sai số tiền hoặc nội dung? | Giao dịch vào danh sách chưa khớp để Boss gán tay. Người thuê cũng có nút "Báo lỗi thanh toán". |
+| Có gửi thông báo chung, quản lý xe không? | Có: `/ql/thong-bao` gửi cho một phòng, một tòa hoặc toàn hệ thống; `/ql/xe` tra biển số ra phòng. Mở cho xem nếu được hỏi, không gửi thử. |
 | Công nghệ gì? | React, NestJS, PostgreSQL, socket.io, Claude API. |
 
 ### Chỗ khác với đề bài ban đầu
@@ -296,11 +378,14 @@ Nếu người xem cầm đề bài, nên chủ động nói trước:
 | Phút | Nội dung |
 |---|---|
 | 0–1 | Mở đầu |
-| 1–3,5 | Cảnh 2: câu 1, 2 và 4 |
-| 3,5–6 | Cảnh 3 và câu 2 của cảnh 4 (giao việc bằng ảnh) |
-| 6–7,5 | Cảnh 7: "Tôi còn nợ hóa đơn nào?", mở hóa đơn có VietQR |
-| 7,5–9 | Cảnh 8: hỏi doanh thu bằng Boss rồi bằng Quản lý |
+| 1–2 | Phần 1: lưới phòng và bảng đơn giá (mục 1.2) |
+| 2–4,5 | Phần 2: mục 2.2 câu 1 và 2, rồi đặt lịch (mục 2.3) |
+| 4,5–5,5 | Phần 3: chỉ hợp đồng đang hiệu lực, nói ba bước giữ chỗ, nhận phòng, thanh lý |
+| 5,5–6,5 | Phần 4: hóa đơn chưa trả có VietQR |
+| 6,5–9 | Phần 5: "Tôi còn nợ hóa đơn nào?" (mục 5.2) và giao việc bằng ảnh (mục 5.3) |
 | 9–10 | Kết |
+
+Cần ngắn hơn nữa: [bản 5 phút](KICH-BAN-DEMO-5-PHUT.md).
 
 ## 6. Sự cố và dọn dẹp
 
@@ -316,7 +401,8 @@ Nếu người xem cầm đề bài, nên chủ động nói trước:
 **Sau buổi demo:**
 
 - [ ] Hủy lịch xem phòng vừa đặt (Khách: `/toi`, mở lịch, "Hủy lịch"; chỉ hủy được khi chưa tới giờ).
+- [ ] Mở `/ql/yeu-cau`, mục "Yêu cầu của khách", bấm "Đánh dấu đã xử lý" cho hai yêu cầu ở mục 2.4.
 - [ ] Dừng các việc đã tạo ở `/ql/viec`.
 - [ ] Hoàn tất yêu cầu sự cố vừa gửi.
-- [ ] Tin nhóm, tin gửi quản lý và thông báo không xóa được, nên khi demo hãy dùng nội dung lịch sự, trung tính.
+- [ ] Yêu cầu của khách, tin nhóm và tin gửi quản lý không xóa được, nên khi demo hãy dùng nội dung lịch sự, trung tính.
 - [ ] Đăng xuất cả bốn cửa sổ.

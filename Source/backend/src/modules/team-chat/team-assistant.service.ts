@@ -128,7 +128,7 @@ export class TeamAssistantService {
       let toolReplied = false;
       try {
         ({ reply } = await this.chat.ask({
-          system: teamBotSystem(formatDateVn(todayHanoi()), member.role),
+          bot: 'team', system: teamBotSystem(formatDateVn(todayHanoi()), member.role),
           tools: [
             ...teamBotTools(this.db, member, {
               tasks: this.tasks, bot: this.bot, replyTo: messageId, quotedViewingId: viewingId,
@@ -200,7 +200,7 @@ export class TeamAssistantService {
       let reply: string;
       try {
         ({ reply } = await this.chat.ask({
-          system: teamDmSystem(formatDateVn(todayHanoi()), member.role), tools,
+          bot: 'team-dm', system: teamDmSystem(formatDateVn(todayHanoi()), member.role), tools,
           messages: [...context, { role: 'user', content: questionContent(memory, body, image) }],
           maxIterations: STAFF_CHAT_MAX_ITERATIONS, timeoutMs: STAFF_CHAT_TIMEOUT_MS,
         }));
