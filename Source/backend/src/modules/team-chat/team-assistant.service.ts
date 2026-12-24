@@ -17,6 +17,7 @@ import { recentExchanges, recentNotices } from './team-bot-context.js';
 import { inquiryHandoff } from './inquiry-handoff.js';
 import { isCurrentTeamMemory, parseMemoryCommand, readTeamMemory, type TeamBotMemory } from './team-dm-memory.js';
 import { findTaskTool, proposeGroupPostTool, readGroupTool, teamBotTools } from './team-bot-tools.js';
+import { managerPerformanceTool } from './manager-performance.js';
 import { assertGroupMember, assertTeamMember, isGroupMember } from './team-membership.js';
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -194,7 +195,7 @@ export class TeamAssistantService {
       let toolReplied = false;
       const tools = [...this.staff.tools(user), findTaskTool(this.db, member, { requireGroup: false }),
         ...(inGroup ? [readGroupTool(this.db, member)] : []),
-        ...(member.role === 'BOSS' ? [proposeGroupPostTool(this.db, member, {
+        ...(member.role === 'BOSS' ? [managerPerformanceTool(this.db, member, this.staff.reports), proposeGroupPostTool(this.db, member, {
           bot: this.bot, threadId, replyTo: messageId, beforeWrite: preventStaleWrite(memory), onPosted: () => { toolReplied = true; },
         })] : [])];
       let reply: string;
@@ -202,7 +203,7 @@ export class TeamAssistantService {
         ({ reply } = await this.chat.ask({
           bot: 'team-dm', system: teamDmSystem(formatDateVn(todayHanoi()), member.role), tools,
           messages: [...context, { role: 'user', content: questionContent(memory, body, image) }],
-          maxIterations: STAFF_CHAT_MAX_ITERATIONS, timeoutMs: STAFF_CHAT_TIMEOUT_MS,
+          maxIterations: STAFF_CHAT_MAX_ITERATIONS, timeoutMs: STAFF_CHAT_TIMEOUT_MS, effort: 'medium',
         }));
       } catch (error) {
         if (!(error instanceof ServiceUnavailableException)) throw error;

@@ -43,6 +43,7 @@ Reuse: the socket gateway pattern in `chatbot/manager-chat.gateway.ts` + `manage
 | [~] | BE-TEAM-18 | Two-person staff conversations and unread state (TEAM-23) | Only the two participants may read, send and receive private messages, including after leaving the GROUP. Opening from either side resolves the same thread. Up to five photos count as one message. |
 | [x] | BE-TEAM-19 | Persist replies in writable team threads (TEAM-03/08/15/19/23) | The HTTP tests cover same-thread source validation, restricted membership, stored history, event payloads, mentions and explicit bot invocation. |
 | [x] | BE-TEAM-20 | Resolve explicit GROUP bot mentions anywhere in new message text (TEAM-08/20/21/22) | Distinguish selected people and email addresses, preserve the question and dispatch once. |
+| [~] | BE-TEAM-21 | Open questions and `manager_performance` in the Boss's BOT_DM (TEAM-24, D-73) | `manager-performance.spec.ts` and `team-dm.http.spec.ts` pass; owner asks "quản lý nào làm việc tốt nhất" with the real key. |
 
 ## Issues log
 

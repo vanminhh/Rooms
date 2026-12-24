@@ -22,7 +22,7 @@ export class StaffChatService {
 
   constructor(
     private readonly chat: ChatbotService,
-    private readonly reports: ReportsService,
+    readonly reports: ReportsService,
     private readonly dashboard: DashboardService,
     private readonly rooms: RoomsService,
     private readonly invoices: InvoiceQueriesService,

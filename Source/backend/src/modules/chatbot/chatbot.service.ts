@@ -20,6 +20,7 @@ export const CHAT_MODEL = 'claude-haiku-5-5'; // D-49, CHAT-02
 export const CHAT_MAX_ITERATIONS = 4;
 export const CHAT_TIMEOUT_MS = 15_000;
 const CHAT_MAX_TOKENS = 2048;
+const CHAT_MEDIUM_MAX_TOKENS = 4096; // TEAM-24: thinking counts toward max_tokens
 
 // CHAT-18: numbers only, never message text (CHAT-07).
 function usageMeter() {
@@ -94,6 +95,7 @@ export class ChatbotService {
     messages: BetaMessageParam[];
     maxIterations: number;
     timeoutMs: number;
+    effort?: 'low' | 'medium';
     signal?: AbortSignal;
   }): Promise<{ reply: string }> {
     const { signal: clientSignal } = params;
@@ -111,8 +113,8 @@ export class ChatbotService {
       message = await this.client.beta.messages.toolRunner(
         {
           model: CHAT_MODEL,
-          max_tokens: CHAT_MAX_TOKENS,
-          output_config: { effort: 'low' },
+          max_tokens: params.effort === 'medium' ? CHAT_MEDIUM_MAX_TOKENS : CHAT_MAX_TOKENS,
+          output_config: { effort: params.effort ?? 'low' },
           // CHAT-18: also caches the conversation and tool results, so each further call of the loop rereads them cheaply.
           cache_control: { type: 'ephemeral' },
           system: params.system,

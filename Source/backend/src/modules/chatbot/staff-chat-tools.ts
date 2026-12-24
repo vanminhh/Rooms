@@ -30,7 +30,7 @@ export interface StaffChatDeps {
 }
 
 // CHAT-22: out of scope = Forbidden/NotFound from the service; other errors only by name, never a DB message.
-async function guarded(run: () => Promise<unknown>): Promise<string> {
+export async function guarded(run: () => Promise<unknown>): Promise<string> {
   try {
     return JSON.stringify(await run());
   } catch (error) {
@@ -119,7 +119,7 @@ export function staffChatTools(user: AuthUser, deps: StaffChatDeps) {
   return [
     betaTool({
       name: 'revenue_report',
-      description: 'Monthly revenue, costs and profit (whole đồng), outstanding and overdue debt, deposits held; per building comparison for the whole scope. Months as YYYY-MM; default the last 6 months.',
+      description: 'Monthly revenue, costs and profit (whole đồng), outstanding and overdue debt, deposits held; per building comparison for the whole scope. Months as YYYY-MM; default the last 12 months.',
       inputSchema: {
         type: 'object',
         properties: { buildingId: building, from: { type: 'string', pattern: '^\\d{4}-(0[1-9]|1[0-2])$' }, to: { type: 'string', pattern: '^\\d{4}-(0[1-9]|1[0-2])$' } },

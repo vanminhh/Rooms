@@ -71,6 +71,7 @@ describe('ChatbotService (CHAT-01..07)', () => {
     expect(CHAT_MODEL).toBe('claude-haiku-5-5');
     expect(params.model).toBe('claude-haiku-5-5');
     expect(params.max_iterations).toBe(CHAT_MAX_ITERATIONS);
+    expect(params).toMatchObject({ max_tokens: 2048, output_config: { effort: 'low' } }); // TEAM-24 raises only the Boss's DM
     expect(CHAT_MAX_ITERATIONS).toBe(4); // owner 26/11/2026: 4 calls / 15 s
     expect(options.signal).toBeInstanceOf(AbortSignal);
     expect((params.tools as { name: string }[]).map((t) => t.name)).toEqual([...CHAT_TOOL_NAMES, 'page_guide']);
