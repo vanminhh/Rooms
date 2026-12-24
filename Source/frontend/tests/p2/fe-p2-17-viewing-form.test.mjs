@@ -14,18 +14,19 @@ const guest = { id: 4, role: 'GUEST', email: 'guest@example.test' }
 const day = plusDays(todayHanoi(), 1), at = hourInstant(day, 10)
 const saved = { id: 81, roomId: 7, roomCode: 'A101', visitAt: at, visitDate: null, timeSlot: null, contact: { phone: '0911111111' }, bossContact: { phone: '0922222222' } }
 function Switch() { const { setLang } = useI18n(); return React.createElement('button', { onClick: () => setLang('en') }, 'English') }
-async function setup({ user = guest, response = () => ok(saved), hours = [at], lang = 'vi' } = {}) {
+async function setup({ user = guest, response = () => ok(saved), hours = [at], lang = 'vi', own } = {}) {
   setStoredLang(lang)
   const calls = fakeFetch([
     { prefix: '/me/viewings', method: 'POST', handler: response },
+    ...(own ? [{ prefix: '/me/viewings', handler: () => ok(typeof own === 'function' ? own() : own, { page: 1, limit: 100, total: 1 }) }] : []),
     { prefix: '/me/rooms/7/viewing-times', handler: () => ok([{ date: day, hours: typeof hours === 'function' ? hours() : hours }]) },
     { prefix: '/public/rooms/7/viewing-times', handler: () => ok([{ date: day, hours }]) },
   ])
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const tree = u => React.createElement(I18nProvider, null, React.createElement(AuthContext.Provider, { value: { status: 'ready', user: u } },
-    React.createElement(QueryClientProvider, { client }, React.createElement(MemoryRouter, null, React.createElement(Switch), React.createElement(ViewingForm, { roomId: 7, roomCode: 'A101' })))))
+    React.createElement(QueryClientProvider, { client }, React.createElement(MemoryRouter, null, React.createElement(Switch), React.createElement(ViewingForm, { roomId: 7, roomCode: 'A101', buildingId: 1 })))))
   const app = await mount(tree(user))
-  await until(() => app.container.textContent.includes(lang === 'en' ? 'Viewing time' : 'Giờ xem'), 'availability')
+  await until(() => own ? calls.some(c => c.method !== 'POST' && c.url.includes('/me/viewings')) : app.container.textContent.includes(lang === 'en' ? 'Viewing time' : 'Giờ xem'), 'availability')
   return { ...app, calls, client, tree }
 }
 async function choose(app) {
@@ -164,5 +165,69 @@ test('VIEW-21/UI-12: TIME_TAKEN removes a lost hour without resubmitting or losi
     dispatch(app.container, buttonByText(app.container, '11:00'), 'click'); await wait(10); submit(app)
     await until(() => app.calls.filter(c => c.method === 'POST').length === 2, 'explicit new choice')
     assert.equal(JSON.parse(app.calls.filter(c => c.method === 'POST')[1].body).visitAt, later)
+  } finally { await app.stop() }
+})
+
+const ownRow = { ...saved, id: 90, roomId: 9, roomCode: '301', buildingId: 1, buildingName: 'Tòa Đống Đa', status: 'NEW' }
+const posts = app => app.calls.filter(c => c.method === 'POST').map(c => JSON.parse(c.body))
+const hrefs = app => find(app.container, n => n.tagName === 'A').map(n => n.attributes.href)
+
+test('VIEW-02a: a room the guest already booked opens the popup, then a notice instead of the form', async () => {
+  const app = await setup({ own: [{ ...ownRow, roomId: 7 }] })
+  try {
+    await until(() => dialog(app), 'booked popup')
+    assert.match(dialog(app).textContent, /Bạn đã có lịch xem phòng 301 · Tòa Đống Đa lúc 10:00/)
+    assert.ok(buttonByText(app.container, 'Xem phòng khác')); assert.ok(buttonByText(app.container, 'Xem lịch hẹn'))
+    dispatch(app.container, find(dialog(app), n => n.attributes?.['aria-label'] === 'Đóng')[0], 'click')
+    await until(() => !dialog(app), 'popup closed')
+    assert.match(app.container.textContent, /Bạn đã có lịch xem phòng này.*Chờ xác nhận.*Muốn đổi giờ/)
+    assert.ok(hrefs(app).includes('/toi/lich-hen/90'))
+    assert.equal(buttonByText(app.container, 'Gửi yêu cầu'), undefined)
+  } finally { await app.stop() }
+})
+test('VIEW-02a/18: an overdue open viewing still blocks, without the advice to cancel it', async () => {
+  const app = await setup({ own: [{ ...ownRow, roomId: 7, visitAt: hourInstant(plusDays(todayHanoi(), -1), 10) }] })
+  try { await until(() => dialog(app), 'popup'); assert.doesNotMatch(app.container.textContent, /Muốn đổi giờ/) } finally { await app.stop() }
+})
+test('VIEW-02a: a cancelled viewing does not block the form', async () => {
+  const app = await setup({ own: [{ ...ownRow, roomId: 7, status: 'CANCELLED' }] })
+  try { await until(() => buttonByText(app.container, 'Gửi yêu cầu'), 'form'); await wait(20); assert.equal(dialog(app), undefined) } finally { await app.stop() }
+})
+test('VIEW-02a: another room, same building and hour asks first and sends only after confirmation', async () => {
+  const app = await setup({ own: [ownRow] })
+  try {
+    await until(() => buttonByText(app.container, 'Gửi yêu cầu'), 'form'); await choose(app); submit(app)
+    await until(() => dialog(app), 'add-room popup')
+    assert.match(dialog(app).textContent, /phòng 301 · Tòa Đống Đa.*đặt thêm phòng A101 cùng tòa/)
+    assert.equal(posts(app).length, 0)
+    dispatch(app.container, buttonByText(app.container, 'Xác nhận đặt thêm'), 'click')
+    await until(() => app.container.textContent.includes('Đặt lịch thành công.'), 'saved')
+    assert.equal(posts(app).length, 1); assert.equal('acceptOverlap' in posts(app)[0], false)
+  } finally { await app.stop() }
+})
+test('VIEW-02a: same building at another hour books without a popup', async () => {
+  const app = await setup({ own: [{ ...ownRow, visitAt: hourInstant(day, 15) }] })
+  try {
+    await until(() => buttonByText(app.container, 'Gửi yêu cầu'), 'form'); await choose(app); submit(app)
+    await until(() => app.container.textContent.includes('Đặt lịch thành công.'), 'saved'); assert.equal(posts(app).length, 1)
+  } finally { await app.stop() }
+})
+test('VIEW-16a: the cross-building warning names the existing viewing', async () => {
+  const app = await setup({ own: [{ ...ownRow, buildingId: 2 }], response: call => JSON.parse(call.body).acceptOverlap ? ok(saved) : fail(409, 'VIEWING_OVERLAP_WARNING', 'Cùng giờ') })
+  try {
+    await until(() => buttonByText(app.container, 'Gửi yêu cầu'), 'form'); await choose(app); submit(app)
+    await until(() => dialog(app), 'warning')
+    assert.match(dialog(app).textContent, /phòng 301 · Tòa Đống Đa.*di chuyển giữa hai tòa/)
+    dispatch(app.container, buttonByText(app.container, 'Vẫn đặt'), 'click')
+    await until(() => app.container.textContent.includes('Đặt lịch thành công.'), 'saved')
+    assert.deepEqual(posts(app).map(p => p.acceptOverlap), [undefined, true])
+  } finally { await app.stop() }
+})
+test('VIEW-02a: a duplicate refused by the API (second tab) reloads into the notice', async () => {
+  let booked = false
+  const app = await setup({ own: () => booked ? [{ ...ownRow, roomId: 7 }] : [], response: () => { booked = true; return fail(409, 'CONFLICT_STATE', 'x') } })
+  try {
+    await until(() => buttonByText(app.container, 'Gửi yêu cầu'), 'form'); await choose(app); submit(app)
+    await until(() => dialog(app)?.textContent.includes('Thông báo lịch xem phòng'), 'notice')
   } finally { await app.stop() }
 })

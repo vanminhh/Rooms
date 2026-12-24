@@ -86,7 +86,9 @@ export class ViewingsService {
       if (account.role === 'GUEST' && (!account.email || !account.emailVerifiedAt)) throw new ForbiddenException(ErrorCode.EMAIL_NOT_VERIFIED);
       if (account.role === 'TENANT' && !account.email) viewingFieldError('email', VIEWING_FIELDS.tenantEmail);
       const room = await viewingRoom(tx, dto.roomId, true);
-      if (await tx.viewing.findFirst({ where: { userId: actor.id, roomId: dto.roomId, status: { in: [...OPEN] } }, select: { id: true } })) throw conflict();
+      if (await tx.viewing.findFirst({ where: { userId: actor.id, roomId: dto.roomId, status: { in: [...OPEN] } }, select: { id: true } })) {
+        throw new ConflictException({ code: ErrorCode.CONFLICT_STATE, fields: { roomId: VIEWING_FIELDS.duplicate } });
+      }
       await reserveViewingHour(tx, room, account.phone, new Date(dto.visitAt), undefined, dto.acceptOverlap);
       // Use the same instant for the quota window and createdAt, even if lock waits cross Hanoi midnight.
       const createdAt = new Date();
@@ -328,7 +330,7 @@ export class ViewingsService {
       manager?.isActive && manager.contactPhone ? this.contacts.buildingContact(row.room.building) : null,
       this.settings.getDefaultContact(row.room.buildingId),
     ]);
-    return { id: row.id, roomId: row.roomId, roomCode: row.room.code, buildingName: row.room.building.name,
+    return { id: row.id, roomId: row.roomId, roomCode: row.room.code, buildingId: row.room.buildingId, buildingName: row.room.building.name,
       buildingAddress: row.room.building.address, visitAt: row.visitAt?.toISOString() ?? null,
       visitDate: row.visitDate ? formatDateOnly(row.visitDate) : null, timeSlot: row.timeSlot as TimeSlot | null,
       note: row.note, status: row.status, contact, bossContact, createdAt: row.createdAt.toISOString() };

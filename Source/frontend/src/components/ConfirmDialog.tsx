@@ -12,13 +12,16 @@ export type ConfirmDialogProps = {
   pendingLabel?: string
   pending?: boolean
   returnFocusRef?: RefObject<HTMLElement | null>
+  icon?: ReactNode // centred notice layout with a close button; the confirm button comes first
+  closeLabel?: string
   onConfirm(): void
+  onCancel?(): void // second button, when it does more than close
   onClose(): void
 }
 
 // Modal: Tab stays inside the dialog, Escape closes it, focus returns to the opener.
 // Confirm uses aria-disabled (not disabled) so it keeps focus while pending; extra clicks are ignored.
-export function ConfirmDialog({ open, title, description, confirmLabel, cancelLabel = 'Hủy', pendingLabel = 'Đang xử lý', pending = false, returnFocusRef, onConfirm, onClose }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, title, description, confirmLabel, cancelLabel = 'Hủy', pendingLabel = 'Đang xử lý', pending = false, returnFocusRef, icon, closeLabel = 'Đóng', onConfirm, onClose, onCancel = onClose }: ConfirmDialogProps) {
   const titleId = useId()
   const descriptionId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -52,15 +55,23 @@ export function ConfirmDialog({ open, title, description, confirmLabel, cancelLa
     }
   }
 
+  const cancel = <RoomsButton variant="outline" onClick={() => onCancel()}>{cancelLabel}</RoomsButton>
+  const confirm = <RoomsButton aria-disabled={pending || undefined} onClick={() => { if (!pending) onConfirm() }}>
+    {pending && <Spinner label={pendingLabel} />}{confirmLabel}
+  </RoomsButton>
+
   return <div className="rooms-dialog-backdrop">
-    <div ref={dialogRef} className="rooms-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId} onKeyDown={onKeyDown}>
+    <div ref={dialogRef} className={`rooms-dialog${icon ? ' rooms-dialog--notice' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId} onKeyDown={onKeyDown}>
+      {icon && <>
+        <button type="button" className="rooms-dialog-close" aria-label={closeLabel} onClick={() => onClose()}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+        <span className="rooms-dialog-icon" aria-hidden="true">{icon}</span>
+      </>}
       <h2 id={titleId} className="rooms-dialog-title">{title}</h2>
       <div id={descriptionId} className="rooms-dialog-description">{description}</div>
       <div className="rooms-dialog-actions">
-        <RoomsButton variant="outline" onClick={() => onClose()}>{cancelLabel}</RoomsButton>
-        <RoomsButton aria-disabled={pending || undefined} onClick={() => { if (!pending) onConfirm() }}>
-          {pending && <Spinner label={pendingLabel} />}{confirmLabel}
-        </RoomsButton>
+        {icon ? <>{confirm}{cancel}</> : <>{cancel}{confirm}</>}
       </div>
     </div>
   </div>

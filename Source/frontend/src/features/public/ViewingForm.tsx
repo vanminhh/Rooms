@@ -10,20 +10,21 @@ import { applyApiError } from '../../shared/form-errors'
 import { formatDate } from '../../shared/formatters'
 import { useI18n } from '../../shared/i18n'
 import { useValidationLanguage } from '../auth/useValidationLanguage'
-import { bookViewing, getViewingTimes, invalidateViewings, type OwnViewingView } from '../viewings/api'
-import { hourInstant, plusDays, todayHanoi, viewingTime } from '../viewings/time'
+import { bookViewing, getViewingTimes, invalidateViewings, listOpenOwnViewings, type OwnViewingView } from '../viewings/api'
+import { hourInstant, isUpcoming, plusDays, todayHanoi, viewingTime } from '../viewings/time'
 import { ViewingContacts } from '../viewings/ViewingContacts'
+import { BookedViewing, CalendarIcon, WarningIcon } from './BookedViewing'
 import { ViewingCalendar } from './ViewingCalendar'
 import { viewingFormSchema, type ViewingFormValues } from './viewing-schema'
 import './public.css'
 import './booking-panel.css'
 
 // Changing account or room discards the previous account's success/data; changing language preserves the form.
-export function ViewingForm(props: { roomId: number; roomCode?: string }) {
+export function ViewingForm(props: { roomId: number; roomCode?: string; buildingId?: number }) {
   const { user } = useAuth()
   return <BookingForm key={`${props.roomId}:${user?.id ?? 'anonymous'}`} {...props} />
 }
-function BookingForm({ roomId, roomCode }: { roomId: number; roomCode?: string }) {
+function BookingForm({ roomId, roomCode, buildingId }: { roomId: number; roomCode?: string; buildingId?: number }) {
   const { user, status, retry } = useAuth()
   const { t, lang } = useI18n()
   const queryClient = useQueryClient()
@@ -33,7 +34,9 @@ function BookingForm({ roomId, roomCode }: { roomId: number; roomCode?: string }
   const formRef = useRef<HTMLElement>(null)
   const [sent, setSent] = useState<OwnViewingView | null>(null)
   const [successOpen, setSuccessOpen] = useState(false)
-  const [overlap, setOverlap] = useState<{ values: ViewingFormValues; message: string } | null>(null)
+  const [overlap, setOverlap] = useState<{ values: ViewingFormValues; message: string; viewing?: OwnViewingView } | null>(null)
+  const [addRoom, setAddRoom] = useState<{ values: ViewingFormValues; viewing: OwnViewingView } | null>(null)
+  const [noticeClosed, setNoticeClosed] = useState(false)
   const [accepting, setAccepting] = useState(false)
   const [formError, setFormError] = useState('')
   const [day, setDay] = useState('')
@@ -45,12 +48,17 @@ function BookingForm({ roomId, roomCode }: { roomId: number; roomCode?: string }
     queryFn: () => getViewingTimes(roomId, from, to, signedIn), enabled: status === 'ready',
     staleTime: signedIn ? 0 : 60_000, refetchInterval: 60_000,
   })
+  const own = useQuery({
+    queryKey: ['own-viewings', user?.id, 'open'], queryFn: listOpenOwnViewings,
+    enabled: status === 'ready' && signedIn, staleTime: 0,
+  })
+  const booked = own.data?.find(viewing => viewing.roomId === roomId)
   const schema = useMemo(() => viewingFormSchema(t), [t])
   const { control, register, handleSubmit, trigger, setError, setValue, formState: { errors, isSubmitting } } = useForm<ViewingFormValues>({
     resolver: zodResolver(schema), defaultValues: { visitAt: '', note: '' },
   })
   const visitAt = useWatch({ control, name: 'visitAt' })
-  const locked = isSubmitting || accepting || !!overlap
+  const locked = isSubmitting || accepting || !!overlap || !!addRoom
   useValidationLanguage(lang, errors, trigger)
   useEffect(() => { if (sent && !successOpen) successRef.current?.focus() }, [sent, successOpen])
   const days = times.data ?? []
@@ -59,13 +67,17 @@ function BookingForm({ roomId, roomCode }: { roomId: number; roomCode?: string }
     if (visitAt && times.data && !times.data.some(d => d.hours.includes(visitAt) && Date.parse(visitAt) > Date.now())) setValue('visitAt', '')
   }, [times.data, visitAt, setValue])
 
-  async function submit(values: ViewingFormValues, acceptOverlap?: boolean) {
+  async function submit(values: ViewingFormValues, acceptOverlap?: boolean, addRoomAccepted?: boolean) {
     if (!signedIn || needsEmail) return
     setFormError('')
     setOverlap(null)
+    setAddRoom(null)
     if (!hours.includes(values.visitAt) || Date.parse(values.visitAt) <= Date.now()) {
       setError('visitAt', { type: 'validate', message: t('viewing.chooseHour') }); return
     }
+    const sameHour = own.data?.filter(viewing => viewing.visitAt === values.visitAt) ?? []
+    const sameBuilding = sameHour.find(viewing => viewing.buildingId === buildingId)
+    if (sameBuilding && !addRoomAccepted) { setAddRoom({ values: { ...values }, viewing: sameBuilding }); return }
     try {
       const result = await bookViewing({ roomId, ...values, acceptOverlap })
       setSent(result)
@@ -73,24 +85,27 @@ function BookingForm({ roomId, roomCode }: { roomId: number; roomCode?: string }
       await invalidateViewings(queryClient)
     } catch (error) {
       if (error instanceof ApiError && error.code === 'VIEWING_OVERLAP_WARNING') {
-        setOverlap({ values: { ...values }, message: error.fields?.visitAt ?? error.message })
+        setOverlap({ values: { ...values }, message: error.fields?.visitAt ?? error.message,
+          viewing: sameHour.find(viewing => viewing.buildingId !== buildingId) })
         return
       }
       setFormError(applyApiError(error, setError, ['visitAt', 'note'], lang))
       if (error instanceof ApiError && error.code === 'VIEWING_TIME_TAKEN') await times.refetch()
+      // Booked meanwhile in another tab: reload so the notice replaces the form.
+      if (error instanceof ApiError && error.code === 'CONFLICT_STATE') await own.refetch()
     }
   }
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (sending.current || overlap) return
+    if (sending.current || overlap || addRoom) return
     sending.current = true
     try { await handleSubmit(values => submit(values))(event) } finally { sending.current = false }
   }
-  async function acceptWarning() {
-    if (!overlap || sending.current) return
+  async function accept(values: ViewingFormValues, acceptOverlap?: boolean) {
+    if (sending.current) return
     sending.current = true
     setAccepting(true)
-    try { await submit(overlap.values, true) } finally { sending.current = false; setAccepting(false) }
+    try { await submit(values, acceptOverlap, true) } finally { sending.current = false; setAccepting(false) }
   }
   if (sent) return <>
   <section ref={successRef} tabIndex={-1} inert={successOpen} className="public-viewing public-viewing-success" role="status">
@@ -106,7 +121,18 @@ function BookingForm({ roomId, roomCode }: { roomId: number; roomCode?: string }
   </>} confirmLabel={t('viewing.successDetail')} cancelLabel={t('viewing.close')}
     onConfirm={() => navigate(`/toi/lich-hen/${sent.id}`)} onClose={() => setSuccessOpen(false)} />
   </>
-  return <><section ref={formRef} tabIndex={-1} className="public-viewing" inert={!!overlap}>
+  if (booked) return <>
+  <section ref={formRef} tabIndex={-1} inert={!noticeClosed} className="public-viewing public-viewing-success">
+    <h3>{t('viewing.bookedNotice')}</h3>
+    <p>{viewingTime(booked, lang)} · {t(`viewing.status.${booked.status}`)}</p>
+    {isUpcoming(booked) && <p>{t('viewing.bookedChange')}</p>}
+    <Link className="rooms-button rooms-button--primary" to={`/toi/lich-hen/${booked.id}`}>{t('viewing.detailLink')}</Link>
+  </section>
+  <ConfirmDialog open={!noticeClosed} returnFocusRef={formRef} icon={<CalendarIcon />} title={t('viewing.bookedTitle')}
+    description={<BookedViewing viewing={booked} />} confirmLabel={t('viewing.detailLink')} cancelLabel={t('viewing.otherRooms')} closeLabel={t('viewing.close')}
+    onConfirm={() => navigate(`/toi/lich-hen/${booked.id}`)} onCancel={() => navigate('/phong')} onClose={() => setNoticeClosed(true)} />
+  </>
+  return <><section ref={formRef} tabIndex={-1} className="public-viewing" inert={!!overlap || !!addRoom}>
     <h3>{t('viewing.title')}{roomCode ? ` · ${roomCode}` : ''}</h3>
     <p className="public-booking-form-intro">{t('viewing.intro')}</p>
     {status === 'error' ? <><FormError>{t('common.genericError')}</FormError><RoomsButton onClick={retry}>{t('common.retry')}</RoomsButton></>
@@ -137,8 +163,13 @@ function BookingForm({ roomId, roomCode }: { roomId: number; roomCode?: string }
         </form>
       </>}
   </section>
-  <ConfirmDialog open={!!overlap} returnFocusRef={formRef} title={t('viewing.overlapTitle')} description={overlap?.message ?? ''}
-    confirmLabel={t('viewing.acceptOverlap')} cancelLabel={t('viewing.chooseAnotherTime')}
-    onConfirm={() => void acceptWarning()} onClose={() => setOverlap(null)} />
+  <ConfirmDialog open={!!addRoom} returnFocusRef={formRef} icon={<CalendarIcon />} title={t('viewing.addRoomTitle')}
+    description={addRoom && <BookedViewing viewing={addRoom.viewing}>{t('viewing.addRoomHint', { code: roomCode ?? '' })}</BookedViewing>}
+    confirmLabel={t('viewing.addRoomConfirm')} cancelLabel={t('viewing.detailLink')} closeLabel={t('viewing.close')}
+    onConfirm={() => { if (addRoom) void accept(addRoom.values) }} onCancel={() => { if (addRoom) navigate(`/toi/lich-hen/${addRoom.viewing.id}`) }} onClose={() => setAddRoom(null)} />
+  <ConfirmDialog open={!!overlap} returnFocusRef={formRef} icon={<WarningIcon />} title={t('viewing.overlapTitle')}
+    description={overlap?.viewing ? <BookedViewing viewing={overlap.viewing}>{t('viewing.overlapHint')}</BookedViewing> : overlap?.message ?? ''}
+    confirmLabel={t('viewing.acceptOverlap')} cancelLabel={t('viewing.chooseAnotherTime')} closeLabel={t('viewing.close')}
+    onConfirm={() => { if (overlap) void accept(overlap.values, true) }} onClose={() => setOverlap(null)} />
   </>
 }

@@ -40,6 +40,7 @@ export interface OwnViewingView {
   id: number;
   roomId: number;
   roomCode: string;
+  buildingId: number;
   buildingName: string;
   buildingAddress: string;
   visitAt: string | null;

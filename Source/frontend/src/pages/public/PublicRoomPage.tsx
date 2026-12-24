@@ -60,7 +60,7 @@ export function RoomDetail({ room, catalog, catalogLoading = false }: { room: Pu
     estimatePanel={rented ? null : <EstimatePanel monthlyEstimate={room.monthlyEstimate} deposit={room.deposit} estimate={room.estimate} />}
     rateTable={<RateTable rates={room.rates} upcomingRates={room.upcomingRates} waterMode={room.building.waterMode} rent={rented ? undefined : room.price} />}
     contactCard={<ContactCard contact={room.contact} />}
-    viewingForm={rented ? null : <ViewingForm roomId={room.id} roomCode={room.code} />}
+    viewingForm={rented ? null : <ViewingForm roomId={room.id} roomCode={room.code} buildingId={room.building.id} />}
     formatMoney={formatMoney}
   />
 }

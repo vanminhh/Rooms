@@ -171,6 +171,7 @@ export const FIELDS_EN: Record<string, string> = {
   'Cần ghi chú khi hủy lịch hẹn': 'A note is required when cancelling a viewing',
   'Cần ghi kết quả khi đánh dấu không thành': 'An outcome note is required when marking a viewing as lost',
   'Ngày lọc không hợp lệ': 'Invalid filter date',
+  'Bạn đã có lịch xem phòng này. Vui lòng xem hoặc hủy lịch cũ trong Lịch hẹn của tôi trước khi đặt lại.': 'You already have a viewing for this room. Please open or cancel it in My viewings before booking again.',
   'Vui lòng thêm email trong tài khoản trước khi đặt lịch': 'Please add an email address to your account before booking',
 };
 

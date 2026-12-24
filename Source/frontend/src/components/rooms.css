@@ -320,6 +320,13 @@
 .rooms-dialog-description { margin-top: 14px; color: var(--rooms-muted); font-size: 13px; }
 .rooms-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 26px; }
 .rooms-dialog-actions .rooms-button { flex: 1 1 140px; justify-content: center; }
+.rooms-dialog--notice { position: relative; text-align: center; }
+.rooms-dialog-close { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--rooms-text); cursor: pointer; }
+.rooms-dialog-close:hover { background: var(--rooms-cream); }
+.rooms-dialog-close:focus-visible { outline: var(--rooms-focus-ring); outline-offset: -2px; }
+.rooms-dialog-icon { display: grid; place-items: center; width: 64px; height: 64px; margin: 4px auto 16px; border: 1px solid #e3cfa4; border-radius: 50%; background: #f7ecd3; color: #8a5a1c; }
+.rooms-dialog--notice .rooms-dialog-description strong { color: var(--rooms-text); }
+.rooms-dialog--notice .rooms-dialog-description time { color: #8a5a1c; font-weight: 700; white-space: nowrap; }
 .rooms-edit-dialog {
   width: min(580px, calc(100% - 28px));
   max-height: 84vh;

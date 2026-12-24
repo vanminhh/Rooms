@@ -4,6 +4,7 @@ import { ErrorCode } from '../../common/errors/error-code.js';
 
 export const VIEWING_FIELDS = {
   overlap: 'Khách đã có lịch xem ở tòa khác vào cùng giờ. Vui lòng cân nhắc thời gian di chuyển trước khi tiếp tục.',
+  duplicate: 'Bạn đã có lịch xem phòng này. Vui lòng xem hoặc hủy lịch cũ trong Lịch hẹn của tôi trước khi đặt lại.',
   tenantEmail: 'Vui lòng thêm email trong tài khoản trước khi đặt lịch',
   range: 'Khoảng ngày tối đa 31 ngày và ngày kết thúc không trước ngày bắt đầu',
   cancellation: 'Cần ghi chú khi hủy lịch hẹn',

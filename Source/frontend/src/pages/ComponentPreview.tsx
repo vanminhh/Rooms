@@ -59,6 +59,7 @@ export default function ComponentPreview() {
   const [signingIn, setSigningIn] = useState(false)
   const [signInError, setSignInError] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [noticeOpen, setNoticeOpen] = useState(false)
   const [editingRoom, setEditingRoom] = useState(false)
   const [roomCode, setRoomCode] = useState('203')
   const [confirming, setConfirming] = useState(false)
@@ -193,6 +194,8 @@ export default function ComponentPreview() {
               </form>
             </EditDialog>}
             <ConfirmDialog open={dialogOpen} title="Khóa phòng 101?" description="Còn 2 lịch hẹn chưa xử lý. Phòng sẽ không nhận lịch mới sau khi khóa." confirmLabel="Khóa phòng" cancelLabel="Giữ mở" pending={confirming} onConfirm={confirmDemo} onClose={() => setDialogOpen(false)} />
+            <RoomsButton variant="outline" onClick={() => setNoticeOpen(true)}>Mở hộp thông báo</RoomsButton>
+            <ConfirmDialog open={noticeOpen} icon="!" title="Thông báo lịch xem phòng" description="Bạn đã có lịch xem phòng 301." confirmLabel="Xem lịch hẹn" cancelLabel="Xem phòng khác" onConfirm={() => setNoticeOpen(false)} onClose={() => setNoticeOpen(false)} />
           </Sample>
           <Sample id="uploader" number="13" name="Tải ảnh" hint="ImageUploader · Chặn file quá dung lượng hoặc sai định dạng trước onUpload; giới hạn số ảnh; sắp xếp bằng nút Lên và Xuống." code={'<ImageUploader\n  images={photos}  // { id, url, alt }[]\n  maxImages={10}\n  maxBytes={5_000_000}\n  accept="image/jpeg,image/png,image/webp"\n  onUpload={uploadPhoto}\n  onDelete={deletePhoto}\n  onReorder={reorderPhotos}\n/>'}>
             <ImageUploader images={photos} maxImages={10} maxBytes={5_000_000} accept="image/jpeg,image/png,image/webp"

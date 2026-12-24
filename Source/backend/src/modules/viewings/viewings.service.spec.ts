@@ -111,8 +111,10 @@ describe('BE-EX-19 account bookings', () => {
   it('VIEW-02a: duplicate open account/room refused; another room at same hour allowed', async () => {
     const { db, service } = setup();
     await service.book(GUEST, { roomId: 101, visitAt: HOUR });
-    await expect(service.book(GUEST, { roomId: 101, visitAt: HOUR })).rejects.toMatchObject({ status: 409 });
-    await service.book(GUEST, { roomId: 102, visitAt: HOUR });
+    await expect(service.book(GUEST, { roomId: 101, visitAt: HOUR })).rejects.toMatchObject({ status: 409, response: {
+      code: 'CONFLICT_STATE', fields: { roomId: 'Bạn đã có lịch xem phòng này. Vui lòng xem hoặc hủy lịch cũ trong Lịch hẹn của tôi trước khi đặt lại.' },
+    } });
+    await expect(service.book(GUEST, { roomId: 102, visitAt: HOUR })).resolves.toMatchObject({ roomId: 102, buildingId: 10 });
     expect(db.rows).toHaveLength(2);
   });
   it('VIEW-16: WEB and MANUAL same phone share one place; fourth distinct phone refused', async () => {

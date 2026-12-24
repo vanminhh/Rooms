@@ -18,7 +18,7 @@ export interface ViewingView extends ViewingTime {
 }
 export interface ViewingContact { phone: string | null; zaloUrl: string | null; facebookUrl: string | null }
 export interface OwnViewingView extends ViewingTime {
-  id: number; roomId: number; roomCode: string; buildingName: string; buildingAddress: string
+  id: number; roomId: number; roomCode: string; buildingId: number; buildingName: string; buildingAddress: string
   note: string | null; status: ViewingStatus; contact: ViewingContact | null; bossContact: ViewingContact | null; createdAt: string
 }
 export interface ViewingDay { date: string; hours: string[] }
@@ -52,6 +52,12 @@ export function bookViewing(input: { roomId: number; visitAt: string; note?: str
 }
 export function listOwnViewings(page = 1) {
   return apiRequestPage<OwnViewingView>(listPath('/me/viewings', { page, limit: 20 }))
+}
+// The viewings that still block a second booking of the same room (VIEW-02a), overdue ones included.
+// shortcut: reads the newest 100 rows, upcoming first; past that the API still refuses the duplicate.
+export async function listOpenOwnViewings() {
+  const { data } = await apiRequestPage<OwnViewingView>(listPath('/me/viewings', { page: 1, limit: 100 }))
+  return data.filter(viewing => viewing.status === 'NEW' || viewing.status === 'CONFIRMED')
 }
 export function getOwnViewing(id: number) { return apiRequest<OwnViewingView>(`/me/viewings/${id}`) }
 export function cancelOwnViewing(id: number) { return apiRequest<OwnViewingView>(`/me/viewings/${id}/cancel`, { method: 'POST' }) }
