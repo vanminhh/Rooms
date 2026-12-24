@@ -4,7 +4,7 @@ import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { lockAdvisoryKey } from '../../common/prisma/advisory-lock.js';
 import { getSetting } from '../../common/settings/get-setting.js';
 import { AuditService } from '../audit/audit.service.js';
-import { paymentReceivedNotice } from '../billing/payment-notice.js';
+import { paymentReceivedNotice, unmatchedTransferNotice } from '../billing/payment-notice.js';
 import type { Mail } from '../mailer/mailer.service.js';
 import { MailerService } from '../mailer/mailer.service.js';
 import { sendWithRetry } from '../mailer/send-mail.js';
@@ -101,6 +101,8 @@ export class BankService {
       const match = matchOutcome(code, invoice, tx.amount);
       if (!match.match) {
         if (match.note) await t.bankTransaction.update({ where: { id }, data: { note: match.note } });
+        // BANK-10: past the account check, so UNPAID here means a wrong amount and PAID a repeated transfer.
+        if (invoice?.status === 'UNPAID' || invoice?.status === 'PAID') await unmatchedTransferNotice(t, code!, tx.amount);
         return 'UNMATCHED' as const;
       }
       invoiceId = code!;

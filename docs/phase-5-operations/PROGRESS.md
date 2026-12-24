@@ -124,3 +124,8 @@ Làm các mốc theo thứ tự từ trên xuống. Ký hiệu: ✅ xong (đã c
 - Done, waiting for the owner to verify and commit: partial unique index `contracts_one_live_renewal`, code and tests; approved `RENEW` request released when its renewal is cancelled.
 - Checks: backend 4147/4147, lint 0 errors, `tsc -p tsconfig.build.json` pass, DB checker 252/252, migration replayed on PGlite; reviewer DUYỆT.
 - Migration `20261223000000_renewal_after_cancel` applied to dev on 23/12/2026 with `prisma db execute` + `migrate resolve` (owner approved); 0 rows changed. `20261216000000_unlimited_manager_buildings` applied to dev afterwards with `migrate deploy` (owner approved), so dev is up to date. Production not applied; no e2e and no browser walk.
+
+## 24/12/2026 · Thông báo khi chuyển khoản lệch tiền hoặc chuyển lần hai (BANK-10)
+
+- Done, waiting for the owner to verify and commit: in-app rows for the tenant, Boss and the building's active manager. No email, no schema change.
+- Backend 4157/4157, lint 0 errors, `tsc -p tsconfig.build.json` pass.

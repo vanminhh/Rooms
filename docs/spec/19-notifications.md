@@ -14,6 +14,8 @@ Modules: `notifications`, `mailer`. Tables: `announcements`, `notifications`.
 |---|---|---|---|
 | Invoice issued | `INVOICE_ISSUED` | "Hóa đơn {kỳ} phòng {room}: {total}" | `/thue/hoa-don/{id}` |
 | Payment received | `PAYMENT_RECEIVED` | "Đã nhận {total} cho hóa đơn TT{id}" | `/thue/hoa-don/{id}` |
+| Transfer with a wrong amount (tenant, Boss, manager; in-app only, BANK-10) | `PAYMENT_RECEIVED` | "Đã nhận {amount}, không khớp hóa đơn TT{id}" | tenant `/thue/hoa-don/{id}` · Boss `/ql/giao-dich` · manager `/ql/hoa-don/{id}` |
+| Second transfer for a PAID invoice (same people, BANK-10) | `PAYMENT_RECEIVED` | "Nhận thêm {amount} cho hóa đơn TT{id} đã thanh toán" | as above |
 | Invoice overdue | `INVOICE_OVERDUE` | "Hóa đơn TT{id} đã quá hạn {n} ngày" | `/thue/hoa-don/{id}` |
 | Contract expiring | `CONTRACT_EXPIRING` | "Hợp đồng {code} hết hạn ngày {end_date}" | `/thue/hop-dong/{id}` |
 | Request updated | `REQUEST_UPDATED` | "Yêu cầu “{title}”: {status}" | `/thue/yeu-cau/{id}` |

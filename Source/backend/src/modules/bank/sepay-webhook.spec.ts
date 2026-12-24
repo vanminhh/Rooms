@@ -26,7 +26,7 @@ const db = {
   setting: { findUnique: vi.fn() }, bankTransaction: { create: vi.fn(), update: vi.fn(), findUnique: vi.fn() },
   buildingSetting: { findUnique: vi.fn(), findMany: vi.fn() },
   $transaction: vi.fn(), $queryRaw: vi.fn(), invoice: { findUnique: vi.fn(), findUniqueOrThrow: vi.fn() },
-  payment: { create: vi.fn() }, auditLog: { create: vi.fn() }, notification: { create: vi.fn() }, building: { findMany: vi.fn() },
+  payment: { create: vi.fn() }, auditLog: { create: vi.fn() }, notification: { create: vi.fn() }, building: { findMany: vi.fn() }, user: { findFirst: vi.fn() },
 };
 let moduleRef: TestingModule;
 let bank: BankService;
@@ -43,6 +43,7 @@ beforeEach(async () => {
   db.invoice.findUniqueOrThrow.mockResolvedValue({ total: 5000000, contract: {
     buildingId: 1, tenantId: 2, room: { code: 'P203' }, tenant: { role: 'TENANT', email: null } } });
   db.building.findMany.mockResolvedValue([{ id: 1, managerId: 3, manager: { isActive: true } }]);
+  db.user.findFirst.mockResolvedValue({ id: 1 });
   db.payment.create.mockResolvedValue({ id: 15 });
   moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(PrismaService).useValue(db).overrideProvider(BANK_ADAPTER).useValue(sepayAdapter).compile();
@@ -74,6 +75,42 @@ it.each(['wrong amount', 'unknown invoice', 'other account'])('BANK-04: %s stays
   expect(db.bankTransaction.create.mock.calls[0][0].data.status).toBe('UNMATCHED');
   expect(db.bankTransaction.update.mock.calls[0][0].data.note).toBeTruthy();
   expect(db.payment.create).not.toHaveBeenCalled();
+});
+
+const notices = () => db.notification.create.mock.calls.map(([{ data }]) => data);
+const contract = { buildingId: 1, tenantId: 2, room: { code: 'P203' } };
+
+it.each([[4_999_999, '4.999.999 đ'], [5_000_001, '5.000.001 đ']])('BANK-10: a transfer of %i for a 5.000.000 đ invoice tells the tenant, Boss and manager', async (transferAmount, amount) => {
+  db.invoice.findUniqueOrThrow.mockResolvedValue({ total: 5000000, status: 'UNPAID', contract });
+  await expect(bank.processWebhook(signed({ ...event, transferAmount }))).resolves.toMatchObject({ matched: 0 });
+  const title = `Đã nhận ${amount}, không khớp hóa đơn TT1523`;
+  expect(notices()).toEqual([
+    { userId: 2, kind: 'PAYMENT_RECEIVED', title, link: '/thue/hoa-don/1523',
+      body: 'Hóa đơn TT1523 là 5.000.000 đ. Hóa đơn chưa được thanh toán. Vui lòng không chuyển thêm và liên hệ quản lý.' },
+    expect.objectContaining({ userId: 1, title: title + ' · Phòng P203', link: '/ql/giao-dich' }),
+    expect.objectContaining({ userId: 3, title: title + ' · Phòng P203', link: '/ql/hoa-don/1523' }),
+  ]);
+});
+
+it('BANK-10: a second transfer is announced once; a building without a manager gives Boss a single row', async () => {
+  db.invoice.findUnique.mockResolvedValue({ total: 5000000, status: 'PAID', contract: { buildingId: 1, building: { code: 'CG01' } } });
+  db.invoice.findUniqueOrThrow.mockResolvedValue({ total: 5000000, status: 'PAID', contract });
+  db.building.findMany.mockResolvedValue([{ id: 1, managerId: null, manager: null }]);
+  await bank.processWebhook(signed());
+  db.bankTransaction.create.mockRejectedValueOnce(new Error('duplicate provider ID'));
+  db.bankTransaction.findUnique.mockResolvedValueOnce({ id: 12 });
+  await expect(bank.processWebhook(signed())).resolves.toMatchObject({ duplicates: 1 });
+  expect(notices().map(n => n.userId)).toEqual([2, 1]);
+  expect(notices()[0]).toMatchObject({ title: 'Nhận thêm 5.000.000 đ cho hóa đơn TT1523 đã thanh toán',
+    body: 'Hóa đơn TT1523 đã được thanh toán trước đó. Vui lòng không chuyển thêm và liên hệ quản lý.' });
+});
+
+it.each(['no code', 'unknown invoice', 'other account', 'cancelled'])('BANK-10: %s sends no notice', async reason => {
+  if (reason === 'unknown invoice') db.invoice.findUnique.mockResolvedValue(null);
+  if (reason === 'cancelled') db.invoice.findUnique.mockResolvedValue({ total: 5000000, status: 'CANCELLED', contract: { buildingId: 1, building: { code: 'CG01' } } });
+  const body = { ...event, ...(reason === 'no code' ? { content: 'tien phong' } : {}), ...(reason === 'other account' ? { accountNumber: '1000000000' } : {}) };
+  await expect(bank.processWebhook(signed(body))).resolves.toMatchObject({ received: 1, matched: 0 });
+  expect(db.notification.create).not.toHaveBeenCalled();
 });
 
 it('BANK-09: a building account matches its own invoice; a transfer to the global account remains unmatched', async () => {

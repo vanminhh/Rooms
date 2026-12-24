@@ -99,7 +99,7 @@ describe('BE-P4-24..27 bank webhook on real PostgreSQL with outer rollback', () 
           expect(stored.map(r => [r.providerTxId, r.status, r.invoiceId, r.note])).toEqual([
             [t1, 'MATCHED', a.invoiceId, null],
             [t2, 'UNMATCHED', null, 'Nội dung TT' + b.invoiceId + ' nhưng số tiền lệch (hóa đơn 2.799.000 đ)'],
-            [t3, 'UNMATCHED', null, 'Tiền vào tài khoản 9999999999, không phải tài khoản nhận hiện tại'],
+            [t3, 'UNMATCHED', null, expect.stringContaining('Tiền vào tài khoản 9999999999; tòa ')],
             [t4, 'UNMATCHED', null, null],
           ]);
           expect(stored[0]).toMatchObject({ provider: 'SEPAY', receivedAt: new Date('2026-11-22T03:05:00.000Z'), raw: payload.transactions[0] }); // Q-P4-28, Q-P4-33, BANK-07
@@ -113,14 +113,21 @@ describe('BE-P4-24..27 bank webhook on real PostgreSQL with outer rollback', () 
           expect(mailer.send).toHaveBeenCalledWith(expect.objectContaining({ to: tenant.email }), expect.objectContaining({ idempotencyKey: `payment-received-${a.invoiceId}` }));
           expect(await tx.auditLog.count({ where: { action: 'payment.record', actorId: null, after: { path: ['invoiceId'], equals: a.invoiceId } } })).toBe(1);
 
+          // BANK-10: the 1 đ short transfer told the tenant, manager and Boss; the other account and missing code told nobody.
+          const mismatch = { title: { contains: `không khớp hóa đơn TT${b.invoiceId}` } };
+          expect((await tx.notification.findMany({ where: mismatch, select: { userId: true } })).map(n => n.userId).sort((x, y) => x - y))
+            .toEqual([tenant.id, manager.id, bossUser.id].sort((x, y) => x - y));
+
           // BANK-02: the same webhook again → no new row, still one payment.
           expect((await hook(payload).expect(200)).body.data).toEqual({ received: 0, matched: 0, duplicates: 4, skipped: 1 });
           expect(await rows()).toHaveLength(4);
           expect(await tx.payment.count({ where: { invoiceId: a.invoiceId } })).toBe(1);
+          expect(await tx.notification.count({ where: mismatch })).toBe(3);
           // Acceptance 4: a second transfer for the PAID invoice → UNMATCHED.
           const t6 = txId(6);
           await hook({ transactions: [item(t6, 3_119_000, `TT${a.invoiceId}`)] }).expect(200);
           expect((await rows()).at(-1)).toMatchObject({ providerTxId: t6, status: 'UNMATCHED', note: `Hóa đơn TT${a.invoiceId} đã thanh toán` });
+          expect(await tx.notification.count({ where: { title: { contains: `cho hóa đơn TT${a.invoiceId} đã thanh toán` } } })).toBe(3); // BANK-10: tenant, Boss, manager
 
           // Q-P4-35: an empty secret → 503 and the app keeps serving.
           vi.stubEnv('BANK_WEBHOOK_SECRET', '');
