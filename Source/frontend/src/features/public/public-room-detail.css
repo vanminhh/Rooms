@@ -130,15 +130,7 @@
 .rooms-theme .public-room-composition .public-contact a { border-radius: 2px; font-size: var(--rooms-copy-body, 14px); min-height: 48px; }
 .rooms-theme .public-room-composition .public-booking-form > .rooms-button { border-radius: 2px; background: var(--rooms-text); color: var(--rooms-paper); min-height: 58px; }
 body:has(.public-lightbox) { overflow: hidden; }
-.public-room-composition .public-date-shortcuts { margin-top: 12px; }
-.rooms-theme .public-room-composition .public-date-shortcuts button { min-height: 44px; border: 0; border-radius: 2px; font-size: var(--rooms-type-control); }
-.rooms-theme .public-room-composition .public-date-shortcuts [aria-pressed="true"],
-.rooms-theme .public-room-composition .viewing-hours [aria-pressed="true"] { background: var(--rooms-text); color: var(--rooms-paper); }
-.public-room-composition .viewing-calendar-picker { margin-top: 8px; }
 .public-room-composition .viewing-calendar-picker summary { display: flex; align-items: center; min-height: 44px; font-size: var(--rooms-copy-detail, 13px); text-decoration: underline; cursor: pointer; }
-.rooms-theme .public-room-composition .viewing-hours-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.rooms-theme .public-room-composition .viewing-hours-grid .rooms-button { min-height: 44px; border: 0; border-radius: 2px; background: var(--rooms-cream); color: var(--rooms-text); font-size: var(--rooms-copy-body, 14px); }
-.rooms-theme .public-room-composition .viewing-hours-grid .rooms-button[aria-pressed="true"] { background: var(--rooms-text); color: var(--rooms-paper); }
 .public-room-composition .public-booking-form { display: grid; gap: 18px; }
 .public-room-composition .public-booking-form .rooms-input { border-radius: 2px; }
 .public-room-equipment h2 { margin: 0 0 26px; color: var(--rooms-text); font: 600 var(--rooms-type-section)/1.3 var(--rooms-font-display); }
@@ -213,11 +205,31 @@ body:has(.public-lightbox) { overflow: hidden; }
 .public-room-composition .viewing-calendar-picker summary {
   position: absolute; inset: 0 0 auto auto; max-width: 46%; color: #75654e;
 }
-.public-room-composition .viewing-calendar-picker[open] .viewing-calendar-heading { margin-top: 12px; }
-.rooms-theme .public-room-composition .public-date-shortcuts button:not([aria-pressed="true"]) {
-  border: 1px solid var(--booking-line); background: var(--rooms-paper);
+/* Date and hour choices share one look: outlined when free, green when chosen, plain and faded when closed. */
+.rooms-theme[data-rooms-ui] .public-room-composition :is(.public-date-shortcuts button,.viewing-calendar-picker .rooms-button,.viewing-hours-grid .rooms-button) {
+  justify-content: center; min-height: 44px; padding: 0 6px; border: 1px solid var(--booking-line);
+  background: var(--rooms-paper); color: var(--rooms-text); font-weight: 500;
 }
-.rooms-theme .public-room-composition .public-date-shortcuts button { border-radius: 8px; }
+.rooms-theme[data-rooms-ui] .public-room-composition :is(.public-date-shortcuts button,.viewing-hours-grid .rooms-button) { border-radius: 14px; }
+.rooms-theme[data-rooms-ui] .public-room-composition :is(.public-date-shortcuts button,.viewing-calendar-grid .rooms-button,.viewing-hours-grid .rooms-button)[aria-pressed="true"] {
+  border-color: var(--booking-green); background: var(--booking-green); color: #fff; font-weight: 700;
+}
+.rooms-theme .public-room-composition :is(.public-date-shortcuts,.viewing-hours-grid) { gap: 8px; }
+.public-room-composition .viewing-calendar-heading { margin-top: 16px; }
+.public-room-composition .viewing-calendar-heading strong { color: var(--booking-green); font: 600 var(--rooms-type-card)/1.3 var(--booking-heading); }
+.public-room-composition .viewing-calendar-heading strong::first-letter { text-transform: uppercase; }
+.rooms-theme[data-rooms-ui] .public-room-composition .viewing-calendar-heading .rooms-button { width: 44px; padding: 0; border-radius: 50%; }
+.rooms-theme .public-room-composition .viewing-calendar-grid { gap: 5px; }
+.rooms-theme[data-rooms-ui] .public-room-composition .viewing-calendar-grid .rooms-button { padding: 0; border-radius: 12px; }
+.rooms-theme[data-rooms-ui] .public-room-composition .viewing-calendar-grid .rooms-button:disabled { border-color: transparent; background: transparent; }
+.rooms-theme[data-rooms-ui] .public-room-composition .viewing-calendar-grid > :nth-child(7n):not([aria-pressed="true"]) { color: #75654e; }
+.rooms-theme .public-room-composition .viewing-calendar-legend { margin-block: 16px 4px; padding-block: 12px; border-block: 1px solid var(--booking-line); }
+.rooms-theme .public-room-composition .viewing-calendar-legend span:nth-child(2) { opacity: 1; }
+.rooms-theme .public-room-composition .viewing-calendar-legend span::before { border-color: var(--booking-line); }
+.rooms-theme .public-room-composition .viewing-calendar-legend span:nth-child(2)::before { background: var(--booking-line); }
+.rooms-theme .public-room-composition .viewing-calendar-legend span:last-child::before { border-color: var(--booking-green); background: var(--booking-green); }
+.public-room-composition .viewing-hours legend { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 0; }
+.public-room-composition .viewing-hours legend span { color: #75654e; font-weight: 500; }
 .public-room-composition .viewing-hours > p {
   margin: 0; padding: 14px 8px; text-align: center; color: var(--rooms-muted);
   border: 1px dashed var(--booking-line); border-radius: 8px;

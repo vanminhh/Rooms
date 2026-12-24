@@ -5,7 +5,7 @@ Soạn ngày 23/12/2026. Thứ tự: giới thiệu trang web, Boss xem trang qu
 | Phần | Nội dung | Bắt đầu | Thời lượng | Tài khoản |
 |---|---|---|---|---|
 | Mở đầu | Slide | 0:00 | 0:30 | |
-| 1 | Giới thiệu trang web | 0:30 | 2:15 | Khách |
+| 1 | Giới thiệu trang web | 0:30 | 2:15 | Khách vãng lai (chưa đăng nhập) |
 | 2 | Boss đăng nhập, xem trang quản lý | 2:45 | 3:30 | Boss |
 | 3 | Khách đặt lịch, tin về Nội bộ, giao việc | 6:15 | 4:45 | Khách, Boss, Người thuê, Quản lý |
 | 4 | Chốt điện nước, hóa đơn, thanh toán | 11:00 | 3:30 | Boss, Người thuê |
@@ -40,7 +40,8 @@ Mỗi vai một hồ sơ trình duyệt riêng, vì các tab trong cùng hồ s�
 ### Trước giờ demo 15 phút
 
 - [ ] Mở https://rooms-sigma-ten.vercel.app/api/v1/health đến khi thấy `{"status":"ok"}`. Máy chủ có thể ngủ, lần đầu mở sẽ chậm.
-- [ ] Cửa sổ 1 (Khách): `/` · `/phong/651` · `/phong/653` · `/phong/665` · `/lien-he`
+- [ ] Cửa sổ ẩn danh (khách vãng lai, không đăng nhập): `/`
+- [ ] Cửa sổ 1 (Khách): `/phong/651` · `/phong/653` · `/phong/665` · `/lien-he`
 - [ ] Cửa sổ 2 (Người thuê): `/thue/yeu-cau` · `/thue/hoa-don`
 - [ ] Cửa sổ 3 (Quản lý): `/ql/viec`
 - [ ] Cửa sổ 4 (Boss): đăng xuất, để ở màn hình chào `/`
@@ -54,18 +55,18 @@ Mỗi vai một hồ sơ trình duyệt riêng, vì các tab trong cùng hồ s�
 
 ## Phần 1 · Giới thiệu trang web · 0:30
 
-*Cửa sổ 1 · **Khách** (0123456790).*
+*Cửa sổ ẩn danh · **Khách vãng lai**, chưa đăng nhập.*
 
 | Mục | Làm gì | Nói gì |
 |---|---|---|
 | **Màn hình chào** `/` (0:35) | Chỉ ba nút "Tìm phòng", "Tôi đang thuê", "Quản lý tòa nhà", rồi bấm "Tìm phòng" | "Dạ, đây là trang web của nhóm em. Hệ thống dùng chung một trang đăng nhập và một API. Các lối vào ở màn hình chào để hướng người dùng đến đúng khu vực theo vai trò của họ. Quyền truy cập không phụ thuộc vào lối vào, mà do backend kiểm tra theo vai trò ở mỗi yêu cầu." |
-| **Đầu trang chủ** (0:10) | Chỉ ô tìm phòng | "Vào trang chủ, đầu tiên là ô tìm phòng. Khách tìm phòng mà không cần tài khoản." |
+| **Đầu trang chủ** (0:15) | Chỉ ô tìm phòng | "Vào trang chủ, đầu tiên là ô tìm phòng. Phần này em đang xem với vai khách vãng lai, tức là người chưa có tài khoản. Khách vãng lai vẫn tìm phòng, xem giá và hỏi trợ lý được, chỉ khi đặt lịch mới cần đăng nhập." |
 | **Danh sách phòng trống hôm nay** (0:15) | Cuộn qua các thẻ phòng | "Tiếp đến là danh sách phòng trống hôm nay. Đây là phòng đang trống thật, có ảnh và giá. Phòng đã có người thuê thì tự biến mất khỏi danh sách." |
 | **Mô hình 3D** "Chọn tầng, chọn phòng trực quan" (0:20) | Chọn Tòa Hoàng Mai, chọn một tầng | "Kéo xuống là mô hình 3D, mục đích để khách dễ hình dung tòa nhà trước khi đến xem: tòa có mấy tầng, phòng nằm ở vị trí nào. Khách chọn tòa, chọn tầng là thấy phòng nào còn trống." |
 | **Khu vực tòa nhà tiêu biểu** (0:10) | Cuộn qua | "Tiếp theo là khu vực các tòa nhà của hệ thống tại Hà Nội, kèm địa chỉ." |
 | **Quy trình thuê phòng 3 bước** (0:10) | Cuộn qua | "Ngay bên dưới là quy trình thuê phòng ba bước: chọn phòng, đặt lịch xem, rồi ký hợp đồng và nhận phòng." |
-| **Đăng ký xem phòng nhanh** (0:10) | Chỉ biểu mẫu cuối trang | "Cuối trang là mục đăng ký xem phòng nhanh. Ai chưa có tài khoản vẫn để lại tên và số điện thoại được." |
-| **Hỏi trợ lý** (0:25) | Dán câu hỏi bên dưới | "Ngoài ra, trang web còn có nút Hỏi trợ lý. Khách nói điều mình cần, trợ lý AI trả lời theo dữ liệu phòng thật." |
+| **Đăng ký xem phòng nhanh** (0:10) | Chỉ biểu mẫu cuối trang | "Cuối trang là mục đăng ký xem phòng nhanh. Khách vãng lai vẫn để lại tên và số điện thoại được." |
+| **Hỏi trợ lý** (0:20) | Dán câu hỏi bên dưới | "Ngoài ra, trang web còn có nút Hỏi trợ lý. Khách nói điều mình cần, trợ lý AI trả lời theo dữ liệu phòng thật." |
 
 Câu hỏi:
 

@@ -7,6 +7,7 @@ import { ConfirmDialog, FormError, RoomsButton, Spinner, TextField } from '../..
 import { useAuth } from '../../app/auth-context'
 import { ApiError } from '../../shared/api'
 import { applyApiError } from '../../shared/form-errors'
+import { formatDate } from '../../shared/formatters'
 import { useI18n } from '../../shared/i18n'
 import { useValidationLanguage } from '../auth/useValidationLanguage'
 import { bookViewing, getViewingTimes, invalidateViewings, type OwnViewingView } from '../viewings/api'
@@ -114,7 +115,7 @@ function BookingForm({ roomId, roomCode }: { roomId: number; roomCode?: string }
       : <>
         <ViewingCalendar days={days} selectedDay={day} disabled={locked} onSelectDay={next => { setDay(next); setValue('visitAt', '') }} />
         <form className="public-booking-form" noValidate onSubmit={onSubmit}>
-          <fieldset className="viewing-hours" disabled={locked}><legend>{t('viewing.hour')}</legend>
+          <fieldset className="viewing-hours" disabled={locked}><legend>{t('viewing.hour')}{day && <span>{formatDate(day)}</span>}</legend>
             {!day ? <p>{t('viewing.chooseDay')}</p> : <>
               {!hours.length && <p>{t('viewing.noHours')}</p>}
               <div className="viewing-hours-grid">{Array.from({ length: 12 }, (_, i) => {

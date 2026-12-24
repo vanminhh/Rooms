@@ -25,6 +25,22 @@ test('VIEW-08/21: month calendar shows disabled days, available dates and select
     assert.match(app.container.textContent, /Còn chỗKhông đặt đượcĐã chọn/)
   } finally { await app.stop() }
 })
+test('UI-24 / VIEW-08: the calendar starts open and a shortcut brings its month back into view', async () => {
+  const today = todayHanoi(), tomorrow = plusDays(today, 1)
+  let selected
+  const app = await mount(React.createElement(ViewingCalendar, { days: [{ date: tomorrow, hours: [hourInstant(tomorrow, 9)] }], selectedDay: '', onSelectDay: day => { selected = day } }))
+  const dayButton = () => find(app.container, n => n.attributes?.['aria-label']?.startsWith(tomorrow))[0]
+  try {
+    assert.ok(find(app.container, n => n.tagName === 'DETAILS')[0].hasAttribute('open'))
+    for (const label of ['Tháng sau', 'Tháng trước']) {
+      const step = find(app.container, n => n.attributes?.['aria-label'] === label)[0]
+      if (dayButton() && !step.hasAttribute('disabled')) { dispatch(app.container, step, 'click'); await wait(20) }
+    }
+    dispatch(app.container, buttonByText(app.container, 'Ngày mai'), 'click'); await wait(20)
+    assert.equal(selected, tomorrow)
+    assert.ok(dayButton())
+  } finally { await app.stop() }
+})
 test('UI-24/KIT-05: sticky desktop, mobile flow, 360px grid and reduced motion remain explicit', () => {
   assert.match(css, /position:\s*sticky/)
   assert.match(css, /@media \(max-width: 979px\)[\s\S]*position:\s*static/)

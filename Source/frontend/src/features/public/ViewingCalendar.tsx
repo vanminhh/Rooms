@@ -4,6 +4,10 @@ import { useI18n } from '../../shared/i18n'
 import type { ViewingDay } from '../viewings/api'
 import { plusDays, todayHanoi } from '../viewings/time'
 
+function Chevron({ d }: { d: string }) {
+  return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+}
+
 export function ViewingCalendar({ days, selectedDay, onSelectDay, disabled }: {
   days: ViewingDay[]; selectedDay: string; onSelectDay(day: string): void; disabled?: boolean
 }) {
@@ -14,7 +18,8 @@ export function ViewingCalendar({ days, selectedDay, onSelectDay, disabled }: {
   const date = new Date(`${monthStart}T00:00:00Z`)
   const leading = (date.getUTCDay() + 6) % 7
   const daysInMonth = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate()
-  const label = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'vi-VN', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date)
+  const monthName = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'vi-VN', { month: 'long', timeZone: 'UTC' }).format(date)
+  const label = `${monthName}${lang === 'en' ? ' ' : ', '}${date.getUTCFullYear()}`
   const weekday = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'vi-VN', { weekday: 'short', timeZone: 'UTC' })
   const todayWeekday = new Date(`${first}T00:00:00Z`).getUTCDay()
   const shortcuts = [
@@ -28,17 +33,15 @@ export function ViewingCalendar({ days, selectedDay, onSelectDay, disabled }: {
     setMonth(next.toISOString().slice(0, 7))
   }
   return <section className="viewing-calendar" aria-label={t('viewing.day')}>
-    <div className="public-booking-section-heading"><h3>{t('viewing.day')}</h3>
-      {selectedDay && <span>{new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'vi-VN', { day: '2-digit', month: '2-digit', timeZone: 'UTC' }).format(new Date(`${selectedDay}T00:00:00Z`))}</span>}
-    </div>
+    <div className="public-booking-section-heading"><h3>{t('viewing.day')}</h3></div>
     <div className="public-date-shortcuts">{shortcuts.map(item => <button key={item.label} type="button"
       disabled={disabled || !days.some(day => day.date === item.date && day.hours.length > 0)} aria-pressed={selectedDay === item.date}
-      onClick={() => onSelectDay(item.date)}>{item.label}</button>)}</div>
-    <details className="viewing-calendar-picker"><summary>{t('viewing.quick.other')}</summary>
+      onClick={() => { setMonth(item.date.slice(0, 7)); onSelectDay(item.date) }}>{item.label}</button>)}</div>
+    <details className="viewing-calendar-picker" open><summary>{t('viewing.quick.other')}</summary>
     <div className="viewing-calendar-heading">
-      <RoomsButton variant="outline" type="button" aria-label={t('viewing.previousMonth')} disabled={disabled || month <= first.slice(0, 7)} onClick={() => move(-1)}>‹</RoomsButton>
+      <RoomsButton variant="outline" type="button" aria-label={t('viewing.previousMonth')} disabled={disabled || month <= first.slice(0, 7)} onClick={() => move(-1)}><Chevron d="m15 6-6 6 6 6" /></RoomsButton>
       <strong aria-live="polite">{label}</strong>
-      <RoomsButton variant="outline" type="button" aria-label={t('viewing.nextMonth')} disabled={disabled || month >= last.slice(0, 7)} onClick={() => move(1)}>›</RoomsButton>
+      <RoomsButton variant="outline" type="button" aria-label={t('viewing.nextMonth')} disabled={disabled || month >= last.slice(0, 7)} onClick={() => move(1)}><Chevron d="m9 6 6 6-6 6" /></RoomsButton>
     </div>
     <div className="viewing-calendar-grid">
       {Array.from({ length: 7 }, (_, i) => <span key={`weekday-${i}`} className="viewing-weekday">{weekday.format(new Date(Date.UTC(2026, 0, 5 + i)))}</span>)}
