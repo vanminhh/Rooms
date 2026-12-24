@@ -49,6 +49,12 @@ test('UI-24/KIT-05: sticky desktop, mobile flow, 360px grid and reduced motion r
   assert.match(css, /min-height:\s*44px/)
   assert.match(css, /prefers-reduced-motion: reduce/)
 })
+test('UI-24: the desktop booking card fits below the header and scrolls on its own', () => {
+  const detail = readFileSync(draftFirst('src/features/public/public-room-detail.css'), 'utf8')
+  const card = detail.match(/@media \(min-width: 1050\.01px\) \{\s*\.rooms-theme \.public-room-composition \.public-booking-card \{([^}]*)\}/)?.[1] ?? ''
+  assert.match(card, /max-height:\s*calc\(100vh - var\(--booking-top\) - 16px\)/)
+  assert.match(card, /overflow:\s*hidden auto/)
+})
 test('UI-24: room detail still includes the booking jump anchor and form slot', () => {
   const source = readFileSync(draftFirst('src/pages/public/PublicRoomPage.tsx'), 'utf8')
   assert.match(source, /ViewingForm/); assert.match(readFileSync(draftFirst('src/pages/public/RoomDetailView.tsx'), 'utf8'), /BookingJumpBar/)

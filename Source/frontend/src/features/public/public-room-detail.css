@@ -263,6 +263,15 @@ body:has(.public-lightbox) { overflow: hidden; }
   .rooms-theme .public-room-composition .public-booking-card { position: static; }
   .rooms-theme .public-room-composition .public-detail-facts { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
 }
+/* UI-24: beside the room information the card fits the screen below the header and has its own scrollbar.
+   At either end the wheel moves on to the page. */
+@media (min-width: 1050.01px) {
+  .rooms-theme .public-room-composition .public-booking-card {
+    --booking-top: calc(clamp(76px, 6.25vw, 160px) + 16px);
+    top: var(--booking-top); max-height: calc(100vh - var(--booking-top) - 16px);
+    overflow: hidden auto; overscroll-behavior: auto; scrollbar-width: auto; scrollbar-color: #8a9a94 transparent;
+  }
+}
 /* The photo sets the gallery height. Keep additional thumbnails inside that row. */
 @media (min-width: 600.01px) {
   .public-room-composition .public-room-overview { grid-template-rows: minmax(0, 1fr); }
