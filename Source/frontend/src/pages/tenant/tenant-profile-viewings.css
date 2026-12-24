@@ -11,19 +11,30 @@
   border-radius: var(--rooms-radius-input);
   background: color-mix(in srgb, var(--rooms-ink) 21%, var(--rooms-paper));
 }
-.layout-tenant .tenant-profile-identity dt,
-.rooms-theme .own-viewings .own-viewing-time span { font-size: var(--rooms-copy-detail, .8125rem); }
+.layout-tenant .tenant-profile-identity dt { font-size: var(--rooms-copy-detail, .8125rem); }
 .layout-tenant .tenant-profile-identity dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .layout-tenant .tenant-profile .auth-recovery-form .rooms-field,
 .layout-tenant .tenant-profile .auth-recovery-form-message { min-height: 0; }
 .layout-tenant .tenant-profile .auth-recovery-form-message:empty { display: none; }
 .layout-tenant .tenant-profile :is(.auth-account-submit, .auth-recovery-submit) { width: fit-content; max-width: 100%; }
 
-/* /toi is the shared appointment list for both tenant and guest accounts. */
-.layout-guest[data-rooms-ui] .own-viewings { gap: var(--ui-section-gap); }
-.layout-guest[data-rooms-ui] .own-viewings > .tenant-page-head { border-bottom: 1px solid var(--ui-border); }
+/* /toi is the shared appointment list for both tenant and guest accounts (owner reference 24/12/2026, kit colours). */
+.layout-guest[data-rooms-ui] .own-viewings { gap: var(--ui-section-gap); width: min(100%, 1120px); margin-inline: auto; }
+.layout-guest[data-rooms-ui] .own-viewings > .tenant-page-head { padding-bottom: 16px; border-bottom: 1px solid var(--ui-border); }
 .layout-guest[data-rooms-ui] .own-viewings > .viewings-state { width: min(100%, 40rem); }
+.rooms-theme .own-viewings p { margin: 0; }
+.rooms-theme .own-viewings .rooms-eyebrow { color: var(--rooms-gold-text); }
+.rooms-theme .own-viewings .own-viewings-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 24px; }
+.rooms-theme .own-viewings-head > div { display: grid; gap: 4px; min-width: 0; }
+.rooms-theme .own-viewings-head .rooms-button { gap: 8px; }
+.rooms-theme .own-viewing-icon { flex: none; width: 18px; height: 18px; }
 .rooms-theme .own-viewings-group { display: grid; gap: 12px; }
+.rooms-theme .own-viewings-group + .own-viewings-group { margin-top: 8px; }
+.rooms-theme .own-viewings-group-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.rooms-theme .own-viewings-group-head h2 { margin: 0; }
+.rooms-theme .own-viewings-group-head span,
+.rooms-theme .own-viewing-foot span,
+.rooms-theme .own-viewing-slot div span { color: var(--rooms-muted); font-size: var(--rooms-type-caption); }
 .rooms-theme .own-viewings .viewings-cards {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 23rem), 1fr));
 }
@@ -33,31 +44,41 @@
   gap: 12px;
   overflow-wrap: anywhere;
 }
-.rooms-theme .own-viewings :is(.viewings-card-head h3, .viewings-card-head h2) { margin: 0; }
-.rooms-theme .own-viewings .viewings-card-head .tenant-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.rooms-theme .own-viewings .viewings-card-head { align-items: center; }
+.rooms-theme .own-viewings :is(.viewings-card-head h3, .viewings-card-head h2, .own-viewing-contact h2) { margin: 0; }
+/* The room link covers its card, so the whole card opens the viewing with one tab stop. */
+.rooms-theme .own-viewings .viewings-cards .own-viewings-card { position: relative; }
+.rooms-theme .own-viewings .viewings-card-head .tenant-link { color: inherit; font-weight: inherit; text-decoration: none; }
+.rooms-theme .own-viewings .viewings-card-head .tenant-link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.rooms-theme .own-viewings .viewings-card-head .tenant-link:focus-visible { outline: none; }
+.rooms-theme .own-viewings .own-viewings-card:has(.tenant-link:focus-visible) { outline: var(--rooms-focus-ring); outline-offset: 2px; }
+.rooms-theme .own-viewings .own-viewings-card:has(.tenant-link:hover) { border-color: var(--rooms-text); }
+.rooms-theme[data-rooms-ui] .layout-main .own-viewings-group--past .own-viewings-card { background: var(--ui-soft); box-shadow: none; color: var(--rooms-muted); }
+.rooms-theme .own-viewing-line { display: flex; align-items: start; gap: 8px; font-variant-numeric: tabular-nums; }
+.rooms-theme .own-viewing-line svg { margin-top: 1px; color: var(--rooms-gold-text); }
+.rooms-theme .own-viewing-foot {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px;
+  padding-top: 12px; border-top: 1px solid var(--ui-border, var(--rooms-line));
 }
-.rooms-theme .own-viewing-time {
-  display: grid;
-  gap: 4px;
-  border-top: 1px solid var(--rooms-line);
-  padding-top: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.rooms-theme .own-viewings .own-viewing-heading {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-}
+.rooms-theme .own-viewing-foot strong { margin-inline-start: auto; font-weight: 600; }
+.rooms-theme .own-viewings .own-viewing-heading { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 8px; }
+.rooms-theme .own-viewing-heading > div { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 24px; width: 100%; }
 .rooms-theme .own-viewing-detail { display: grid; gap: 16px; align-items: start; }
-.rooms-theme .own-viewing-contact > .rooms-button { justify-self: start; }
-.rooms-theme .own-viewing-contact .viewing-contacts a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.rooms-theme .own-viewing-detail .viewings-card-head h2 { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.rooms-theme .own-viewing-tile { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 8px; background: var(--ui-soft, var(--rooms-sand)); color: var(--rooms-text); }
+.rooms-theme .own-viewing-detail section { display: grid; gap: 8px; }
+.rooms-theme .own-viewing-detail section + section { padding-top: 12px; border-top: 1px solid var(--ui-border, var(--rooms-line)); }
+.rooms-theme[data-rooms-ui][data-rooms-type="app"] .layout-main .own-viewing-detail section h3 { margin: 0; color: var(--rooms-gold-text); font-size: var(--rooms-type-caption); }
+.rooms-theme .own-viewing-slot { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--ui-border, var(--rooms-line)); border-radius: 8px; background: var(--rooms-paper); }
+.rooms-theme .own-viewing-slot > .own-viewing-tile { background: var(--rooms-text); color: var(--rooms-paper); }
+.rooms-theme .own-viewing-slot > div { display: grid; min-width: 0; }
+.rooms-theme .own-viewing-slot strong { font-size: var(--rooms-type-card); font-variant-numeric: tabular-nums; }
+.rooms-theme .own-viewing-reminder { color: var(--rooms-muted); font-size: var(--rooms-type-caption); }
+.rooms-theme .own-viewing-contact .viewing-contacts { display: grid; gap: 8px; padding-block: 12px; border-block: 1px solid var(--ui-border, var(--rooms-line)); }
+.rooms-theme .own-viewing-contact .viewing-contacts a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.rooms-theme .own-viewings .own-viewing-contact > .rooms-button { justify-self: stretch; justify-content: center; gap: 8px; }
 
 @media (min-width: 961px) {
   .layout-tenant .tenant-profile-password { grid-row: 1 / span 2; grid-column: 2; }
-  .rooms-theme .own-viewing-detail { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .rooms-theme .own-viewing-detail { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 }

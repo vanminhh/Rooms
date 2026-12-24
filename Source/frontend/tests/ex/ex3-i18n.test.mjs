@@ -222,7 +222,7 @@ test('UI-12, FE-EX-10, FE-EX-11: public and auth pages and features keep display
     'features/contracts/TenantContractView.tsx', 'features/contracts/ContractInformation.tsx', 'features/contracts/ContractSummaryCard.tsx',
     'features/contracts/DepositCard.tsx', 'features/contracts/ContractDocuments.tsx', 'features/contracts/ContractPrintView.tsx', 'features/contracts/OccupantForm.tsx',
     // EX-7 removes the old booking form exception; all public/guest viewing text is translated.
-    'features/public/ViewingForm.tsx', 'features/public/BookedViewing.tsx', 'features/public/viewing-schema.ts', 'features/public/ViewingCalendar.tsx', 'features/viewings/ViewingContacts.tsx', 'pages/guest/GuestViewingPage.tsx',
+    'features/public/ViewingForm.tsx', 'features/public/BookedViewing.tsx', 'features/public/viewing-schema.ts', 'features/public/ViewingCalendar.tsx', 'features/viewings/ViewingContacts.tsx', 'pages/guest/GuestViewingPage.tsx', 'pages/guest/GuestHomePage.tsx', 'layouts/GuestLayout.tsx',
   ]
   const violations = []
   for (const file of files) {

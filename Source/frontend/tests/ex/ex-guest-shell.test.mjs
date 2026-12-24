@@ -108,6 +108,8 @@ test('FE-EX-06/KIT-16: the guest header uses public proportions and highlights a
       assert.ok(buttonByText(header, 'Đăng xuất'))
       const account = buttonByText(header, 'Tài khoản')
       assert.equal(account?.getAttribute('aria-label'), 'Tài khoản')
+      const footer = find(app.container, n => n.tagName === 'FOOTER')[0]
+      assert.deepEqual(find(footer, n => n.tagName === 'A').map(link => link.getAttribute('href')), ['/phong', '/khu-vuc', '/dich-vu', '/lien-he'])
     } finally {
       await app.stop()
     }

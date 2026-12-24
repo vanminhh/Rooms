@@ -18,7 +18,7 @@ export interface ViewingView extends ViewingTime {
 }
 export interface ViewingContact { phone: string | null; zaloUrl: string | null; facebookUrl: string | null }
 export interface OwnViewingView extends ViewingTime {
-  id: number; roomId: number; roomCode: string; buildingId: number; buildingName: string; buildingAddress: string
+  id: number; roomId: number; roomCode: string; buildingId: number; buildingName: string; buildingAddress: string; buildingWard: string; buildingDistrict: string
   note: string | null; status: ViewingStatus; contact: ViewingContact | null; bossContact: ViewingContact | null; createdAt: string
 }
 export interface ViewingDay { date: string; hours: string[] }

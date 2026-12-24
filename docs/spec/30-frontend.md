@@ -85,8 +85,8 @@ For the lower part of `/timphong`, the owner approved `public-home_03.png` and `
 
 | Route | Page | Spec |
 |---|---|---|
-| `/toi` | Lịch hẹn của tôi: upcoming viewings first (waiting for confirmation, then confirmed), then past; each with room, time and status; empty state with "Tìm phòng" | VIEW-20 |
-| `/toi/lich-hen/:id` | Chi tiết lịch hẹn: room/building/address, appointment time, status and public contact; no confirmation method/time or cancellation-side display. "Hủy lịch" requires confirmation and is available only for own NEW/CONFIRMED before start; note "Muốn đổi giờ? Gọi quản lý" | VIEW-18, VIEW-20 |
+| `/toi` | Lịch hẹn của tôi: upcoming viewings first (waiting for confirmation, then confirmed), then past; each with room, address, time and status, and the whole card opens the detail; "Đặt lịch xem mới" goes to `/phong`; a NEW upcoming viewing says "Quản lý sẽ liên hệ xác nhận" (no promised call time or viewing length, owner 24/12/2026); empty state with "Tìm phòng". Guest pages end in a short footer: Tìm phòng, Khu vực, Dịch vụ, Liên hệ | VIEW-20 |
+| `/toi/lich-hen/:id` | Chi tiết lịch hẹn: room/building/full address, "Mã lịch hẹn" = the viewing id (owner 24/12/2026), appointment time, status and public contact; no confirmation method/time or cancellation-side display. "Hủy lịch" requires confirmation and is available only for own NEW/CONFIRMED before start; note "Muốn đổi giờ? Gọi quản lý" | VIEW-18, VIEW-20 |
 | `/toi/tai-khoan` | Tài khoản: name (read only), phone (read only), email (read only for a guest, editable for a tenant), language, change password (hidden when `hasPassword` is false, D-51); card "Liên kết Google" as on `/thue/tai-khoan`; for a GUEST a card "Xóa tài khoản" whose dialog asks the phone again, then logs out to `/` with "Tài khoản đã được xóa" | AUTH-09, AUTH-12, AUTH-15, AUTH-20, AUTH-22 |
 
 ### Tenant (6)

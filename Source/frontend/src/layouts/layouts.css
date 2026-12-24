@@ -51,6 +51,25 @@ body:has(.layout-staff) { margin: 0; }
   .layout-site { --page-gutter: 16px; }
 }
 
+/* UI-02: guest pages end in one short footer; on a short page it stays at the bottom of the screen. */
+@media screen {
+  .rooms-theme.layout-guest { display: flex; flex-direction: column; }
+  .rooms-theme.layout-guest > .layout-main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
+  /* The right padding keeps the links clear of the floating chat button. */
+  .guest-footer {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 32px;
+    padding: 16px calc(var(--page-gutter) + 72px) 16px var(--page-gutter);
+    border-top: 1px solid var(--ui-border); background: var(--rooms-page-background);
+  }
+  .guest-footer > div { display: grid; }
+  .guest-footer strong { font-size: var(--rooms-type-card); }
+  .guest-footer small { color: var(--rooms-muted); font-size: var(--rooms-type-caption); }
+  .guest-footer nav { display: flex; flex-wrap: wrap; gap: 0 24px; }
+  .guest-footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--rooms-text); text-decoration: none; }
+  .guest-footer a:hover { text-decoration: underline; text-underline-offset: 3px; }
+}
+@media print { .guest-footer { display: none; } }
+
 /* Full width on 360px, capped on desktop; long building names wrap instead of widening the frame (UI-07). */
 .rooms-theme .layout-building-select {
   max-width: 420px;

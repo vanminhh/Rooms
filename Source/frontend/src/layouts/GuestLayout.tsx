@@ -48,5 +48,14 @@ function GuestShell() {
       exploreLabel={t('nav.explore')}
     />
     <main className="layout-main"><Outlet /></main>
+    <footer className="guest-footer">
+      <div><strong>ROOMS</strong><small>© {new Date().getFullYear()} ROOMS Apartments Hanoi</small></div>
+      <nav aria-label={t('footer.quickLinks')}>
+        <a href="/phong">{t('nav.findRoom')}</a>
+        <a href="/khu-vuc">{t('nav.area')}</a>
+        <a href="/dich-vu">{t('services.title')}</a>
+        <a href="/lien-he">{t('nav.contact')}</a>
+      </nav>
+    </footer>
   </div>
 }

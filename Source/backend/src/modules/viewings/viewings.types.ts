@@ -43,6 +43,8 @@ export interface OwnViewingView {
   buildingId: number;
   buildingName: string;
   buildingAddress: string;
+  buildingWard: string;
+  buildingDistrict: string;
   visitAt: string | null;
   visitDate: string | null;
   timeSlot: TimeSlot | null;

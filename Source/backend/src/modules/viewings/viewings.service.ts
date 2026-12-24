@@ -36,7 +36,7 @@ export const VIEWING_INCLUDE = {
   assignee: { select: { id: true, fullName: true, isActive: true } },
   user: { select: { email: true, locale: true, fullName: true, phone: true } },
   room: { select: { code: true, buildingId: true, isActive: true, underMaintenance: true,
-    building: { select: { id: true, name: true, address: true, isActive: true, manager: {
+    building: { select: { id: true, name: true, address: true, ward: true, district: true, isActive: true, manager: {
       select: { id: true, isActive: true, fullName: true, email: true, contactPhone: true, zaloUrl: true, facebookUrl: true },
     } } },
   } },
@@ -331,7 +331,8 @@ export class ViewingsService {
       this.settings.getDefaultContact(row.room.buildingId),
     ]);
     return { id: row.id, roomId: row.roomId, roomCode: row.room.code, buildingId: row.room.buildingId, buildingName: row.room.building.name,
-      buildingAddress: row.room.building.address, visitAt: row.visitAt?.toISOString() ?? null,
+      buildingAddress: row.room.building.address, buildingWard: row.room.building.ward, buildingDistrict: row.room.building.district,
+      visitAt: row.visitAt?.toISOString() ?? null,
       visitDate: row.visitDate ? formatDateOnly(row.visitDate) : null, timeSlot: row.timeSlot as TimeSlot | null,
       note: row.note, status: row.status, contact, bossContact, createdAt: row.createdAt.toISOString() };
   }

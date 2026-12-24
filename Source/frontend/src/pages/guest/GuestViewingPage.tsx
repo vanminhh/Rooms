@@ -7,7 +7,9 @@ import { ApiError } from '../../shared/api'
 import { useI18n } from '../../shared/i18n'
 import { cancelOwnViewing, getOwnViewing, invalidateViewings } from '../../features/viewings/api'
 import { viewingTime } from '../../features/viewings/time'
+import { ViewingIcon } from '../../features/viewings/ViewingIcon'
 import { useViewingStarted } from '../../features/viewings/useViewingStarted'
+import { publicBuildingAddress } from '../../features/public/usePublicBuildings'
 import { ViewingContacts } from '../../features/viewings/ViewingContacts'
 import '../../features/viewings/viewings.css'
 import '../tenant/tenant-profile-viewings.css'
@@ -40,23 +42,31 @@ function ViewingDetail({ id, userId }: { id: number; userId?: number }) {
   return <div className="viewings-days tenant-page own-viewings">
     <header className="tenant-page-head own-viewing-heading">
       <Link className="tenant-link" to="/toi"><span aria-hidden="true">← </span>{t('viewing.back')}</Link>
-      <h1>{t('viewing.room', { code: v.roomCode })}</h1>
+      <div>
+        <div><p className="rooms-eyebrow">{t('viewing.detailTitle')}</p>
+          <h1>{t('viewing.room', { code: v.roomCode })}</h1></div>
+        <p>{t('viewing.code')}: <strong>#{v.id}</strong></p>
+      </div>
     </header>
     <div className="tenant-grid own-viewing-detail">
       <ElevatedCard className="viewings-card tenant-panel own-viewings-card">
         <div className="tenant-panel-head viewings-card-head">
-          <h2>{v.buildingName}</h2>
+          <h2><span className="own-viewing-tile"><ViewingIcon name="building" /></span>{v.buildingName}</h2>
           <StatusBadge tone={open ? 'reserved' : 'maintenance'}>{t(`viewing.status.${v.status}`)}</StatusBadge>
         </div>
-        <p>{v.buildingAddress}</p>
-        <div className="own-viewing-time"><span>{t('viewing.day')}</span><strong>{viewingTime(v, lang)}</strong></div>
-        {v.note && <p>{v.note}</p>}
+        <section><h3>{t('viewing.address')}</h3>
+          <p className="own-viewing-line"><ViewingIcon name="pin" /><span>{publicBuildingAddress({ address: v.buildingAddress, ward: v.buildingWard, district: v.buildingDistrict })}</span></p></section>
+        <section><h3>{t('viewing.day')}</h3>
+          <div className="own-viewing-slot"><span className="own-viewing-tile"><ViewingIcon name="calendar" /></span>
+            <div><strong>{viewingTime(v, lang)}</strong>{v.status === 'NEW' && !started && <span>{t('viewing.awaiting')}</span>}</div></div></section>
+        {v.note && <section><h3>{t('viewing.noteLabel')}</h3><p>{v.note}</p></section>}
+        {open && !started && <p className="own-viewing-line own-viewing-reminder"><ViewingIcon name="info" /><span>{t('viewing.onTime')}</span></p>}
       </ElevatedCard>
       <ElevatedCard className="viewings-card tenant-panel own-viewing-contact">
         <h2>{t('nav.contact')}</h2>
         <ViewingContacts contact={v.contact} bossContact={v.bossContact} />
         {open && <p>{t('viewing.reschedule')}</p>}
-        {open && !started && <RoomsButton variant="outline" disabled={cancel.isPending} onClick={() => { cancel.reset(); setConfirm(true) }}>{t('viewing.cancel')}</RoomsButton>}
+        {open && !started && <RoomsButton variant="outline" disabled={cancel.isPending} onClick={() => { cancel.reset(); setConfirm(true) }}><ViewingIcon name="cancel" />{t('viewing.cancel')}</RoomsButton>}
         {!confirm && cancel.isError && <FormError>{cancel.error.message}</FormError>}
       </ElevatedCard>
     </div>
