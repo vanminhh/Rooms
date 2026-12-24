@@ -14,20 +14,27 @@ import type { BankTransactionsQueryDto } from './dto/bank-transactions.dto.js';
 
 const ROW = {
   id: true, provider: true, providerTxId: true, amount: true, content: true, accountNumber: true, receivedAt: true,
-  status: true, note: true, handledAt: true,
+  status: true, note: true, handledAt: true, raw: true,
   invoice: { select: { id: true, total: true, status: true, contract: { select: { room: { select: { code: true } }, tenant: { select: { fullName: true } } } } } },
 } satisfies Prisma.BankTransactionSelect;
 type Row = Prisma.BankTransactionGetPayload<{ select: typeof ROW }>;
 // A Hà Nội calendar day as a UTC instant (G-02).
 const hanoiDayStart = (day: string) => new Date(parseDateOnly(day)!.getTime() - HANOI_OFFSET_MS);
 
-function view({ invoice, receivedAt, handledAt, ...rest }: Row) {
-  return { ...rest, receivedAt: receivedAt.toISOString(), handledAt: handledAt?.toISOString() ?? null,
+// BANK-11: two provider fields that help Boss find the sender; SePay may leave either empty. Never return the rest of raw.
+function senderHints(raw: Prisma.JsonValue) {
+  const fields = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const text = (value: unknown) => typeof value === 'string' && value.trim() ? value.trim() : null;
+  return { description: text(fields.description), referenceCode: text(fields.referenceCode) };
+}
+
+export function view({ invoice, receivedAt, handledAt, raw, ...rest }: Row) {
+  return { ...rest, ...senderHints(raw), receivedAt: receivedAt.toISOString(), handledAt: handledAt?.toISOString() ?? null,
     invoice: invoice && { id: invoice.id, code: `TT${invoice.id}`, total: invoice.total, status: invoice.status,
       roomCode: invoice.contract.room.code, tenantName: invoice.contract.tenant.fullName } };
 }
 
-// BANK-05, API-07: Boss only (the controller's @Roles). `raw` never leaves the DB.
+// BANK-05, API-07: Boss only (the controller's @Roles). Only the BANK-11 fields of `raw` leave the DB.
 @Injectable()
 export class BankTransactionsService {
   private readonly logger = new Logger(BankTransactionsService.name);

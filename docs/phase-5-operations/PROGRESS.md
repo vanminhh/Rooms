@@ -129,3 +129,8 @@ Làm các mốc theo thứ tự từ trên xuống. Ký hiệu: ✅ xong (đã c
 
 - Done, waiting for the owner to verify and commit: in-app rows for the tenant, Boss and the building's active manager. No email, no schema change.
 - Backend 4157/4157, lint 0 errors, `tsc -p tsconfig.build.json` pass.
+
+## 24/12/2026 · Hiện mô tả ngân hàng và mã tham chiếu, cảnh báo khi gán (BANK-11)
+
+- Done, waiting for the owner to verify and commit. No schema change; the browser view is not checked yet.
+- Backend 4163/4163, frontend 1451/1451, lint 0 errors, backend type check and frontend build pass.

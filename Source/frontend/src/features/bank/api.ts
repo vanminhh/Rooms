@@ -2,10 +2,11 @@ import { apiRequest, apiRequestPage, listPath } from '../../shared/api'
 import type { StatusTone } from '../../shared/status-labels'
 
 export type BankTxStatus = 'MATCHED' | 'UNMATCHED' | 'ASSIGNED' | 'REFUNDED'
-// Mirrors bank-transactions.service.ts (BANK-05). `raw` never reaches the FE (BANK-07).
+// Mirrors bank-transactions.service.ts (BANK-05). Only description and referenceCode of `raw` reach the FE (BANK-11).
 export interface BankTransaction {
   id: number; provider: string; providerTxId: string; amount: number; content: string; accountNumber: string; receivedAt: string
   status: BankTxStatus; note: string | null; handledAt: string | null
+  description: string | null; referenceCode: string | null
   invoice: { id: number; code: string; total: number; status: string; roomCode: string; tenantName: string } | null
 }
 export const bankTxLabels: Record<BankTxStatus, { label: string; tone: StatusTone }> = {

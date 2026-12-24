@@ -34,10 +34,10 @@ function AssignForm({ tx, scope }: { tx: BankTransaction; scope: string }) {
   if (candidates.isError) return <FormError>{candidates.error.message}</FormError>
   return <div className="invoices-form">
     {candidates.data.data.length === 0 ? <p>{tr("Không có hóa đơn chưa thanh toán nào đúng")} {formatMoney(tx.amount)}.</p>
-      : <ul>{candidates.data.data.map(invoice => <li key={invoice.id}>
+      : <><p role="note">{tr("Danh sách chỉ lọc theo số tiền. Hãy xác minh người chuyển trước khi gán.")}</p><ul>{candidates.data.data.map(invoice => <li key={invoice.id}>
         <RoomsButton type="button" variant="outline" disabled={action.pending} onClick={() => setPicked(invoice)}>
           {tr("Gán vào")} {invoice.code} {tr("· phòng")} {invoice.contract.room.code}{invoice.contract.tenant ? ` · ${invoice.contract.tenant.fullName}` : ''} · {formatMoney(invoice.total)}
-        </RoomsButton></li>)}</ul>}
+        </RoomsButton></li>)}</ul></>}
     {action.error && <FormError>{action.error}</FormError>}
     <ConfirmDialog open={!!picked} title={tr("Gán giao dịch vào hóa đơn?")} confirmLabel={tr("Gán vào hóa đơn")} pending={action.pending}
       description={picked && <p>{tr("Giao dịch")} {formatMoney(tx.amount)} ("{tx.content}{tr("\") sẽ thanh toán hóa đơn")} {picked.code} ({formatMoney(picked.total)}{tr("), phòng")} {picked.contract.room.code}{tr(". Không hoàn tác được.")}</p>}
@@ -78,6 +78,8 @@ function TransactionCard({ tx, scope }: { tx: BankTransaction; scope: string }) 
     <div className="invoices-card-head"><h3>{formatMoney(tx.amount)}</h3><StatusBadge tone={status.tone}>{tr(status.label)}</StatusBadge></div>
     <dl className="invoices-facts">
       <div><dt>{tr("Nội dung")}</dt><dd>{tx.content}</dd></div>
+      {tx.description && <div><dt>{tr("Mô tả từ ngân hàng")}</dt><dd>{tx.description}</dd></div>}
+      {tx.referenceCode && <div><dt>{tr("Mã tham chiếu")}</dt><dd>{tx.referenceCode}</dd></div>}
       <div><dt>{tr("Tài khoản nhận")}</dt><dd>{tx.accountNumber}</dd></div>
       <div><dt>{tr("Thời điểm")}</dt><dd>{received}</dd></div>
       {tx.invoice && <div><dt>{tr("Hóa đơn")}</dt><dd><Link to={`/ql/hoa-don/${tx.invoice.id}`}>{tx.invoice.code}</Link> {tr("· phòng")} {tx.invoice.roomCode} · {tx.invoice.tenantName}</dd></div>}

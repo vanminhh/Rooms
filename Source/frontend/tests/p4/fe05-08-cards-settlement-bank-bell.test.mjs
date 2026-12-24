@@ -83,7 +83,20 @@ test('FE-P4-06/Q-P4-54/Q-P4-8: after a reload the card reads the settlement; a p
 })
 
 const tx = (id, extra = {}) => ({ id, provider: 'SEPAY', providerTxId: `X${id}`, amount: 2_799_000, content: 'chuyen tien phong', accountNumber: '0000000000',
-  receivedAt: '2026-11-23T03:05:00Z', status: 'UNMATCHED', note: null, handledAt: null, invoice: null, ...extra })
+  receivedAt: '2026-11-23T03:05:00Z', status: 'UNMATCHED', note: null, handledAt: null, invoice: null,
+  description: null, referenceCode: null, ...extra })
+
+test('BANK-11: bank description and reference code are shown only when SePay sent them', async () => {
+  const app = await mountContractPage(BankTransactionsPage, { path: '/ql/giao-dich', role: 'BOSS', rules: [
+    { prefix: '/bank-transactions?', handler: () => ok([tx(1, { description: 'NGUYEN VAN A chuyen tien', referenceCode: 'FT24012345678' }), tx(2)], { page: 1, limit: 20, total: 2 }) },
+  ] })
+  try {
+    await until(() => app.container.textContent.includes('NGUYEN VAN A chuyen tien'), 'description')
+    assert.match(app.container.textContent, /FT24012345678/)
+    for (const label of ['Mô tả từ ngân hàng', 'Mã tham chiếu'])
+      assert.equal(find(app.container, n => n.tagName === 'DT' && n.textContent === label).length, 1, label)
+  } finally { await app.stop() }
+})
 
 test('FE-P4-07/BANK-05/Q-P4-59: unmatched first; assign picks an unpaid invoice of the same amount after a confirm', async () => {
   let assigned = null
@@ -99,6 +112,7 @@ test('FE-P4-07/BANK-05/Q-P4-59: unmatched first; assign picks an unpaid invoice 
     assert.equal(app.container.textContent.includes('Báo lỗi thanh toán'), false, 'Phase 5')
     dispatch(app.container, buttonByText(app.container, 'Gán vào hóa đơn'), 'click')
     await until(() => find(app.container, n => n.tagName === 'BUTTON' && n.textContent.startsWith('Gán vào TT44')).length, 'candidates')
+    assert.match(app.container.textContent, /chỉ lọc theo số tiền\. Hãy xác minh người chuyển/, 'BANK-11')
     const q = new URL(app.calls.find(c => c.url.includes('/invoices?')).url, 'http://x').searchParams
     assert.deepEqual([q.get('status'), q.get('total')], ['UNPAID', '2799000'])
     dispatch(app.container, find(app.container, n => n.tagName === 'BUTTON' && n.textContent.startsWith('Gán vào TT44'))[0], 'click')
