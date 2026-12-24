@@ -385,7 +385,9 @@ export async function createApprovedScene(target: HTMLDivElement, options: Optio
   function setSize() {
     fitCamera()
     renderer.setSize(Math.max(1, target.clientWidth), Math.max(1, target.clientHeight), false)
-    queue()
+    // Resizing clears the canvas. Draw before the browser paints, or the model blinks for one frame.
+    cancelAnimationFrame(frame)
+    draw()
   }
 
   function hit(event: PointerEvent) {

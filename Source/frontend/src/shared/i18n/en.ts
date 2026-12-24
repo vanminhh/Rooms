@@ -390,6 +390,7 @@ export const en: Record<keyof typeof vi, string> = {
   'home.model.selected': 'Selected',
   'home.model.building': '{district} building',
   'home.model.network': 'All buildings',
+  'home.model.reload': 'Reload the 3D model',
   'home.model.iso': 'Isometric view',
   'home.model.basement': 'Basement',
   'home.model.ground': 'Ground floor',

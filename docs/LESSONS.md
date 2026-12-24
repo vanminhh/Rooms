@@ -37,6 +37,7 @@ Read this before the first task of any part. Each line is a mistake that really 
 
 - Insert PostgreSQL dollar-quoted blocks literally when editing the DB checker. JavaScript replacement strings interpreted SQL dollar delimiters and broke the checker [ROOM-10, 08/12/2026].
 
+- Render a WebGL scene in the same callback that resizes it. Resizing clears the canvas, and drawing on the next frame made the 3D model blink [UI-21, 24/12/2026].
 - Match homepage 3D fixtures to the by-code public inventory endpoint. Numeric building URLs left the model picker empty in the room-preview regression [UI-21, 07/12/2026].
 
 - Use a relative path or a `file:` URL for Node `--import` on Windows. A bare drive-letter path was treated as an unsupported `d:` URL during the homepage baseline check [FE-P2-14, 07/12/2026].

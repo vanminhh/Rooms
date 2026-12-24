@@ -389,6 +389,7 @@ export const vi = {
   'home.model.building': 'Tòa {district}',
   'home.model.network': 'Tất cả tòa',
   'home.model.iso': 'Góc nhìn 3/4',
+  'home.model.reload': 'Tải lại mô hình 3D',
   'home.model.basement': 'Tầng hầm',
   'home.model.ground': 'Tầng trệt',
   'home.model.groundParking': 'Tầng trệt · Khu để xe',

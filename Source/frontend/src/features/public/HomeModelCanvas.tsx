@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { RoomsButton } from '../../components'
 import { t as translate, useI18n } from '../../shared/i18n'
 import { findModelBuilding, haDongModel, modelBuildings, type ModelBuildingId, type ModelRoomStatus, type ModelSide } from './model-catalog'
 import type { createBuildingScene } from './home-model-scene'
@@ -35,15 +36,18 @@ export function HomeModelCanvas(props: Props) {
 
 function ApprovedOrLegacy({ building, layer, ...props }: Props & Pick<Parameters<typeof ApprovedModelCanvas>[0], 'building' | 'layer'>) {
   const { t } = useI18n()
-  const [unavailable, setUnavailable] = useState(false)
-  if (unavailable && (building.id === haDongModel.id || building.id === 'thanh-xuan')) return <div className="home-model-viewport">
-    <p className="home-model-message" role="status">{t('home.scene.unavailable')}</p>
-  </div>
-  if (unavailable) return <ModelViewport {...props} />
-  return <ApprovedModelCanvas building={building} layer={layer}
+  const [failures, setFailures] = useState(0)
+  if (failures > 1) return <>
+    {building.id === haDongModel.id || building.id === 'thanh-xuan' ? <div className="home-model-viewport">
+      <p className="home-model-message" role="status">{t('home.scene.unavailable')}</p>
+    </div> : <ModelViewport {...props} />}
+    <RoomsButton className="home-model-reload" variant="outline" magnetic={false} onClick={() => setFailures(0)}>{t('home.model.reload')}</RoomsButton>
+  </>
+  return <ApprovedModelCanvas key={failures} building={building} layer={layer}
     view={{ floor: props.floor, roomId: props.roomId, side: props.side, focus: props.focus ?? null,
       resetKey: props.resetKey, statuses: props.roomStatuses, showLofts: props.showLofts ?? false }}
-    onFallback={() => setUnavailable(true)} onPickFloor={floor => props.onPickFloor?.(floor)} onPickRoom={props.onPickRoom} />
+    // Reload once after a pause: a dropped request or a lost WebGL context usually recovers.
+    onFallback={() => { setTimeout(() => setFailures(failures + 1), failures ? 0 : 1000) }} onPickFloor={floor => props.onPickFloor?.(floor)} onPickRoom={props.onPickRoom} />
 }
 
 function ModelViewport({ buildingId, floor, roomId, side, resetKey, roomStatuses, onPickBuilding, onPickRoom }: Props) {

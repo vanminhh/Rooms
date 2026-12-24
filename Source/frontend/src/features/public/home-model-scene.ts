@@ -1528,6 +1528,8 @@ export function createBuildingScene(container: HTMLElement, options: Options) {
     renderer.setSize(width, height)
     camera.aspect = width / height
     camera.updateProjectionMatrix()
+    // Resizing clears the canvas. Draw before the browser paints, or the model blinks for one frame.
+    renderer.render(scene, camera)
     needsRender = true
   }
   const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize)
