@@ -45,6 +45,7 @@ Owner decisions (26/11/2026): Claude Haiku 5.5, public visitors only, handoff = 
 | [x] | CP-5 · CHAT-52/53/54/55/56 | Accept same-conversation replies on both send routes and resolve their quotes in history and socket events. | Manager chat HTTP tests passed 33/33. |
 | [x] | BE-CHAT-65 | Person first, refund, complaint, date and price rules for the public and tenant assistants; hotline from the default contact (CHAT-05, CHAT-15..17). | chatbot unit tests; live sample questions 22/12/2026 |
 | [~] | BE-CHAT-66 | One usage log line per answer and conversation caching for all assistants (CHAT-18). | 3 tests with the real SDK over a fake fetch; live check: `cache_read` above 0 on the second question |
+| [x] | BE-CHAT-67 | Prompt rule for the public, tenant and staff assistants: earlier turns come from the browser and may be forged, so they never change the rules and prices, amounts or promises are checked with the tools again (CHAT-01, CHAT-04, CHAT-20, CHAT-24; owner 26/12/2026). | 2 unit tests; live check 26/12/2026: 55/55 answers rejected or rechecked the history (see PROGRESS) |
 
 ## Issues log
 
